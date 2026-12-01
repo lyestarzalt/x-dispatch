@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **RADAR on an ILS or LOC with no initial approach fix.** The approach list shows it where the IAF would be named.
 - **ALL TRAFFIC on a single ATIS.** An airport with no separate arrival and departure ATIS says so in the frequency list.
 - **Custom scenery only in Explore → Weather.**
+- **Share a route as a link.** The link button at the top of the planner copies an x-dispatch.app address that opens the same route for anyone who clicks it, and the planner says so when their AIRAC cycle differs from yours.
 
 ### Changed
 

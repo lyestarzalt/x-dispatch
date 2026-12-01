@@ -210,6 +210,8 @@
     "runway": "Pas",
     "clear": "Wyczyść",
     "copy": "Kopiuj",
+    "copyLink": "Kopiuj link, który otwiera tę trasę w X-Dispatch",
+    "linkAirac": "Ta trasa pochodzi z linku utworzonego z AIRAC {{link}}. Twój to {{yours}}, więc niektóre punkty lub drogi lotnicze mogą się różnić.",
     "directRoute": "Bezpośrednio, bez punktów trasy",
     "routeSummary": "{{fixes}} punktów na {{airways}} drogach lotniczych",
     "notUsed": "Nieużyte",

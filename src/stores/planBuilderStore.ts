@@ -130,6 +130,12 @@ interface PlanBuilderState extends PlanDraft {
   /** The network whose pilot filed the current route text, when it came from one. */
   routeSource: NetworkId | null;
   setRouteSource: (source: NetworkId | null) => void;
+  /**
+   * The AIRAC cycle a shared link said its route was built on ("2611"). Kept while
+   * that route text stands, so the planner can say when the pilot's own cycle differs.
+   */
+  linkAirac: string | null;
+  setLinkAirac: (cycle: string | null) => void;
 
   open: () => void;
   close: () => void;
@@ -261,6 +267,8 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       routeSource: null,
       addRouteNote: (note) => set((state) => ({ routeNotes: [...state.routeNotes, note] })),
       setRouteSource: (source) => set({ routeSource: source }),
+      linkAirac: null,
+      setLinkAirac: (cycle) => set({ linkAirac: cycle }),
       filedProcedures: null,
       setFiledProcedures: (filed) => set({ filedProcedures: filed }),
       loadFromFms: (draft) => {
@@ -283,6 +291,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           autoRoutedText: null,
           routeNotes: [],
           routeSource: null,
+          linkAirac: null,
         });
       },
 
@@ -308,6 +317,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
                   result: null,
                   routeNotes: [],
                   routeSource: null,
+                  linkAirac: null,
                 }
               : {}),
             savedPath: null,
@@ -328,6 +338,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
                   alternate: null,
                   routeNotes: [],
                   routeSource: null,
+                  linkAirac: null,
                 }
               : {}),
             savedPath: null,
@@ -387,11 +398,18 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
             savedPath: null,
             routeNotes: [],
             routeSource: null,
+            linkAirac: null,
           };
         }),
       // Typed text starts over: notes about the previous text no longer apply.
       setRouteText: (text) =>
-        set({ routeText: text, savedPath: null, routeNotes: [], routeSource: null }),
+        set({
+          routeText: text,
+          savedPath: null,
+          routeNotes: [],
+          routeSource: null,
+          linkAirac: null,
+        }),
       removeRouteToken: (index) =>
         set((state) => {
           const tokens = tokenizeRoute(state.routeText);
@@ -571,6 +589,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           savedPath: null,
           routeNotes: [],
           routeSource: null,
+          linkAirac: null,
         });
         return previous;
       },
@@ -607,6 +626,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           savedPath: null,
           routeNotes: [],
           routeSource: null,
+          linkAirac: null,
         });
       },
     }),

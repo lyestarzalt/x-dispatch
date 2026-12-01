@@ -14,6 +14,7 @@ import {
   Dices,
   Eraser,
   History,
+  Link2,
   type LucideIcon,
   Mountain,
   PlaneLanding,
@@ -74,6 +75,7 @@ import {
   trackInRoute,
 } from '@/lib/flightplan/builder/trackChoice';
 import type { LevelBand, PlanEndpoint, RouteToken } from '@/lib/flightplan/builder/types';
+import { planWebLink } from '@/lib/nativeShell/appUrl';
 import { formatApproachName } from '@/lib/parsers/nav/approachName';
 import { chartTitleTags } from '@/lib/parsers/nav/faaChartIndex';
 import { kgToLbs } from '@/lib/utils/format';
@@ -88,6 +90,7 @@ import {
   useTrackFeatureOpened,
 } from '@/queries';
 import { useAirportRunways } from '@/queries/useAirportRunways';
+import { useLoadingStatus } from '@/queries/useAppQuery';
 import { useMapStore } from '@/stores/mapStore';
 import { type ExploreTab, routerOwnsRoute, usePlanBuilderStore } from '@/stores/planBuilderStore';
 import { usePlaneStore } from '@/stores/planeStore';
@@ -210,6 +213,9 @@ function FlightPlanBuilder({
   const removeRouteToken = usePlanBuilderStore((s) => s.removeRouteToken);
   const routeNotes = usePlanBuilderStore((s) => s.routeNotes);
   const routeSource = usePlanBuilderStore((s) => s.routeSource);
+  const linkAirac = usePlanBuilderStore((s) => s.linkAirac);
+  // The cycle of the nav data in use, "2611"; null while it loads or when unknown.
+  const navCycle = useLoadingStatus().data?.status.sources?.global.cycle ?? null;
   const addRouteNote = usePlanBuilderStore((s) => s.addRouteNote);
   const setCruiseAltitude = usePlanBuilderStore((s) => s.setCruiseAltitude);
   const adjustCruiseAltitude = usePlanBuilderStore((s) => s.adjustCruiseAltitude);
@@ -735,6 +741,18 @@ function FlightPlanBuilder({
     await window.appAPI.clipboardWrite(route);
     toast.success(t('common.copiedToClipboard'));
   };
+  // The same route as a web address anyone can click, in Discord too.
+  const shareLink = planWebLink({
+    from: departure?.icao,
+    to: arrival?.icao,
+    via: routeText,
+    airac: navCycle,
+  });
+  const handleCopyLink = async () => {
+    if (!shareLink) return;
+    await window.appAPI.clipboardWrite(shareLink);
+    toast.success(t('common.copiedToClipboard'));
+  };
 
   const handleRouteTyped = (text: string) => {
     setRouteText(text);
@@ -861,6 +879,18 @@ function FlightPlanBuilder({
               <span className="truncate text-sm font-medium">{t('planBuilder.title')}</span>
             </div>
             <div className="flex shrink-0 items-center gap-1">
+              {/* In the header: the row under the route has no room left beside its status. */}
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={handleCopyLink}
+                disabled={!shareLink}
+                tooltip={t('planBuilder.copyLink')}
+                aria-label={t('planBuilder.copyLink')}
+              >
+                <Link2 className="h-4 w-4" />
+              </Button>
               <Button
                 variant="ghost"
                 size="xs"
@@ -1230,6 +1260,14 @@ function FlightPlanBuilder({
                     ))}
                   </ul>
                 </div>
+              )}
+              {linkAirac && navCycle && linkAirac !== navCycle && (
+                <p className="text-warning flex min-w-0 items-start gap-1.5 text-xs">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span className="min-w-0">
+                    {t('planBuilder.linkAirac', { link: linkAirac, yours: navCycle })}
+                  </span>
+                </p>
               )}
               {(routeSource || routeNotes.length > 0 || trimmed.length > 0) && (
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">

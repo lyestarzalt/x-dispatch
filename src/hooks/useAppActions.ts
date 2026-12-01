@@ -112,7 +112,11 @@ export async function runAppAction(action: AppAction, ctx: ActionContext): Promi
       builder.open();
       if (from) builder.setDeparture(from);
       if (to) builder.setArrival(to);
-      if (action.via !== undefined) builder.setRouteText(action.via);
+      if (action.via !== undefined) {
+        builder.setRouteText(action.via);
+        // After the text: setting the route clears the cycle of the link before it.
+        builder.setLinkAirac(action.airac ?? null);
+      }
       return;
     }
     case 'simbrief':

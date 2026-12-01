@@ -449,3 +449,22 @@ describe('previous plans', () => {
     expect(migrated.routeText).toBe('SUGOL');
   });
 });
+
+describe('planBuilderStore — the AIRAC cycle of a shared link', () => {
+  it('stays with the route the link brought', () => {
+    const builder = usePlanBuilderStore.getState();
+    builder.setRouteText('ARNEM N872 REKKEN');
+    builder.setLinkAirac('2611');
+    expect(usePlanBuilderStore.getState().linkAirac).toBe('2611');
+  });
+
+  it('goes when the route is retyped or the plan is started over', () => {
+    usePlanBuilderStore.getState().setLinkAirac('2611');
+    usePlanBuilderStore.getState().setRouteText('ARNEM N872 REKKEN L980');
+    expect(usePlanBuilderStore.getState().linkAirac).toBeNull();
+
+    usePlanBuilderStore.getState().setLinkAirac('2611');
+    usePlanBuilderStore.getState().reset();
+    expect(usePlanBuilderStore.getState().linkAirac).toBeNull();
+  });
+});

@@ -210,6 +210,8 @@
     "runway": "Runway",
     "clear": "Clear",
     "copy": "Copy",
+    "copyLink": "Copy a web link that opens this route in X-Dispatch",
+    "linkAirac": "This route came from a link made with AIRAC {{link}}. Yours is {{yours}}, so some fixes or airways may differ.",
     "directRoute": "Direct, no enroute fixes",
     "routeSummary": "{{fixes}} fixes on {{airways}} airways",
     "notUsed": "Not used",

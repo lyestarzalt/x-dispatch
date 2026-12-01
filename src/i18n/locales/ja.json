@@ -210,6 +210,8 @@
     "runway": "滑走路",
     "clear": "クリア",
     "copy": "コピー",
+    "copyLink": "このルートを X-Dispatch で開くウェブリンクをコピー",
+    "linkAirac": "このルートは AIRAC {{link}} で作られたリンクのものです。お使いは {{yours}} のため、一部のフィックスや航空路が異なる場合があります。",
     "directRoute": "直行、経路上のフィックスなし",
     "routeSummary": "{{airways}} 本の航空路上に {{fixes}} フィックス",
     "notUsed": "未使用",
