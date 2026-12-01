@@ -210,6 +210,8 @@
     "runway": "Strip",
     "clear": "Scuttle it",
     "copy": "Copy it",
+    "copyLink": "Copy a web link that opens this course in X-Dispatch",
+    "linkAirac": "This course came from a link charted with AIRAC {{link}}. Yers be {{yours}}, so some fixes or airways may differ.",
     "directRoute": "Straight as the crow flies, no marks on the way",
     "routeSummary": "{{fixes}} marks along {{airways}} sea lanes",
     "notUsed": "Left ashore",

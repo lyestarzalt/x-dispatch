@@ -6,6 +6,7 @@
  * Every field is validated here so the renderer never sees free text from a
  * link. Anything that does not match is dropped, never partially applied.
  */
+import { PROJECT_WEBSITE } from '@/config/links';
 import { isSimbriefUser } from '@/lib/simbrief/ofp';
 
 export const APP_URL_SCHEME = 'xdispatch';
@@ -43,7 +44,8 @@ export type AppActionSource = (typeof APP_ACTION_SOURCES)[number];
 
 export type AppActionPayload =
   | { kind: 'airport'; icao: string; tab?: AirportPanelTab; runway?: string }
-  | { kind: 'route'; from?: string; to?: string; via?: string }
+  /** `airac`: the nav data cycle the sender built the route on ("2611"). */
+  | { kind: 'route'; from?: string; to?: string; via?: string; airac?: string }
   | { kind: 'simbrief'; pilotId?: string }
   | { kind: 'import-url'; url: string }
   /** A local file the OS handed us (double-click, Open With); never from a URL. */
@@ -78,6 +80,8 @@ const RUNWAY_RE = /^(0[1-9]|[12][0-9]|3[0-6])[LRC]?$/;
 /** A filed route: fixes, airways, DCT, lat/lon fixes. */
 const ROUTE_RE = /^[A-Z0-9 /.-]{1,512}$/;
 /** Aircraft names as X-Plane scans them: "Cessna 172", "ToLiss A321 (XP12)". */
+/** An AIRAC cycle as nav data names it: two digits of year, two of cycle. */
+const AIRAC_RE = /^\d{4}$/;
 const AIRCRAFT_NAME_RE = /^[\w .'()/&+-]{1,80}$/;
 const MAX_REMOTE_URL_LENGTH = 1024;
 
@@ -103,6 +107,12 @@ function routeOf(value: string | null): string | undefined {
   if (!value) return undefined;
   const upper = value.trim().toUpperCase().replace(/\s+/g, ' ');
   return ROUTE_RE.test(upper) ? upper : undefined;
+}
+
+function airacOf(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const cycle = value.trim();
+  return AIRAC_RE.test(cycle) ? cycle : undefined;
 }
 
 function aircraftOf(value: string | null): string | undefined {
@@ -176,11 +186,13 @@ export function parseAppUrl(input: string): AppAction | null {
       const to = icaoOf(params.get('to'));
       const via = routeOf(params.get('via'));
       if (!from && !to && !via) return null;
+      const airac = airacOf(params.get('airac'));
       return withSource({
         kind: 'route',
         ...(from ? { from } : {}),
         ...(to ? { to } : {}),
         ...(via ? { via } : {}),
+        ...(airac ? { airac } : {}),
       });
     }
     case 'simbrief': {
@@ -220,6 +232,34 @@ export function parseAppUrl(input: string): AppAction | null {
     default:
       return null;
   }
+}
+
+/**
+ * A route as a web address to share: `https://x-dispatch.app/plan/?from=…&to=…&via=…`.
+ * The page there hands the same fields back as `xdispatch://route?…`, and offers the
+ * download to someone without the app. A route string the app would not read back
+ * (too long, or with a comma-joined coordinate) is left out and the airports still
+ * go; null when nothing valid is left. `airac` is the nav data cycle the route was built
+ * on, so the app that opens the link can say when its own differs.
+ */
+export function planWebLink(route: {
+  from?: string;
+  to?: string;
+  via?: string;
+  airac?: string | null;
+}): string | null {
+  const from = icaoOf(route.from);
+  const to = icaoOf(route.to);
+  const via = routeOf(route.via ?? null);
+  if (!from && !to && !via) return null;
+  const params = new URLSearchParams();
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  if (via) params.set('via', via);
+  const airac = airacOf(route.airac);
+  if (airac) params.set('airac', airac);
+  // %20, not "+": the address is read by people too.
+  return `${PROJECT_WEBSITE}plan/?${params.toString().replace(/\+/g, '%20')}`;
 }
 
 /**

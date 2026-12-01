@@ -210,6 +210,8 @@
     "runway": "跑道",
     "clear": "清空",
     "copy": "复制",
+    "copyLink": "复制可在 X-Dispatch 中打开此航路的网页链接",
+    "linkAirac": "此航路来自使用 AIRAC {{link}} 制作的链接。您的是 {{yours}}，部分航路点或航路可能不同。",
     "directRoute": "直飞，无航路点",
     "routeSummary": "{{airways}} 条航路上共 {{fixes}} 个航路点",
     "notUsed": "未使用",

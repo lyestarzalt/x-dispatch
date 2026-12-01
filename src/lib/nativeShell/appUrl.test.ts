@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { describeRemoteUrl, findAppUrlInArgv, parseAppUrl, remoteFileUrlOf } from './appUrl';
+import {
+  describeRemoteUrl,
+  findAppUrlInArgv,
+  parseAppUrl,
+  planWebLink,
+  remoteFileUrlOf,
+} from './appUrl';
 
 describe('parseAppUrl', () => {
   describe('airport', () => {
@@ -212,5 +218,75 @@ describe('describeRemoteUrl', () => {
       host: 'example.com',
       path: '/plans/a.fms',
     });
+  });
+});
+
+describe('planWebLink', () => {
+  /** What the website's /plan/ page hands back to the app for a link. */
+  const reopened = (link: string | null) =>
+    parseAppUrl(`xdispatch://route${new URL(link ?? '').search}`);
+
+  it('names both airports and the route in a web address', () => {
+    expect(planWebLink({ from: 'EHAM', to: 'EGLL', via: 'ARNEM N872 REKKEN' })).toBe(
+      'https://x-dispatch.app/plan/?from=EHAM&to=EGLL&via=ARNEM%20N872%20REKKEN'
+    );
+  });
+
+  it('opens as the same route it was made from', () => {
+    const link = planWebLink({ from: 'daag', to: 'lfpg', via: ' sugol  ul620 kekix ' });
+    expect(reopened(link)).toEqual({
+      kind: 'route',
+      from: 'DAAG',
+      to: 'LFPG',
+      via: 'SUGOL UL620 KEKIX',
+    });
+  });
+
+  it('works with one airport or only a route', () => {
+    expect(planWebLink({ to: 'EGLL' })).toBe('https://x-dispatch.app/plan/?to=EGLL');
+    expect(reopened(planWebLink({ via: 'DCT BUB' }))).toEqual({ kind: 'route', via: 'DCT BUB' });
+  });
+
+  it('leaves out a route the app would not read back, keeping the airports', () => {
+    // A decimal coordinate joins with a comma, which a link cannot carry.
+    expect(planWebLink({ from: 'EHAM', to: 'EGLL', via: '52.3,4.7 REKKEN' })).toBe(
+      'https://x-dispatch.app/plan/?from=EHAM&to=EGLL'
+    );
+    expect(planWebLink({ from: 'EHAM', via: 'A'.repeat(513) })).toBe(
+      'https://x-dispatch.app/plan/?from=EHAM'
+    );
+  });
+
+  it('carries the AIRAC cycle the route was built on, and reads it back', () => {
+    const link = planWebLink({ from: 'EHAM', to: 'EGLL', via: 'ARNEM N872', airac: '2611' });
+    expect(link).toBe('https://x-dispatch.app/plan/?from=EHAM&to=EGLL&via=ARNEM%20N872&airac=2611');
+    expect(reopened(link)).toEqual({
+      kind: 'route',
+      from: 'EHAM',
+      to: 'EGLL',
+      via: 'ARNEM N872',
+      airac: '2611',
+    });
+  });
+
+  it('drops a cycle that is not four digits, and never shares a cycle alone', () => {
+    expect(planWebLink({ from: 'EHAM', airac: 'AIRAC 2611' })).toBe(
+      'https://x-dispatch.app/plan/?from=EHAM'
+    );
+    expect(planWebLink({ from: 'EHAM', airac: null })).toBe(
+      'https://x-dispatch.app/plan/?from=EHAM'
+    );
+    expect(planWebLink({ airac: '2611' })).toBeNull();
+    expect(parseAppUrl('xdispatch://route?airac=2611')).toBeNull();
+    expect(parseAppUrl('xdispatch://route?from=EHAM&airac=26111')).toEqual({
+      kind: 'route',
+      from: 'EHAM',
+    });
+  });
+
+  it('is null when there is nothing to share', () => {
+    expect(planWebLink({})).toBeNull();
+    expect(planWebLink({ from: '', to: undefined, via: '   ' })).toBeNull();
+    expect(planWebLink({ from: 'not an airport' })).toBeNull();
   });
 });

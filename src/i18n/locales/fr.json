@@ -210,6 +210,8 @@
     "runway": "Piste",
     "clear": "Effacer",
     "copy": "Copier",
+    "copyLink": "Copier un lien web qui ouvre cette route dans X-Dispatch",
+    "linkAirac": "Cette route vient d’un lien créé avec l’AIRAC {{link}}. Le vôtre est {{yours}} : certains points ou voies aériennes peuvent différer.",
     "directRoute": "Direct, aucun point en route",
     "routeSummary": "{{fixes}} points sur {{airways}} routes aériennes",
     "notUsed": "Non utilisés",
