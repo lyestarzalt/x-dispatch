@@ -1,6 +1,14 @@
 import { EventEmitter } from 'node:events';
-import { describe, expect, it } from 'vitest';
-import { collectSevenZipStderr, sevenZipErrorCode, unpackedBinaryPath } from './sevenZipExtractor';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  collectSevenZipStderr,
+  moveContentsUp,
+  sevenZipErrorCode,
+  unpackedBinaryPath,
+} from './sevenZipExtractor';
 
 describe('collectSevenZipStderr', () => {
   it('keeps every chunk, so a password failure survives a split stderr', () => {
@@ -83,5 +91,37 @@ describe('unpackedBinaryPath', () => {
     expect(unpackedBinaryPath('/repo/node_modules/7zip-bin/mac/arm64/7za')).toBe(
       '/repo/node_modules/7zip-bin/mac/arm64/7za'
     );
+  });
+});
+
+describe('moveContentsUp', () => {
+  it('moves a folder up when macOS takes each `._` sidecar along with its file', async () => {
+    // simHeaven_X-World_Vegetation_Library.7z on an exFAT drive (Sentry X-DISPATCH-8D):
+    // renaming `name` also moves `._name`, so the sidecar listed a moment ago is gone.
+    const target = fs.mkdtempSync(path.join(os.tmpdir(), 'xd-7z-'));
+    const source = path.join(target, 'Pack');
+    fs.mkdirSync(source);
+    for (const name of ['### README ###.txt', '._### README ###.txt', 'library.txt']) {
+      fs.writeFileSync(path.join(source, name), name);
+    }
+    const real = fs.promises.rename.bind(fs.promises);
+    const rename = vi.spyOn(fs.promises, 'rename').mockImplementation(async (from, to) => {
+      await real(from, to);
+      const sidecar = path.join(path.dirname(String(from)), `._${path.basename(String(from))}`);
+      if (fs.existsSync(sidecar)) {
+        await real(sidecar, path.join(path.dirname(String(to)), path.basename(sidecar)));
+      }
+    });
+    try {
+      await moveContentsUp(source, target);
+      expect(fs.readdirSync(target).sort()).toEqual([
+        '### README ###.txt',
+        '._### README ###.txt',
+        'library.txt',
+      ]);
+    } finally {
+      rename.mockRestore();
+      fs.rmSync(target, { recursive: true, force: true });
+    }
   });
 });

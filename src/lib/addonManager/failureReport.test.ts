@@ -30,6 +30,8 @@ describe('addonFailureLevel', () => {
     expect(addonFailureLevel('EACCES', false)).toBe('error');
     // A plugin X-Plane has loaded, a PDF open in a viewer: the user closes it.
     expect(addonFailureLevel('FILE_IN_USE', false)).toBe('warning');
+    // FlyWithLua.xpl overwritten while X-Plane runs (Sentry X-DISPATCH-A7).
+    expect(addonFailureLevel('EBUSY', false)).toBe('warning');
   });
 
   it('downgrades a permission failure on a protected X-Plane folder to a warning', () => {

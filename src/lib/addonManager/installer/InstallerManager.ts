@@ -59,6 +59,16 @@ interface OpenedSource extends ArchiveSource {
   cleanup: () => Promise<void>;
 }
 
+/** Bytes free for this user on the volume holding `dir`; null when the system cannot say. */
+async function freeBytes(dir: string): Promise<number | null> {
+  try {
+    const stats = await fs.promises.statfs(dir);
+    return stats.bavail * stats.bsize;
+  } catch {
+    return null;
+  }
+}
+
 /** An option folder's path inside the pack folder, or null when it sits outside it. */
 function variantRelativeDir(root: string, internalRoot: string | undefined): string | null {
   const prefix = internalRoot ?? '';
@@ -624,6 +634,23 @@ export class InstallerManager {
     try {
       tempDir = await this.stagingDir(task.targetPath);
 
+      // 7-Zip reports a full drive as a bare E_FAIL, so the room is checked first.
+      const available = await freeBytes(tempDir);
+      if (available !== null && available < task.estimatedSize) {
+        const error: InstallerError = {
+          code: 'DISK_SPACE',
+          required: task.estimatedSize,
+          available,
+        };
+        logger.addon.warn(`No room for ${task.displayName}: ${getInstallerErrorMessage(error)}`);
+        return {
+          taskId: task.id,
+          success: false,
+          error: getInstallerErrorMessage(error),
+          errorCode: error.code,
+        };
+      }
+
       const opened = await this.openSource(task);
       if (!opened.ok) {
         logger.addon.warn(`Cannot open ${task.displayName}: ${opened.error.code}`);
@@ -640,7 +667,7 @@ export class InstallerManager {
       const extractResult = await extractArchive(source.format, {
         archivePath: source.readPath,
         volumes: source.volumes,
-        targetDir: tempDir,
+        targetDir: task.wrapIn ? path.join(tempDir, task.wrapIn) : tempDir,
         internalRoot: task.archiveInternalRoot,
         password: task.password,
         onProgress,
@@ -732,12 +759,15 @@ export class InstallerManager {
         verificationStats: verified.value,
       };
     } catch (e) {
-      logger.addon.error(`Install failed for ${task.displayName}`, e);
+      const code = (e as NodeJS.ErrnoException | null)?.code;
+      // The caller files the failure with its code; an error here would file it twice.
+      if (code) logger.addon.warn(`Install failed for ${task.displayName}`, e);
+      else logger.addon.error(`Install failed for ${task.displayName}`, e);
       return {
         taskId: task.id,
         success: false,
         error: String(e),
-        errorCode: (e as NodeJS.ErrnoException | null)?.code ?? 'UNKNOWN',
+        errorCode: code ?? 'UNKNOWN',
       };
     } finally {
       if (tempDir) await fs.promises.rm(tempDir, { recursive: true, force: true }).catch(() => {});
@@ -762,7 +792,8 @@ export class InstallerManager {
     });
     if (variant) expected = withVariant(expected, variant);
 
-    let { stats, misplaced } = await verifyPlacement(task.targetPath, expected);
+    const placedDir = task.wrapIn ? path.join(task.targetPath, task.wrapIn) : task.targetPath;
+    let { stats, misplaced } = await verifyPlacement(placedDir, expected);
     for (
       let attempt = 1;
       misplaced.length > 0 && attempt <= INSTALLER_CONSTANTS.VERIFY_RETRIES;
@@ -776,7 +807,7 @@ export class InstallerManager {
         await extractArchive(source.format, {
           archivePath: source.readPath,
           volumes: source.volumes,
-          targetDir: task.targetPath,
+          targetDir: placedDir,
           internalRoot: task.archiveInternalRoot,
           password: task.password,
           only: fromBase.map((file) => file.entryPath),
@@ -791,7 +822,7 @@ export class InstallerManager {
           variant.files.filter((file) => fromVariant.has(file.source))
         );
       }
-      ({ stats, misplaced } = await verifyPlacement(task.targetPath, expected));
+      ({ stats, misplaced } = await verifyPlacement(placedDir, expected));
     }
 
     if (misplaced.length > 0) {

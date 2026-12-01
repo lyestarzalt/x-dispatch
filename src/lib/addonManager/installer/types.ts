@@ -72,6 +72,11 @@ export interface DetectedItem {
   /** Format of what was dropped: the outer archive, or `folder`. */
   sourceFormat?: ArchiveFormat;
   archiveInternalRoot?: string;
+  /**
+   * A folder the archive's files go into inside the installed pack: `Earth nav data`
+   * for a mesh shipped as bare tile folders (`+40-130/+47-123.dsf`).
+   */
+  wrapIn?: string;
   /** Archives to open, outer to inner, before `archiveInternalRoot` applies. */
   extractionChain?: NestedArchiveStep[];
   /** The marker file the type was read from, relative to the archive root. */
@@ -187,7 +192,11 @@ export type InstallerError =
  * Constants
  */
 export const INSTALLER_CONSTANTS = {
-  MAX_EXTRACTION_SIZE: 20 * 1024 * 1024 * 1024, // 20 GB
+  /**
+   * A stop for archives that lie about their size, not a limit on real add-ons: free
+   * space is checked per install. 20 GB refused real scenery (Sentry X-DISPATCH-87).
+   */
+  MAX_EXTRACTION_SIZE: 100 * 1024 * 1024 * 1024, // 100 GB
   MAX_COMPRESSION_RATIO: 100,
   /** Archive in archive in add-on: two openings at most. */
   NESTED_ARCHIVE_MAX_DEPTH: 2,

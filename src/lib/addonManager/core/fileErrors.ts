@@ -10,6 +10,18 @@ export interface FileInUseError {
   reason: string;
 }
 
+/**
+ * Options for removing an add-on's folder. A scanner, an indexer or X-Plane can hold
+ * a file for a moment, and the folder then cannot be removed (ENOTEMPTY, EBUSY,
+ * EPERM: Sentry X-DISPATCH-A9, 8P); Node waits `retryDelay` longer on each retry.
+ */
+export const REMOVE_TREE = {
+  recursive: true,
+  force: true,
+  maxRetries: 4,
+  retryDelay: 150,
+} as const;
+
 /** Calls that change a file. A folder that cannot be listed is a different problem. */
 const WRITE_SYSCALLS = new Set(['unlink', 'rename', 'rmdir', 'rm', 'open']);
 

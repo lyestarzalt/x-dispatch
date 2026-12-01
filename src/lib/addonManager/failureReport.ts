@@ -49,6 +49,8 @@ const USER_SIDE_CODES = new Set([
   'INI_NOT_FOUND',
   // Another program has the file open; the user is told which file to close.
   'FILE_IN_USE',
+  // The same, met while copying an install over a plugin X-Plane has loaded.
+  'EBUSY',
 ]);
 
 /** A file that is not an archive was dropped: it says nothing about the app, so it is only logged. */
