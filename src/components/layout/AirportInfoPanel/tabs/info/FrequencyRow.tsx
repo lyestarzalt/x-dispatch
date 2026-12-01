@@ -52,12 +52,15 @@ export function FrequencyRow({
             >
               {live?.badgeLabel ?? row.label}
             </Badge>
-            {broadcast && (
+            {/* An ATIS with no arrival or departure twin speaks for both (GitHub #459). */}
+            {(broadcast || live?.isAtis) && (
               <span className="text-foreground truncate text-xs font-semibold uppercase">
                 {t(
                   broadcast === 'arrival'
                     ? 'airportInfo.conditions.arrivals'
-                    : 'airportInfo.conditions.departures'
+                    : broadcast === 'departure'
+                      ? 'airportInfo.conditions.departures'
+                      : 'airportInfo.conditions.allTraffic'
                 )}
               </span>
             )}
@@ -128,6 +131,8 @@ export interface MergedFreqRow {
   staticFreq?: string;
   live?: {
     badgeLabel: string;
+    /** The position is an ATIS broadcast, not a controller. */
+    isAtis?: boolean;
     callsign: string;
     controllerName: string;
     frequency: string;

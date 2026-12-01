@@ -1172,7 +1172,8 @@
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Fenómenos",
       "departures": "Partidas",
-      "arrivals": "Chegadas"
+      "arrivals": "Chegadas",
+      "allTraffic": "Todo o tráfego"
     },
     "activeRunway": "Pista ativa",
     "activeRunways": "Pistas ativas",
@@ -1222,7 +1223,9 @@
       "runwayVariantCount_other": "{{count}} pistas",
       "variantCount_one": "1 variante",
       "variantCount_other": "{{count}} variantes",
-      "allVariants": "Todos"
+      "allVariants": "Todos",
+      "radar": "Radar",
+      "radarHint": "Sem fixo de aproximação inicial. Vetores radar do ATC necessários."
     },
     "noRunwaysMatching": "Nenhuma pista corresponde a \"{{query}}\"",
     "noHelipads": "Sem helipontos",
@@ -2367,7 +2370,8 @@
         "international": "Internacional"
       },
       "customOnly": "Só cenário personalizado",
-      "atcOnly": "ATC VATSIM online",
+      "onlineOnly": "Apenas aeroportos online",
+      "chooseNetwork": "Escolha primeiro uma rede",
       "weather": "Tempo no destino",
       "roll": "Encontrar um voo",
       "reroll": "Sortear de novo",

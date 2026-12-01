@@ -1,7 +1,7 @@
 import type { EnrichedFlightPlan, EnrichedWaypoint, FMSFlightPlan } from '@/types/fms';
 
 /** Station facts the nav database can add to a waypoint without changing where it is. */
-const STATION_FIELDS = ['name', 'navaidType', 'frequency', 'region'] as const;
+const STATION_FIELDS = ['name', 'navaidType', 'frequency', 'region', 'rnav'] as const;
 
 /** The bare plan the enrichment lookup takes, stripped of fields it must not see. */
 export function toFmsPlan(plan: EnrichedFlightPlan): FMSFlightPlan {
@@ -22,7 +22,7 @@ export function toFmsPlan(plan: EnrichedFlightPlan): FMSFlightPlan {
 }
 
 /**
- * Copies station data (name, type, frequency, region) from a database lookup onto a plan
+ * Copies station data (name, type, frequency, region, RNAV) from a database lookup onto a plan
  * whose positions come from another source, such as a SimBrief navlog built on its own
  * AIRAC cycle. Positions, altitudes, stages and the `found` flag are never touched, and a
  * value the plan already had is kept when the lookup has none.

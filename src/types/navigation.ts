@@ -337,6 +337,11 @@ export interface ProcedureWaypoint {
    * same procedure inherits it forward during parsing.
    */
   isMissedApproach: boolean;
+  /**
+   * The fix is an initial approach fix (DESC_CODE's 4th character: A, C with a hold, D when it
+   * is also the final approach course fix). An approach with none starts on radar vectors.
+   */
+  isInitialApproachFix?: boolean;
 }
 
 /**

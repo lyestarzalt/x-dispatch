@@ -5,6 +5,7 @@
  * so the desktop and a tablet cannot drift apart.
  */
 import type { FlightEditInput } from '@/lib/flightRecorder/flightEdit';
+import type { StripDragPhase } from '@/lib/flightStrip/windowDrag';
 import type {
   FlightStripGripRect,
   FlightStripWindowOptions,
@@ -127,6 +128,7 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
         t.on('app:flightStripGuidance', callback),
       setFlightStripGrip: (grips: FlightStripGripRect[]) => t.send('app:setFlightStripGrip', grips),
       toggleFlightStripLock: () => t.send('app:toggleFlightStripLock'),
+      dragFlightStrip: (phase: StripDragPhase) => t.send('app:dragFlightStrip', phase),
       setFlightStripContentSize: (size: { width: number; height: number }) =>
         t.send('app:setFlightStripContentSize', size),
       onUpdateStatus: (callback: (status: UpdateStatus) => void) =>

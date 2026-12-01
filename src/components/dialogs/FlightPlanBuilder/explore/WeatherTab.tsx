@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils/helpers';
 import type { WeatherCategory } from '@/lib/weatherScan/parseMetarFeed';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { WEATHER_CATEGORIES, filterByCategory, trackEvent, useWeatherScanQuery } from '@/queries';
 import { GateSizeTag } from './GateSizeTag';
+import { TrafficCounts, useExploreTraffic } from './TrafficCounts';
 import { WEATHER_CATEGORY_ICON } from './weatherIcons';
 
 const GATEWAY_URL = 'https://gateway.x-plane.com';
@@ -28,6 +30,8 @@ export function WeatherTab({ airports, fits, onPick }: WeatherTabProps) {
     trackEvent('explore_filter_selected', { tab: 'weather', filter: key });
   };
   const { data, isLoading, isError } = useWeatherScanQuery();
+  const [customOnly, setCustomOnly] = useState(false);
+  const traffic = useExploreTraffic();
 
   const airportsByIcao = useMemo(() => {
     const index = new Map<string, Airport>();
@@ -37,12 +41,14 @@ export function WeatherTab({ airports, fits, onPick }: WeatherTabProps) {
 
   const observations = useMemo(() => {
     const inCategory = filterByCategory(data, category);
-    if (!fits) return inCategory;
+    if (!fits && !customOnly) return inCategory;
     return inCategory.filter((observation) => {
       const airport = airportsByIcao.get(observation.icao);
-      return airport === undefined || fits(airport);
+      // A station X-Plane has no airport for has no scenery, custom or not.
+      if (customOnly && !airport?.isCustom) return false;
+      return airport === undefined || !fits || fits(airport);
     });
-  }, [data, category, fits, airportsByIcao]);
+  }, [data, category, fits, customOnly, airportsByIcao]);
 
   const counts = useMemo(() => {
     const totals = {} as Record<WeatherCategory, number>;
@@ -90,6 +96,11 @@ export function WeatherTab({ airports, fits, onPick }: WeatherTabProps) {
           );
         })}
       </ToggleGroup>
+
+      <label className="flex items-center justify-between gap-2">
+        <span className="xp-label min-w-0 truncate">{t('explorePanel.random.customOnly')}</span>
+        <Switch checked={customOnly} onCheckedChange={setCustomOnly} />
+      </label>
 
       {observations.length === 0 ? (
         <p className="text-muted-foreground py-6 text-center text-xs">
@@ -157,6 +168,7 @@ export function WeatherTab({ airports, fits, onPick }: WeatherTabProps) {
                     <span className="text-muted-foreground text-2xs">
                       {t('explore.weather.minutesAgo', { minutes: observation.ageMinutes })}
                     </span>
+                    <TrafficCounts className="ml-auto" counts={traffic.get(observation.icao)} />
                   </div>
 
                   {!known && (

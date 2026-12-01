@@ -1172,7 +1172,8 @@
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "気象現象",
       "departures": "出発",
-      "arrivals": "到着"
+      "arrivals": "到着",
+      "allTraffic": "全機"
     },
     "activeRunway": "使用滑走路",
     "activeRunways": "使用滑走路",
@@ -1222,7 +1223,9 @@
       "runwayVariantCount_other": "滑走路 {{count}}",
       "variantCount_one": "バリアント 1",
       "variantCount_other": "バリアント {{count}}",
-      "allVariants": "すべて"
+      "allVariants": "すべて",
+      "radar": "レーダー",
+      "radarHint": "初期進入フィックスなし。ATCのレーダー誘導が必要です。"
     },
     "noRunwaysMatching": "\"{{query}}\"に一致する滑走路なし",
     "noHelipads": "ヘリパッドなし",
@@ -2367,7 +2370,8 @@
         "international": "国際"
       },
       "customOnly": "カスタムシーナリーのみ",
-      "atcOnly": "VATSIM 管制オンライン",
+      "onlineOnly": "オンラインの空港のみ",
+      "chooseNetwork": "先にネットワークを選択してください",
       "weather": "目的地の天気",
       "roll": "フライトを探す",
       "reroll": "引き直す",

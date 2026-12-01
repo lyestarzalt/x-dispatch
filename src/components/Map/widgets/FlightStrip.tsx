@@ -1,12 +1,4 @@
-import {
-  type CSSProperties,
-  Fragment,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Crosshair, PictureInPicture2, Plane } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -459,16 +451,14 @@ export default function FlightStrip({
                 'backdrop-blur-xl',
                 !detached && 'cursor-grab active:cursor-grabbing'
               )}
-              style={{ opacity, ...(detached ? noDragStyle : {}) }}
+              style={{ opacity }}
             >
               <div className="flex items-center">
                 {detached && leadingActions && (
                   <div className="self-start py-0.5 pl-0.5">{leadingActions}</div>
                 )}
 
-                {/* The aircraft identity doubles as the detached window’s native drag handle. */}
                 <div
-                  style={detached ? ({ WebkitAppRegion: 'drag' } as CSSProperties) : undefined}
                   className={cn(
                     'flex items-center gap-1.5 py-2 pr-3',
                     detached && leadingActions ? 'pl-1.5' : 'pl-3'
@@ -705,9 +695,6 @@ interface DataColumnProps {
   adjustHint?: string;
 }
 
-/** The detached window drags by the strip; a column that takes the wheel must not. */
-const noDragStyle = { WebkitAppRegion: 'no-drag' } as CSSProperties;
-
 /**
  * PFD colours: live values white, the selected autopilot value magenta and placed
  * over the digits like a bug on the tape, with the label at the left of that row.
@@ -752,7 +739,6 @@ function DataColumn({
     <div
       ref={rootRef}
       className={cn('flex min-w-0 flex-col items-start', adjustable && 'cursor-ns-resize')}
-      style={adjustable ? noDragStyle : undefined}
       title={adjustable ? adjustHint : undefined}
       onClick={onActivate}
     >

@@ -1,16 +1,15 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PlaneLanding, PlaneTakeoff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useUnits } from '@/hooks/useUnits';
 import { greatCircleNm } from '@/lib/flightplan/builder/geometry';
-import { trafficCountsByAirport } from '@/lib/networkTraffic/stations';
 import type { NauticalMiles } from '@/lib/utils/geomath';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { useNetworkTraffic } from '@/queries/useNetworkTraffic';
 import { useMapStore } from '@/stores/mapStore';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
 import { GateSizeTag } from './GateSizeTag';
+import { TrafficCounts, useExploreTraffic } from './TrafficCounts';
 
 interface OnlineTabProps {
   airports: Airport[];
@@ -22,11 +21,11 @@ interface OnlineTabProps {
 export function OnlineTab({ airports, onPick }: OnlineTabProps) {
   const { t } = useTranslation();
   const units = useUnits();
-  const { network, pilots } = useNetworkTraffic();
+  const { network } = useNetworkTraffic();
   const staffing = useMapStore((s) => s.atcStaffing);
   const departure = usePlanBuilderStore((s) => s.departure);
 
-  const traffic = useMemo(() => trafficCountsByAirport(pilots), [pilots]);
+  const traffic = useExploreTraffic();
   const byIcao = useMemo(() => new Map(airports.map((a) => [a.icao, a])), [airports]);
   const rows = useMemo(() => {
     const from = departure
@@ -89,24 +88,7 @@ export function OnlineTab({ airports, onPick }: OnlineTabProps) {
                   {role}
                 </Badge>
               ))}
-              {counts && (
-                <span className="ml-auto flex shrink-0 items-center gap-2 text-xs">
-                  <span
-                    className="text-cat-emerald flex items-center gap-1"
-                    aria-label={`${counts.departures} ${t('airportInfo.conditions.departures')}`}
-                  >
-                    <PlaneTakeoff className="h-3 w-3" />
-                    <span className="font-mono tabular-nums">{counts.departures}</span>
-                  </span>
-                  <span
-                    className="text-cat-amber flex items-center gap-1"
-                    aria-label={`${counts.arrivals} ${t('airportInfo.conditions.arrivals')}`}
-                  >
-                    <PlaneLanding className="h-3 w-3" />
-                    <span className="font-mono tabular-nums">{counts.arrivals}</span>
-                  </span>
-                </span>
-              )}
+              <TrafficCounts className="ml-auto" counts={counts} />
             </div>
           </div>
         </button>

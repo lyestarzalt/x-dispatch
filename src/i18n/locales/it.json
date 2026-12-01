@@ -1172,7 +1172,8 @@
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Fenomeni",
       "departures": "Partenze",
-      "arrivals": "Arrivi"
+      "arrivals": "Arrivi",
+      "allTraffic": "Tutto il traffico"
     },
     "activeRunway": "Pista attiva",
     "activeRunways": "Piste attive",
@@ -1222,7 +1223,9 @@
       "runwayVariantCount_other": "{{count}} piste",
       "variantCount_one": "1 variante",
       "variantCount_other": "{{count}} varianti",
-      "allVariants": "Tutti"
+      "allVariants": "Tutti",
+      "radar": "Radar",
+      "radarHint": "Nessun fix di avvicinamento iniziale. Vettori radar ATC richiesti."
     },
     "noRunwaysMatching": "Nessuna pista corrispondente a \"{{query}}\"",
     "noHelipads": "Nessuna piazzola elicotteri",
@@ -2367,7 +2370,8 @@
         "international": "Internazionale"
       },
       "customOnly": "Solo scenari custom",
-      "atcOnly": "ATC VATSIM online",
+      "onlineOnly": "Solo aeroporti online",
+      "chooseNetwork": "Scegli prima una rete",
       "weather": "Meteo a destinazione",
       "roll": "Trova un volo",
       "reroll": "Ritira",

@@ -161,6 +161,7 @@ export const DESKTOP_ONLY_CHANNELS: readonly string[] = [
   'app:clearCache',
   'app:clickMenuItem',
   'app:closeWindow',
+  'app:dragFlightStrip',
   'app:getAppMenu',
   'app:installUpdate',
   'app:openConfigFolder',

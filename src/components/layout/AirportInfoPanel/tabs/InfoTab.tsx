@@ -554,6 +554,7 @@ function mergeFreqRows(staticFreqs: Frequency[], liveRows: AtcRow[]): MergedFreq
       live: match
         ? {
             badgeLabel: match.badgeLabel,
+            isAtis: match.role === 'ATIS',
             callsign: match.callsign,
             controllerName: match.summary,
             frequency: match.frequency,
@@ -573,6 +574,7 @@ function mergeFreqRows(staticFreqs: Frequency[], liveRows: AtcRow[]): MergedFreq
       badgeVariant: r.badgeVariant,
       live: {
         badgeLabel: r.badgeLabel,
+        isAtis: r.role === 'ATIS',
         callsign: r.callsign,
         controllerName: r.summary,
         frequency: r.frequency,

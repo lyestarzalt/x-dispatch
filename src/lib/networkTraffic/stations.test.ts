@@ -10,6 +10,7 @@ import {
   fromIvaoAtc,
   fromVatsimAtis,
   fromVatsimController,
+  staffedCallsignPrefixes,
   stationAirport,
   trafficCountsByAirport,
 } from './stations';
@@ -158,5 +159,17 @@ describe('trafficCountsByAirport', () => {
     expect(counts.get('EGLL')).toEqual({ departures: 2, arrivals: 1 });
     expect(counts.get('KJFK')).toEqual({ departures: 1, arrivals: 1 });
     expect(counts.get('EDDF')).toBeUndefined();
+  });
+});
+
+describe('staffedCallsignPrefixes', () => {
+  it('collects the prefix of every position online, on either network', () => {
+    const stations = [
+      fromVatsimController(controller('JFK_TWR')),
+      fromVatsimController(controller('jfk_gnd')),
+      fromVatsimAtis(atis),
+    ];
+    expect(staffedCallsignPrefixes(stations)).toEqual(new Set(['JFK', 'EGLL']));
+    expect(staffedCallsignPrefixes([])).toEqual(new Set());
   });
 });

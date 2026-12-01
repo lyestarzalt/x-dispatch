@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
@@ -13,7 +13,7 @@ import { trackEvent, useAirportProcedures, useFaaAirportCharts } from '@/queries
 import { useAppStore } from '@/stores/appStore';
 import type { ResolvedProcedure as Procedure } from '@/types/navigation';
 import { ChartControls } from './info/ChartControls';
-import { groupProcedures, variantSpread } from './route/procedureGroups';
+import { groupProcedures, needsRadarVectors, variantSpread } from './route/procedureGroups';
 
 const APPROACH_CHART_GROUP = 'approaches';
 
@@ -141,29 +141,31 @@ export default function RouteTab() {
 
   return (
     <div>
-      {/* Type toggle */}
-      <Tabs value={activeType} onValueChange={handleTypeChange} className="mb-6">
-        <TabsList variant="line" className="border-border/30 gap-4">
-          {(['SID', 'STAR', 'APP'] as ProcedureType[]).map((type) => (
-            <TabsTrigger key={type} value={type} className="px-0 text-sm">
-              {type === 'APP' ? t('airportInfo.routeTab.tabApproach') : type}
-              <span className="text-muted-foreground/50 ml-2">{counts[type]}</span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      {/* Type toggle: stays in view while the list scrolls under it (GitHub #460). */}
+      <div className="bg-card sticky top-0 z-10 -mx-4 -mt-4 mb-4 px-4 pt-4">
+        <Tabs value={activeType} onValueChange={handleTypeChange}>
+          <TabsList variant="line" className="border-border/30 gap-4">
+            {(['SID', 'STAR', 'APP'] as ProcedureType[]).map((type) => (
+              <TabsTrigger key={type} value={type} className="px-0 text-sm">
+                {type === 'APP' ? t('airportInfo.routeTab.tabApproach') : type}
+                <span className="text-muted-foreground/50 ml-2">{counts[type]}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-      {startRunway && (
-        <label className="text-muted-foreground -mt-3 mb-4 flex items-center gap-2 text-xs">
-          <Switch
-            checked={onlyStartRunway}
-            onCheckedChange={setOnlyStartRunway}
-            className="scale-75"
-            aria-label={t('airportInfo.routeTab.onlyRunway', { rwy: startRunway })}
-          />
-          {t('airportInfo.routeTab.onlyRunway', { rwy: startRunway })}
-        </label>
-      )}
+        {startRunway && (
+          <label className="text-muted-foreground flex items-center gap-2 py-2 text-xs">
+            <Switch
+              checked={onlyStartRunway}
+              onCheckedChange={setOnlyStartRunway}
+              className="scale-75"
+              aria-label={t('airportInfo.routeTab.onlyRunway', { rwy: startRunway })}
+            />
+            {t('airportInfo.routeTab.onlyRunway', { rwy: startRunway })}
+          </label>
+        )}
+      </div>
 
       {/* Procedure list */}
       {grouped.length === 0 ? (
@@ -224,6 +226,8 @@ export default function RouteTab() {
                 : proc.runway
                   ? t('simbriefDialog.header.runway', { rwy: proc.runway })
                   : null;
+              // No fix to navigate to: say so where the IAF would be named (GitHub #457).
+              const radar = needsRadarVectors(group.variants);
 
               return (
                 <div key={group.name} className="flex items-center">
@@ -238,12 +242,20 @@ export default function RouteTab() {
                     )}
                   >
                     {name}
-                    <div className="flex items-center gap-2">
-                      {subtitle && (
-                        <span className="text-muted-foreground/50 text-xs">{subtitle}</span>
-                      )}
-                      {isSelected && <Check className="h-4 w-4" />}
-                    </div>
+                    {radar ? (
+                      <span
+                        className="text-warning shrink-0 text-xs font-medium uppercase"
+                        title={t('airportInfo.routeTab.radarHint')}
+                      >
+                        {t('airportInfo.routeTab.radar')}
+                      </span>
+                    ) : (
+                      subtitle && (
+                        <span className="text-muted-foreground/50 shrink-0 text-xs">
+                          {subtitle}
+                        </span>
+                      )
+                    )}
                   </Button>
                   {actions}
                 </div>
@@ -346,14 +358,11 @@ export default function RouteTab() {
                           )}
                         >
                           <span className="text-sm">{displayLabel}</span>
-                          <span className="flex shrink-0 items-center gap-2">
-                            {showRunway && proc.runway && (
-                              <span className="text-muted-foreground/50 text-xs">
-                                {t('simbriefDialog.header.runway', { rwy: proc.runway })}
-                              </span>
-                            )}
-                            {isSelected && <Check className="h-3.5 w-3.5" />}
-                          </span>
+                          {showRunway && proc.runway && (
+                            <span className="text-muted-foreground/50 shrink-0 text-xs">
+                              {t('simbriefDialog.header.runway', { rwy: proc.runway })}
+                            </span>
+                          )}
                         </Button>
                       );
                     })}

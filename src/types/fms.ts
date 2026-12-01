@@ -85,6 +85,8 @@ export interface EnrichedWaypoint extends FMSWaypoint {
   frequency?: number; // 114.50 (for VOR/NDB)
   navaidType?: string; // "VOR-DME", "NDB", etc.
   region?: string; // ICAO region code "DA"
+  /** The fix is an RNAV waypoint and nothing else, so the map draws the RNAV symbol. */
+  rnav?: boolean;
 
   // Flight phase (SimBrief only)
   stage?: 'CLB' | 'CRZ' | 'DSC';

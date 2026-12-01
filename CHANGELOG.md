@@ -10,10 +10,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **HD Mesh and other tile-only scenery zips install.** Each zip becomes its own pack in Custom Scenery.
+- **VATSIM and IVAO in every Explore list.** Random, Weather and Routes get the network switch and show departures and arrivals at each airport.
+- **RNAV waypoints have their own symbol on the route.** A four-pointed star; fixes that are also conventional intersections keep the triangle.
+- **RADAR on an ILS or LOC with no initial approach fix.** The approach list shows it where the IAF would be named.
+- **ALL TRAFFIC on a single ATIS.** An airport with no separate arrival and departure ATIS says so in the frequency list.
+- **Custom scenery only in Explore → Weather.**
 
 ### Changed
 
 - **Add-ons up to 100 GB install.** The limit was 20 GB.
+- **The flight strip window drags from anywhere on it.** The pointer shows a hand, and its buttons drag it too when the press travels.
+- **The flight strip window stays on screen.** It stops at the top and bottom edges.
+- **Random's online filter works with IVAO.** "Online airports only" follows the network chosen at the top of the card.
+- **SID, STAR and Approach tabs stay in view** while the procedure list scrolls.
+- **ARR and DEP tags line up** in the runway list, arrival above departure.
+- **Both sets of flight strip window buttons look the same.** The left set was dimmed.
+- **No checkmark on the selected procedure.** The row is already highlighted, and the transition name no longer shifts.
+- **Explore → Routes shows route names in full.**
 
 ### Fixed
 

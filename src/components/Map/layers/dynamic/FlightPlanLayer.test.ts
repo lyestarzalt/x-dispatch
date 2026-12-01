@@ -445,4 +445,37 @@ describe('addFlightPlanLayer', () => {
     expect(removeLayer).toHaveBeenCalled();
     expect(map.getLayer('flightplan-route-line')).toBeUndefined();
   });
+
+  // GitHub #455. HAROB is an RNAV waypoint in earth_fix.dat (type W), JARIT a named
+  // intersection (R) and BOSOX both (C): only the first is drawn with the RNAV star.
+  it('draws an RNAV-only waypoint with the RNAV symbol and the others with the triangle', () => {
+    const { map, sources } = fakeMap();
+    const route = plan(['KSEA', 'HAROB', 'JARIT', 'BOSOX', 'KBOS']);
+    route.waypoints[1] = wp({
+      id: 'HAROB',
+      latitude: 47.243333,
+      longitude: -123.040833,
+      rnav: true,
+    });
+    route.waypoints[2] = wp({ id: 'JARIT', latitude: 40.714042, longitude: -74.389031 });
+    route.waypoints[3] = wp({
+      id: 'BOSOX',
+      latitude: 42.201886,
+      longitude: -71.627678,
+      rnav: false,
+    });
+    addFlightPlanLayer(map as never, route);
+
+    const symbols = Object.fromEntries(
+      sources
+        .get('flightplan-waypoints-source')!
+        .data!.features.map((f) => [f.properties?.id, f.properties?.symbolType])
+    );
+    expect(symbols).toMatchObject({
+      KSEA: 'fp-airport',
+      HAROB: 'fp-rnav',
+      JARIT: 'fp-fix',
+      BOSOX: 'fp-fix',
+    });
+  });
 });

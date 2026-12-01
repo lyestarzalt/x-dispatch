@@ -88,6 +88,15 @@ function hasMapFlag(descCode: string | undefined): boolean {
 }
 
 /**
+ * The Initial Approach Fix flag: DESC_CODE's 4th character is A (IAF), C (IAF with a holding
+ * pattern) or D (IAF that is also the final approach course fix). Read untrimmed, like the
+ * MAP flag.
+ */
+function hasIafFlag(descCode: string | undefined): boolean {
+  return 'ACD'.includes((descCode ?? '').charAt(3) || '-');
+}
+
+/**
  * Parse fix type from CIFP field
  */
 function parseFixType(value: string): FixTypeCode {
@@ -297,6 +306,7 @@ function parseWaypoint(data: string[]): ProcedureWaypoint | null {
     verticalAngle,
     rnp,
     holdTimeMin,
+    isInitialApproachFix: hasIafFlag(data[8]),
     // Set by parseWaypointsFromLines, which knows the leg's sequence relative to the MAP.
     isMissedApproach: false,
   };

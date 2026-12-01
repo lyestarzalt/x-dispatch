@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lock, LockOpen, Map as MapIcon, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -7,6 +7,7 @@ import TaxiMiniMap from '@/components/Map/widgets/TaxiMiniMap';
 import { Button } from '@/components/ui/button';
 import { useFlightStripGuidance } from '@/hooks/useFlightStripGuidance';
 import { useFlightStripOpacity } from '@/hooks/useFlightStripOpacity';
+import { NO_WINDOW_DRAG_ATTR, useFlightStripWindowDrag } from '@/hooks/useFlightStripWindowDrag';
 import { useSettingsStorageSync } from '@/hooks/useSettingsStorageSync';
 import { aspectChanged } from '@/lib/flightStrip/windowFit';
 import { cn } from '@/lib/utils/helpers';
@@ -15,9 +16,6 @@ import { usePlaneStateStream } from '@/queries/useXPlaneWebSocket';
 import { usePlaneStore } from '@/stores/planeStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useTaxiGuidanceStore } from '@/stores/taxiGuidanceStore';
-
-const dragStyle = { WebkitAppRegion: 'drag' } as CSSProperties;
-const noDragStyle = { WebkitAppRegion: 'no-drag' } as CSSProperties;
 
 /** The scale that fits the content inside the frame, recomputed when either resizes. */
 function useFitScale(
@@ -110,15 +108,12 @@ function useReportGrips(gripRefs: React.RefObject<HTMLDivElement | null>[], scal
  */
 function StripControls({
   gripRef,
-  quiet = false,
   locked,
   taxiMap,
   onToggleTaxiMap,
   inFlight,
 }: {
   gripRef: React.RefObject<HTMLDivElement | null>;
-  /** The second set: faint until the pointer is on it, so the strip does not show six buttons. */
-  quiet?: boolean;
   locked: boolean;
   taxiMap: boolean;
   inFlight: boolean;
@@ -126,14 +121,7 @@ function StripControls({
 }) {
   const { t } = useTranslation();
   return (
-    <div
-      ref={gripRef}
-      className={cn(
-        'flex flex-col',
-        quiet && 'opacity-30 transition-opacity focus-within:opacity-100 hover:opacity-100'
-      )}
-      style={noDragStyle}
-    >
+    <div ref={gripRef} className="flex flex-col">
       <Button
         variant="ghost"
         size="icon-xs"
@@ -177,7 +165,8 @@ function StripControls({
 
 /**
  * The whole renderer of the detached flight strip window. The window has no title bar:
- * unlocked, the strip area drags it, the edges resize it and the strip scales to fit.
+ * unlocked, a press anywhere on the strip drags it (`useFlightStripWindowDrag`), the edges
+ * resize it and the strip scales to fit.
  * Locked, main lets every click through to the simulator; main watches the cursor and
  * lets the strip's buttons alone take clicks.
  */
@@ -217,14 +206,18 @@ export function FlightStripWindow() {
   const scale = useFitScale(frameRef, stripRef);
   useReportStripShape(stripRef);
   useReportGrips([leadingGripRef, trailingGripRef], scale);
+  const { dragging, handlers: dragHandlers } = useFlightStripWindowDrag(!locked);
 
   return (
-    // The padding stays outside the drag region so the window edges keep resizing.
     <div className="relative h-screen w-screen overflow-hidden p-1">
       <div
         ref={frameRef}
-        className="flex h-full w-full items-center justify-center overflow-hidden"
-        style={locked ? undefined : dragStyle}
+        className={cn(
+          'flex h-full w-full items-center justify-center overflow-hidden',
+          // The hand says the strip can be moved from here; the buttons keep their own cursor.
+          !locked && (dragging ? 'cursor-grabbing' : 'cursor-grab')
+        )}
+        {...dragHandlers}
       >
         <div
           ref={stripRef}
@@ -236,7 +229,6 @@ export function FlightStripWindow() {
             onCenterPlane={() => {}}
             leadingActions={
               <StripControls
-                quiet
                 gripRef={leadingGripRef}
                 locked={locked}
                 taxiMap={taxiMap}
@@ -262,7 +254,8 @@ export function FlightStripWindow() {
                   )}
                   data-strip-opacity="map"
                   className="bg-card border-border/50 h-56 w-0 min-w-full overflow-hidden rounded-b-xl border-t"
-                  style={{ ...noDragStyle, opacity: mapOpacity }}
+                  style={{ opacity: mapOpacity }}
+                  {...{ [NO_WINDOW_DRAG_ATTR]: '' }}
                 >
                   <TaxiMiniMap scale={scale} airborne={airborne && keepMap} />
                 </div>
