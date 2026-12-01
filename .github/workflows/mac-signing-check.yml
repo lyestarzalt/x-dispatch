@@ -1,0 +1,93 @@
+name: Mac signing check
+
+# Builds, signs and notarizes the Mac app exactly as a release does, and keeps the dmg
+# as a build artifact. Nothing is published: no tag, no release, no update feed. It is
+# the way to try a change to signing without cutting a release candidate.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - scripts/pack-velopack.sh
+      - scripts/mac-signing-keychain.sh
+      - packaging/mac.entitlements
+      - .github/workflows/mac-signing-check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-signing-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sign:
+    name: Sign and notarize (${{ matrix.name }})
+    # Pull requests from forks get no secrets, so there is nothing to sign with.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ matrix.os }}
+    # The job waits on Apple's notary; a stuck one fails here and can be re-run.
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: mac-apple-silicon
+            arch: arm64
+          - os: macos-15-intel
+            name: mac-intel
+            arch: x64
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set up .NET (Velopack packer)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Set up macOS signing
+        run: bash scripts/mac-signing-keychain.sh
+        env:
+          MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+
+      # A release falls back to an ad hoc signature without the secrets; this check
+      # exists to prove the real one, so it stops here instead.
+      - name: Require a Developer ID
+        run: |
+          if [ -z "${MAC_SIGN_IDENTITY:-}" ]; then
+            echo "::error::No Developer ID was set up; the signing secrets are missing."
+            exit 1
+          fi
+
+      - name: Package app
+        run: npm run package -- --arch=${{ matrix.arch }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+      # No delta: the check never reads the live update feed.
+      - name: Sign, notarize and pack (Velopack)
+        run: bash scripts/pack-velopack.sh rc release-assets feed
+        env:
+          VELOPACK_NO_DELTA: '1'
+
+      - name: Upload the signed dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-${{ matrix.name }}
+          path: release-assets/*.dmg
+          retention-days: 3
