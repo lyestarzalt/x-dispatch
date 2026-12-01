@@ -67,3 +67,25 @@ export function parseWaypoints(content: string): ParseResult<Waypoint[]> {
     },
   };
 }
+
+/** How a fix is flown, from the first letter of its ARINC 424 waypoint type. */
+export type WaypointUsage = 'rnav' | 'conventional' | 'both';
+
+const USAGE_BY_TYPE: Record<string, WaypointUsage> = {
+  W: 'rnav', // RNAV waypoint
+  R: 'conventional', // named intersection
+  C: 'both', // named intersection that is also an RNAV waypoint
+};
+
+/**
+ * Whether a fix is an RNAV waypoint, a conventional intersection or both. `description`
+ * is what follows the region on its earth_fix.dat line ("4464727 HAROB"): the number
+ * packs the three ARINC 424 type letters, the first in its lowest byte. Null for any
+ * other type (NDB as waypoint, VFR point, unnamed intersection) and for a line without
+ * the number (files before XP 11.50).
+ */
+export function waypointUsage(description: string): WaypointUsage | null {
+  const packed = Number(description.trim().split(/\s+/)[0]);
+  if (!Number.isInteger(packed) || packed <= 0) return null;
+  return USAGE_BY_TYPE[String.fromCharCode(packed & 0xff)] ?? null;
+}

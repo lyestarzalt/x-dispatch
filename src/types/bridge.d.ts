@@ -133,6 +133,8 @@ declare global {
       ) => void;
       /** Strip window only: asks the main window to flip the lock setting. */
       toggleFlightStripLock: () => void;
+      /** Strip window only: the pilot is dragging the strip, so main moves the window with the cursor. */
+      dragFlightStrip: (phase: import('@/lib/flightStrip/windowDrag').StripDragPhase) => void;
       /** Strip window only: the strip's natural size, so main keeps the window the same shape. */
       setFlightStripContentSize: (size: { width: number; height: number }) => void;
       getCliFlags: () => Promise<CliFlags>;

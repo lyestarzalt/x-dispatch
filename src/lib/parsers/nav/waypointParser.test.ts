@@ -3,7 +3,7 @@ import { resolve } from 'path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Waypoint } from '@/types/navigation';
 import type { ParseResult } from '../types';
-import { parseWaypoints } from './waypointParser';
+import { parseWaypoints, waypointUsage } from './waypointParser';
 
 // ---------------------------------------------------------------------------
 // Fixture setup
@@ -106,5 +106,30 @@ describe('Required fields', () => {
 describe('Parse errors', () => {
   it('has zero parse errors', () => {
     expect(result.errors).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// RNAV or conventional (GitHub #455). Lines from earth_fix.dat, cycle 2610.
+// ---------------------------------------------------------------------------
+
+describe('waypointUsage', () => {
+  it('reads an RNAV waypoint (ARINC type W): HAROB, AAYRR at KSEA', () => {
+    expect(waypointUsage('4464727 HAROB')).toBe('rnav');
+    expect(waypointUsage('4530263 AAYRR')).toBe('rnav');
+  });
+
+  it('reads a named intersection (type R): JARIT on the KEWR ILS 11', () => {
+    expect(waypointUsage('4607058 JARIT')).toBe('conventional');
+  });
+
+  it('reads a fix that is both (type C): BOSOX, SSOXS', () => {
+    expect(waypointUsage('5916995 BOSOX')).toBe('both');
+    expect(waypointUsage('4464707 SSOXS')).toBe('both');
+  });
+
+  it('gives null when the line carries no type', () => {
+    expect(waypointUsage('')).toBeNull();
+    expect(waypointUsage('HAROB')).toBeNull();
   });
 });

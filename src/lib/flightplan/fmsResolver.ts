@@ -2,6 +2,7 @@
  * FMS Flight Plan Resolver
  * Enriches FMS waypoints with data from our navigation database.
  */
+import { waypointUsage } from '@/lib/parsers/nav/waypointParser';
 import {
   getNavaidEnrichedById,
   getWaypointNearestById,
@@ -62,6 +63,7 @@ function resolveWaypoint(
       return {
         found: true,
         region: waypoint.region,
+        rnav: waypointUsage(waypoint.description) === 'rnav',
       };
     }
     return { found: false };

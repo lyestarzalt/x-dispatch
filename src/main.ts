@@ -33,6 +33,13 @@ import { registerCompanionAppsIPC } from './lib/companionApps/ipc';
 import { getDbPath, getSqlite, initDb, isDbReady, recoverFromCorruption } from './lib/db';
 import { registerFlightRecorderIPC } from './lib/flightRecorder/ipc';
 import { type SimPresence, createSimPresence } from './lib/flightStrip/simPresence';
+import {
+  type ScreenPoint,
+  type ScreenRect,
+  clampStripBounds,
+  draggedStripBounds,
+  parseStripDragPhase,
+} from './lib/flightStrip/windowDrag';
 import { type Size, fitWindowToContent, parseContentSize } from './lib/flightStrip/windowFit';
 import {
   DEFAULT_FLIGHT_STRIP_WINDOW_OPTIONS,
@@ -820,6 +827,8 @@ let flightStripCaptureWatch: ReturnType<typeof setInterval> | null = null;
 /** The button areas in the strip window's content area, as the strip last reported them. */
 let flightStripGrip: FlightStripGripRect[] = [];
 const FLIGHT_STRIP_CAPTURE_POLL_MS = 50;
+/** Where the window and the cursor were when the pilot began dragging the strip. */
+let flightStripDrag: { bounds: ScreenRect; cursor: ScreenPoint } | null = null;
 
 function setFlightStripCapture(capture: boolean): void {
   if (flightStripCapture === capture) return;
@@ -927,6 +936,9 @@ function openFlightStripWindow(): void {
   windowState.manage(win);
   // Older versions could save a maximized strip window; it never comes back that way.
   if (win.isMaximized()) win.unmaximize();
+  // A position saved off the top or bottom of the screen comes back in reach.
+  const restored = win.getBounds();
+  win.setBounds(clampStripBounds(restored, screen.getDisplayMatching(restored).workArea));
   flightStripWindow = win;
   flightStripCapture = false;
   flightStripContent = null;
@@ -970,6 +982,7 @@ function openFlightStripWindow(): void {
     if (flightStripWindow === win) {
       flightStripWindow = null;
       flightStripGrip = [];
+      flightStripDrag = null;
       syncFlightStripCaptureWatch();
       flightStripSimPresence?.dispose();
       flightStripSimPresence = null;
@@ -1531,6 +1544,27 @@ function registerIpcHandlers() {
     flightStripContent = content;
     win.setAspectRatio(content.width / content.height);
     win.setContentSize(next.width, next.height);
+  });
+  // The strip is dragged from the page, so main moves the window after the cursor.
+  on('app:dragFlightStrip', (event, input: unknown) => {
+    if (!isFlightStripWindowOpen() || event.sender !== flightStripWindow!.webContents) return;
+    const phase = parseStripDragPhase(input);
+    const win = flightStripWindow!;
+    const cursor = screen.getCursorScreenPoint();
+    if (phase === 'start' && !flightStripOptions.locked) {
+      flightStripDrag = { bounds: win.getBounds(), cursor };
+    } else if (phase === 'move' && flightStripDrag) {
+      win.setBounds(
+        draggedStripBounds(
+          flightStripDrag.bounds,
+          flightStripDrag.cursor,
+          cursor,
+          screen.getDisplayNearestPoint(cursor).workArea
+        )
+      );
+    } else if (phase === 'end') {
+      flightStripDrag = null;
+    }
   });
   on('app:toggleFlightStripLock', (event) => {
     if (!isFlightStripWindowOpen() || event.sender !== flightStripWindow!.webContents) return;

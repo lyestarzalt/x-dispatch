@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { describe, expect, it } from 'vitest';
 import { parseCIFP } from './cifpParser';
 
@@ -298,5 +300,21 @@ describe('approach route type', () => {
     expect(byName.get('R19-Z/')).toBe('P'); // RNP AR
     expect(byName.get('R07/')).toBe('J'); // GNSS, a plain RNAV (GPS)
     expect(byName.get('L25/JST')).toBe('D'); // from the final rows, not the JST transition
+  });
+});
+
+// KEWR ILS 04R (IAF KILMA) and ILS 11 (starts at the intermediate fix JARIT), X-Plane 12 default data.
+const KEWR_ILS = readFileSync(resolve(__dirname, '__fixtures__/kewr-ils-11-04r.cifp.txt'), 'utf8');
+
+describe('initial approach fix', () => {
+  it('marks the fix the record codes as an IAF, and no other', () => {
+    const { approaches } = parseCIFP(KEWR_ILS, 'KEWR');
+    const iafs = (name: string, transition: string | null) =>
+      approaches
+        .find((a) => a.name === name && a.transition === transition)
+        ?.waypoints.filter((wp) => wp.isInitialApproachFix)
+        .map((wp) => wp.fixId);
+    expect(iafs('I04R', 'KILMA')).toEqual(['KILMA']);
+    expect(iafs('I11', null)).toEqual([]);
   });
 });

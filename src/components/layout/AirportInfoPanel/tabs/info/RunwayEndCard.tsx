@@ -40,6 +40,8 @@ export function RunwayEndCard({
   const units = useUnits();
   const end = runway.ends[endIndex];
   const displaced = end.dthr_length > 0;
+  // `any` is in use with no word on which way, so it carries no tag.
+  const tagged = use === 'arrival' || use === 'departure' || use === 'both';
 
   return (
     <div
@@ -71,21 +73,17 @@ export function RunwayEndCard({
                 </Badge>
               </CollapsibleTrigger>
             )}
-            {/* Only when the ATIS splits them; amber stays the LDA warning's colour. */}
-            {(use === 'departure' || use === 'both') && (
-              <span
-                className="text-muted-foreground text-2xs font-mono"
-                title={t('airportInfo.conditions.departures')}
-              >
-                DEP
-              </span>
-            )}
-            {(use === 'arrival' || use === 'both') && (
-              <span
-                className="text-muted-foreground text-2xs font-mono"
-                title={t('airportInfo.conditions.arrivals')}
-              >
-                ARR
+            {/* Holds the ILS chip's place, so the use tags line up down the list (GitHub #464). */}
+            {!ils && tagged && <span className="w-14 shrink-0" aria-hidden />}
+            {/* Arrival over departure, the order the ATIS lines use. */}
+            {tagged && (
+              <span className="text-muted-foreground text-2xs flex flex-col font-mono leading-none">
+                {(use === 'arrival' || use === 'both') && (
+                  <span title={t('airportInfo.conditions.arrivals')}>ARR</span>
+                )}
+                {(use === 'departure' || use === 'both') && (
+                  <span title={t('airportInfo.conditions.departures')}>DEP</span>
+                )}
               </span>
             )}
           </div>

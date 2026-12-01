@@ -92,7 +92,7 @@ const COLORS = {
 // SVG Symbols
 // ============================================================================
 
-// Chart-style symbols: hollow triangle waypoint, hexagon VOR, dotted circle NDB,
+// Chart-style symbols: hollow triangle waypoint, star RNAV waypoint, hexagon VOR, dotted circle NDB,
 // all drawn at 2x for crisp edges on high-density displays and scaled down by the layer.
 const SYMBOL_PX = 40;
 const HALO = `stroke="${COLORS.labelHalo}" stroke-width="5" stroke-linejoin="round"`;
@@ -106,6 +106,15 @@ function createFixSymbol(): string {
   return symbolSvg(
     `<polygon ${tri} fill="none" ${HALO}/>
      <polygon ${tri} fill="none" stroke="${COLORS.fix}" stroke-width="2.5" stroke-linejoin="round"/>`
+  );
+}
+
+/** The chart symbol for an RNAV waypoint: a four-pointed star (GitHub #455). */
+function createRnavSymbol(): string {
+  const star = 'points="20,6 23.5,16.5 34,20 23.5,23.5 20,34 16.5,23.5 6,20 16.5,16.5"';
+  return symbolSvg(
+    `<polygon ${star} fill="none" ${HALO}/>
+     <polygon ${star} fill="none" stroke="${COLORS.fix}" stroke-width="2.5" stroke-linejoin="round"/>`
   );
 }
 
@@ -394,7 +403,8 @@ function getSymbolId(wp: EnrichedWaypoint): string {
     case 28:
       return 'fp-latlon';
     default:
-      return 'fp-fix';
+      // A fix that is also a conventional intersection keeps the triangle.
+      return wp.rnav ? 'fp-rnav' : 'fp-fix';
   }
 }
 
@@ -427,6 +437,7 @@ export function addFlightPlanLayer(map: maplibregl.Map, fmsData: EnrichedFlightP
 
   // Load images (async, will appear when ready)
   loadImage(map, 'fp-fix', createFixSymbol(), 2);
+  loadImage(map, 'fp-rnav', createRnavSymbol(), 2);
   loadImage(map, 'fp-airport', createAirportSymbol(), 2);
   loadImage(map, 'fp-vor', createVORSymbol(), 2);
   loadImage(map, 'fp-ndb', createNDBSymbol(), 2);

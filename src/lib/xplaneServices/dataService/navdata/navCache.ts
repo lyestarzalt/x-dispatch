@@ -843,7 +843,7 @@ export function getWaypointNearestById(
   lat: number,
   lon: number,
   maxDistNm: NauticalMiles
-): { id: string; latitude: number; longitude: number; region: string } | null {
+): { id: string; latitude: number; longitude: number; region: string; description: string } | null {
   const db = getDb();
 
   const { minLat, maxLat, lonBuffer } = searchBox(lat, maxDistNm);
@@ -854,6 +854,7 @@ export function getWaypointNearestById(
       lat: waypoints.lat,
       lon: waypoints.lon,
       region: waypoints.region,
+      description: waypoints.description,
     })
     .from(waypoints)
     .where(
@@ -873,6 +874,7 @@ export function getWaypointNearestById(
     latitude: nearest.lat,
     longitude: nearest.lon,
     region: nearest.region,
+    description: nearest.description ?? '',
   };
 }
 

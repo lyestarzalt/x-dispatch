@@ -1172,7 +1172,8 @@
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Явления",
       "departures": "Вылеты",
-      "arrivals": "Прилёты"
+      "arrivals": "Прилёты",
+      "allTraffic": "Все борта"
     },
     "activeRunway": "Активная ВПП",
     "activeRunways": "Активные ВПП",
@@ -1222,7 +1223,9 @@
       "runwayVariantCount_other": "{{count}} ВПП",
       "variantCount_one": "1 вариант",
       "variantCount_other": "{{count}} вариантов",
-      "allVariants": "Все"
+      "allVariants": "Все",
+      "radar": "Радар",
+      "radarHint": "Нет начальной точки захода. Требуется радиолокационное векторение."
     },
     "noRunwaysMatching": "Нет ВПП по запросу \"{{query}}\"",
     "noHelipads": "Нет вертолётных площадок",
@@ -2367,7 +2370,8 @@
         "international": "Международные"
       },
       "customOnly": "Только своя сценерия",
-      "atcOnly": "Диспетчер VATSIM онлайн",
+      "onlineOnly": "Только аэропорты онлайн",
+      "chooseNetwork": "Сначала выберите сеть",
       "weather": "Погода в пункте назначения",
       "roll": "Найти рейс",
       "reroll": "Ещё раз",

@@ -1172,7 +1172,8 @@
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Weather omens",
       "departures": "Ships Sailin'",
-      "arrivals": "Ships Makin' Port"
+      "arrivals": "Ships Makin' Port",
+      "allTraffic": "All ships"
     },
     "activeRunway": "Active landin' strip",
     "activeRunways": "Active landin' strips",
@@ -1222,7 +1223,9 @@
       "runwayVariantCount_other": "{{count}} strips",
       "variantCount_one": "1 variant",
       "variantCount_other": "{{count}} variants",
-      "allVariants": "All"
+      "allVariants": "All",
+      "radar": "Radar",
+      "radarHint": "No first approach mark. Ye need radar headin's from the harbourmaster."
     },
     "noRunwaysMatching": "No strips matchin' \"{{query}}\", matey",
     "noHelipads": "No helo-perches found",
@@ -2367,7 +2370,8 @@
         "international": "Foreign shores"
       },
       "customOnly": "Custom scenery only",
-      "atcOnly": "VATSIM harbourmaster aboard",
+      "onlineOnly": "Manned harbours only",
+      "chooseNetwork": "Pick yer network first",
       "weather": "Weather at port",
       "roll": "Roll the bones",
       "reroll": "Roll again",

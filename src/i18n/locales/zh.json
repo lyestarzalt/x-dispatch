@@ -1172,7 +1172,8 @@
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "天气现象",
       "departures": "出发",
-      "arrivals": "到达"
+      "arrivals": "到达",
+      "allTraffic": "所有航班"
     },
     "activeRunway": "使用跑道",
     "activeRunways": "使用跑道",
@@ -1222,7 +1223,9 @@
       "runwayVariantCount_other": "{{count}} 条跑道",
       "variantCount_one": "1 个变体",
       "variantCount_other": "{{count}} 个变体",
-      "allVariants": "全部"
+      "allVariants": "全部",
+      "radar": "雷达",
+      "radarHint": "无起始进近定位点，需要管制雷达引导。"
     },
     "noRunwaysMatching": "未找到匹配 \"{{query}}\" 的跑道",
     "noHelipads": "无直升机停机坪",
@@ -2367,7 +2370,8 @@
         "international": "国际"
       },
       "customOnly": "仅自定义场景",
-      "atcOnly": "VATSIM 管制在线",
+      "onlineOnly": "仅在线机场",
+      "chooseNetwork": "请先选择网络",
       "weather": "目的地天气",
       "roll": "寻找航班",
       "reroll": "重新抽取",

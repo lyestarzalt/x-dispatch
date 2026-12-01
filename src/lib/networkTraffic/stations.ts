@@ -150,3 +150,16 @@ export function trafficCountsByAirport(
   }
   return counts;
 }
+
+/**
+ * Every callsign prefix with a position online ("JFK" of JFK_TWR, "EGLL" of EGLL_ATIS),
+ * for testing many airports at once against their ICAO or IATA code.
+ */
+export function staffedCallsignPrefixes(stations: NetworkStation[]): Set<string> {
+  const prefixes = new Set<string>();
+  for (const station of stations) {
+    const prefix = station.callsign.toUpperCase().split('_')[0];
+    if (prefix) prefixes.add(prefix);
+  }
+  return prefixes;
+}

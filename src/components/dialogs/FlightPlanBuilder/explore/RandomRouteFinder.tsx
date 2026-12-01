@@ -16,14 +16,16 @@ import {
   type RouteScope,
   findRandomRoutes,
 } from '@/lib/flightplan/builder/randomRoute';
+import { staffedCallsignPrefixes } from '@/lib/networkTraffic/stations';
 import type { NauticalMiles } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
 import type { WeatherCategory } from '@/lib/weatherScan/parseMetarFeed';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { WEATHER_CATEGORIES, trackEvent, useWeatherScanQuery } from '@/queries';
-import { getStaffedCallsignPrefixes, useVatsimQuery } from '@/queries/useVatsimQuery';
+import { useNetworkTraffic } from '@/queries/useNetworkTraffic';
 import type { RangeRingCategory } from '@/types/layers';
 import { GateSizeTag } from './GateSizeTag';
+import { TrafficCounts, useExploreTraffic } from './TrafficCounts';
 import { WEATHER_CATEGORY_ICON } from './weatherIcons';
 
 type LengthMode = 'time' | 'distance';
@@ -67,14 +69,16 @@ export function RandomRouteFinder({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [scope, setScope] = useState<RouteScope>('any');
   const [customOnly, setCustomOnly] = useState(false);
-  const [atcOnly, setAtcOnly] = useState(false);
+  const [onlineOnlyWanted, setOnlineOnly] = useState(false);
   const [weather, setWeather] = useState<WeatherCategory[]>([]);
   const [results, setResults] = useState<RandomRoute[] | null>(null);
 
   const weatherQuery = useWeatherScanQuery(weather.length > 0);
-  const vatsimQuery = useVatsimQuery(atcOnly);
-  const waiting =
-    (weather.length > 0 && weatherQuery.isLoading) || (atcOnly && vatsimQuery.isLoading);
+  // Either network, as picked at the top of the card; the filter needs one to be on.
+  const { network, stations } = useNetworkTraffic();
+  const traffic = useExploreTraffic();
+  const atcOnly = onlineOnlyWanted && network !== null;
+  const waiting = weather.length > 0 && weatherQuery.isLoading;
 
   const airportsByIcao = useMemo(() => {
     const index = new Map<string, Airport>();
@@ -119,7 +123,7 @@ export function RandomRouteFinder({
         weather,
         atcOnly,
       },
-      { weatherByIcao, staffedPrefixes: getStaffedCallsignPrefixes(vatsimQuery.data) }
+      { weatherByIcao, staffedPrefixes: staffedCallsignPrefixes(stations) }
     );
     setResults(routes);
     onSelectRoute(routes[0] ? { from: origin.icao, to: routes[0].airport.icao } : null);
@@ -200,9 +204,12 @@ export function RandomRouteFinder({
             <span className="xp-label min-w-0 truncate">{t('explorePanel.random.customOnly')}</span>
             <Switch checked={customOnly} onCheckedChange={setCustomOnly} />
           </label>
-          <label className="flex items-center justify-between gap-2">
-            <span className="xp-label min-w-0 truncate">{t('explorePanel.random.atcOnly')}</span>
-            <Switch checked={atcOnly} onCheckedChange={setAtcOnly} />
+          <label
+            className="flex items-center justify-between gap-2"
+            title={network === null ? t('explorePanel.random.chooseNetwork') : undefined}
+          >
+            <span className="xp-label min-w-0 truncate">{t('explorePanel.random.onlineOnly')}</span>
+            <Switch checked={atcOnly} onCheckedChange={setOnlineOnly} disabled={network === null} />
           </label>
 
           <div className="space-y-1.5">
@@ -266,7 +273,7 @@ export function RandomRouteFinder({
                       {route.airport.name}
                     </span>
                   </span>
-                  <span className="text-muted-foreground flex items-center gap-1.5 font-mono text-xs tabular-nums">
+                  <span className="text-muted-foreground flex w-full flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-xs whitespace-nowrap tabular-nums">
                     {units.distance(route.distanceNm as NauticalMiles)}
                     <span className="bg-border h-3 w-px shrink-0" aria-hidden />
                     {formatDuration(route.minutes * 60)}
@@ -290,10 +297,14 @@ export function RandomRouteFinder({
                     {route.staffed && (
                       <Radio
                         role="img"
-                        aria-label={t('explorePanel.random.atcOnly')}
+                        aria-label={t('common.online')}
                         className="text-success h-3.5 w-3.5"
                       />
                     )}
+                    <TrafficCounts
+                      className="font-sans"
+                      counts={traffic.get(route.airport.icao.toUpperCase())}
+                    />
                   </span>
                 </button>
                 <Button

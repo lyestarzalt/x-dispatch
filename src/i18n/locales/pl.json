@@ -1172,7 +1172,8 @@
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Zjawiska",
       "departures": "Odloty",
-      "arrivals": "Przyloty"
+      "arrivals": "Przyloty",
+      "allTraffic": "Cały ruch"
     },
     "activeRunway": "Aktywna droga startowa",
     "activeRunways": "Aktywne drogi startowe",
@@ -1222,7 +1223,9 @@
       "runwayVariantCount_other": "{{count}} pasów",
       "variantCount_one": "1 wariant",
       "variantCount_other": "{{count}} wariantów",
-      "allVariants": "Wszystkie"
+      "allVariants": "Wszystkie",
+      "radar": "Radar",
+      "radarHint": "Brak punktu podejścia początkowego. Wymagane wektorowanie radarowe ATC."
     },
     "noRunwaysMatching": "Brak dróg startowych pasujących do \"{{query}}\"",
     "noHelipads": "Brak lądowisk",
@@ -2367,7 +2370,8 @@
         "international": "Międzynarodowe"
       },
       "customOnly": "Tylko własna sceneria",
-      "atcOnly": "ATC VATSIM online",
+      "onlineOnly": "Tylko lotniska online",
+      "chooseNetwork": "Najpierw wybierz sieć",
       "weather": "Pogoda w celu",
       "roll": "Znajdź lot",
       "reroll": "Losuj ponownie",

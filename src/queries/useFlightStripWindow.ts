@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { StripDragPhase } from '@/lib/flightStrip/windowDrag';
 import {
   DEFAULT_FLIGHT_STRIP_WINDOW_OPTIONS,
   type FlightStripWindowOptions,
@@ -48,4 +49,9 @@ export function useFlightStripWindowOptions(): FlightStripWindowOptions {
     refetchOnWindowFocus: false,
   });
   return data ?? DEFAULT_FLIGHT_STRIP_WINDOW_OPTIONS;
+}
+
+/** Strip window only: tells main the pilot began, continues or ended dragging the strip. */
+export function sendFlightStripDrag(phase: StripDragPhase): void {
+  window.appAPI.dragFlightStrip(phase);
 }
