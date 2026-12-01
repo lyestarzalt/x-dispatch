@@ -64,6 +64,19 @@ case "$(uname -s)" in
       --signAppIdentity "${MAC_SIGN_IDENTITY:--}" --signEntitlements packaging/mac.entitlements)
     if [ -n "${MAC_SIGN_IDENTITY:-}" ]; then
       PLATFORM_ARGS+=(--notaryProfile "$MAC_NOTARY_PROFILE" --keychain "$MAC_KEYCHAIN")
+      # Signing a bundle does not reach every binary inside it: the notary refused
+      # libffmpeg.dylib, libvk_swiftshader.dylib and Squirrel's ShipIt, which sit in
+      # Electron's frameworks outside the places codesign descends into, and the same
+      # goes for 7za and the .node add-ons in app.asar.unpacked. So each Mach-O file is
+      # signed by name first, deepest first, and vpk seals the bundles over them.
+      signed=0
+      while IFS= read -r binary; do
+        file -b "$binary" | grep -q 'Mach-O' || continue
+        codesign --force --options runtime --timestamp --entitlements packaging/mac.entitlements \
+          --sign "$MAC_SIGN_IDENTITY" --keychain "$MAC_KEYCHAIN" "$binary"
+        signed=$((signed + 1))
+      done < <(find "$APP/Contents" -type f | awk '{ print gsub("/", "/") " " $0 }' | sort -rn | cut -d' ' -f2-)
+      echo "Signed $signed binaries inside the app."
     fi
     INSTALLER_GLOB='*-Portable.zip'
     INSTALLER_NAME="X-Dispatch-$VERSION-$([ "$ARCH" = arm64 ] && echo mac-apple-silicon || echo mac-intel).dmg"

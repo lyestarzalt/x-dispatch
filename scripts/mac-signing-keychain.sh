@@ -51,6 +51,18 @@ IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN" \
   | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -n 1)"
 [ -n "$IDENTITY" ] || { echo "::error::No 'Developer ID Application' certificate in the .p12."; exit 1; }
 
+# A certificate that runs out stops every Mac release, and a new one takes a signing
+# request, the Apple portal and a new MAC_CERT_P12 secret. Say so two months ahead.
+PEM="$(security find-certificate -c "$IDENTITY" -p "$KEYCHAIN")"
+EXPIRES="$(openssl x509 -noout -enddate <<< "$PEM" | cut -d= -f2)"
+if ! openssl x509 -noout -checkend 0 <<< "$PEM" > /dev/null; then
+  echo "::error::The Developer ID certificate expired on $EXPIRES."
+  exit 1
+fi
+if ! openssl x509 -noout -checkend $((60 * 24 * 3600)) <<< "$PEM" > /dev/null; then
+  echo "::warning::The Developer ID certificate expires on $EXPIRES. Create a new one and update MAC_CERT_P12 and MAC_CERT_PASSWORD."
+fi
+
 xcrun notarytool store-credentials "$PROFILE" --key "$API_KEY" --key-id "$APPLE_API_KEY_ID" \
   --issuer "$APPLE_API_ISSUER_ID" --keychain "$KEYCHAIN" > /dev/null
 
