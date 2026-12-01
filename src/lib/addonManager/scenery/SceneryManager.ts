@@ -5,7 +5,7 @@ import { mapWithConcurrency } from '@/lib/utils/async';
 import { errorMessage } from '@/lib/utils/errors';
 import logger from '@/lib/utils/logger';
 import { resolveLnkSync } from '@/lib/utils/resolveLnk';
-import { fileInUseError } from '../core/fileErrors';
+import { REMOVE_TREE, fileInUseError } from '../core/fileErrors';
 import {
   type ParsedIniEntry,
   type Result,
@@ -423,7 +423,7 @@ export class SceneryManager {
       if (wasSymlink) {
         await fs.promises.unlink(entry.fullPath);
       } else {
-        await fs.promises.rm(entry.fullPath, { recursive: true, force: true });
+        await fs.promises.rm(entry.fullPath, REMOVE_TREE);
       }
     } catch (e) {
       return err(

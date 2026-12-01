@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **HD Mesh and other tile-only scenery zips install.** Each zip becomes its own pack in Custom Scenery.
+
+### Changed
+
+- **Add-ons up to 100 GB install.** The limit was 20 GB.
+
+### Fixed
+
+- **Deleting an add-on retries when a file is briefly held.** A scanner or X-Plane holding one file left the folder half deleted.
+- **Scenery libraries packed inside a wrapper folder install.** Airport Environment HD and similar were refused as "not a complete add-on".
+- **7z add-ons install on exFAT drives on macOS.** The hidden `._` files macOS writes there stopped the install.
+- **A full drive is reported before extracting.** Large 7z packs failed with "the archive couldn't be read" when the drive had no room.
+
 ## [2.20.0] - 2026-11-28
 
 ### Added

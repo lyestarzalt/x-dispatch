@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { errorMessage } from '@/lib/utils/errors';
-import { fileInUseError } from '../../core/fileErrors';
+import { REMOVE_TREE, fileInUseError } from '../../core/fileErrors';
 import type { BrowserError, Result } from '../../core/types';
 import { err, ok } from '../../core/types';
 import { validatePathWithin } from './pathGuard';
@@ -29,7 +29,7 @@ export function deleteAircraft(
   }
 
   try {
-    fs.rmSync(folder, { recursive: true, force: true });
+    fs.rmSync(folder, REMOVE_TREE);
     return ok(undefined);
   } catch (e) {
     return err(
@@ -58,7 +58,7 @@ export function deletePlugin(xplanePath: string, pluginFolder: string): Result<v
   }
 
   try {
-    fs.rmSync(folder, { recursive: true, force: true });
+    fs.rmSync(folder, REMOVE_TREE);
     return ok(undefined);
   } catch (e) {
     return err(
@@ -91,7 +91,7 @@ export function deleteLivery(
   }
 
   try {
-    fs.rmSync(folder, { recursive: true, force: true });
+    fs.rmSync(folder, REMOVE_TREE);
     return ok(undefined);
   } catch (e) {
     return err(

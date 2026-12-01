@@ -1,5 +1,8 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fileInUseError, isWindowsProgramFiles } from './fileErrors';
+import { REMOVE_TREE, fileInUseError, isWindowsProgramFiles } from './fileErrors';
 
 /** The error Node throws, with the fields the file system sets. */
 function fsError(code: string, syscall: string, path: string): NodeJS.ErrnoException {
@@ -67,5 +70,16 @@ describe('isWindowsProgramFiles', () => {
     expect(isWindowsProgramFiles('C:\\Program Files\\X-Plane 12')).toBe(true);
     expect(isWindowsProgramFiles('D:/Program Files (x86)/X-Plane 12')).toBe(true);
     expect(isWindowsProgramFiles('D:\\Games\\X-Plane 12')).toBe(false);
+  });
+});
+
+describe('REMOVE_TREE', () => {
+  it('retries a folder that is briefly held, and removes it whole', () => {
+    expect(REMOVE_TREE.maxRetries).toBeGreaterThan(0);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'xd-rm-'));
+    fs.mkdirSync(path.join(dir, 'Documents', 'Airport Rules - Attachments'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'Documents', 'Airport Rules - Attachments', 'a.pdf'), 'pdf');
+    fs.rmSync(dir, REMOVE_TREE);
+    expect(fs.existsSync(dir)).toBe(false);
   });
 });

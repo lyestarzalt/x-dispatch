@@ -17,6 +17,27 @@ interface Marker {
   /** The add-on's folder inside the archive, with a trailing slash; null at the root. */
   root: string | null;
   liveryInfo?: DetectedLiveryInfo;
+  /** See `DetectedItem.wrapIn`. */
+  wrapIn?: string;
+}
+
+const EARTH_NAV_DATA = 'Earth nav data';
+/** A 10° tile folder or a 1° tile name: `+40-130`, `-27+115`. */
+const TILE_NAME = /^[+-]\d{2}[+-]\d{3}$/;
+
+/**
+ * Some meshes (HD Mesh v4) ship tile folders alone, meant to be dropped into a
+ * pack's `Earth nav data`. Returns the folder above the tile folder ('' at the
+ * archive root), or null when the .dsf is not laid out that way.
+ */
+function bareTileRoot(dsfPath: string): string | null {
+  const parts = dsfPath.split('/').filter((p) => p.length > 0);
+  if (parts.length < 2) return null;
+  if (parts.some((part) => part.toLowerCase() === 'earth nav data')) return null;
+  const file = parts[parts.length - 1] ?? '';
+  const folder = parts[parts.length - 2] ?? '';
+  if (!TILE_NAME.test(file.replace(/\.dsf$/i, '')) || !TILE_NAME.test(folder)) return null;
+  return parts.length === 2 ? '' : parts.slice(0, -2).join('/') + '/';
 }
 
 /**
@@ -116,8 +137,10 @@ function getAddonRootWithin(markerPath: string, markerType: AddonType): string |
     }
 
     case 'SceneryLibrary': {
+      // X-Plane reads library.txt at the pack's root only, so its folder is the pack,
+      // however many wrapper folders the archive puts above it.
       const parent = path.dirname(markerPath);
-      return parent === '.' || parts.length === 0 ? null : parts[0] + '/';
+      return parent === '.' || parts.length === 0 ? null : parent + '/';
     }
 
     case 'Navdata': {
@@ -205,11 +228,15 @@ export function detectAddons(
 
     const markerType = detectMarkerType(entry.path);
     if (markerType) {
-      markers.push({
-        path: entry.path,
-        type: markerType,
-        root: getAddonRoot(entry.path, markerType),
-      });
+      const tileRoot =
+        markerType === 'Scenery' && path.extname(entry.path).toLowerCase() === '.dsf'
+          ? bareTileRoot(entry.path)
+          : null;
+      markers.push(
+        tileRoot === null
+          ? { path: entry.path, type: markerType, root: getAddonRoot(entry.path, markerType) }
+          : { path: entry.path, type: markerType, root: tileRoot || null, wrapIn: EARTH_NAV_DATA }
+      );
 
       // Track actual plugin directories for exclusion (not the addon root,
       // which can be the whole archive and falsely overlap with aircraft roots)
@@ -304,6 +331,7 @@ export function detectAddons(
       warnings: [],
     };
     if (marker.liveryInfo) item.liveryInfo = marker.liveryInfo;
+    if (marker.wrapIn) item.wrapIn = marker.wrapIn;
     if (marker.type === 'Scenery') {
       const variants = detectSceneryVariants(entries, internalRoot ?? '');
       if (variants.length > 0) item.variants = variants;

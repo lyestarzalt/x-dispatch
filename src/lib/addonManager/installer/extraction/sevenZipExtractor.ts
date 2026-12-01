@@ -187,7 +187,7 @@ export async function extractSevenZip(
 /**
  * Move contents from a subdirectory up to the parent
  */
-async function moveContentsUp(sourceDir: string, targetDir: string): Promise<void> {
+export async function moveContentsUp(sourceDir: string, targetDir: string): Promise<void> {
   const entries = await fs.promises.readdir(sourceDir, { withFileTypes: true });
 
   for (const entry of entries) {
@@ -200,6 +200,9 @@ async function moveContentsUp(sourceDir: string, targetDir: string): Promise<voi
       // Same volume, so a rename moves multi-GB folders without copying
       await fs.promises.rename(srcPath, dstPath);
     } catch {
+      // On a drive without extended attributes (exFAT, FAT) macOS keeps them in a
+      // `._name` file beside `name` and moves it with `name`: it is already up there.
+      if (!fs.existsSync(srcPath)) continue;
       await fs.promises.cp(srcPath, dstPath, { recursive: true, force: true });
     }
   }

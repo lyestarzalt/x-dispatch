@@ -131,6 +131,57 @@ describe('InstallerManager.analyze', () => {
     });
   });
 
+  it('installs a scenery library from the folder that holds library.txt, not the wrapper above it', async () => {
+    // Airport_Environment_HD_2.13.zip (Sentry X-DISPATCH-9G): the library sits one folder down.
+    const zip = await archive('Airport_Environment_HD_2.13.zip', {
+      'Part 1 (Read me)/readme.txt': 'read me',
+      'Part 2 (Scenery library)/Airport_Environment_HD/library.txt': 'A\n800\nLIBRARY',
+      'Part 2 (Scenery library)/Airport_Environment_HD/objects/lamp.obj': 'obj',
+    });
+    const { item, result } = await installFirst(new InstallerManager(xplane), zip);
+    expect(item.addonType).toBe('SceneryLibrary');
+    expect(result?.errorCode).toBeUndefined();
+    expect(result?.success).toBe(true);
+    expect(readTree(path.join(xplane, 'Custom Scenery', 'Airport_Environment_HD'))).toEqual({
+      'library.txt': 'A\n800\nLIBRARY',
+      'objects/lamp.obj': 'obj',
+    });
+  });
+
+  it('installs a zip of bare scenery tiles as a pack, inside Earth nav data', async () => {
+    // XP11_HD_Mesh_V4_-30+110-Australia.zip (Sentry X-DISPATCH-9G): tile folders and nothing else.
+    const zip = await archive('XP11_HD_Mesh_V4_-30+110-Australia.zip', {
+      '-30+110/-27+115.dsf': 'dsf a',
+      '-30+110/-28+114.dsf': 'dsf b',
+    });
+    const { item, result } = await installFirst(new InstallerManager(xplane), zip);
+    expect(item.addonType).toBe('Scenery');
+    expect(result?.errorCode).toBeUndefined();
+    expect(result?.success).toBe(true);
+    expect(
+      readTree(path.join(xplane, 'Custom Scenery', 'XP11_HD_Mesh_V4_-30+110-Australia'))
+    ).toEqual({
+      'Earth nav data/-30+110/-27+115.dsf': 'dsf a',
+      'Earth nav data/-30+110/-28+114.dsf': 'dsf b',
+    });
+  });
+
+  it('refuses an install the drive has no room for, before extracting', async () => {
+    const zip = await archive('Bird.zip', { 'Bird/bird.acf': 'acf' });
+    const statfs = vi
+      .spyOn(fs.promises, 'statfs')
+      .mockResolvedValue({ bavail: 0, bsize: 4096 } as fs.StatsFs);
+    try {
+      const { result } = await installFirst(new InstallerManager(xplane), zip);
+      expect(result?.success).toBe(false);
+      expect(result?.errorCode).toBe('DISK_SPACE');
+      expect(fs.existsSync(path.join(xplane, 'Aircraft', 'Bird'))).toBe(false);
+      expect(fs.readdirSync(xplane).filter((n) => n.startsWith('.xdispatch-staging'))).toEqual([]);
+    } finally {
+      statfs.mockRestore();
+    }
+  });
+
   it('installs from a dropped folder', async () => {
     const folder = tree(path.join(dir, 'KSEA Seattle'), {
       'Earth nav data/+40-130/+47-123.dsf': 'dsf',
