@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Both sets of flight strip window buttons look the same.** The left set was dimmed.
 - **No checkmark on the selected procedure.** The row is already highlighted, and the transition name no longer shifts.
 - **Explore → Routes shows route names in full.**
+- **The Mac app is signed and notarized.** macOS opens it without the "Open Anyway" step or the Terminal command.
 
 ### Fixed
 
