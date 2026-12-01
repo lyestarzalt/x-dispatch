@@ -113,8 +113,10 @@ if [ "$BASE" = "darwin-$ARCH" ]; then
   if [ -n "${MAC_SIGN_IDENTITY:-}" ]; then
     # vpk only knows the app and its packages; the dmg is ours to sign and notarize.
     codesign --sign "$MAC_SIGN_IDENTITY" --keychain "$MAC_KEYCHAIN" --timestamp "$ASSETS/$INSTALLER_NAME"
+    # Apple usually answers in minutes; the first submission of a new account took 35.
+    # Without a limit a slow notary holds the job until GitHub kills it at six hours.
     xcrun notarytool submit "$ASSETS/$INSTALLER_NAME" --keychain-profile "$MAC_NOTARY_PROFILE" \
-      --keychain "$MAC_KEYCHAIN" --wait
+      --keychain "$MAC_KEYCHAIN" --wait --timeout 45m
     xcrun stapler staple "$ASSETS/$INSTALLER_NAME"
     spctl --assess --type open --context context:primary-signature --verbose=2 "$ASSETS/$INSTALLER_NAME"
   fi

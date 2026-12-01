@@ -70,6 +70,8 @@ jobs:
     name: Build (${{ matrix.name }})
     needs: compute-version
     runs-on: ${{ matrix.os }}
+    # Mac jobs wait on Apple's notary; a stuck one fails here and can be re-run.
+    timeout-minutes: 120
     strategy:
       matrix:
         include:
