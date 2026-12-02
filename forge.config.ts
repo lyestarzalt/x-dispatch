@@ -67,11 +67,13 @@ const config: ForgeConfig = {
     new FusesPlugin({
       version: FuseVersion.V1,
       [FuseV1Options.RunAsNode]: false,
-      // On for Mac builds signed with a Developer ID (mac-signing-keychain.sh sets the
-      // identity). Ad hoc builds stay off: every update has a new code identity, so the
-      // cookie key in the keychain would prompt again each time.
-      [FuseV1Options.EnableCookieEncryption]:
-        process.platform === 'darwin' && Boolean(process.env.MAC_SIGN_IDENTITY),
+      // Off, signed or not. On, Electron keeps the cookie key in the macOS keychain as
+      // "X-Dispatch Safe Storage", and macOS asks "X-Dispatch wants to use your
+      // confidential information" whenever the entry was made by a build with another
+      // code identity: every ad hoc update, and the first Developer ID build on a Mac
+      // that ran an older one (2.21.0-rc.1). Pilots read that prompt as a red flag, and
+      // the app keeps nothing in cookies worth it.
+      [FuseV1Options.EnableCookieEncryption]: false,
       [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
       // Production builds disable --inspect for security. E2E builds keep it
       // enabled because Playwright's electron driver needs it to attach for
