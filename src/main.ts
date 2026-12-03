@@ -530,6 +530,16 @@ const MENU_COMMAND_ANALYTICS = Object.fromEntries(
   MENU_COMMANDS.map((c) => [c, c.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`)])
 ) as Record<MenuCommand, (typeof ANALYTICS_SHORTCUTS)[number]>;
 
+/**
+ * Whether an IPC message came from the main window. A destroyed window throws on
+ * `webContents`, and `mainWindow` is never cleared (Sentry X-DISPATCH-5Q).
+ */
+function isFromMainWindow(event: Electron.IpcMainEvent): boolean {
+  return (
+    mainWindow !== null && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents
+  );
+}
+
 /** A crashed main window would otherwise stay blank until the user restarts the app. */
 function recoverCrashedWindow(webContents: Electron.WebContents): void {
   const win = mainWindow;
@@ -1470,27 +1480,27 @@ function registerIpcHandlers() {
   handle('app:checkForUpdates', () => checkForUpdatesNow());
   on('app:setNativeLabels', (event, labels: unknown) => {
     // Only the desktop window speaks for the menu's language.
-    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    if (!isFromMainWindow(event)) return;
     nativeLabels = parseNativeLabels(labels);
     installAppMenu();
     refreshRecentsMenus();
   });
   on('app:setDesktopPrefs', (event, prefs: unknown) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    if (!isFromMainWindow(event)) return;
     desktopPrefs = parseDesktopPrefs(prefs);
     refreshRecentsMenus();
   });
   on('app:requestAttention', (event) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    if (!isFromMainWindow(event)) return;
     requestAttention();
   });
   on('app:airportOpened', (event, icao: unknown, name: unknown) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    if (!isFromMainWindow(event)) return;
     if (typeof icao !== 'string' || !isValidICAO(icao)) return;
     recordRecentAirport(icao.toUpperCase(), typeof name === 'string' ? name.slice(0, 80) : '');
   });
   on('app:setBetaUpdates', (event, enabled: unknown) => {
-    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    if (!isFromMainWindow(event)) return;
     if (typeof enabled !== 'boolean' || (enabled && !updateStatus.get().betaAvailable)) return;
     analytics.track('beta_toggled', { enabled });
     betaEnabled = enabled;
@@ -1510,14 +1520,14 @@ function registerIpcHandlers() {
   handle('app:getFlightStripWindowOptions', () => flightStripOptions);
   on('app:setFlightStripWindowOptions', (event, options: unknown) => {
     // The main window owns the settings; the strip only asks for a change.
-    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    if (!isFromMainWindow(event)) return;
     flightStripOptions = parseFlightStripWindowOptions(options);
     applyFlightStripOptions();
   });
   handle('app:getFlightStripGuidance', () => flightStripGuidance);
   on('app:setFlightStripGuidance', (event, routes: unknown) => {
     // The main window plans the routes; the strip window only follows them.
-    if (!mainWindow || event.sender !== mainWindow.webContents) return;
+    if (!isFromMainWindow(event)) return;
     flightStripGuidance = parseGuidanceRoutes(routes);
     if (isFlightStripWindowOpen()) {
       flightStripWindow!.webContents.send('app:flightStripGuidance', flightStripGuidance);
@@ -3017,7 +3027,9 @@ function registerIpcHandlers() {
       logger.data.info(`Taxi route written to ${filePath}`);
       return { success: true, path: filePath };
     } catch (error) {
-      logger.data.error('Failed to write taxi route', error);
+      // The X-Plane folder refusing the write is the pilot's disk, not a fault of ours;
+      // the caller shows the failure (Sentry X-DISPATCH-2P).
+      logger.data.warn('Failed to write taxi route', error);
       return { success: false, error: (error as Error).message };
     }
   });

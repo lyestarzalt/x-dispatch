@@ -93,29 +93,34 @@ export function normalizeSimawareData(
   _version: string,
   raw: SimawareCollection
 ): VatsimTraconFeature[] {
-  return raw.features
-    .map((feature) => {
-      const prefixes = Array.isArray(feature.properties.prefix) ? feature.properties.prefix : [];
+  return (
+    raw.features
+      // The upstream file has carried a feature with no properties; one bad entry
+      // must not cost every sector (Sentry X-DISPATCH-9Z).
+      .filter((feature) => Boolean(feature?.properties && feature.geometry))
+      .map((feature) => {
+        const prefixes = Array.isArray(feature.properties.prefix) ? feature.properties.prefix : [];
 
-      return {
-        id: feature.properties.id,
-        name: feature.properties.name,
-        prefixes,
-        suffix: feature.properties.suffix || undefined,
-        geometry: feature.geometry,
-        label:
-          typeof feature.properties.label_lon === 'number' &&
-          typeof feature.properties.label_lat === 'number'
-            ? ([feature.properties.label_lon, feature.properties.label_lat] as [number, number])
-            : undefined,
-      } satisfies VatsimTraconFeature;
-    })
-    .filter((feature) => feature.prefixes.length > 0)
-    .sort((a, b) => {
-      if (a.suffix && !b.suffix) return -1;
-      if (!a.suffix && b.suffix) return 1;
-      return 0;
-    });
+        return {
+          id: feature.properties.id,
+          name: feature.properties.name,
+          prefixes,
+          suffix: feature.properties.suffix || undefined,
+          geometry: feature.geometry,
+          label:
+            typeof feature.properties.label_lon === 'number' &&
+            typeof feature.properties.label_lat === 'number'
+              ? ([feature.properties.label_lon, feature.properties.label_lat] as [number, number])
+              : undefined,
+        } satisfies VatsimTraconFeature;
+      })
+      .filter((feature) => feature.prefixes.length > 0)
+      .sort((a, b) => {
+        if (a.suffix && !b.suffix) return -1;
+        if (!a.suffix && b.suffix) return 1;
+        return 0;
+      })
+  );
 }
 
 export function buildSectorDataset(args: {
