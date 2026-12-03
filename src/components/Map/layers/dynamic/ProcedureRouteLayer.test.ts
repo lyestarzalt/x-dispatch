@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ResolvedProcedureWaypoint } from '@/types/navigation';
 import {
+  PROCEDURE_ROUTE_LAYER_IDS,
   addProcedureRouteLayer,
   createLegLabelGeoJSON,
   createRouteGeoJSON,
   createWaypointGeoJSON,
   omitFlightPlanWaypoints,
+  removeProcedureRouteLayer,
 } from './ProcedureRouteLayer';
+import { DIRECTION_ARROW_IMAGE_ID } from './routeStyle';
 
 const gilon = { fixId: 'GILON', latitude: 43.91, longitude: 5.42 };
 const luc = { fixId: 'LUC', latitude: 43.62, longitude: 6.12 };
@@ -159,6 +162,8 @@ function stackMap() {
     order,
     map: {
       getStyle: () => ({ layers: [] }),
+      // The arrow and badge images are already registered; nothing is loaded in a test.
+      hasImage: () => true,
       getSource: (id: string) => (sources.has(id) ? { setData: vi.fn() } : undefined),
       addSource: (id: string) => sources.add(id),
       removeSource: (id: string) => sources.delete(id),
@@ -190,8 +195,11 @@ describe('addProcedureRouteLayer', () => {
       ([layer]) => layer as unknown as { type: string; paint: Record<string, unknown> }
     );
     const line = layers.find((layer) => layer.type === 'line')!.paint['line-color'];
-    for (const layer of layers.filter((layer) => layer.type === 'symbol'))
-      expect(layer.paint['text-color']).toBe(line);
+    const texts = layers.filter(
+      (layer) => layer.type === 'symbol' && 'text-color' in (layer.paint ?? {})
+    );
+    expect(texts.length).toBeGreaterThan(0);
+    for (const layer of texts) expect(layer.paint['text-color']).toBe(line);
   });
 
   // MapLibre places the top symbol layer first, so the top one wins a collision. A course label
@@ -209,6 +217,54 @@ describe('addProcedureRouteLayer', () => {
     expect(order.indexOf('procedure-waypoint-labels')).toBeGreaterThan(
       order.indexOf('procedure-leg-labels')
     );
+  });
+
+  // A turn the long way round crosses its own track, and a hold reads either way: arrowheads
+  // inside the line say which way it is flown, as on a chart.
+  it('marks the direction of flight with arrowheads along the line', () => {
+    const { map, order } = stackMap();
+    const added = vi.spyOn(map, 'addLayer');
+    addProcedureRouteLayer(map as never, {
+      type: 'SID',
+      name: 'BJA1A',
+      waypoints: [wp(gilon), wp(luc)],
+    });
+    const arrows = added.mock.calls
+      .map(([layer]) => layer as unknown as Record<string, unknown>)
+      .find((layer) => layer.id === 'procedure-route-arrows') as {
+      type: string;
+      source: string;
+      filter?: unknown;
+      layout: Record<string, unknown>;
+    };
+    expect(arrows.type).toBe('symbol');
+    // The same lines as the route itself, missed approach and holds included: no filter.
+    expect(arrows.source).toBe('procedure-route-source');
+    expect(arrows.filter).toBeUndefined();
+    // Placed along the line and turned with it, so each points where the line goes.
+    expect(arrows.layout['symbol-placement']).toBe('line');
+    expect(arrows.layout['icon-rotation-alignment']).toBe('map');
+    expect(arrows.layout['icon-image']).toBe(DIRECTION_ARROW_IMAGE_ID);
+    // Never dropped for a label, and never pushing one out.
+    expect(arrows.layout['icon-allow-overlap']).toBe(true);
+    expect(arrows.layout['icon-ignore-placement']).toBe(true);
+    // Above both lines, under the fixes and their names.
+    const at = (id: string) => order.indexOf(id);
+    expect(at('procedure-route-arrows')).toBeGreaterThan(at('procedure-route'));
+    expect(at('procedure-route-arrows')).toBeGreaterThan(at('procedure-route-missed'));
+    expect(at('procedure-route-arrows')).toBeLessThan(at('procedure-waypoints'));
+  });
+
+  it('removes and lists the arrows with the rest of the preview', () => {
+    const { map, order } = stackMap();
+    addProcedureRouteLayer(map as never, {
+      type: 'SID',
+      name: 'BJA1A',
+      waypoints: [wp(gilon), wp(luc)],
+    });
+    expect(PROCEDURE_ROUTE_LAYER_IDS).toContain('procedure-route-arrows');
+    removeProcedureRouteLayer(map as never);
+    expect(order).toEqual([]);
   });
 
   // The preview leaves a fix the plan already labels to the plan's label, which sat under the
