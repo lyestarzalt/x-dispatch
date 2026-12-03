@@ -650,9 +650,567 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - If X-Dispatch's local data gets damaged, the app now rebuilds it by itself instead of failing to start.
 
-## Earlier releases
+## [2.2.0] - 2026-09-29
 
-Releases up to 2.2.0 are listed on the [website changelog](https://x-dispatch.app/changelog/).
+### Added
+
+- Daylight planner in the flight plan builder.
+- Satellite cloud overlay on the map, with Meteosat coverage for Europe. It fades out as you zoom in on an airport.
+- The flight strip shows the NAV1 frequency after the course.
+- The navaid popup shows the station's elevation.
+- The aircraft list shows the version of add-on aircraft, including per-model files such as `version-777.txt`.
+- Settings names your navigation data provider and flags an expired AIRAC cycle.
+- Optional anonymous usage statistics. Nothing is sent unless you agree.
+
+### Changed
+
+- Downloads and updates come from dl.x-dispatch.app.
+- Windows checks for updates every four hours.
+- The planner's save status has its own row above **Save to X-Plane**.
+
+### Fixed
+
+- The map no longer moves when you select a SID, STAR or approach, or edit the plan you already have open.
+- SID and STAR lines are drawn from their published legs.
+- Custom navigation data is detected, and its AIRAC validity is worked out from the cycle number.
+- Quitting the app is never delayed.
+
+## [2.1.0] - 2026-09-27
+
+### Added
+
+- Animations across the app: dialogs and panels ease in and out, tabs crossfade, lists settle into place.
+- The landing report slides in and counts up to your touchdown rate.
+- Range rings sweep out from the selected airport, show compass ticks and resize in 15 minute steps.
+- Right-click menus on scenery, plugin and aircraft entries.
+- Add-on install progress on the Windows taskbar icon.
+- A system notification when you land while the app is hidden, with a switch in Settings.
+
+### Changed
+
+- Redesigned flight strip: large primary readings, autopilot targets beside each label, and a small attitude indicator.
+- Add-on enable and disable switches respond at once.
+- Loading navigation data no longer freezes the interface.
+- The map is smoother in flight and around busy airports.
+- Add-on and aircraft scans stay responsive, and the aircraft list handles large hangars.
+
+## [2.0.1] - 2026-09-26
+
+### Fixed
+
+- Installing scenery no longer edits `scenery_packs.ini`; the app asks you to start X-Plane once instead.
+- Switching an add-on on or off no longer writes the Skunkcrafts updater's disabled flag.
+- A disabled Global Airports entry stays disabled.
+- Linux: the launch file is written next to the sim, and the Output folder is used only when it exists.
+
+## [2.0.0] - 2026-09-26
+
+### Added
+
+- Flight planner (alpha): pick departure and arrival, auto-route on real airways with SIDs and STARs, cross the Atlantic on the current North Atlantic Tracks, and save straight to X-Plane as a `.fms` file.
+- Flight recorder: every flight is recorded with its trail, a landing report with touchdown rate, a replay and a logbook.
+- Airfield lighting: runway, taxiway and approach lights drawn from the airport data, including the sequenced flashers on final.
+- Ground weather: rain, snow, fog and wind across the airport from the live METAR.
+- X-Plane AI and TCAS traffic on the map with callsign and type.
+- Your aircraft drawn at true size with shadow, label and navigation lights.
+- Stands show operator type, size and airlines, with a hover card.
+- Night on the globe: lit by the sun, with city lights after dark.
+- Live weather tab in Explore.
+- Click any navaid or plan waypoint for its frequency, bearing and distance from your aircraft.
+- Clock widget with Zulu and local time.
+- Flight setup: a conditions card that previews the sky for your time and weather, a weight and fuel gauge, and the add-on studio in the aircraft list.
+- Add-on manager: move scenery packs across priority tiers and discard a pending order.
+
+### Changed
+
+- The flight strip shows the autopilot targets and the NAV1 course next to the live values.
+- SID and STAR lists are filtered to the selected runway.
+- Launch failures are explained in plain words instead of error codes.
+- The map repaints less when idle, and the approach light animation is much lighter.
+
+### Fixed
+
+- Procedures are read correctly for every runway.
+- Exported `.fms` files include the AIRAC cycle and pass X-Plane's checks.
+- The plane tracker no longer disappears during scenery loads or when X-Plane stalls, and reconnects within seconds after an X-Plane restart.
+- The title bar and alerts stay visible above full-screen dialogs.
+- Windows: `Log.txt` is read correctly.
+- SimBrief downloads keep the file extension for add-ons that need a tagged name.
+
+## [1.9.2] - 2026-06-23
+
+### Changed
+
+- The website link in About points to x-dispatch.app.
+
+## [1.9.1] - 2026-05-27
+
+### Added
+
+- macOS and Linux are told when a new release is out.
+- Copy the flight setup to the clipboard for bug reports.
+
+### Fixed
+
+- Map and window errors while the app starts or closes.
+
+## [1.9.0] - 2026-05-21
+
+### Added
+
+- Tune an airport frequency into COM1 or COM2 from the airport panel.
+- Favourite airports and a home airport, with star and home markers on the map. The app can open your home airport at startup.
+- ILS glide slope drawn in 3D.
+
+### Fixed
+
+- Tooltips are no longer cut off by the panel they sit in.
+- Airport details with several words are kept whole, and the full location is shown.
+
+## [1.8.3] - 2026-05-16
+
+### Added
+
+- Reopen the full SimBrief briefing from the compact panel.
+
+### Changed
+
+- Startup loading progress is more detailed.
+- The support link is back in Settings → About.
+- Cleaner wording in several languages.
+
+### Fixed
+
+- Switching VATSIM or IVAO off removes the pilots from the map.
+
+## [1.8.2] - 2026-05-11
+
+### Fixed
+
+- A failure to start X-Plane (no permission, file not found) is shown in the launch dialog.
+- The taxi route stays on top of airport markings.
+- A map error when two layers loaded at the same moment.
+
+## [1.8.1] - 2026-05-11
+
+### Fixed
+
+- A crash when two shortcuts in Custom Scenery pointed to the same folder.
+
+## [1.8.0] - 2026-05-10
+
+### Added
+
+- Arrival mode: a taxi route from the landing runway to your gate.
+- VATSIM sector overlays and ATC details per airport.
+- Companion apps: start tools such as X-Plane Map Enhancement together with X-Plane, from a suggested list or your own entries.
+- X-Plane log viewer in Settings, with search, an **Open Log.txt** button and a report dialog.
+- SimBrief flight plan export to the aircraft folders you choose, from Settings or the briefing.
+- Map style picker you can extend with your own styles.
+- Custom title bar on Windows, Linux and macOS.
+- ILS details per runway end.
+- Airport codes are clickable across the app.
+- Terrain elevation under the cursor.
+- Command-line arguments are passed on to X-Plane.
+- Windows shortcuts (`.lnk`) in Custom Scenery are followed.
+- Pirate language.
+
+### Changed
+
+- Airport dots adapt to the basemap, with a halo ring.
+- A warning when X-Plane needs administrator rights to start, checked before launch.
+- The arrival gate dropdown is gone; your start position is the gate.
+
+### Fixed
+
+- 8.33 kHz frequencies are read correctly.
+- Network requests time out instead of hanging the app.
+- The gate selection and taxi route are kept after Launch.
+- The arrival route starts at the rollout end of the landing runway.
+- SimBrief export file names come from the flight plan, and names with adjacent dots are accepted again.
+- A dead zone for clicks at steep map pitch.
+
+## [1.7.0] - 2026-04-26
+
+### Added
+
+- Taxi routing: pick a gate and a runway and the route is found on the airport's taxi network. Drag the line to reroute it.
+- The taxi route is exported for Follow the Greens style add-ons, with taxiway names and gate heading, and written on launch.
+- Graphics tab in Settings with switches for surface detail, taxiway glow and the approach light animation.
+- Support tab in Settings with a feedback form and a Discord link.
+- Hints per operating system for file permission and file lock errors.
+
+### Changed
+
+- The livery grid scrolls row by row.
+- Animations that kept the graphics card busy are off or throttled.
+
+### Fixed
+
+- A black screen when switching airports.
+- Navigation layers disappearing after an airport switch.
+- Loops in the taxi route.
+
+### Removed
+
+- The taxiway light animation and the FPS counter in the debug overlay.
+
+## [1.6.1] - 2026-04-16
+
+### Added
+
+- Custom X-Plane launch arguments in Settings, with a list of the known ones.
+- Click on the map to add points to a taxi route.
+- Linux: AppImage builds, including arm64. The deb and rpm packages are gone.
+
+### Changed
+
+- Airport filters are grouped in one section.
+- Taxiway lights have a softer glow.
+
+### Fixed
+
+- A damaged database is deleted and rebuilt instead of stopping the app.
+- Content clipped in scrolling tables.
+
+## [1.6.0] - 2026-03-24
+
+### Added
+
+- Runway start options: on approach at a chosen distance, or a glider tow.
+- Air start, carrier and frigate starts from a dropped pin.
+
+### Changed
+
+- The launch dialog opens on the start tab and scrolls to the selected position.
+- Taxiway lights are smaller, with a glow.
+
+### Fixed
+
+- Aircraft, plugins and liveries behind symlinks and junctions are found.
+- One broken symlink no longer stops the scenery scan.
+- The selected aircraft is remembered under its real type.
+
+## [1.5.5] - 2026-03-22
+
+No changes to the app.
+
+## [1.5.4] - 2026-03-22
+
+### Added
+
+- Type coordinates for a dropped pin.
+- Rescan buttons in the Scenery and Browser tabs; scenery added by hand is detected.
+- Delete scenery from disk, with a confirmation.
+- Drag range rings to resize them.
+- Ctrl+F / Cmd+F focuses the airport search.
+- Global Airports is a draggable row in the scenery list, and the list has a search bar.
+- `xdispatch://` links open an airport in the app.
+- Stars behind the globe.
+
+### Changed
+
+- Custom scenery airports resync much faster.
+- The flight plan close button is on the left.
+
+### Fixed
+
+- Add-ons install when the temp folder and X-Plane are on different drives.
+- Deleted scenery folders are skipped instead of shown as `???`, and stale entries are removed from `scenery_packs.ini`.
+- New scenery is sorted into the right priority position.
+- Drag and drop in the installer.
+- Only one copy of the app can run at a time.
+- Landmarks are no longer listed as airports.
+- Loading a new flight plan clears the old route and recentres the map.
+
+## [1.5.3] - 2026-03-18
+
+### Added
+
+- Interface zoom setting.
+- The last livery is remembered per aircraft, and the last aircraft per type filter.
+
+### Changed
+
+- The flight plan open dialog starts in the current installation's FMS plans folder.
+
+### Fixed
+
+- Terrain warping, terrain errors on a style change and at low zoom.
+- The launch dialog layout, and the add-on manager on narrow windows.
+
+## [1.5.2] - 2026-03-16
+
+### Added
+
+- Several X-Plane installations, with the active one named in the window title.
+- A setting for the idle orbit camera, off by default.
+
+### Fixed
+
+- Terrain disappearing after zooming out.
+- Add-on and aircraft lists are rescanned each time their dialog opens.
+
+## [1.5.1] - 2026-03-15
+
+### Added
+
+- Hillshade and contour lines, with a terrain shading switch in the toolbar.
+- Map tiles are cached on disk.
+- Idle orbit camera around the selected airport.
+- An option to close the app after launching X-Plane.
+- Loading screen in two phases with airport progress.
+- Symlinked scenery packs in Custom Scenery are detected.
+- The app version in the title bar, and a new app icon.
+
+### Changed
+
+- Click a selected gate, runway end or helipad again to deselect it.
+- Windows and Linux downloads name their architecture.
+
+### Fixed
+
+- Fuel goes into the right tank on third-party aircraft.
+- AI traffic `.acf` files are left out of the aircraft list.
+- Liveries are found in aircraft folders with a backslash in the path.
+- Terrain crashes on the globe.
+
+### Removed
+
+- The Networks tab.
+
+## [1.5.0] - 2026-03-12
+
+### Added
+
+- Drop a pin on the map to start anywhere.
+- Day and night line on the map.
+- Range rings showing how far each aircraft category reaches.
+- The last ten launches are saved; browse and restore them.
+- VATSIM and IVAO traffic drawn as aircraft silhouettes.
+- Environment controls in the weather dialog, with an altitude diagram.
+
+### Changed
+
+- New icon for your own aircraft.
+- The flight strip is grouped, colour-coded and can be dragged.
+- Aircraft list filters are remembered between sessions.
+
+### Fixed
+
+- Fuel tanks and payload on third-party aircraft and helicopters.
+- Windows Steam: a launch dialog no longer appears when the app checks the X-Plane version.
+- A stale livery after add-ons change.
+- The selected procedure is cleared when the flight plan is removed.
+
+## [1.4.1] - 2026-03-06
+
+### Added
+
+- Country and surface type airport filters.
+- Newer Scenery Gateway releases of an airport are shown.
+- The exact X-Plane version is detected.
+
+### Fixed
+
+- Aircraft files with Windows line endings or unnamed tanks are read.
+- An `.acf` file is detected as an aircraft at any folder depth.
+- 7z archives extract in the packaged app.
+- Starting at a gate uses X-Plane's ramp start.
+- Windows: a locked old database no longer blocks the app.
+
+## [1.4.0] - 2026-03-03
+
+### Added
+
+- IVAO traffic, as an alternative to VATSIM.
+- Weight, Balance & Fuel dialog with fuel per tank and payload stations.
+- Weather customization with presets and a custom mode.
+- A sun and moon arc for the chosen time.
+
+## [1.3.2] - 2026-03-03
+
+### Fixed
+
+- A clear message when X-Plane sits in a protected folder the app cannot write to.
+- Unknown lines in `Freeflight.prf` are kept.
+- The order of `scenery_packs.ini` is kept.
+- Bearings read 0 to 360 instead of -180 to 180.
+- Crashes on unusual NOTAM, SIGMET and flight plan data.
+
+## [1.3.1] - 2026-03-01
+
+### Fixed
+
+- SimBrief errors show the real reason, and tell you to generate a flight plan on simbrief.com first.
+- Taxiway name labels.
+- Crashes from terrain tiles, the vertical profile and unusual SimBrief data.
+
+## [1.3.0] - 2026-03-01
+
+### Added
+
+- Live weather radar overlay.
+- Taxiway name labels.
+- Airport dot filters by type and custom scenery.
+- Text size setting: small, medium or large.
+- The flight setup is remembered between sessions.
+
+### Changed
+
+- Larger base text across the app.
+
+### Fixed
+
+- The app recovers from a database failure at startup.
+
+## [1.2.1] - 2026-02-28
+
+### Fixed
+
+- Gates pointing the wrong way.
+- Helipads have a square background with a heading mark.
+
+## [1.2.0] - 2026-02-28
+
+### Added
+
+- The route is coloured by flight phase, with top of climb and top of descent markers and the alternate airport.
+- The SimBrief dialog has vertical profile, navlog, performance and briefing tabs.
+
+## [1.1.0] - 2026-02-27
+
+### Added
+
+- Add-on manager (alpha): scenery priority, a browser of installed aircraft, plugins and liveries, and an installer for ZIP, 7z and RAR archives by drag and drop or file picker.
+- SimBrief flight plan import.
+- A reconnect button for X-Plane.
+
+### Fixed
+
+- Seaplane bases and heliports are read.
+- The plane marker is removed when X-Plane stops.
+- Old flight data is cleared on reconnect.
+
+## [1.0.0] - 2026-02-24
+
+### Added
+
+- Load a flight plan and see it on the map, with waypoints named from the navigation database.
+- Follow mode for the plane tracker.
+- Decoded METAR.
+- Custom scenery airports have their own marker.
+- Crash reporting, with a switch in Settings to turn it off.
+
+### Changed
+
+- Navigation data is cached, so it loads faster after the first start.
+- New main layout: top bar, sidebar and compass.
+- A start position is required before Launch, and the disabled button says why.
+
+### Fixed
+
+- SIDs, STARs and approaches are read more accurately.
+- Map layers come back after a style change.
+- Moving the map from the app no longer switches follow mode off.
+- Routes and areas that cross the antimeridian.
+- X-Plane airport IDs of up to seven characters are accepted.
+
+## [0.9.4] - 2026-02-19
+
+### Fixed
+
+- The folder picker is more reliable.
+
+## [0.9.3] - 2026-02-19
+
+### Fixed
+
+- Starting at a ramp uses exact coordinates.
+- Your preferences in `Freeflight.prf` are kept.
+- macOS: the app keeps working after you close its window and open it again.
+
+## [0.9.2] - 2026-02-19
+
+### Fixed
+
+- Windows: the installed app starts.
+
+## [0.9.1] - 2026-02-18
+
+### Added
+
+- Windows: automatic updates.
+- Local time at the airport.
+- Collapsible sidebar.
+- About section in Settings, with the log and config locations.
+- Seven more languages.
+
+### Fixed
+
+- Gates with the same name, older start positions and helipads start at the right place.
+
+## [0.9.0] - 2026-02-13
+
+### Added
+
+- Live connection to X-Plane: your aircraft on the map and a flight strip with speed, altitude, vertical speed and height above ground.
+- Real weather option.
+- Steam installations are detected.
+
+### Fixed
+
+- Changing the map style keeps the open airport.
+- Switching X-Plane installation reloads the data.
+- Airport search puts ICAO matches first.
+- Gates are easier to click.
+
+## [0.8.0] - 2026-02-08
+
+### Changed
+
+- Airports are easier to click on the map, and terrain is off by default.
+
+### Fixed
+
+- Default liveries and aircraft with underscores in their name launch correctly.
+
+## [0.7.0] - 2026-02-07
+
+### Added
+
+- Explore: discover airports and routes.
+- Helipads, beacons and towers on the airport map.
+- Unit preferences.
+
+### Changed
+
+- New look based on X-Plane's own interface.
+- Airports load faster after the first start.
+
+### Fixed
+
+- Smooth pavement curves, airport lines, runway shoulders and taxiway signs.
+
+## [0.6.1] - 2026-02-03
+
+No changes to the app.
+
+## [0.6.0] - 2026-02-02
+
+### Added
+
+- Cold and dark start, and a system time option.
+
+## [0.5.3] - 2026-02-02
+
+### Changed
+
+- The menu bar is hidden.
+
+## [0.5.2] - 2026-02-02
+
+First public release.
 
 [unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.20.0...HEAD
 [2.20.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.19.0...v2.20.0
@@ -680,3 +1238,43 @@ Releases up to 2.2.0 are listed on the [website changelog](https://x-dispatch.ap
 [2.3.1]: https://github.com/lyestarzalt/x-dispatch/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.2.1...v2.3.0
 [2.2.1]: https://github.com/lyestarzalt/x-dispatch/compare/v2.2.0...v2.2.1
+[2.2.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.1.0...v2.2.0
+[2.1.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.0.1...v2.1.0
+[2.0.1]: https://github.com/lyestarzalt/x-dispatch/compare/v2.0.0...v2.0.1
+[2.0.0]: https://github.com/lyestarzalt/x-dispatch/compare/v1.9.2...v2.0.0
+[1.9.2]: https://github.com/lyestarzalt/x-dispatch/compare/v1.9.1...v1.9.2
+[1.9.1]: https://github.com/lyestarzalt/x-dispatch/compare/v1.9.0...v1.9.1
+[1.9.0]: https://github.com/lyestarzalt/x-dispatch/compare/v1.8.3...v1.9.0
+[1.8.3]: https://github.com/lyestarzalt/x-dispatch/compare/v1.8.2...v1.8.3
+[1.8.2]: https://github.com/lyestarzalt/x-dispatch/compare/v1.8.1...v1.8.2
+[1.8.1]: https://github.com/lyestarzalt/x-dispatch/compare/v1.8.0...v1.8.1
+[1.8.0]: https://github.com/lyestarzalt/x-dispatch/compare/v1.7.0...v1.8.0
+[1.7.0]: https://github.com/lyestarzalt/x-dispatch/compare/v1.6.1...v1.7.0
+[1.6.1]: https://github.com/lyestarzalt/x-dispatch/compare/v1.6.0...v1.6.1
+[1.6.0]: https://github.com/lyestarzalt/x-dispatch/compare/v1.5.5...v1.6.0
+[1.5.5]: https://github.com/lyestarzalt/x-dispatch/compare/v1.5.4...v1.5.5
+[1.5.4]: https://github.com/lyestarzalt/x-dispatch/compare/v1.5.3...v1.5.4
+[1.5.3]: https://github.com/lyestarzalt/x-dispatch/compare/v1.5.2...v1.5.3
+[1.5.2]: https://github.com/lyestarzalt/x-dispatch/compare/v1.5.1...v1.5.2
+[1.5.1]: https://github.com/lyestarzalt/x-dispatch/compare/v1.5.0...v1.5.1
+[1.5.0]: https://github.com/lyestarzalt/x-dispatch/compare/v1.4.1...v1.5.0
+[1.4.1]: https://github.com/lyestarzalt/x-dispatch/compare/v1.4.0...v1.4.1
+[1.4.0]: https://github.com/lyestarzalt/x-dispatch/compare/v1.3.2...v1.4.0
+[1.3.2]: https://github.com/lyestarzalt/x-dispatch/compare/v1.3.1...v1.3.2
+[1.3.1]: https://github.com/lyestarzalt/x-dispatch/compare/v1.3.0...v1.3.1
+[1.3.0]: https://github.com/lyestarzalt/x-dispatch/compare/v1.2.1...v1.3.0
+[1.2.1]: https://github.com/lyestarzalt/x-dispatch/compare/v1.2.0...v1.2.1
+[1.2.0]: https://github.com/lyestarzalt/x-dispatch/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/lyestarzalt/x-dispatch/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/lyestarzalt/x-dispatch/compare/v0.9.4...v1.0.0
+[0.9.4]: https://github.com/lyestarzalt/x-dispatch/compare/v0.9.3...v0.9.4
+[0.9.3]: https://github.com/lyestarzalt/x-dispatch/compare/v0.9.2...v0.9.3
+[0.9.2]: https://github.com/lyestarzalt/x-dispatch/compare/v0.9.1...v0.9.2
+[0.9.1]: https://github.com/lyestarzalt/x-dispatch/compare/v0.9.0...v0.9.1
+[0.9.0]: https://github.com/lyestarzalt/x-dispatch/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/lyestarzalt/x-dispatch/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/lyestarzalt/x-dispatch/compare/v0.6.1...v0.7.0
+[0.6.1]: https://github.com/lyestarzalt/x-dispatch/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/lyestarzalt/x-dispatch/compare/v0.5.3...v0.6.0
+[0.5.3]: https://github.com/lyestarzalt/x-dispatch/compare/v0.5.2...v0.5.3
+[0.5.2]: https://github.com/lyestarzalt/x-dispatch/compare/v0.5.1...v0.5.2
