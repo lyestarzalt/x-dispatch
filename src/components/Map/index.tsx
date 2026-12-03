@@ -10,6 +10,7 @@ import ProfileStrip from '@/components/layout/ProfileStrip';
 import Toolbar from '@/components/layout/Toolbar';
 import { NAV_GLOBAL_LOADING } from '@/config/navLayerConfig';
 import { useRouteTerrain } from '@/hooks/useRouteProfile';
+import { rampXPlaneIndices } from '@/lib/airports/rampIndex';
 import { startRunways } from '@/lib/airports/startRunways';
 import { getBasemapTheme } from '@/lib/map/basemapTheme';
 import { terrainShadingAllowed } from '@/lib/map/terrainShading';
@@ -147,6 +148,8 @@ export default function Map({ airports }: MapProps) {
   const clearPendingAirportSelection = useAppStore((s) => s.clearPendingAirportSelection);
   const pendingStartRunway = useAppStore((s) => s.pendingStartRunway);
   const clearPendingStartRunway = useAppStore((s) => s.clearPendingStartRunway);
+  const pendingStartGate = useAppStore((s) => s.pendingStartGate);
+  const clearPendingStartGate = useAppStore((s) => s.clearPendingStartGate);
 
   const layerVisibility = useMapStore((s) => s.layerVisibility);
   const navVisibility = useMapStore((s) => s.navVisibility);
@@ -847,6 +850,29 @@ export default function Map({ airports }: MapProps) {
     }
     clearPendingStartRunway();
   }, [pendingStartRunway, selectedAirportData, selectRunwayEndAsStart, clearPendingStartRunway]);
+
+  // An assistant asked for a gate as the start position. Selecting the gate
+  // that is already the start would clear it, so that case is left alone.
+  useEffect(() => {
+    if (!pendingStartGate || !selectedAirportData) return;
+    if (selectedAirportData.id.toUpperCase() !== pendingStartGate.icao) return;
+    const gate = selectedAirportData.startupLocations[pendingStartGate.index];
+    const current = useAppStore.getState().startPosition;
+    const alreadyChosen = current?.type === 'ramp' && current.index === pendingStartGate.index;
+    if (gate && !alreadyChosen) {
+      selectGateAsStart({
+        name: gate.name,
+        latitude: gate.latitude,
+        longitude: gate.longitude,
+        heading: gate.heading,
+        index: pendingStartGate.index,
+        xplaneIndex: rampXPlaneIndices(selectedAirportData.startupLocations)[
+          pendingStartGate.index
+        ],
+      });
+    }
+    clearPendingStartGate();
+  }, [pendingStartGate, selectedAirportData, selectGateAsStart, clearPendingStartGate]);
 
   const handleNavLayerToggle = useCallback(
     (layer: keyof NavLayerVisibility) => {

@@ -505,7 +505,8 @@
       "companionApps": "Begleit-Apps",
       "logs": "X-Plane-Protokolle",
       "flights": "Flüge",
-      "tablet": "Tablet access"
+      "tablet": "Tablet access",
+      "assistant": "AI assistants"
     },
     "airports": {
       "title": "Flughäfen",
@@ -1073,6 +1074,42 @@
       "devicesSection": "Connected devices",
       "noDevices": "No device connected",
       "disconnectAll": "Disconnect all"
+    },
+    "assistant": {
+      "title": "AI assistants",
+      "description": "Let an AI assistant on this computer, such as Claude, set up a flight in X-Dispatch while you watch.",
+      "enable": "Allow AI assistants",
+      "enableDesc": "Off by default. While on, an assistant with your key can open airports, fill the flight plan and prepare the next flight.",
+      "startError": "Could not start on port {{port}}: {{error}}",
+      "connectSection": "Connect an assistant",
+      "terminal": "Terminal",
+      "needsNode": "Needs Node.js on this computer.",
+      "key": "Key",
+      "copy": "Copy {{what}}",
+      "resetKey": "New key",
+      "resetKeyConfirm": "Every assistant connected with the current key stops working until you connect it again with the new one.",
+      "canSection": "What an assistant can do",
+      "cannot": "It cannot start X-Plane, change settings or touch your add-ons. You press Launch.",
+      "can": {
+        "airports": "Search and open airports",
+        "airportData": "Read airport data and weather",
+        "start": "Choose a runway or gate",
+        "route": "Fill and auto-route the flight plan",
+        "procedures": "Choose the SID, STAR and approach",
+        "aircraft": "Choose the aircraft and livery",
+        "load": "Set fuel and payload",
+        "weather": "Set the weather",
+        "time": "Set the time, cold and dark",
+        "launch": "Open the Launch dialog",
+        "live": "Read live flight data",
+        "screenshot": "See the X-Dispatch window"
+      },
+      "openFolder": "Open folder",
+      "folderMissing": "{{app}} has no config folder on this computer yet.",
+      "connectedSection": "Connected now",
+      "noClients": "No assistant has used X-Dispatch in the last five minutes.",
+      "toolCalls_one": "{{count}} action",
+      "toolCalls_other": "{{count}} actions"
     }
   },
   "sidebar": {
@@ -2628,6 +2665,25 @@
     "desktopOnly": "Available in X-Dispatch on your computer",
     "reconnecting": "Connection to X-Dispatch lost. Reconnecting…",
     "pairingReset": "Pairing was reset. Scan the QR code in X-Dispatch again."
+  },
+  "assistant": {
+    "notice": "AI assistant: {{action}}",
+    "actions": {
+      "open_airport": "opened an airport",
+      "choose_start_position": "chose the start position",
+      "set_route": "filled the flight plan",
+      "auto_route": "searched for a route",
+      "choose_aircraft": "chose the aircraft",
+      "set_fuel": "set the fuel",
+      "set_weather": "set the weather",
+      "set_time": "set the time of day",
+      "set_cold_and_dark": "set cold and dark",
+      "show_launch_dialog": "opened the Launch dialog",
+      "set_procedures": "chose the procedures",
+      "set_payload": "set the payload",
+      "set_custom_weather": "set custom weather",
+      "launch_flight": "started the flight"
+    }
   },
   "nativeShell": {
     "menu": {

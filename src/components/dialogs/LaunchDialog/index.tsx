@@ -512,6 +512,18 @@ export default function LaunchPanel({ open, onClose, startPosition }: LaunchPane
     }
   };
 
+  // An assistant asked to launch: the Launch button's own handler, once the aircraft list is in.
+  const pendingLaunch = useAppStore((s) => s.pendingLaunch);
+  const launchRef = useRef(handleLaunch);
+  useEffect(() => {
+    launchRef.current = handleLaunch;
+  });
+  useEffect(() => {
+    if (!open || !pendingLaunch || isScanning) return;
+    useAppStore.getState().clearPendingLaunch();
+    void launchRef.current();
+  }, [open, pendingLaunch, isScanning]);
+
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogPanel className={cn(FULL_SCREEN_DIALOG, 'flex-col')} aria-describedby={undefined}>

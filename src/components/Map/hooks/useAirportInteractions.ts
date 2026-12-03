@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
+import { rampXPlaneIndices } from '@/lib/airports/rampIndex';
 import {
   type StandHover,
   normalizeOperation,
@@ -45,6 +46,7 @@ interface UseAirportInteractionsReturn {
     latitude: number;
     longitude: number;
     name: string;
+    heading?: number;
     index?: number;
     xplaneIndex?: number | string;
   }) => void;
@@ -215,16 +217,7 @@ export function useAirportInteractions({
           });
         } else {
           // Gates/ramps: xplaneIndex = position in alphabetically sorted list
-          const locations = currentAirport.startupLocations;
-          const sortedLocations = [...locations]
-            .map((loc, i) => ({ loc, originalIndex: i }))
-            .sort((a, b) => {
-              const nameCompare = a.loc.name.localeCompare(b.loc.name);
-              if (nameCompare !== 0) return nameCompare;
-              return a.loc.latitude - b.loc.latitude;
-            });
-
-          const xplaneIndex = sortedLocations.findIndex((item) => item.originalIndex === featureId);
+          const xplaneIndex = rampXPlaneIndices(currentAirport.startupLocations)[featureId] ?? -1;
 
           setStartPosition({
             type: 'ramp',

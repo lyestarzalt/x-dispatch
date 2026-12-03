@@ -29,7 +29,11 @@ export type AuthOutcome = 'ok' | 'unauthorized' | 'rate-limited';
 export class RemoteAuth {
   private failures = new Map<string, number[]>();
 
-  constructor(private getToken: () => string) {}
+  constructor(
+    private getToken: () => string,
+    /** Where the token is read from; tablets send it in the link or a cookie. */
+    private readToken: (req: IncomingMessage) => string | null = tokenFromRequest
+  ) {}
 
   check(req: IncomingMessage, now = Date.now()): AuthOutcome {
     const ip = req.socket.remoteAddress ?? 'unknown';
@@ -38,7 +42,7 @@ export class RemoteAuth {
       this.failures.set(ip, recent);
       return 'rate-limited';
     }
-    const token = tokenFromRequest(req);
+    const token = this.readToken(req);
     const expected = this.getToken();
     if (token && expected && safeEqual(token, expected)) {
       this.failures.delete(ip);

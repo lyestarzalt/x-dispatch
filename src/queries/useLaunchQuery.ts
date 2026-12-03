@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { Aircraft, WeatherPreset } from '@/types/aircraft';
 
 export const launchKeys = {
@@ -8,16 +8,18 @@ export const launchKeys = {
   aircraftImage: (path: string) => ['launch', 'aircraftImage', path] as const,
 };
 
+/** The installed aircraft, scanned from the X-Plane folder. */
+export const aircraftListQuery = queryOptions({
+  queryKey: launchKeys.aircraftList,
+  queryFn: async (): Promise<Aircraft[]> => {
+    const result = await window.launcherAPI.scanAircraft();
+    return result.success ? result.aircraft : [];
+  },
+  staleTime: 0,
+});
+
 export function useAircraftList(enabled: boolean = true) {
-  return useQuery({
-    queryKey: launchKeys.aircraftList,
-    queryFn: async (): Promise<Aircraft[]> => {
-      const result = await window.launcherAPI.scanAircraft();
-      return result.success ? result.aircraft : [];
-    },
-    enabled,
-    staleTime: 0,
-  });
+  return useQuery({ ...aircraftListQuery, enabled });
 }
 
 export function useWeatherPresets(enabled: boolean = true) {

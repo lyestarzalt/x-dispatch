@@ -32,6 +32,9 @@ interface AppState {
   pendingFrameAirport: boolean;
   /** A link asked for a runway end as the start position; the Map resolves it once the airport is loaded. */
   pendingStartRunway: { icao: string; runway: string } | null;
+  /** An assistant asked for a gate as the start position, by its index in the airport's list; the Map resolves it. */
+  pendingStartGate: { icao: string; index: number } | null;
+  pendingLaunch: boolean;
   showAddonManager: boolean;
   /** Tab the Addon Manager opens on; it clears it. */
   pendingAddonTab: AddonManagerTab | null;
@@ -62,6 +65,11 @@ interface AppState {
   clearPendingFrameAirport: () => void;
   requestStartRunway: (icao: string, runway: string) => void;
   clearPendingStartRunway: () => void;
+  requestStartGate: (icao: string, index: number) => void;
+  /** An assistant asked to launch; the Launch dialog runs its own launch and clears it. */
+  requestLaunch: () => void;
+  clearPendingLaunch: () => void;
+  clearPendingStartGate: () => void;
   openAddonManager: (tab?: AddonManagerTab | null) => void;
   closeAddonManager: () => void;
   clearPendingAddonTab: () => void;
@@ -103,6 +111,8 @@ export const useAppStore = create<AppState>()(
     pendingAirportTab: null as { icao: string; tab: AirportPanelTab } | null,
     pendingFrameAirport: false,
     pendingStartRunway: null as { icao: string; runway: string } | null,
+    pendingStartGate: null as { icao: string; index: number } | null,
+    pendingLaunch: false,
     showAddonManager: false,
     pendingAddonTab: null as AddonManagerTab | null,
     pendingConfirmation: null as AppActionConfirmation | null,
@@ -152,6 +162,11 @@ export const useAppStore = create<AppState>()(
     requestStartRunway: (icao, runway) =>
       set({ pendingStartRunway: { icao: icao.toUpperCase(), runway: runway.toUpperCase() } }),
     clearPendingStartRunway: () => set({ pendingStartRunway: null }),
+    requestStartGate: (icao, index) =>
+      set({ pendingStartGate: { icao: icao.toUpperCase(), index } }),
+    clearPendingStartGate: () => set({ pendingStartGate: null }),
+    requestLaunch: () => set({ showLaunchDialog: true, pendingLaunch: true }),
+    clearPendingLaunch: () => set({ pendingLaunch: false }),
 
     openAddonManager: (tab) => set({ showAddonManager: true, pendingAddonTab: tab ?? null }),
     closeAddonManager: () => set({ showAddonManager: false }),

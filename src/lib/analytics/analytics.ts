@@ -21,6 +21,10 @@ export interface PendingSession {
   appVersion: string;
   /** Most tablets connected at once during the session; absent when none. */
   tabletClientsPeak?: number;
+  /** Tool calls AI assistants made during the session; absent when none. */
+  assistantToolCalls?: number;
+  /** Different AI assistants that connected during the session; absent when none. */
+  assistantClients?: number;
 }
 
 /** An event tracked while the app was quitting, stored and sent on the next launch. */
@@ -70,6 +74,8 @@ export function createAnalytics(deps: AnalyticsDeps) {
   let client: AnalyticsClient | null = null;
   let sessionStartedAt: number | null = null;
   let tabletClientsPeak = 0;
+  let assistantToolCalls = 0;
+  let assistantClients = 0;
   let quitting = false;
   let heldAtQuit: PendingEvent[] = [];
 
@@ -115,6 +121,8 @@ export function createAnalytics(deps: AnalyticsDeps) {
           duration_seconds: previous.durationSeconds,
           $app_version: previous.appVersion,
           tablet_clients: previous.tabletClientsPeak ?? 0,
+          assistant_tool_calls: previous.assistantToolCalls ?? 0,
+          assistant_clients: previous.assistantClients ?? 0,
         },
         new Date(previous.endedAt)
       );
@@ -146,6 +154,12 @@ export function createAnalytics(deps: AnalyticsDeps) {
       tabletClientsPeak = Math.max(tabletClientsPeak, count);
     },
 
+    /** Totals of AI assistant use since the app started; the session summary carries them. */
+    recordAssistantUse(toolCalls: number, clients: number): void {
+      assistantToolCalls = toolCalls;
+      assistantClients = clients;
+    },
+
     /** Called after the stored consent changes. */
     onConsentChanged(granted: boolean): void {
       if (granted) {
@@ -164,10 +178,14 @@ export function createAnalytics(deps: AnalyticsDeps) {
           endedAt: new Date(now()).toISOString(),
           appVersion: deps.appVersion(),
           ...(tabletClientsPeak > 0 && { tabletClientsPeak }),
+          ...(assistantToolCalls > 0 && { assistantToolCalls }),
+          ...(assistantClients > 0 && { assistantClients }),
         });
       }
       sessionStartedAt = null;
       tabletClientsPeak = 0;
+      assistantToolCalls = 0;
+      assistantClients = 0;
       quitting = true;
       // Best effort for queued events; the process may exit before it finishes.
       stopClient();
