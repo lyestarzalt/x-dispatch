@@ -5,7 +5,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useOfpUnits } from '@/hooks/useOfpUnits';
+import { formatLevel } from '@/lib/flightplan/builder/formatLevel';
 import { parseDurationSeconds, parseTimestamp } from '@/lib/simbrief/ofp';
+import { type StepClimb, locateStepClimbs, parseStepClimbs } from '@/lib/simbrief/stepClimbs';
 import type { Feet, NauticalMiles } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
 import type { Knots } from '@/lib/utils/units';
@@ -26,6 +28,7 @@ export function NavlogTab({ data, apiUnit, highlightIdent }: NavlogTabProps) {
   const [expandedFix, setExpandedFix] = useState<string | null>(null);
 
   const fixes = data.navlog;
+  const stepClimbString = data.general.stepclimb_string;
 
   // Process fixes to add cumulative data. The new react-hooks/immutability
   // rule flags mutation captured by closures (`.map` callback reassigning an
@@ -36,9 +39,11 @@ export function NavlogTab({ data, apiUnit, highlightIdent }: NavlogTabProps) {
         cumulativeDistance: number;
         isTopOfClimb: boolean;
         isTopOfDescent: boolean;
+        stepClimb?: StepClimb;
         index: number;
       }
     > = [];
+    const steps = locateStepClimbs(fixes, parseStepClimbs(stepClimbString));
     let cumulativeDistance = 0;
     for (let index = 0; index < fixes.length; index++) {
       const fix = fixes[index]!;
@@ -51,11 +56,12 @@ export function NavlogTab({ data, apiUnit, highlightIdent }: NavlogTabProps) {
         cumulativeDistance,
         isTopOfClimb,
         isTopOfDescent,
+        stepClimb: steps.get(index),
         index,
       });
     }
     return result;
-  }, [fixes]);
+  }, [fixes, stepClimbString]);
 
   // With the planned off-block time the column is a clock ETA; without it, time since takeoff.
   const offBlock = parseTimestamp(data.times.est_off);
@@ -151,6 +157,7 @@ interface NavlogRowProps {
     cumulativeDistance: number;
     isTopOfClimb: boolean;
     isTopOfDescent: boolean;
+    stepClimb?: StepClimb;
     index: number;
   };
   apiUnit: string;
@@ -192,7 +199,7 @@ function NavlogRow({
       <div
         className={cn(
           'hover:bg-muted/30 grid grid-cols-[1fr_80px_80px_100px_80px_80px_60px] gap-2 px-4 py-2 transition-colors',
-          (fix.isTopOfClimb || fix.isTopOfDescent) && 'bg-muted/20',
+          (fix.isTopOfClimb || fix.isTopOfDescent || fix.stepClimb) && 'bg-muted/20',
           highlighted && 'bg-primary/10'
         )}
       >
@@ -211,6 +218,12 @@ function NavlogRow({
               {fix.isTopOfDescent && (
                 <Badge variant="warning" className="text-2xs">
                   {t('simbriefDialog.profile.todBadge')}
+                </Badge>
+              )}
+              {fix.stepClimb && (
+                <Badge variant="info" className="text-2xs">
+                  {t(fix.stepClimb.descent ? 'profile.stepDescent' : 'profile.stepClimb')}{' '}
+                  {formatLevel(fix.stepClimb.altitudeFt)}
                 </Badge>
               )}
             </div>

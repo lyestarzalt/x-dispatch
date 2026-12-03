@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Arrows on a procedure show which way it is flown.** In the airport panel's procedure preview: along the route, the missed approach and round a hold.
 - **Flight strip settings from the cockpit.** A button at each end of the flight strip window opens its settings under the strip, so you see it change as you set it.
 - **Share a route as a link.** The link button at the top of the planner copies an x-dispatch.app address that opens the same route for anyone who clicks it, and the planner says so when their AIRAC cycle differs from yours.
+- **Step climbs in the SimBrief page.** The navlog and the profile mark each fix where the cruise level changes and the new level, and the Performance tab lists them.
 
 ### Changed
 
@@ -39,6 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Deleting an add-on retries when a file is briefly held.** A scanner or X-Plane holding one file left the folder half deleted.
 - **Scenery libraries packed inside a wrapper folder install.** Airport Environment HD and similar were refused as "not a complete add-on".
 - **7z add-ons install on exFAT drives on macOS.** The hidden `._` files macOS writes there stopped the install.
+- **VATSIM sectors load when one approach sector in the source file is broken.** A single bad entry stopped all of them.
 - **A full drive is reported before extracting.** Large 7z packs failed with "the archive couldn't be read" when the drive had no room.
 
 ## [2.20.0] - 2026-11-28

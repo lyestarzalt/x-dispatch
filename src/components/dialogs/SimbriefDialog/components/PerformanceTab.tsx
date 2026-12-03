@@ -3,6 +3,8 @@ import { Gauge, PlaneLanding, PlaneTakeoff, Thermometer, Wind } from 'lucide-rea
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useUnits } from '@/hooks/useUnits';
+import { formatLevel } from '@/lib/flightplan/builder/formatLevel';
+import { parseStepClimbs } from '@/lib/simbrief/stepClimbs';
 import { type Feet, metersToFeet } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
 import type { Knots } from '@/lib/utils/units';
@@ -29,7 +31,7 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
   );
 
   // Parse step climbs
-  const stepClimbs = general.stepclimb_string ? parseStepClimbs(general.stepclimb_string) : [];
+  const stepClimbs = parseStepClimbs(general.stepclimb_string);
 
   return (
     <div className="space-y-4">
@@ -286,12 +288,11 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
                 {t('simbriefDialog.performance.stepClimbs')}
               </p>
               <div className="flex flex-wrap gap-2">
-                {stepClimbs.map((step, i) => (
-                  <Badge key={i} variant="secondary" className="font-mono">
+                {stepClimbs.map((step) => (
+                  <Badge key={step.fix} variant="secondary" className="font-mono">
                     {t('simbriefDialog.performance.stepLabel', {
-                      altitude: step.altitude,
-                      waypoint:
-                        step.waypoint || t('simbriefDialog.performance.stepFallback', { n: i + 1 }),
+                      altitude: formatLevel(step.altitudeFt),
+                      waypoint: step.fix,
                     })}
                   </Badge>
                 ))}
@@ -348,22 +349,4 @@ function SpeedBox({ label, value, large }: { label: string; value: string; large
       <p className={cn('font-mono font-bold', large ? 'text-2xl' : 'text-lg')}>{value || '—'}</p>
     </div>
   );
-}
-
-// Parse step climb string like "FL350/N0452M084 FL370/N0449M085"
-function parseStepClimbs(stepString: string): { altitude: string; waypoint?: string }[] {
-  if (!stepString) return [];
-
-  const steps: { altitude: string; waypoint?: string }[] = [];
-  const parts = stepString.split(' ');
-
-  for (const part of parts) {
-    const match = part.match(/^(FL\d+)/);
-    const altitude = match?.[1];
-    if (altitude) {
-      steps.push({ altitude });
-    }
-  }
-
-  return steps;
 }

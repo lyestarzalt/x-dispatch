@@ -122,6 +122,20 @@ describe('normalizeSimawareData', () => {
     ]);
   });
 
+  it('skips a feature with no properties or no geometry and keeps the rest (Sentry X-DISPATCH-9Z)', () => {
+    const tracons = normalizeSimawareData('simaware-v1', {
+      ...SIMAWARE,
+      features: [
+        { type: 'Feature', geometry: SIMAWARE.features[0]!.geometry },
+        { type: 'Feature', properties: null, geometry: SIMAWARE.features[0]!.geometry },
+        { type: 'Feature', properties: { id: 'X', prefix: ['KX'], name: 'X' }, geometry: null },
+        SIMAWARE.features[0]!,
+      ],
+    } as unknown as Parameters<typeof normalizeSimawareData>[1]);
+
+    expect(tracons.map((tracon) => tracon.id)).toEqual(['JFK_APP']);
+  });
+
   it('sorts suffix-qualified sectors before generic ones so matching prefers the specific shape', () => {
     const tracons = normalizeSimawareData('simaware-v1', {
       ...SIMAWARE,

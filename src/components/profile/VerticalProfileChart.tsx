@@ -13,6 +13,7 @@ import { ZoomIn, ZoomOut } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useUnits } from '@/hooks/useUnits';
+import { formatLevel } from '@/lib/flightplan/builder/formatLevel';
 import type { Feet, NauticalMiles } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
 import {
@@ -45,14 +46,24 @@ export interface VerticalProfileRow {
   ident?: string;
   isTopOfClimb?: boolean;
   isTopOfDescent?: boolean;
+  /** A planned change of cruise level that starts at this row. */
+  stepClimb?: { altitudeFt: Feet; descent: boolean };
   wind?: string;
   oat?: string;
+}
+
+/** A planned change of cruise level, marked on the chart like the top of climb. */
+export interface VerticalProfileStep {
+  distance: number;
+  altitudeFt: Feet;
+  descent: boolean;
 }
 
 interface VerticalProfileChartProps {
   rows: VerticalProfileRow[];
   tocDistance: number | null;
   todDistance: number | null;
+  stepClimbs?: VerticalProfileStep[];
   /** Route minimum safe altitude, feet, drawn as a red line. */
   safeAltitudeFt?: Feet | null;
   className?: string;
@@ -73,6 +84,7 @@ const COLOR = {
   background: 'oklch(var(--background))',
   success: 'oklch(var(--success))',
   warning: 'oklch(var(--warning))',
+  info: 'oklch(var(--info))',
   destructive: 'oklch(var(--destructive))',
 };
 
@@ -98,6 +110,12 @@ function PointTooltip({ point }: { point: VerticalProfileRow }) {
         {point.isTopOfDescent && (
           <Badge variant="warning" className="text-2xs">
             {t('profile.tod')}
+          </Badge>
+        )}
+        {point.stepClimb && (
+          <Badge variant="info" className="text-2xs">
+            {t(point.stepClimb.descent ? 'profile.stepDescent' : 'profile.stepClimb')}{' '}
+            {formatLevel(point.stepClimb.altitudeFt)}
           </Badge>
         )}
       </div>
@@ -247,6 +265,7 @@ function VerticalProfileChartInner({
   rows,
   tocDistance,
   todDistance,
+  stepClimbs,
   safeAltitudeFt,
   className,
   compact = false,
@@ -555,6 +574,29 @@ function VerticalProfileChartInner({
                   </text>
                 </g>
               )}
+              {stepClimbs?.map((step) => (
+                <g key={step.distance}>
+                  <line
+                    x1={chart.scales.x(step.distance)}
+                    x2={chart.scales.x(step.distance)}
+                    y1={chart.box.top}
+                    y2={chart.box.bottom}
+                    stroke={COLOR.info}
+                    strokeDasharray="4 4"
+                    strokeWidth={1.5}
+                  />
+                  <text
+                    x={chart.scales.x(step.distance)}
+                    y={chart.box.top - 6}
+                    textAnchor="middle"
+                    fontSize={AXIS_FONT}
+                    fontWeight="bold"
+                    fill={COLOR.info}
+                  >
+                    {t(step.descent ? 'profile.stepDescent' : 'profile.stepClimb')}
+                  </text>
+                </g>
+              ))}
               {safeAltitudeFt ? (
                 <g>
                   <line
@@ -720,6 +762,12 @@ function VerticalProfileChartInner({
             <div className="border-warning h-0.5 w-4 rounded border-t-2 border-dashed" />
             <span className="text-muted-foreground">{t('profile.tod')}</span>
           </div>
+          {stepClimbs && stepClimbs.length > 0 && (
+            <div className="flex items-center gap-1.5">
+              <div className="border-info h-0.5 w-4 rounded border-t-2 border-dashed" />
+              <span className="text-muted-foreground">{t('profile.stepClimb')}</span>
+            </div>
+          )}
         </>
       </div>
     </div>
