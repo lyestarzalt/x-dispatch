@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.21.0] - 2026-12-03
+
 ### Added
 
 - **HD Mesh and other tile-only scenery zips install.** Each zip becomes its own pack in Custom Scenery.
@@ -1214,7 +1216,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.20.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.21.0...HEAD
+[2.21.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.18.0...v2.19.0
 [2.18.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.17.0...v2.18.0
