@@ -120,6 +120,7 @@ export function AssistantSection({ className }: SettingsSectionProps) {
             disabled={!data || setEnabled.isPending}
             onCheckedChange={(checked) => setEnabled.mutate(checked)}
           />
+          <p className="text-muted-foreground text-xs">{t('settings.assistant.dataNote')}</p>
           {data?.error && (
             <div className="border-destructive/40 bg-destructive/5 rounded-lg border p-3">
               <p className="text-destructive text-sm">
@@ -185,6 +186,11 @@ export function AssistantSection({ className }: SettingsSectionProps) {
                 {client.id === 'claude-desktop' && (
                   <p className="text-muted-foreground text-xs">
                     {t('settings.assistant.needsNode')}
+                  </p>
+                )}
+                {client.id === 'lm-studio' && (
+                  <p className="text-muted-foreground text-xs">
+                    {t('settings.assistant.localModels')}
                   </p>
                 )}
 

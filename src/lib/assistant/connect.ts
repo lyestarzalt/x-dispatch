@@ -5,7 +5,13 @@ export const ASSISTANT_SERVER_NAME = 'x-dispatch';
 
 type Connection = Pick<AssistantAccessStatus, 'url' | 'token'>;
 
-export const ASSISTANT_CLIENT_IDS = ['claude-code', 'claude-desktop', 'cursor', 'vscode'] as const;
+export const ASSISTANT_CLIENT_IDS = [
+  'claude-code',
+  'claude-desktop',
+  'cursor',
+  'vscode',
+  'lm-studio',
+] as const;
 export type AssistantClientId = (typeof ASSISTANT_CLIENT_IDS)[number];
 
 export interface AssistantClient {
@@ -73,6 +79,17 @@ export const ASSISTANT_CLIENTS: readonly AssistantClient[] = [
             url: c.url,
             headers: { Authorization: `Bearer ${c.token}` },
           },
+        },
+      }),
+  },
+  {
+    id: 'lm-studio',
+    label: 'LM Studio',
+    // Local models. LM Studio reads mcp.json in Cursor's notation, so the block is the same.
+    snippet: (c) =>
+      json({
+        mcpServers: {
+          [ASSISTANT_SERVER_NAME]: { url: c.url, headers: { Authorization: `Bearer ${c.token}` } },
         },
       }),
   },

@@ -14,6 +14,10 @@ describe('clientConfigDisplayPath', () => {
     );
     expect(clientConfigDisplayPath('cursor', 'darwin')).toBe('~/.cursor/mcp.json');
     expect(clientConfigDisplayPath('cursor', 'win32')).toBe('%USERPROFILE%\\.cursor\\mcp.json');
+    expect(clientConfigDisplayPath('lm-studio', 'darwin')).toBe('~/.lmstudio/mcp.json');
+    expect(clientConfigDisplayPath('lm-studio', 'win32')).toBe(
+      '%USERPROFILE%\\.lmstudio\\mcp.json'
+    );
     expect(clientConfigDisplayPath('vscode', 'linux')).toBe('~/.config/Code/User/mcp.json');
   });
 

@@ -56,6 +56,8 @@ describe('clientKind', () => {
     expect(clientKind('claude-ai')).toBe('claude_desktop');
     expect(clientKind('Cursor')).toBe('cursor');
     expect(clientKind('Visual Studio Code')).toBe('vscode');
+    expect(clientKind('LM Studio')).toBe('lm_studio');
+    expect(clientKind('lmstudio')).toBe('lm_studio');
     expect(clientKind('some private tool name')).toBe('other');
   });
 });

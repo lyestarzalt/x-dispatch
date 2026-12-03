@@ -21,6 +21,7 @@ export const ASSISTANT_CLIENT_KINDS = [
   'claude_desktop',
   'cursor',
   'vscode',
+  'lm_studio',
   'other',
 ] as const;
 export type AssistantClientKind = (typeof ASSISTANT_CLIENT_KINDS)[number];
@@ -33,6 +34,9 @@ export function clientKind(name: string): AssistantClientKind {
   if (n.includes('mcp-remote') || n.includes('claude')) return 'claude_desktop';
   if (n.includes('cursor')) return 'cursor';
   if (n.includes('visual studio code') || n.includes('vscode')) return 'vscode';
+  if (n.includes('lm studio') || n.includes('lmstudio') || n.includes('lm-studio')) {
+    return 'lm_studio';
+  }
   return 'other';
 }
 

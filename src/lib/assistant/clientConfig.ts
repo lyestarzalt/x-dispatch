@@ -14,6 +14,7 @@ const LOCATIONS: Record<AssistantClientId, ClientConfigLocation | null> = {
   'claude-desktop': { base: 'appData', folders: ['Claude'], file: 'claude_desktop_config.json' },
   cursor: { base: 'home', folders: ['.cursor'], file: 'mcp.json' },
   vscode: { base: 'appData', folders: ['Code', 'User'], file: 'mcp.json' },
+  'lm-studio': { base: 'home', folders: ['.lmstudio'], file: 'mcp.json' },
 };
 
 export function clientConfigLocation(id: AssistantClientId): ClientConfigLocation | null {
