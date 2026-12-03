@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A link opens the app window when it was closed.** On a Mac with the app still in the Dock, a route or airport link did nothing until you clicked the Dock icon.
+
 ## [2.21.0] - 2026-12-03
 
 ### Added
