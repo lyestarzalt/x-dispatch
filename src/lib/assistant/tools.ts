@@ -63,10 +63,21 @@ const schemas = {
     icao,
     tab: z.enum(['info', 'start', 'proc']).optional(),
   }),
-  list_start_positions: z.object({}),
+  list_start_positions: z.object({
+    search: shortName.optional(),
+    fits_size: z.enum(['A', 'B', 'C', 'D', 'E', 'F']).optional(),
+    use: z.enum(['airline', 'cargo', 'general_aviation', 'military']).optional(),
+    airline: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9]{2,4}$/, 'An airline code is 2 to 4 letters or digits')
+      .optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+  }),
   choose_start_position: z.object({
     kind: z.enum(['runway', 'gate']),
-    name: shortName,
+    name: shortName.optional(),
+    gate: z.number().int().min(1).max(5000).optional(),
   }),
   set_route: z.object({
     from: icao.optional(),
@@ -189,12 +200,12 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
   }),
   tool(
     'list_start_positions',
-    'Runway ends and gates of the open airport, by name, for choose_start_position.',
+    'Runway ends and gates of the open airport. Big airports have hundreds of gates, so filter: fits_size is the aircraft size letter (A smallest to F, e.g. C for an A320 or 737, E for a 777, F for an A380) and returns gates that size or larger, smallest first; use is airline, cargo, general_aviation or military; airline is an ICAO airline code ("BAW"); search matches the gate name. Returns 25 gates unless limit says otherwise, with counts by size and use when there are more. Each gate has a number for choose_start_position.',
     { readOnly: true }
   ),
   tool(
     'choose_start_position',
-    'Pick where the flight starts at the open airport: a runway end ("27L") or a gate by its exact name.'
+    'Pick where the flight starts at the open airport: a runway end by name ("27L"), or a gate by the gate number list_start_positions gives, or by its exact name when only one gate has it.'
   ),
   tool(
     'set_route',

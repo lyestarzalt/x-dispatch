@@ -6,6 +6,7 @@ import { rankAirports } from '@/components/dialogs/FlightPlanBuilder/AirportPick
 import { DEFAULT_WIND_LAYER } from '@/components/dialogs/LaunchDialog/weatherTypes';
 import { rampXPlaneIndices } from '@/lib/airports/rampIndex';
 import { startRunways } from '@/lib/airports/startRunways';
+import { gatesNamed, listGates } from '@/lib/assistant/gates';
 import {
   ASSISTANT_TOOLS,
   type AssistantCommand,
@@ -269,17 +270,10 @@ export async function runAssistantCommand(
     case 'list_start_positions': {
       const data = app.selectedAirportData;
       if (!data) return fail('No airport is open. Call open_airport first.');
-      const gates = data.startupLocations;
       return done({
         airport: app.selectedICAO,
         runway_ends: startRunways(data).flatMap((r) => r.ends.map((e) => e.name)),
-        gates: gates.slice(0, LIST_LIMIT).map((g) => ({
-          name: g.name.trim(),
-          size: g.icaoWidthCode ?? null,
-          use: g.operationType ?? null,
-          airlines: g.airlines ?? [],
-        })),
-        gates_total: gates.length,
+        ...listGates(data.startupLocations, command.args),
       });
     }
 
@@ -287,10 +281,11 @@ export async function runAssistantCommand(
       const data = app.selectedAirportData;
       const icao = app.selectedICAO;
       if (!data || !icao) return fail('No airport is open. Call open_airport first.');
-      const { kind, name } = command.args;
+      const { kind, name, gate } = command.args;
       const current = app.startPosition;
       app.requestAirportTab(icao, 'start');
       if (kind === 'runway') {
+        if (!name) return fail('Give the runway end as name, for example "27L".');
         const end = startRunways(data)
           .flatMap((r) => r.ends)
           .find((e) => sameName(e.name, name));
@@ -304,8 +299,26 @@ export async function runAssistantCommand(
         if (!(await waitFor(chosen, SELECT_MS))) return fail('The map did not take that runway.');
         return done(startSummary());
       }
-      const index = data.startupLocations.findIndex((g) => sameName(g.name, name));
-      if (index < 0) return fail(`${icao} has no gate named "${name}". Use list_start_positions.`);
+      let index: number;
+      if (gate !== undefined) {
+        index = gate - 1;
+        if (!data.startupLocations[index]) {
+          return fail(`${icao} has no gate number ${gate}. Use list_start_positions.`);
+        }
+      } else {
+        if (!name) return fail('Give the gate number from list_start_positions, or its name.');
+        const named = gatesNamed(data.startupLocations, name);
+        if (named.length === 0) {
+          return fail(`${icao} has no gate named "${name}". Use list_start_positions.`);
+        }
+        if (named.length > 1) {
+          const numbers = named.slice(0, 20).map((i) => i + 1);
+          return fail(
+            `${icao} has ${named.length} gates named "${name}" (gate numbers ${numbers.join(', ')}). Call list_start_positions with search to compare them, then choose by gate number.`
+          );
+        }
+        index = named[0]!;
+      }
       // Kept here so a wrong index would show up as a failed check, not a wrong gate in the sim.
       const xplaneIndex = rampXPlaneIndices(data.startupLocations)[index];
       const chosen = () => {
