@@ -133,6 +133,7 @@ export default tseslint.config(
           'jsx-attributes': {
             exclude: [
               'className',
+              'controlClassName',
               'styleName',
               'style',
               'type',
@@ -155,6 +156,8 @@ export default tseslint.config(
               'nameKey',
               'segment',
               'tone',
+              // Settings page id; the header reads its label from the tab list
+              'tab',
               // recharts / SVG attribute names — never user text
               'stroke',
               'fill',

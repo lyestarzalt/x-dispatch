@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FolderOutput, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { getFmsFormatLabel } from '@/lib/simbrief/fmsFormats';
 import { type FmsExportTarget, useSettingsStore } from '@/stores/settingsStore';
-import { SettingsEmptyState } from '../../primitives';
+import { SettingsEmptyState, SettingsSectionBlock } from '../../primitives';
 import { EditFmsTargetDialog } from './EditFmsTargetDialog';
 
 export function FmsExportTargets() {
@@ -29,23 +29,10 @@ export function FmsExportTargets() {
   const [confirmDelete, setConfirmDelete] = useState<FmsExportTarget | undefined>(undefined);
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h3 className="xp-section-heading flex items-center gap-2">
-            <FolderOutput className="text-muted-foreground h-4 w-4" />
-            {t('settings.simbrief.fmsExportTargets.heading')}
-          </h3>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {t('settings.simbrief.fmsExportTargets.description')}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" className="shrink-0" onClick={() => setAddOpen(true)}>
-          <Plus className="h-4 w-4" />
-          {t('settings.simbrief.fmsExportTargets.add')}
-        </Button>
-      </div>
-
+    <SettingsSectionBlock
+      title={t('settings.simbrief.fmsExportTargets.heading')}
+      description={t('settings.simbrief.fmsExportTargets.description')}
+    >
       {targets.length === 0 ? (
         <SettingsEmptyState message={t('settings.simbrief.fmsExportTargets.empty')} />
       ) : (
@@ -86,6 +73,10 @@ export function FmsExportTargets() {
           ))}
         </ul>
       )}
+      <Button variant="outline" size="sm" className="gap-2" onClick={() => setAddOpen(true)}>
+        <Plus className="h-4 w-4" />
+        {t('settings.simbrief.fmsExportTargets.add')}
+      </Button>
 
       <EditFmsTargetDialog
         open={addOpen}
@@ -128,6 +119,6 @@ export function FmsExportTargets() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </SettingsSectionBlock>
   );
 }

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { RefreshCw, Tags } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { DesktopOnly } from '@/components/remote/DesktopOnly';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,6 @@ export default function FaaChartLabelsSection({ className }: SettingsSectionProp
       className={className}
       title={t('settings.navigation.faaCharts.title')}
       description={t('settings.navigation.faaCharts.description')}
-      icon={Tags}
     >
       {/* Shown once the stored choice is known, never a guessed state. */}
       {status && (

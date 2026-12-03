@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Rocket, X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { MAX_REMOTE_PORT, MIN_REMOTE_PORT, parsePort } from '@/lib/remote/port';
 import { cn } from '@/lib/utils/helpers';
 import { XPLANE_WEB_API_PORT } from '@/lib/xplaneServices/client/port';
 import { isValidEnvName } from '@/lib/xplaneServices/launch/launchEnv';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { SettingsHeader, SettingsSectionBlock, SettingsToggleRow } from '../primitives';
+import {
+  SettingsHeader,
+  SettingsNote,
+  SettingsRow,
+  SettingsSectionBlock,
+  SettingsToggleRow,
+} from '../primitives';
 import type { SettingsSectionProps } from '../types';
 import LaunchArgsSection from './LaunchArgsSection';
 
@@ -51,57 +55,43 @@ export default function LauncherSection({ className }: SettingsSectionProps) {
 
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={Rocket}
-        title={t('settings.launcher.title')}
-        description={t('settings.launcher.description')}
-      />
+      <SettingsHeader tab="launcher" description={t('settings.launcher.description')} />
 
       <SettingsSectionBlock title={t('settings.launcher.connection')}>
-        <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
-          <div className="min-w-0">
-            <Label htmlFor="xplane-web-api-port" className="text-sm font-medium">
-              {t('settings.launcher.webApiPort')}
-            </Label>
-            <p className="text-muted-foreground mt-1 text-sm">
-              {t('settings.launcher.webApiPortDesc', { default: XPLANE_WEB_API_PORT })}
-            </p>
-            {portInvalid && (
-              <p className="text-destructive mt-1 text-xs">
-                {t('settings.launcher.webApiPortInvalid', {
-                  min: MIN_REMOTE_PORT,
-                  max: MAX_REMOTE_PORT,
-                })}
-              </p>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {webApiPort !== XPLANE_WEB_API_PORT && (
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={() => {
-                  setPortDraft(null);
-                  updateLauncherSettings({ webApiPort: XPLANE_WEB_API_PORT });
-                }}
-              >
-                {t('settings.launcher.webApiPortReset', { port: XPLANE_WEB_API_PORT })}
-              </Button>
-            )}
-            <Input
-              id="xplane-web-api-port"
-              inputMode="numeric"
-              value={portText}
-              aria-invalid={portInvalid}
-              onChange={(e) => setPortDraft(e.target.value)}
-              onBlur={applyPort}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        <SettingsRow
+          title={t('settings.launcher.webApiPort')}
+          description={t('settings.launcher.webApiPortDesc')}
+          htmlFor="xplane-web-api-port"
+          error={
+            portInvalid &&
+            t('settings.launcher.webApiPortInvalid', { min: MIN_REMOTE_PORT, max: MAX_REMOTE_PORT })
+          }
+        >
+          {webApiPort !== XPLANE_WEB_API_PORT && (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                setPortDraft(null);
+                updateLauncherSettings({ webApiPort: XPLANE_WEB_API_PORT });
               }}
-              className="w-28 font-mono text-sm"
-            />
-          </div>
-        </div>
+            >
+              {t('settings.launcher.webApiPortReset', { port: XPLANE_WEB_API_PORT })}
+            </Button>
+          )}
+          <Input
+            id="xplane-web-api-port"
+            inputMode="numeric"
+            value={portText}
+            aria-invalid={portInvalid}
+            onChange={(e) => setPortDraft(e.target.value)}
+            onBlur={applyPort}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            }}
+            className="w-28 font-mono text-sm"
+          />
+        </SettingsRow>
         {webApiPort !== XPLANE_WEB_API_PORT && (
           <div className="border-warning/40 bg-warning/5 rounded-lg border p-3">
             <p className="text-muted-foreground text-sm">
@@ -110,8 +100,6 @@ export default function LauncherSection({ className }: SettingsSectionProps) {
           </div>
         )}
       </SettingsSectionBlock>
-
-      <Separator />
 
       <SettingsSectionBlock title={t('settings.launcher.behavior')}>
         <SettingsToggleRow
@@ -122,11 +110,7 @@ export default function LauncherSection({ className }: SettingsSectionProps) {
         />
       </SettingsSectionBlock>
 
-      <Separator />
-
       <LaunchArgsSection />
-
-      <Separator />
 
       <SettingsSectionBlock
         title={t('settings.launcher.env')}
@@ -171,7 +155,9 @@ export default function LauncherSection({ className }: SettingsSectionProps) {
           </Button>
         </div>
         {envNameInvalid && (
-          <p className="text-destructive text-xs">{t('settings.launcher.envInvalidName')}</p>
+          <SettingsNote className="text-destructive">
+            {t('settings.launcher.envInvalidName')}
+          </SettingsNote>
         )}
         {launchEnv.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

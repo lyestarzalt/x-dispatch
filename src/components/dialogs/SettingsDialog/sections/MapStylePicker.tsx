@@ -4,13 +4,13 @@ import { Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import type { MapStyleUrlError } from '@/lib/map/tileUrlToStyle';
 import { validateMapStyleUrl } from '@/lib/map/tileUrlToStyle';
 import { cn } from '@/lib/utils/helpers';
 import { uuid } from '@/lib/utils/uuid';
 import type { MapStyle } from '@/stores/settingsStore';
 import { MAP_STYLE_PRESETS } from '@/stores/settingsStore';
+import { SettingsNote } from '../primitives';
 
 /**
  * Derive a short, human-readable label for a user-added map style URL.
@@ -109,11 +109,9 @@ export function MapStylePicker({
         ))}
       </div>
 
-      <Separator />
-
       {/* Add custom URL — draft input that doesn't apply until "Add" is clicked. */}
       <div className="space-y-2">
-        <Label className="text-sm">{t('settings.graphics.customStyleUrl')}</Label>
+        <Label className="text-sm font-medium">{t('settings.graphics.customStyleUrl')}</Label>
         <div className="flex gap-2">
           <Input
             type="url"
@@ -145,11 +143,11 @@ export function MapStylePicker({
           </Button>
         </div>
         {errorMessage ? (
-          <p className="text-destructive text-xs">{errorMessage}</p>
+          <SettingsNote className="text-destructive">{errorMessage}</SettingsNote>
         ) : (
-          <p className="text-muted-foreground text-xs">
+          <SettingsNote>
             {t('settings.graphics.customStyleHint', { placeholder: '{z}/{x}/{y}' })}
-          </p>
+          </SettingsNote>
         )}
       </div>
     </div>

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
-  Bot,
   Camera,
   Clock,
   CloudRain,
@@ -34,7 +33,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   CodeBlock,
@@ -44,7 +42,6 @@ import {
   CodeBlockHeader,
   CodeBlockTitle,
 } from '@/components/ui/code-block';
-import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useIsRemoteClient } from '@/hooks/useIsRemoteClient';
 import { clientConfigDisplayPath } from '@/lib/assistant/clientConfig';
@@ -59,6 +56,8 @@ import {
 import {
   SettingsEmptyState,
   SettingsHeader,
+  SettingsNote,
+  SettingsRow,
   SettingsSectionBlock,
   SettingsToggleRow,
 } from '../primitives';
@@ -103,31 +102,29 @@ export function AssistantSection({ className }: SettingsSectionProps) {
 
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={Bot}
-        title={t('settings.assistant.title')}
-        description={t('settings.assistant.description')}
-      />
+      <SettingsHeader tab="assistant" description={t('settings.assistant.description')} />
 
       {remote ? (
         <SettingsEmptyState message={t('tablet.desktopOnly')} />
       ) : (
         <>
-          <SettingsToggleRow
-            title={t('settings.assistant.enable')}
-            description={t('settings.assistant.enableDesc')}
-            checked={data?.enabled ?? false}
-            disabled={!data || setEnabled.isPending}
-            onCheckedChange={(checked) => setEnabled.mutate(checked)}
-          />
-          <p className="text-muted-foreground text-xs">{t('settings.assistant.dataNote')}</p>
-          {data?.error && (
-            <div className="border-destructive/40 bg-destructive/5 rounded-lg border p-3">
-              <p className="text-destructive text-sm">
-                {t('settings.assistant.startError', { port: data.port, error: data.error })}
-              </p>
-            </div>
-          )}
+          <SettingsSectionBlock title={t('settings.assistant.accessSection')}>
+            <SettingsToggleRow
+              title={t('settings.assistant.enable')}
+              description={t('settings.assistant.enableDesc')}
+              checked={data?.enabled ?? false}
+              disabled={!data || setEnabled.isPending}
+              onCheckedChange={(checked) => setEnabled.mutate(checked)}
+            />
+            <SettingsNote>{t('settings.assistant.dataNote')}</SettingsNote>
+            {data?.error && (
+              <div className="border-destructive/40 bg-destructive/5 rounded-lg border p-3">
+                <p className="text-destructive text-sm">
+                  {t('settings.assistant.startError', { port: data.port, error: data.error })}
+                </p>
+              </div>
+            )}
+          </SettingsSectionBlock>
 
           {data?.running && (
             <>
@@ -184,21 +181,20 @@ export function AssistantSection({ className }: SettingsSectionProps) {
                   </CodeBlockContent>
                 </CodeBlock>
                 {client.id === 'claude-desktop' && (
-                  <p className="text-muted-foreground text-xs">
-                    {t('settings.assistant.needsNode')}
-                  </p>
+                  <SettingsNote>{t('settings.assistant.needsNode')}</SettingsNote>
                 )}
                 {client.id === 'lm-studio' && (
-                  <p className="text-muted-foreground text-xs">
-                    {t('settings.assistant.localModels')}
-                  </p>
+                  <SettingsNote>{t('settings.assistant.localModels')}</SettingsNote>
                 )}
 
-                <div className="flex items-center gap-3">
-                  <span className="xp-label shrink-0">{t('settings.assistant.key')}</span>
-                  <span className="xp-value min-w-0 flex-1 truncate" title={data.token}>
-                    {data.token}
-                  </span>
+                <SettingsRow
+                  title={t('settings.assistant.key')}
+                  description={
+                    <span className="block truncate font-mono" title={data.token}>
+                      {data.token}
+                    </span>
+                  }
+                >
                   <CodeBlockCopyButton
                     value={data.token}
                     label={t('settings.assistant.copy')}
@@ -226,32 +222,26 @@ export function AssistantSection({ className }: SettingsSectionProps) {
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
-                </div>
+                </SettingsRow>
               </SettingsSectionBlock>
             </>
           )}
 
           {data?.running && (
             <>
-              <Separator />
               <SettingsSectionBlock
-                title={
-                  <span className="flex items-center gap-2">
-                    {t('settings.assistant.connectedSection')}
-                    <Badge variant="outline" className="font-mono text-xs">
-                      {data.clients.length}
-                    </Badge>
-                  </span>
-                }
+                title={t('settings.assistant.connectedSection')}
+                count={data.clients.length}
               >
                 {data.clients.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">
-                    {t('settings.assistant.noClients')}
-                  </p>
+                  <SettingsEmptyState message={t('settings.assistant.noClients')} />
                 ) : (
-                  <ul className="space-y-1.5">
+                  <ul className="space-y-2">
                     {data.clients.map((entry) => (
-                      <li key={entry.name} className="flex items-center gap-3">
+                      <li
+                        key={entry.name}
+                        className="flex items-center gap-3 rounded-lg border p-3"
+                      >
                         <span className="min-w-0 flex-1 truncate text-sm">{entry.name}</span>
                         <span className="xp-value shrink-0">
                           {t('settings.assistant.toolCalls', { count: entry.toolCalls })}
@@ -264,7 +254,6 @@ export function AssistantSection({ className }: SettingsSectionProps) {
             </>
           )}
 
-          <Separator />
           <SettingsSectionBlock title={t('settings.assistant.canSection')}>
             <ul className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
               {CAPABILITIES.map(({ key, icon: Icon }) => (
@@ -274,7 +263,7 @@ export function AssistantSection({ className }: SettingsSectionProps) {
                 </li>
               ))}
             </ul>
-            <p className="text-muted-foreground text-xs">{t('settings.assistant.cannot')}</p>
+            <SettingsNote>{t('settings.assistant.cannot')}</SettingsNote>
           </SettingsSectionBlock>
         </>
       )}

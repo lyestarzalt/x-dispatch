@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Activity, ChevronDown, ExternalLink, RefreshCcw, ScrollText, Search } from 'lucide-react';
+import { ChevronDown, ExternalLink, RefreshCcw, ScrollText, Search } from 'lucide-react';
 import { DesktopOnly } from '@/components/remote/DesktopOnly';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,12 @@ import { cn } from '@/lib/utils/helpers';
 import { toastError } from '@/lib/utils/toastError';
 import { type LogEntry, type LogLevel, parseLog } from '@/lib/xplaneServices/log/parseLog';
 import { useXplaneLogQuery } from '@/queries';
-import { SettingsEmptyState, SettingsHeader } from '../primitives';
+import {
+  SettingsEmptyState,
+  SettingsHeader,
+  SettingsNote,
+  SettingsSectionBlock,
+} from '../primitives';
 
 type LevelFilter = 'errors' | 'warnings' | 'all';
 
@@ -73,13 +78,7 @@ export function LogsSection({ active }: LogsSectionProps) {
     [parsed, filter, deferredSearch]
   );
 
-  const header = (
-    <SettingsHeader
-      icon={ScrollText}
-      title={t('settings.logs.title')}
-      description={t('settings.logs.description')}
-    />
-  );
+  const header = <SettingsHeader tab="logs" description={t('settings.logs.description')} />;
 
   const toolbar = (
     <div className="flex shrink-0 items-center gap-1.5">
@@ -256,14 +255,7 @@ function SessionCard({
   ].filter((fact): fact is string => !!fact);
 
   return (
-    <div className="space-y-3 rounded-lg border p-4">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="xp-section-heading flex items-center gap-2">
-          <Activity className="h-4 w-4" />
-          {t('settings.logs.session.title')}
-        </h3>
-        {toolbar}
-      </div>
+    <SettingsSectionBlock title={t('settings.logs.session.title')} action={toolbar}>
       <div className="flex flex-wrap items-center gap-2">
         <Badge className={cn('shrink-0', ending.className)}>
           {t(`settings.logs.session.${ending.key}`)}
@@ -289,7 +281,7 @@ function SessionCard({
       )}
       {analysis.isXPlaneLog &&
         (analysis.issues.length === 0 ? (
-          <p className="text-muted-foreground text-xs">{t('settings.logs.session.noIssues')}</p>
+          <SettingsNote>{t('settings.logs.session.noIssues')}</SettingsNote>
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {analysis.issues.map((issue) => (
@@ -336,7 +328,7 @@ function SessionCard({
           </CollapsibleContent>
         </Collapsible>
       )}
-    </div>
+    </SettingsSectionBlock>
   );
 }
 

@@ -1,6 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { Ruler } from 'lucide-react';
-import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils/helpers';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { SettingsChoiceRow, SettingsHeader, SettingsSectionBlock } from '../primitives';
@@ -88,17 +86,11 @@ export default function UnitsSection({ className }: SettingsSectionProps) {
 
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={Ruler}
-        title={t('settings.units.title')}
-        description={t('settings.units.description')}
-      />
+      <SettingsHeader tab="units" description={t('settings.units.description')} />
 
       <SettingsSectionBlock title={t('settings.units.measurements')}>
         {MEASUREMENT_ROWS.map(renderRow)}
       </SettingsSectionBlock>
-
-      <Separator />
 
       <SettingsSectionBlock title={t('settings.units.navigation')}>
         {NAVIGATION_ROWS.map(renderRow)}

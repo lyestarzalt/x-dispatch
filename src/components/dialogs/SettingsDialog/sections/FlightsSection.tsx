@@ -1,10 +1,15 @@
 import { useTranslation } from 'react-i18next';
-import { FolderOpen, PlaneLanding } from 'lucide-react';
+import { FolderOpen } from 'lucide-react';
 import { DesktopOnly } from '@/components/remote/DesktopOnly';
 import { Button } from '@/components/ui/button';
 import { useMapStore } from '@/stores/mapStore';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { SettingsHeader, SettingsSectionBlock, SettingsToggleRow } from '../primitives';
+import {
+  SettingsHeader,
+  SettingsNote,
+  SettingsSectionBlock,
+  SettingsToggleRow,
+} from '../primitives';
 
 export function FlightsSection() {
   const { t } = useTranslation();
@@ -15,11 +20,7 @@ export function FlightsSection() {
 
   return (
     <div className="space-y-6">
-      <SettingsHeader
-        icon={PlaneLanding}
-        title={t('settings.flights.title')}
-        description={t('settings.flights.description')}
-      />
+      <SettingsHeader tab="flights" description={t('settings.flights.description')} />
 
       <SettingsSectionBlock title={t('settings.flights.recordingSection')}>
         <SettingsToggleRow
@@ -56,20 +57,21 @@ export function FlightsSection() {
           checked={flights.landingNotification}
           onCheckedChange={(checked) => updateFlights({ landingNotification: checked })}
         />
-        <p className="text-muted-foreground px-3 pt-1 text-xs">{t('settings.flights.credit')}</p>
+        <SettingsNote>{t('settings.flights.credit')}</SettingsNote>
       </SettingsSectionBlock>
 
       <SettingsSectionBlock
         title={t('settings.flights.storage')}
         description={t('settings.flights.storageDesc')}
       >
-        <DesktopOnly className="flex w-full">
+        <DesktopOnly>
           <Button
-            variant="ghost"
+            variant="outline"
+            size="sm"
+            className="gap-2"
             onClick={() => void window.flightsAPI.openFolder()}
-            className="hover:bg-secondary h-auto w-full justify-start gap-2 px-3 py-2 text-sm"
           >
-            <FolderOpen className="text-muted-foreground h-4 w-4" />
+            <FolderOpen className="h-4 w-4" />
             {t('settings.flights.openFolder')}
           </Button>
         </DesktopOnly>

@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **AI assistants can set up and start a flight.** Turn it on in Settings → AI assistants and Claude or another assistant on your computer can set up the flight, from SimBrief and the taxi route to the weather, launch it and read your logbook, while you watch.
 
+### Changed
+
+- **Settings pages tidied.** Every page follows one layout with one-line descriptions, and Tablet access is now translated.
+
 ## [2.21.0] - 2026-12-03
 
 ### Added
