@@ -55,7 +55,9 @@ function ProcedureName({
   if (name === proc.name) return <span className="font-mono text-sm">{proc.name}</span>;
   return (
     <span className="flex min-w-0 items-baseline gap-2">
-      <span className="truncate text-sm">{name}</span>
+      <span className="truncate text-sm" title={name}>
+        {name}
+      </span>
       {withCode && <span className="text-muted-foreground/50 text-2xs font-mono">{proc.name}</span>}
     </span>
   );

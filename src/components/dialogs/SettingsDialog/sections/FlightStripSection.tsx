@@ -152,7 +152,16 @@ function ReadoutRow({
  * (click-through lock, stacking, auto-open, opacity), its size on the map, and which
  * readouts it shows. One set of readouts drives the map strip and the window alike.
  */
-export default function FlightStripSection({ className }: SettingsSectionProps) {
+export default function FlightStripSection({
+  className,
+  layout = 'page',
+}: SettingsSectionProps & {
+  /**
+   * `panel`: under the flight strip window, in the cockpit. The readouts sit beside the
+   * other settings when there is room, so the pilot sees the strip change without scrolling.
+   */
+  layout?: 'page' | 'panel';
+}) {
   const { t } = useTranslation();
   const flightStrip = useSettingsStore((s) => s.flightStrip);
   const updateFlightStripSettings = useSettingsStore((s) => s.updateFlightStripSettings);
@@ -172,126 +181,149 @@ export default function FlightStripSection({ className }: SettingsSectionProps) 
     setFlightStripOrder(arrayMove(order, from, to));
   };
 
+  const header = (
+    <SettingsHeader
+      icon={GalleryHorizontal}
+      title={t('settings.flightStrip.title')}
+      description={t('settings.flightStrip.description')}
+    />
+  );
+  // The detached window only exists on the desktop
+  const windowBlock = !isRemote && (
+    <SettingsSectionBlock
+      title={t('settings.flightStrip.window')}
+      description={t('settings.flightStrip.windowDescription')}
+    >
+      <div className="space-y-3">
+        <SettingsToggleRow
+          title={t('settings.flightStrip.lock')}
+          description={t(
+            isLinux
+              ? 'settings.flightStrip.lockDescriptionLinux'
+              : 'settings.flightStrip.lockDescription'
+          )}
+          checked={flightStrip.locked}
+          onCheckedChange={(locked) => updateFlightStripSettings({ locked })}
+        />
+        <SettingsToggleRow
+          title={t('settings.flightStrip.alwaysOnTop')}
+          description={t('settings.flightStrip.alwaysOnTopDescription')}
+          checked={flightStrip.alwaysOnTop}
+          onCheckedChange={(alwaysOnTop) => updateFlightStripSettings({ alwaysOnTop })}
+        />
+        <SettingsToggleRow
+          title={t('settings.flightStrip.flightMap')}
+          description={t('settings.flightStrip.flightMapDescription')}
+          checked={flightStrip.flightMapOnTakeoff}
+          onCheckedChange={(flightMapOnTakeoff) =>
+            updateFlightStripSettings({ flightMapOnTakeoff })
+          }
+        />
+        <SettingsToggleRow
+          title={t('settings.flightStrip.autoOpen')}
+          description={t('settings.flightStrip.autoOpenDescription')}
+          checked={flightStrip.autoOpen}
+          onCheckedChange={(autoOpen) => updateFlightStripSettings({ autoOpen })}
+        />
+      </div>
+    </SettingsSectionBlock>
+  );
+  const lookBlock = (
+    <SettingsSectionBlock title={t('settings.flightStrip.look')}>
+      <div className="space-y-3">
+        <SettingsSliderRow
+          title={t('settings.flightStrip.scale')}
+          description={t('settings.flightStrip.scaleDescription')}
+          value={Math.round(flightStrip.scale * 100)}
+          defaultValue={100}
+          min={100}
+          max={200}
+          step={10}
+          onCommit={(percent) => setFlightStripScale(percent / 100)}
+          resetLabel={t('settings.flightStrip.reset')}
+        />
+        <p className="text-muted-foreground text-xs">{t('settings.flightStrip.opacityGesture')}</p>
+      </div>
+    </SettingsSectionBlock>
+  );
+  const readoutsBlock = (
+    <SettingsSectionBlock
+      title={t('settings.flightStrip.readouts')}
+      description={t('settings.flightStrip.readoutsDescription')}
+    >
+      <SettingsToggleRow
+        title={t('settings.flightStrip.wheelAdjust')}
+        description={t('settings.flightStrip.wheelAdjustDescription')}
+        checked={flightStrip.wheelAdjust}
+        onCheckedChange={(wheelAdjust) => updateFlightStripSettings({ wheelAdjust })}
+      />
+      {/* One column: top to bottom here is left to right on the strip */}
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <SortableContext items={flightStrip.order} strategy={verticalListSortingStrategy}>
+          <div className="space-y-2">
+            {flightStrip.order.map((readout, index) => {
+              const visible = flightStrip.fields[readout];
+              return (
+                <ReadoutRow
+                  key={readout}
+                  readout={readout}
+                  position={index + 1}
+                  checked={visible}
+                  locked={
+                    visible &&
+                    withFieldVisible(flightStrip.fields, readout, false) === flightStrip.fields
+                  }
+                  showDetails={flightStrip.fields.details}
+                  onCheckedChange={(checked) => setFlightStripField(readout, checked)}
+                />
+              );
+            })}
+          </div>
+        </SortableContext>
+      </DndContext>
+    </SettingsSectionBlock>
+  );
+  const extrasBlock = (
+    <SettingsSectionBlock
+      title={t('settings.flightStrip.extras')}
+      description={t('settings.flightStrip.extrasDescription')}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        {EXTRA_FIELDS.map((field) => (
+          <SettingsToggleRow
+            key={field}
+            title={t(`settings.flightStrip.${fieldKey(field)}`)}
+            description={t(`settings.flightStrip.${fieldKey(field)}Description`)}
+            checked={flightStrip.fields[field]}
+            onCheckedChange={(checked) => setFlightStripField(field, checked)}
+          />
+        ))}
+      </div>
+    </SettingsSectionBlock>
+  );
+
+  if (layout === 'panel') {
+    return (
+      <div className={cn('@container', className)}>
+        <div className="grid gap-6 @3xl:grid-cols-2">
+          <div className="min-w-0">{readoutsBlock}</div>
+          <div className="min-w-0 space-y-6">
+            {windowBlock}
+            {lookBlock}
+            {extrasBlock}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={GalleryHorizontal}
-        title={t('settings.flightStrip.title')}
-        description={t('settings.flightStrip.description')}
-      />
-
-      {/* The detached window only exists on the desktop */}
-      {!isRemote && (
-        <SettingsSectionBlock
-          title={t('settings.flightStrip.window')}
-          description={t('settings.flightStrip.windowDescription')}
-        >
-          <div className="space-y-3">
-            <SettingsToggleRow
-              title={t('settings.flightStrip.lock')}
-              description={t(
-                isLinux
-                  ? 'settings.flightStrip.lockDescriptionLinux'
-                  : 'settings.flightStrip.lockDescription'
-              )}
-              checked={flightStrip.locked}
-              onCheckedChange={(locked) => updateFlightStripSettings({ locked })}
-            />
-            <SettingsToggleRow
-              title={t('settings.flightStrip.alwaysOnTop')}
-              description={t('settings.flightStrip.alwaysOnTopDescription')}
-              checked={flightStrip.alwaysOnTop}
-              onCheckedChange={(alwaysOnTop) => updateFlightStripSettings({ alwaysOnTop })}
-            />
-            <SettingsToggleRow
-              title={t('settings.flightStrip.flightMap')}
-              description={t('settings.flightStrip.flightMapDescription')}
-              checked={flightStrip.flightMapOnTakeoff}
-              onCheckedChange={(flightMapOnTakeoff) =>
-                updateFlightStripSettings({ flightMapOnTakeoff })
-              }
-            />
-            <SettingsToggleRow
-              title={t('settings.flightStrip.autoOpen')}
-              description={t('settings.flightStrip.autoOpenDescription')}
-              checked={flightStrip.autoOpen}
-              onCheckedChange={(autoOpen) => updateFlightStripSettings({ autoOpen })}
-            />
-          </div>
-        </SettingsSectionBlock>
-      )}
-
-      <SettingsSectionBlock title={t('settings.flightStrip.look')}>
-        <div className="space-y-3">
-          <SettingsSliderRow
-            title={t('settings.flightStrip.scale')}
-            description={t('settings.flightStrip.scaleDescription')}
-            value={Math.round(flightStrip.scale * 100)}
-            defaultValue={100}
-            min={100}
-            max={200}
-            step={10}
-            onCommit={(percent) => setFlightStripScale(percent / 100)}
-            resetLabel={t('settings.flightStrip.reset')}
-          />
-          <p className="text-muted-foreground text-xs">
-            {t('settings.flightStrip.opacityGesture')}
-          </p>
-        </div>
-      </SettingsSectionBlock>
-
-      <SettingsSectionBlock
-        title={t('settings.flightStrip.readouts')}
-        description={t('settings.flightStrip.readoutsDescription')}
-      >
-        <SettingsToggleRow
-          title={t('settings.flightStrip.wheelAdjust')}
-          description={t('settings.flightStrip.wheelAdjustDescription')}
-          checked={flightStrip.wheelAdjust}
-          onCheckedChange={(wheelAdjust) => updateFlightStripSettings({ wheelAdjust })}
-        />
-        {/* One column: top to bottom here is left to right on the strip */}
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={flightStrip.order} strategy={verticalListSortingStrategy}>
-            <div className="space-y-2">
-              {flightStrip.order.map((readout, index) => {
-                const visible = flightStrip.fields[readout];
-                return (
-                  <ReadoutRow
-                    key={readout}
-                    readout={readout}
-                    position={index + 1}
-                    checked={visible}
-                    locked={
-                      visible &&
-                      withFieldVisible(flightStrip.fields, readout, false) === flightStrip.fields
-                    }
-                    showDetails={flightStrip.fields.details}
-                    onCheckedChange={(checked) => setFlightStripField(readout, checked)}
-                  />
-                );
-              })}
-            </div>
-          </SortableContext>
-        </DndContext>
-      </SettingsSectionBlock>
-
-      <SettingsSectionBlock
-        title={t('settings.flightStrip.extras')}
-        description={t('settings.flightStrip.extrasDescription')}
-      >
-        <div className="grid gap-3 sm:grid-cols-2">
-          {EXTRA_FIELDS.map((field) => (
-            <SettingsToggleRow
-              key={field}
-              title={t(`settings.flightStrip.${fieldKey(field)}`)}
-              description={t(`settings.flightStrip.${fieldKey(field)}Description`)}
-              checked={flightStrip.fields[field]}
-              onCheckedChange={(checked) => setFlightStripField(field, checked)}
-            />
-          ))}
-        </div>
-      </SettingsSectionBlock>
+      {header}
+      {windowBlock}
+      {lookBlock}
+      {readoutsBlock}
+      {extrasBlock}
     </div>
   );
 }

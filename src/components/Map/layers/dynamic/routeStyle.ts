@@ -218,10 +218,36 @@ function loadArrowImage(map: maplibregl.Map, direction: 'forward' | 'back'): voi
   img.src = svgToDataUrl(arrowSvg(direction));
 }
 
+/**
+ * The arrowhead that stands alone inside a procedure's line to show which way it is flown.
+ * A notched dart, twice as long as it is wide: the text arrow above is nearly equilateral
+ * and reads as pointing three ways once it is turned along a diagonal line.
+ */
+export const DIRECTION_ARROW_IMAGE_ID = 'route-direction-arrow';
+
+// Drawn at 2x: 10 x 6 css px, inside the line from the zoom a procedure is read at.
+const DIRECTION_ARROW_W = 20;
+const DIRECTION_ARROW_H = 12;
+
+function loadDirectionArrowImage(map: maplibregl.Map): void {
+  if (map.hasImage(DIRECTION_ARROW_IMAGE_ID)) return;
+  const w = DIRECTION_ARROW_W;
+  const h = DIRECTION_ARROW_H;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polygon points="1,1 ${w - 1},${h / 2} 1,${h - 1} ${w / 4},${h / 2}" fill="#ffffff"/></svg>`;
+  const img = new Image();
+  img.onload = () => {
+    if (!map.hasImage(DIRECTION_ARROW_IMAGE_ID)) {
+      map.addImage(DIRECTION_ARROW_IMAGE_ID, img, { pixelRatio: 2 });
+    }
+  };
+  img.src = svgToDataUrl(svg);
+}
+
 /** Register the waypoint label badges, the in-line leg chips and their direction arrows (idempotent; they appear when loaded). */
 export function loadRouteLabelImages(map: maplibregl.Map): void {
   loadArrowImage(map, 'forward');
   loadArrowImage(map, 'back');
+  loadDirectionArrowImage(map);
   for (const kind of Object.keys(LABEL_BADGE_COLORS) as WaypointLabelKind[]) {
     loadStretchImage(map, labelBadgeImageId(kind), badgeSvg(LABEL_BADGE_COLORS[kind], 6, 0.95));
   }

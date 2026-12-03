@@ -26,6 +26,8 @@ export function ChartControls({
   const overlayLabel = t(
     overlayActive ? 'airportInfo.charts.hideFromMap' : 'airportInfo.charts.showOnMap'
   );
+  // The name says which chart; the icon says what a click does with it.
+  const pdfLabel = t('airportInfo.charts.openPdf');
   const openPdf = () => {
     trackEvent('faa_chart_opened', { action: 'pdf', group, airport: icao });
     openExternalLink(chart.url);
@@ -44,15 +46,25 @@ export function ChartControls({
         size={showName ? 'sm' : 'icon-sm'}
         onClick={openPdf}
         aria-label={`PDF · ${chart.name}`}
-        title={chart.name}
+        tooltip={showName ? undefined : pdfLabel}
         className={
           showName
             ? 'hover:bg-secondary h-7 min-w-0 flex-1 justify-between gap-2 pr-2 pl-5 text-xs font-normal'
             : 'shrink-0'
         }
       >
-        {showName && <span className="min-w-0 truncate">{chart.name}</span>}
-        <ExternalLink className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+        {showName && (
+          <span className="min-w-0 truncate" title={chart.name}>
+            {chart.name}
+          </span>
+        )}
+        {showName ? (
+          <span className="shrink-0" title={pdfLabel}>
+            <ExternalLink className="text-muted-foreground h-3.5 w-3.5" />
+          </span>
+        ) : (
+          <ExternalLink className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+        )}
       </Button>
       <div className="flex w-7 shrink-0 justify-center">
         {chart.overlay && (

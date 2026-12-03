@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **RADAR on an ILS or LOC with no initial approach fix.** The approach list shows it where the IAF would be named.
 - **ALL TRAFFIC on a single ATIS.** An airport with no separate arrival and departure ATIS says so in the frequency list.
 - **Custom scenery only in Explore → Weather.**
+- **Arrows on a procedure show which way it is flown.** In the airport panel's procedure preview: along the route, the missed approach and round a hold.
+- **Flight strip settings from the cockpit.** A button at each end of the flight strip window opens its settings under the strip, so you see it change as you set it.
 - **Share a route as a link.** The link button at the top of the planner copies an x-dispatch.app address that opens the same route for anyone who clicks it, and the planner says so when their AIRAC cycle differs from yours.
 
 ### Changed
@@ -28,10 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Both sets of flight strip window buttons look the same.** The left set was dimmed.
 - **No checkmark on the selected procedure.** The row is already highlighted, and the transition name no longer shifts.
 - **Explore → Routes shows route names in full.**
+- **Chart rows say what a click does.** The PDF icon reads "Open the PDF in your browser", and a shortened approach name shows in full when you hover it.
 - **The Mac app is signed and notarized.** macOS opens it without the "Open Anyway" step or the Terminal command.
 
 ### Fixed
 
+- **A turn published the long way round is drawn that way.** A missed approach or departure told to turn left or right past the opposite heading was drawn turning the short way (KCQX NDB-A).
 - **Deleting an add-on retries when a file is briefly held.** A scanner or X-Plane holding one file left the folder half deleted.
 - **Scenery libraries packed inside a wrapper folder install.** Airport Environment HD and similar were refused as "not a complete add-on".
 - **7z add-ons install on exFAT drives on macOS.** The hidden `._` files macOS writes there stopped the install.

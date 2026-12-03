@@ -1210,6 +1210,7 @@
       },
       "showOnMap": "Mostrar no mapa",
       "hideFromMap": "Remover do mapa",
+      "openPdf": "Abrir o PDF no navegador",
       "expired": "Esta lista de cartas é de um ciclo AIRAC passado. As ligações podem já não abrir.",
       "simulationOnly": "Cartas da FAA. Apenas para simulação de voo, não para navegação real."
     },
@@ -1380,6 +1381,7 @@
     "lock": "Bloquear: os cliques passam para o X-Plane",
     "unlock": "Desbloquear para mover ou redimensionar",
     "taxiMap": "Mapa de táxi",
+    "settings": "Definições da faixa de voo",
     "taxiMapNoRoute": "Nenhuma rota de táxi planejada. Selecione um portão no painel do aeroporto e planeje-a lá."
   },
   "taxiGuidance": {

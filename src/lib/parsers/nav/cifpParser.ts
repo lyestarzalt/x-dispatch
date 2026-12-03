@@ -231,6 +231,8 @@ function parseWaypoint(data: string[]): ProcedureWaypoint | null {
 
   // Parse turn direction from field 9
   const turnDirection = parseTurnDirection(data[9] || '');
+  // Field 12: Y when the turn has to be made in that direction (turn direction valid).
+  const turnDirectionValid = turnDirection !== null && data[12]?.trim().toUpperCase() === 'Y';
   const rnp = parseRnp(data[10] || '');
 
   // Recommended navaid for the leg (AF arc station, CF/CI/CR/PI reference) - fields 13/14.
@@ -296,6 +298,7 @@ function parseWaypoint(data: string[]): ProcedureWaypoint | null {
     speed,
     speedDescriptor,
     turnDirection,
+    ...(turnDirectionValid && { turnDirectionValid }),
     recNavaid,
     recNavaidRegion,
     theta,

@@ -128,6 +128,12 @@ describe('parseGripRects', () => {
     ]);
   });
 
+  // The settings panel under the strip is a third area while it is open (GitHub #471).
+  it('keeps a large area beside the two sets of buttons', () => {
+    const panel = { x: 4, y: 96, width: 1416, height: 576 };
+    expect(parseGripRects([left, right, panel])).toEqual([left, right, panel]);
+  });
+
   it('takes nothing from anything that is not a short list', () => {
     expect(parseGripRects(null)).toEqual([]);
     expect(parseGripRects(left)).toEqual([]);

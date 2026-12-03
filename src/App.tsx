@@ -21,6 +21,7 @@ import { TooltipProvider } from './components/ui/tooltip';
 import { useAppActions } from './hooks/useAppActions';
 import { useFlightStripWindowSync } from './hooks/useFlightStripWindowSync';
 import { useNativeShell } from './hooks/useNativeShell';
+import { useSettingsStorageSync } from './hooks/useSettingsStorageSync';
 import { useSharedPlanSync } from './hooks/useSharedPlanSync';
 import { useTaxiGuidancePublisher } from './hooks/useTaxiGuidancePublisher';
 import { useXPlanePortSync } from './hooks/useXPlanePortSync';
@@ -40,6 +41,8 @@ initializeFontSize();
 
 function AppContent() {
   useFlightStripWindowSync();
+  // The flight strip window saves settings too, from its own panel; follow them.
+  useSettingsStorageSync();
   useXPlanePortSync();
   useTaxiGuidancePublisher();
   useSharedPlanSync();

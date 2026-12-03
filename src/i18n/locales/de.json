@@ -1210,6 +1210,7 @@
       },
       "showOnMap": "Auf der Karte anzeigen",
       "hideFromMap": "Von der Karte entfernen",
+      "openPdf": "PDF im Browser öffnen",
       "expired": "Dieses Kartenverzeichnis stammt aus einem abgelaufenen AIRAC-Zyklus. Die Links öffnen sich möglicherweise nicht mehr.",
       "simulationOnly": "Karten der FAA. Nur für die Flugsimulation, nicht für die reale Navigation."
     },
@@ -1380,6 +1381,7 @@
     "lock": "Sperren: Klicks gehen an X-Plane",
     "unlock": "Entsperren zum Verschieben oder Ändern der Größe",
     "taxiMap": "Rollkarte",
+    "settings": "Flight-Strip-Einstellungen",
     "taxiMapNoRoute": "Noch keine Rollroute geplant. Wähle im Flughafen-Panel ein Gate und plane dort eine."
   },
   "taxiGuidance": {

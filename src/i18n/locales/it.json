@@ -1210,6 +1210,7 @@
       },
       "showOnMap": "Mostra sulla mappa",
       "hideFromMap": "Rimuovi dalla mappa",
+      "openPdf": "Apri il PDF nel browser",
       "expired": "Questo elenco di carte è di un ciclo AIRAC passato. I collegamenti potrebbero non aprirsi più.",
       "simulationOnly": "Carte della FAA. Solo per la simulazione di volo, non per la navigazione reale."
     },
@@ -1380,6 +1381,7 @@
     "lock": "Blocca: i clic passano a X-Plane",
     "unlock": "Sblocca per spostare o ridimensionare",
     "taxiMap": "Mappa di rullaggio",
+    "settings": "Impostazioni della striscia di volo",
     "taxiMapNoRoute": "Nessun percorso di rullaggio pianificato. Seleziona un gate nel pannello dell'aeroporto e pianificalo lì."
   },
   "taxiGuidance": {

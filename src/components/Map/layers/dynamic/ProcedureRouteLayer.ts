@@ -24,9 +24,11 @@ import { zoomScaledTextSize } from '../labelSize';
 import { safeAddGeoJSONSource } from '../types';
 import { FLIGHTPLAN_LABEL_LAYER_IDS } from './FlightPlanLayer';
 import {
+  DIRECTION_ARROW_IMAGE_ID,
   ROUTE_KIND_COLORS,
   ROUTE_LINE_OPACITY,
   ROUTE_LINE_WIDTH,
+  loadRouteLabelImages,
   procedureKind,
 } from './routeStyle';
 
@@ -113,6 +115,7 @@ const WAYPOINT_SOURCE_ID = 'procedure-waypoints-source';
 const LABEL_LAYER_ID = 'procedure-waypoint-labels';
 const CONSTRAINT_LAYER_ID = 'procedure-constraints';
 const LEG_LABEL_LAYER_ID = 'procedure-leg-labels';
+const ARROW_LAYER_ID = 'procedure-route-arrows';
 const LEG_LABEL_SOURCE_ID = 'procedure-leg-labels-source';
 
 // ============================================================================
@@ -428,6 +431,27 @@ export function addProcedureRouteLayer(
     },
   });
 
+  // Which way the line is flown, as a chart marks it: small arrowheads inside the line. A
+  // turn the long way round crosses its own track (DAAG BJA1A), and a hold or a missed
+  // approach reads either way without them.
+  loadRouteLabelImages(map);
+  map.addLayer({
+    id: ARROW_LAYER_ID,
+    type: 'symbol',
+    source: ROUTE_SOURCE_ID,
+    layout: {
+      'symbol-placement': 'line',
+      'symbol-spacing': 110,
+      'icon-image': DIRECTION_ARROW_IMAGE_ID,
+      'icon-rotation-alignment': 'map',
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+    },
+    paint: {
+      'icon-opacity': ['case', ['==', ['get', 'missed'], true], 0.7, 0.95],
+    },
+  });
+
   // Waypoint symbols (unresolved waypoints shown in red)
   map.addLayer({
     id: WAYPOINT_LAYER_ID,
@@ -539,6 +563,7 @@ export function removeProcedureRouteLayer(map: maplibregl.Map): void {
     CONSTRAINT_LAYER_ID,
     LABEL_LAYER_ID,
     WAYPOINT_LAYER_ID,
+    ARROW_LAYER_ID,
     ROUTE_LAYER_ID,
     MISSED_ROUTE_LAYER_ID,
   ];
@@ -559,6 +584,7 @@ export function setProcedureRouteVisibility(map: maplibregl.Map, visible: boolea
     CONSTRAINT_LAYER_ID,
     LABEL_LAYER_ID,
     WAYPOINT_LAYER_ID,
+    ARROW_LAYER_ID,
     ROUTE_LAYER_ID,
     MISSED_ROUTE_LAYER_ID,
   ];
@@ -573,6 +599,7 @@ export function setProcedureRouteVisibility(map: maplibregl.Map, visible: boolea
 export const PROCEDURE_ROUTE_LAYER_IDS = [
   ROUTE_LAYER_ID,
   MISSED_ROUTE_LAYER_ID,
+  ARROW_LAYER_ID,
   WAYPOINT_LAYER_ID,
   LABEL_LAYER_ID,
   CONSTRAINT_LAYER_ID,

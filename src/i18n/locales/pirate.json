@@ -1210,6 +1210,7 @@
       },
       "showOnMap": "Lay it on the map",
       "hideFromMap": "Haul it off the map",
+      "openPdf": "Open the PDF in yer browser",
       "expired": "This chart list be from a past AIRAC cycle. Its links may open no more.",
       "simulationOnly": "Charts from the FAA. Fer flight simulation only, not fer real-world navigation."
     },
@@ -1380,6 +1381,7 @@
     "lock": "Lash it: clicks sail through to X-Plane",
     "unlock": "Unlash to move or resize",
     "taxiMap": "Taxi chart, arr",
+    "settings": "Flight strip settin's",
     "taxiMapNoRoute": "No taxi course charted yet, matey. Pick a berth in the airport panel and chart one there."
   },
   "taxiGuidance": {

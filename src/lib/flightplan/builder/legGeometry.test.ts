@@ -1101,6 +1101,96 @@ describe('a heading-to-intercept leg after a published course reversal', () => {
   });
 });
 
+// KCQX NDB-A (GitHub #474), as coded in the CIFP: final on 114 from WHIPS, climb on 114 to 800,
+// then a climbing LEFT turn to heading 220 to intercept the 294 course back to WHIPS and hold.
+// Left from 114 to 220 is the long way round, 254 degrees through north; the data marks the
+// direction as one that must be flown (the Y after VI). Drawn the short way it read as a right
+// turn, and the heading line ran away from the course it was to intercept.
+describe('a heading-to-intercept leg whose published turn is the long way round', () => {
+  const KCQX_NDBA = [
+    'APPCH:020,N,NDBA, ,WHIPS,K6,P,C,E  F, ,   ,IF, ,CQX,K6,D,B,      ,    ,    ,    ,    ,+,02000,     ,18000, ,   ,    ,   ,CQX,K6,D,B, ,0, ,C;',
+    'APPCH:030,N,NDBA, ,MA114,K6,P,C,E  M, ,   ,CF, ,CQX,K6,D,B,      ,    ,    ,1140,0041, ,00780,     ,     , ,   , 000,   , , , , , ,0, ,C;',
+    'APPCH:040,N,NDBA, , , , , ,  M , ,   ,CA, , , , , ,      ,    ,    ,1140,    ,+,00800,     ,     , ,   ,    ,   , , , , , ,0, ,C;',
+    'APPCH:050,N,NDBA, , , , , ,    ,L,   ,VI,Y, , , , ,      ,    ,    ,2200,    , ,     ,     ,     , ,   ,    ,   , , , , , ,0, ,C;',
+    'APPCH:060,N,NDBA, ,WHIPS,K6,P,C,E   , ,   ,CF, ,LFV,K6,D, ,      ,2053,0190,2940,0040,+,02000,     ,     , ,   ,    ,   , , , , , ,0, ,C;',
+    'APPCH:070,N,NDBA, ,WHIPS,K6,P,C,EE H,L,   ,HM, , , , , ,      ,    ,    ,1140,T010, ,     ,     ,     , ,   ,    ,   , , , , , ,0, ,C;',
+  ].join('\n');
+  // Fix and navaid positions from the X-Plane 12 nav data (AIRAC 2610).
+  const fixes: Record<string, { latitude: number; longitude: number }> = {
+    WHIPS: { latitude: 41.704330556, longitude: -70.105916667 },
+    MA114: { latitude: 41.694872222, longitude: -70.015569444 },
+  };
+  const navaids: Record<string, { latitude: number; longitude: number }> = {
+    CQX: { latitude: 41.691933333, longitude: -69.987747222 },
+    LFV: { latitude: 42.017188889, longitude: -70.037233333 },
+  };
+  const legs = (): ResolvedProcedureWaypoint[] => {
+    const approach = parseCIFP(KCQX_NDBA, 'KCQX').approaches.find((p) => p.name === 'NDBA');
+    return approach!.waypoints.map((w) => {
+      const at = fixes[w.fixId];
+      const navaid = w.recNavaid ? navaids[w.recNavaid] : undefined;
+      return {
+        ...w,
+        ...(at ?? {}),
+        ...(navaid && { recNavaidLatitude: navaid.latitude, recNavaidLongitude: navaid.longitude }),
+        resolved: !!at,
+      };
+    });
+  };
+  const climbTrue = magneticToTrue(114 as Degrees, fixes.MA114!.latitude, fixes.MA114!.longitude);
+  const headingTrue = magneticToTrue(220 as Degrees, fixes.MA114!.latitude, fixes.MA114!.longitude);
+  /** Nautical miles left (negative) or right of the climb's track, and along it from MA114. */
+  const fromClimb = (p: { latitude: number; longitude: number }) =>
+    crossTrackStatus(p, fixes.MA114!, climbTrue as Degrees);
+
+  it('reads the flag that makes the published turn direction mandatory', () => {
+    const turn = legs().find((w) => w.pathTerminator === 'VI')!;
+    expect(turn.turnDirection).toBe('L');
+    expect(turn.turnDirectionValid).toBe(true);
+    expect(legs().find((w) => w.pathTerminator === 'CA')!.turnDirectionValid).toBeFalsy();
+  });
+
+  it('turns left of the climb, never right of it', () => {
+    const { missedPath } = procedureGeometry(legs());
+    // The climb is the second point: 2 NM along its course from the missed approach point.
+    const climbEndNm = fromClimb(missedPath[1]!).alongTrackNm;
+    expect(climbEndNm).toBeGreaterThan(1.9);
+    expect(Math.abs(fromClimb(missedPath[1]!).crossTrackNm)).toBeLessThan(0.01);
+    // From there the turn goes round through north: well left of the climb's track.
+    expect(Math.min(...missedPath.map((p) => fromClimb(p).crossTrackNm))).toBeLessThan(-1);
+    // Nothing is drawn right of the track past the end of the climb, where a right turn goes.
+    const beyond = missedPath.filter((p) => fromClimb(p).alongTrackNm > climbEndNm - 0.05);
+    expect(beyond.length).toBeGreaterThan(3);
+    for (const p of beyond) expect(fromClimb(p).crossTrackNm).toBeLessThan(0.01);
+  });
+
+  it('flies heading 220 onto the 294 course and follows it to WHIPS', () => {
+    const { missedPath } = procedureGeometry(legs());
+    const last = missedPath[missedPath.length - 1]!;
+    const intercept = missedPath[missedPath.length - 2]!;
+    const turnEnd = missedPath[missedPath.length - 3]!;
+    expect(greatCircleNm(last, fixes.WHIPS!)).toBeLessThan(0.05);
+    // The stretch into the intercept is the published heading, flown from north of the course.
+    expect(Math.abs(norm180(bearingDeg(turnEnd, intercept) - headingTrue))).toBeLessThan(1);
+    // The intercept lies on the course into WHIPS, short of the fix: no line straight back to it.
+    const inbound = magneticToTrue(294 as Degrees, fixes.WHIPS!.latitude, fixes.WHIPS!.longitude);
+    const onCourse = crossTrackStatus(intercept, fixes.WHIPS!, (inbound + 180) as Degrees);
+    expect(Math.abs(onCourse.crossTrackNm)).toBeLessThan(0.05);
+    expect(onCourse.alongTrackNm).toBeGreaterThan(1);
+  });
+
+  it('never doubles back on itself', () => {
+    const { missedPath } = procedureGeometry(legs());
+    for (let i = 2; i < missedPath.length; i++) {
+      const a = bearingDeg(missedPath[i - 2]!, missedPath[i - 1]!);
+      const b = bearingDeg(missedPath[i - 1]!, missedPath[i]!);
+      if (greatCircleNm(missedPath[i - 2]!, missedPath[i - 1]!) < 0.01) continue;
+      if (greatCircleNm(missedPath[i - 1]!, missedPath[i]!) < 0.01) continue;
+      expect(Math.abs(norm180(b - a))).toBeLessThan(150);
+    }
+  });
+});
+
 // DAAG BJA1A off runway 23, as coded in the CIFP: direct ALR, track 231 from ALR to 4 DME, right
 // turn to heading 115 to intercept the 085 course to BNA, then BJA. Each drawn leg carries the
 // distance and course a chart writes on it, also the legs that have no fix of their own.

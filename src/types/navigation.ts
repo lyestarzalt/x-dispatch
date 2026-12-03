@@ -305,6 +305,12 @@ export interface ProcedureWaypoint {
   speed: Knots | null; // Speed constraint in knots (ARINC 424 SPEED_LIMIT, not TRANS_ALT)
   speedDescriptor: SpeedDescriptor | null;
   turnDirection: TurnDirection | null;
+  /**
+   * The turn must be flown in `turnDirection`, also when that is the long way round to the
+   * new course (ARINC 424 "turn direction valid"). Absent or false: the direction is advice
+   * for a turn of 135 degrees or more, and the short way is flown otherwise.
+   */
+  turnDirectionValid?: boolean;
   /** Recommended navaid for the leg (AF arc station, CF/CI/CR/PI reference) - ident + region. */
   recNavaid: string | null;
   recNavaidRegion: string | null;
