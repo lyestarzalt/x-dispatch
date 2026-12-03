@@ -12,45 +12,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
-import { fmsExportFilename } from '@/lib/simbrief/fmsFilename';
+import { type ResolvedFmsTarget, resolveFmsTargets } from '@/lib/simbrief/fmsTargets';
 import { toastError } from '@/lib/utils/toastError';
 import { useDownloadFmsFile } from '@/queries/useSimbriefQuery';
 import { useAppStore } from '@/stores/appStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { SimBriefOFP } from '@/types/simbrief';
-
-interface ResolvedTarget {
-  id: string;
-  label: string;
-  folderPath: string;
-  formatKey: string;
-  url: string;
-  filename: string;
-}
-
-function resolveTargets(data: SimBriefOFP): ResolvedTarget[] {
-  const targets = useSettingsStore.getState().simbrief.fmsExportTargets;
-  const downloads = data.fms_downloads as
-    | (Record<string, { name: string; link: string } | undefined> & { directory?: string })
-    | undefined;
-  if (!downloads) return [];
-  const directory = downloads.directory ?? '';
-
-  return targets.flatMap((t) => {
-    const file = downloads[t.formatKey];
-    if (!file || typeof file !== 'object' || !file.link) return [];
-    return [
-      {
-        id: t.id,
-        label: t.label,
-        folderPath: t.folderPath,
-        formatKey: t.formatKey,
-        url: directory + file.link,
-        filename: fmsExportFilename(t.formatKey, data, file.link),
-      },
-    ];
-  });
-}
 
 /**
  * "Send to FMS" as one footer button: each configured target is a menu entry, with
@@ -68,9 +35,9 @@ export function FmsExportMenu({
   const downloadMutation = useDownloadFmsFile();
   const [busy, setBusy] = useState(false);
 
-  const resolved = resolveTargets(data);
+  const resolved = resolveFmsTargets(data, targets);
 
-  const sendOne = async (entry: ResolvedTarget): Promise<boolean> => {
+  const sendOne = async (entry: ResolvedFmsTarget): Promise<boolean> => {
     const result = await downloadMutation.mutateAsync({
       url: entry.url,
       targetDir: entry.folderPath,
@@ -89,7 +56,7 @@ export function FmsExportMenu({
     return false;
   };
 
-  const run = async (entries: ResolvedTarget[]) => {
+  const run = async (entries: ResolvedFmsTarget[]) => {
     setBusy(true);
     let ok = 0;
     try {

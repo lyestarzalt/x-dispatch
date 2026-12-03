@@ -14,9 +14,11 @@ export interface McpContext {
 
 const INSTRUCTIONS =
   'X-Dispatch is a flight planner and launcher for the X-Plane flight simulator, for simulation only. ' +
-  'Every tool changes what the pilot sees in the app window. Call get_state first. ' +
-  'You can prepare a flight (airport, start position, route and procedures, aircraft, fuel, payload, weather, time), ' +
-  'launch it, and read live data from the running simulator. Ask the pilot before launch_flight unless they already asked for it.';
+  'Tools that change something do it in the app window, where the pilot sees it. Call get_state first. ' +
+  'You can prepare a flight (airport, start position, route and procedures, SimBrief plan, taxi route, aircraft, fuel, payload, weather, time), ' +
+  'launch it, read live data from the running simulator, and read the logbook. ' +
+  'Lists are short on purpose: use the filters a tool offers instead of asking for everything. ' +
+  'Ask the pilot before launch_flight unless they already asked for it.';
 
 export function toolResult(outcome: AssistantToolOutcome): CallToolResult {
   if (!outcome.ok) {

@@ -411,3 +411,20 @@ export function findPath(
   });
   return toResult(graph, nodeIds);
 }
+
+/**
+ * The route X-Dispatch plans between a stand and a runway: out to the hold-short
+ * point for a departure, in from the runway exit for an arrival.
+ */
+export function planGateRoute(
+  graph: TaxiGraph,
+  runways: readonly Runway[],
+  gate: Point,
+  runwayName: string,
+  end: 'departure' | 'arrival',
+  sizeCode: string | null = null
+): PathResult | null {
+  return end === 'departure'
+    ? planDeparture(graph, runways, gate, runwayName, sizeCode)
+    : planArrival(graph, runways, runwayName, gate, sizeCode);
+}

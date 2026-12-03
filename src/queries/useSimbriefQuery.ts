@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { analyticsFmsFormat } from '@/lib/analytics/buckets';
 import { parseDurationSeconds } from '@/lib/simbrief/ofp';
 import type { SimBriefErrorCode, SimBriefOFP } from '@/types/simbrief';
@@ -35,13 +35,35 @@ async function fetchSimbrief(user: string): Promise<SimBriefOFP> {
  */
 export function useSimbriefQuery(pilotId: string, enabled = false) {
   return useQuery({
-    queryKey: simbriefKeys.latest(pilotId),
-    queryFn: () => fetchSimbrief(pilotId),
+    ...simbriefLatestQuery(pilotId),
     enabled: !!pilotId && enabled,
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
     retry: 1,
   });
+}
+
+/** The latest OFP of a pilot, for callers outside React. */
+export const simbriefLatestQuery = (pilotId: string) =>
+  queryOptions({
+    queryKey: simbriefKeys.latest(pilotId),
+    queryFn: () => fetchSimbrief(pilotId),
+  });
+
+/** Downloads one SimBrief FMS file into a folder from Settings, and counts the export. */
+export async function sendFmsFile({
+  format,
+  ...args
+}: {
+  url: string;
+  targetDir: string;
+  filename: string;
+  /** SimBrief download key, for usage stats only. */
+  format: string;
+}) {
+  const result = await window.simbriefAPI.downloadFmsFile(args);
+  if (result.success) trackEvent('fms_exported', { format: analyticsFmsFormat(format) });
+  return result;
 }
 
 /**
@@ -66,21 +88,7 @@ export function useSimbriefFetch({ track = true }: { track?: boolean } = {}) {
  * Call once per (target, OFP) pair. No caching — each click is a fresh download.
  */
 export function useDownloadFmsFile() {
-  return useMutation({
-    mutationFn: ({
-      format: _format,
-      ...args
-    }: {
-      url: string;
-      targetDir: string;
-      filename: string;
-      /** SimBrief download key, for usage stats only. */
-      format: string;
-    }) => window.simbriefAPI.downloadFmsFile(args),
-    onSuccess: (result, { format }) => {
-      if (result.success) trackEvent('fms_exported', { format: analyticsFmsFormat(format) });
-    },
-  });
+  return useMutation({ mutationFn: sendFmsFile });
 }
 
 /**

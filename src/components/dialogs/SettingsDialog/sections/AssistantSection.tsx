@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  BookOpen,
   Bot,
   Camera,
   Clock,
   CloudRain,
   CloudSun,
+  FileDown,
   FolderOpen,
   Fuel,
   Gauge,
+  Layers,
   type LucideIcon,
   MapPin,
   Plane,
@@ -16,6 +19,7 @@ import {
   Rocket,
   Route,
   Search,
+  Signpost,
   Waypoints,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -70,12 +74,16 @@ const CAPABILITIES: { key: string; icon: LucideIcon }[] = [
   { key: 'start', icon: MapPin },
   { key: 'route', icon: Route },
   { key: 'procedures', icon: Waypoints },
+  { key: 'simbrief', icon: FileDown },
+  { key: 'taxi', icon: Signpost },
   { key: 'aircraft', icon: Plane },
   { key: 'load', icon: Fuel },
   { key: 'weather', icon: CloudRain },
   { key: 'time', icon: Clock },
   { key: 'launch', icon: Rocket },
   { key: 'live', icon: Gauge },
+  { key: 'logbook', icon: BookOpen },
+  { key: 'map', icon: Layers },
   { key: 'screenshot', icon: Camera },
 ];
 

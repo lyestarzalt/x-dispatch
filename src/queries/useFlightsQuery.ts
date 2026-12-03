@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import i18n from 'i18next';
 import { buildUnitFormatters } from '@/hooks/useUnits';
 import type { FlightEditInput } from '@/lib/flightRecorder/flightEdit';
@@ -13,22 +13,27 @@ export const flightKeys = {
   detail: (id: string) => ['flights', 'detail', id] as const,
 };
 
-export function useFlightsQuery(enabled = true) {
-  return useQuery({
-    queryKey: flightKeys.list,
-    queryFn: () => window.flightsAPI.list(),
-    enabled,
-    staleTime: 30_000,
+/** The logbook list, for callers outside React. */
+export const flightsListQuery = queryOptions({
+  queryKey: flightKeys.list,
+  queryFn: () => window.flightsAPI.list(),
+  staleTime: 30_000,
+});
+
+/** One recorded flight with its landings, for callers outside React. */
+export const flightDetailQuery = (id: string) =>
+  queryOptions({
+    queryKey: flightKeys.detail(id),
+    queryFn: () => window.flightsAPI.get(id),
+    staleTime: 10_000,
   });
+
+export function useFlightsQuery(enabled = true) {
+  return useQuery({ ...flightsListQuery, enabled });
 }
 
 export function useFlightDetailQuery(id: string | null) {
-  return useQuery({
-    queryKey: flightKeys.detail(id ?? ''),
-    queryFn: () => window.flightsAPI.get(id!),
-    enabled: id !== null,
-    staleTime: 10_000,
-  });
+  return useQuery({ ...flightDetailQuery(id ?? ''), enabled: id !== null });
 }
 
 export function useDeleteFlight() {

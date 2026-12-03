@@ -61,6 +61,7 @@ interface UseAirportInteractionsReturn {
     name: string;
     latitude: number;
     longitude: number;
+    heading?: number;
     index?: number;
     xplaneIndex?: number | string;
   }) => void;

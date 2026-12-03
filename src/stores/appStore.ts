@@ -2,8 +2,10 @@ import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import type { AddonManagerTab, AirportPanelTab, SettingsTab } from '@/lib/nativeShell/appUrl';
 import type { ParsedAirport } from '@/types/apt';
+import type { NavLayerVisibility } from '@/types/layers';
 import type { ResolvedProcedure as SelectedProcedure } from '@/types/navigation';
 import type { StartPosition } from '@/types/position';
+import type { TrueDegrees } from '@/types/units';
 
 interface AppState {
   selectedICAO: string | null;
@@ -35,6 +37,8 @@ interface AppState {
   /** An assistant asked for a gate as the start position, by its index in the airport's list; the Map resolves it. */
   pendingStartGate: { icao: string; index: number } | null;
   pendingLaunch: boolean;
+  /** An assistant asked the map for something only the map can do; the Map runs it and clears it. */
+  pendingMapCommand: MapCommand | null;
   showAddonManager: boolean;
   /** Tab the Addon Manager opens on; it clears it. */
   pendingAddonTab: AddonManagerTab | null;
@@ -70,6 +74,8 @@ interface AppState {
   requestLaunch: () => void;
   clearPendingLaunch: () => void;
   clearPendingStartGate: () => void;
+  requestMapCommand: (command: MapCommand) => void;
+  clearPendingMapCommand: () => void;
   openAddonManager: (tab?: AddonManagerTab | null) => void;
   closeAddonManager: () => void;
   clearPendingAddonTab: () => void;
@@ -83,6 +89,17 @@ interface AppState {
   setLogbookTab: (tab: LogbookTab) => void;
   setLogbookFlight: (flightId: string | null) => void;
 }
+
+/** What an assistant can ask of the map. Each one is something the pilot does with a click. */
+export type MapCommand =
+  | { kind: 'startHelipad'; icao: string; index: number }
+  | { kind: 'startPin'; latitude: number; longitude: number; heading: TrueDegrees }
+  | { kind: 'navLayers'; layers: Partial<Pick<NavLayerVisibility, NavLayerSwitch>> }
+  | { kind: 'viewPlan' }
+  | { kind: 'viewPosition'; latitude: number; longitude: number; zoom: number };
+
+/** The nav layers that are plain on/off switches in the Layers panel. */
+export type NavLayerSwitch = 'navaids' | 'ils' | 'airspaces' | 'natTracks';
 
 export type LogbookTab = 'flights' | 'launches';
 export type SettingsTabRequest = SettingsTab;
@@ -113,6 +130,7 @@ export const useAppStore = create<AppState>()(
     pendingStartRunway: null as { icao: string; runway: string } | null,
     pendingStartGate: null as { icao: string; index: number } | null,
     pendingLaunch: false,
+    pendingMapCommand: null as MapCommand | null,
     showAddonManager: false,
     pendingAddonTab: null as AddonManagerTab | null,
     pendingConfirmation: null as AppActionConfirmation | null,
@@ -167,6 +185,8 @@ export const useAppStore = create<AppState>()(
     clearPendingStartGate: () => set({ pendingStartGate: null }),
     requestLaunch: () => set({ showLaunchDialog: true, pendingLaunch: true }),
     clearPendingLaunch: () => set({ pendingLaunch: false }),
+    requestMapCommand: (command) => set({ pendingMapCommand: command }),
+    clearPendingMapCommand: () => set({ pendingMapCommand: null }),
 
     openAddonManager: (tab) => set({ showAddonManager: true, pendingAddonTab: tab ?? null }),
     closeAddonManager: () => set({ showAddonManager: false }),

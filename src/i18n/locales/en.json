@@ -1093,8 +1093,8 @@
       "can": {
         "airports": "Search and open airports",
         "airportData": "Read airport data and weather",
-        "start": "Choose a runway or gate",
-        "route": "Fill and auto-route the flight plan",
+        "start": "Choose a runway, gate, helipad or any point",
+        "route": "Fill, auto-route and save the flight plan",
         "procedures": "Choose the SID, STAR and approach",
         "aircraft": "Choose the aircraft and livery",
         "load": "Set fuel and payload",
@@ -1102,7 +1102,11 @@
         "time": "Set the time, cold and dark",
         "launch": "Start the flight in X-Plane",
         "live": "Read live flight data",
-        "screenshot": "See the X-Dispatch window"
+        "screenshot": "See the X-Dispatch window",
+        "simbrief": "Import SimBrief and send it to the FMS",
+        "taxi": "Plan the taxi route",
+        "logbook": "Read the logbook and landings",
+        "map": "Switch map layers and move the map"
       },
       "openFolder": "Open folder",
       "folderMissing": "{{app}} has no config folder on this computer yet.",
@@ -2682,7 +2686,16 @@
       "set_procedures": "chose the procedures",
       "set_payload": "set the payload",
       "set_custom_weather": "set custom weather",
-      "launch_flight": "started the flight"
+      "launch_flight": "started the flight",
+      "start_anywhere": "set a start position on the map",
+      "import_simbrief": "imported the SimBrief plan",
+      "send_simbrief_to_fms": "sent the plan to the FMS",
+      "save_plan_to_xplane": "saved the plan for X-Plane",
+      "plan_taxi_route": "planned the taxi route",
+      "export_taxi_route": "exported the taxi route",
+      "show_logbook": "opened the logbook",
+      "set_map_layers": "changed the map layers",
+      "move_map": "moved the map"
     }
   },
   "nativeShell": {

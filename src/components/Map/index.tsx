@@ -11,7 +11,7 @@ import Toolbar from '@/components/layout/Toolbar';
 import { NAV_GLOBAL_LOADING } from '@/config/navLayerConfig';
 import { useRouteTerrain } from '@/hooks/useRouteProfile';
 import { rampXPlaneIndices } from '@/lib/airports/rampIndex';
-import { startRunways } from '@/lib/airports/startRunways';
+import { helipadStartRow, startRunways } from '@/lib/airports/startRunways';
 import { getBasemapTheme } from '@/lib/map/basemapTheme';
 import { terrainShadingAllowed } from '@/lib/map/terrainShading';
 import { resolveMapStyleArg } from '@/lib/map/tileUrlToStyle';
@@ -28,7 +28,7 @@ import { useNavDataQuery } from '@/queries/useNavDataQuery';
 import { useNetworkTraffic } from '@/queries/useNetworkTraffic';
 import { useVatsimMetarQuery } from '@/queries/useVatsimMetarQuery';
 import { useVatsimQuery } from '@/queries/useVatsimQuery';
-import { useAppStore } from '@/stores/appStore';
+import { type NavLayerSwitch, useAppStore } from '@/stores/appStore';
 import { useFlightPlanStore } from '@/stores/flightPlanStore';
 import { FeatureDebugInfo, useMapStore } from '@/stores/mapStore';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
@@ -889,6 +889,66 @@ export default function Map({ airports }: MapProps) {
     },
     [mapRef, toggleNavLayer, navVisibility]
   );
+
+  // An assistant asked for something only the map can do. Each branch calls what a click
+  // calls, so the result is the one the pilot would get.
+  const pendingMapCommand = useAppStore((s) => s.pendingMapCommand);
+  useEffect(() => {
+    const command = pendingMapCommand;
+    const map = mapRef.current;
+    if (!command || !map) return;
+    useAppStore.getState().clearPendingMapCommand();
+    switch (command.kind) {
+      case 'startHelipad': {
+        const helipad = selectedAirportData?.helipads[command.index];
+        if (!selectedAirportData || !helipad) return;
+        if (selectedAirportData.id.toUpperCase() !== command.icao) return;
+        // Selecting the helipad that is already the start would clear it.
+        const current = useAppStore.getState().startPosition;
+        if (current?.isHelipad && current.index === command.index) return;
+        selectHelipadAsStart({
+          name: helipad.name,
+          latitude: helipad.latitude,
+          longitude: helipad.longitude,
+          heading: helipad.heading,
+          index: command.index,
+          xplaneIndex: `${helipadStartRow(helipad, command.index, selectedAirportData)}_0`,
+        });
+        return;
+      }
+      case 'startPin':
+        void handlePinDropAtCoordinates(command.latitude, command.longitude, {
+          heading: command.heading,
+        });
+        return;
+      case 'navLayers':
+        for (const layer of Object.keys(command.layers) as NavLayerSwitch[]) {
+          if (command.layers[layer] !== navVisibility[layer]) handleNavLayerToggle(layer);
+        }
+        return;
+      case 'viewPlan': {
+        const plan = useFlightPlanStore.getState().fmsData;
+        if (plan) fitPlan(map, plan);
+        return;
+      }
+      case 'viewPosition':
+        map.flyTo({
+          center: [command.longitude, command.latitude],
+          zoom: command.zoom,
+          duration: 1500,
+        });
+        return;
+    }
+  }, [
+    pendingMapCommand,
+    mapRef,
+    selectedAirportData,
+    selectHelipadAsStart,
+    handlePinDropAtCoordinates,
+    navVisibility,
+    handleNavLayerToggle,
+    fitPlan,
+  ]);
 
   const handleToggleWeatherRadar = useCallback(() => {
     setWeatherRadarEnabled(!weatherRadarEnabled);

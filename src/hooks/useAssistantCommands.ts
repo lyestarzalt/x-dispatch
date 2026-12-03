@@ -6,6 +6,7 @@ import { rankAirports } from '@/components/dialogs/FlightPlanBuilder/AirportPick
 import { DEFAULT_WIND_LAYER } from '@/components/dialogs/LaunchDialog/weatherTypes';
 import { rampXPlaneIndices } from '@/lib/airports/rampIndex';
 import { startRunways } from '@/lib/airports/startRunways';
+import { logbookEntry, simbriefBriefing } from '@/lib/assistant/briefing';
 import { gatesNamed, listGates } from '@/lib/assistant/gates';
 import {
   ASSISTANT_TOOLS,
@@ -14,21 +15,34 @@ import {
 } from '@/lib/assistant/tools';
 import { proceduresForRunway } from '@/lib/flightplan/builder/procedures';
 import type { ProcedureChoice, RouteIssue } from '@/lib/flightplan/builder/types';
+import { resolveFmsTargets } from '@/lib/simbrief/fmsTargets';
+import { planGateRoute, routeSummary } from '@/lib/taxiGraph';
+import { writeFtgRoute } from '@/lib/taxiGraph/ftgExport';
+import { airSpeedToMs } from '@/lib/utils/airStartSpeed';
 import { sleep } from '@/lib/utils/async';
 import { formatFrequency } from '@/lib/utils/format';
 import { metersToFeet, runwayLengthFeet } from '@/lib/utils/geomath';
 import logger from '@/lib/utils/loggerRenderer';
+import { METERS_PER_FOOT } from '@/lib/utils/units/constants';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import type { NavDataSources } from '@/lib/xplaneServices/dataService/cycleInfo';
 import { airportsListQuery } from '@/queries/useAirportsListQuery';
 import { airportProceduresQuery } from '@/queries/useAppQuery';
+import { flightDetailQuery, flightsListQuery } from '@/queries/useFlightsQuery';
 import { aircraftListQuery } from '@/queries/useLaunchQuery';
+import { sendFmsFile, simbriefLatestQuery } from '@/queries/useSimbriefQuery';
 import { useAppStore } from '@/stores/appStore';
+import { useFlightPlanStore } from '@/stores/flightPlanStore';
 import { useLaunchStore } from '@/stores/launchStore';
+import { useMapStore } from '@/stores/mapStore';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
-import { usePlaneStore } from '@/stores/planeStore';
+import { planePositionFrom, usePlaneStore } from '@/stores/planeStore';
+import { useSettingsStore } from '@/stores/settingsStore';
+import { useTaxiRouteStore } from '@/stores/taxiRouteStore';
 import type { Aircraft } from '@/types/aircraft';
+import type { FlightDetail, FlightSummary } from '@/types/flightRecorder';
 import type { ResolvedAirportProcedures, ResolvedProcedure } from '@/types/navigation';
+import type { SimBriefOFP } from '@/types/simbrief';
 import { runAppAction } from './useAppActions';
 
 export interface AssistantContext {
@@ -37,6 +51,10 @@ export interface AssistantContext {
   aircraft: () => Promise<Aircraft[]>;
   navData: () => Promise<NavDataSources | null>;
   procedures: (icao: string) => Promise<ResolvedAirportProcedures | null>;
+  /** The latest OFP of the SimBrief account in Settings; throws when SimBrief refuses. */
+  simbrief: (user: string) => Promise<SimBriefOFP>;
+  flights: () => Promise<FlightSummary[]>;
+  flight: (id: string) => Promise<FlightDetail | null>;
 }
 
 /** Most gates or aircraft one answer lists; the rest are counted. */
@@ -46,6 +64,12 @@ const SELECT_MS = 5_000;
 const RESOLVE_MS = 20_000;
 const LAUNCH_START_MS = 15_000;
 const LAUNCH_MS = 120_000;
+const TAXI_GRAPH_MS = 5_000;
+const TAXI_PANEL_MS = 1_500;
+/** The map's fly-to takes 1.5 s. */
+const MAP_MOVE_MS = 1_800;
+/** Flights one list_flights answer holds unless the assistant asks for more. */
+const FLIGHT_LIST_DEFAULT = 10;
 
 /** The planner's route warnings, in plain English for the assistant (the window shows them translated). */
 const ROUTE_ISSUE_TEXT: Record<RouteIssue, string> = {
@@ -125,11 +149,87 @@ function flightSummary() {
 function startSummary() {
   const sp = useAppStore.getState().startPosition;
   if (!sp) return null;
+  if (sp.type === 'custom') {
+    const mode = sp.customStartMode ?? 'ground';
+    return {
+      kind: 'anywhere',
+      mode,
+      latitude: sp.latitude,
+      longitude: sp.longitude,
+      heading_deg: sp.heading,
+      ...(mode === 'air' && {
+        altitude_ft: sp.airAltitudeM != null ? Math.round(sp.airAltitudeM / METERS_PER_FOOT) : null,
+        speed_set: sp.airSpeedMs != null,
+      }),
+      ...((mode === 'carrier' || mode === 'frigate') && {
+        deck_position: sp.boatPosition ?? null,
+        final_approach_nm: sp.boatApproachNm ?? null,
+      }),
+    };
+  }
   return {
-    kind: sp.type === 'ramp' ? 'gate' : sp.type,
+    kind: sp.type === 'ramp' ? 'gate' : sp.isHelipad ? 'helipad' : 'runway',
     name: sp.name.trim(),
     airport: sp.airport,
+    ...(sp.approachDistanceNm != null && { final_approach_nm: sp.approachDistanceNm }),
   };
+}
+
+/** The taxi route on the map, as the panel reads it; null when there is none. */
+function taxiSummary() {
+  const taxi = useTaxiRouteStore.getState();
+  const summary = taxi.mode === 'network' ? routeSummary(taxi.graph, taxi.networkNodeIds) : null;
+  if (!summary) return null;
+  return {
+    airport: taxi.activeTaxiIcao,
+    end: taxi.direction,
+    runway: taxi.selectedRunway,
+    taxiways: summary.taxiways,
+    distance_m: Math.round(summary.meters),
+  };
+}
+
+function mapSummary() {
+  const m = useMapStore.getState();
+  return {
+    zoom: Number(m.currentZoom.toFixed(1)),
+    layers: {
+      navaids: m.navVisibility.navaids,
+      ils: m.navVisibility.ils,
+      airspaces: m.navVisibility.airspaces,
+      nat_tracks: m.navVisibility.natTracks,
+      weather_radar: m.weatherRadarEnabled,
+      satellite_clouds: m.cloudLayerEnabled,
+      vatsim: m.vatsimEnabled,
+      ivao: m.ivaoEnabled,
+      sim_traffic: m.simTrafficEnabled,
+      flight_trail: m.flightTrailEnabled,
+      range_rings: m.rangeRingsEnabled,
+      follow_aircraft: m.followPlane,
+    },
+  };
+}
+
+function simbriefSummary() {
+  const ofp = useFlightPlanStore.getState().simbriefData;
+  return {
+    account_set: useSettingsStore.getState().simbrief.pilotId !== '',
+    imported: ofp ? `${ofp.origin.icao_code}-${ofp.destination.icao_code}` : null,
+    fms_targets: useSettingsStore.getState().simbrief.fmsExportTargets.map((t) => t.label),
+  };
+}
+
+/** The OFP of the account in Settings, or the reason there is none. */
+async function latestOfp(ctx: AssistantContext): Promise<SimBriefOFP | string> {
+  const user = useSettingsStore.getState().simbrief.pilotId;
+  if (!user) {
+    return 'No SimBrief account is set. The pilot adds a username or Pilot ID in Settings > SimBrief.';
+  }
+  try {
+    return await ctx.simbrief(user);
+  } catch (err) {
+    return `SimBrief did not return a flight plan: ${(err as Error).message}`;
+  }
 }
 
 function airportSummary() {
@@ -151,6 +251,9 @@ function state() {
     start_position: startSummary(),
     plan: planSummary(),
     next_flight: flightSummary(),
+    taxi_route: taxiSummary(),
+    simbrief: simbriefSummary(),
+    map: mapSummary(),
     launch_dialog_open: useAppStore.getState().showLaunchDialog,
     xplane_connected: usePlaneStore.getState().connected,
   };
@@ -169,10 +272,9 @@ async function weatherReport(icao: string) {
 }
 
 function missingForLaunch(): string[] {
-  const app = useAppStore.getState();
+  // The window asks for the same two things: a start position (an airport one or a pin) and an aircraft.
   return [
-    !app.selectedICAO && 'airport',
-    !app.startPosition && 'start position',
+    !useAppStore.getState().startPosition && 'start position',
     !useLaunchStore.getState().selectedAircraft && 'aircraft',
   ].filter((entry): entry is string => typeof entry === 'string');
 }
@@ -273,6 +375,7 @@ export async function runAssistantCommand(
       return done({
         airport: app.selectedICAO,
         runway_ends: startRunways(data).flatMap((r) => r.ends.map((e) => e.name)),
+        helipads: data.helipads.map((h, i) => ({ helipad: i + 1, name: h.name.trim() })),
         ...listGates(data.startupLocations, command.args),
       });
     }
@@ -281,7 +384,7 @@ export async function runAssistantCommand(
       const data = app.selectedAirportData;
       const icao = app.selectedICAO;
       if (!data || !icao) return fail('No airport is open. Call open_airport first.');
-      const { kind, name, gate } = command.args;
+      const { kind, name, gate, helipad, final_approach_nm: finalNm } = command.args;
       const current = app.startPosition;
       app.requestAirportTab(icao, 'start');
       if (kind === 'runway') {
@@ -297,6 +400,36 @@ export async function runAssistantCommand(
         // Asking for the end that is already chosen would clear it.
         if (!(current && chosen())) app.requestStartRunway(icao, end.name);
         if (!(await waitFor(chosen, SELECT_MS))) return fail('The map did not take that runway.');
+        // "On the runway" or "on final", as the two buttons under the runway list.
+        const taken = useAppStore.getState().startPosition!;
+        if (taken.approachDistanceNm !== finalNm) {
+          app.setStartPosition({ ...taken, approachDistanceNm: finalNm, towType: undefined });
+        }
+        return done(startSummary());
+      }
+      if (kind === 'helipad') {
+        let index: number;
+        if (helipad !== undefined) {
+          index = helipad - 1;
+        } else {
+          if (!name) return fail('Give the helipad number from list_start_positions, or its name.');
+          const named = data.helipads.flatMap((h, i) => (sameName(h.name, name) ? [i] : []));
+          if (named.length > 1) {
+            return fail(
+              `${icao} has ${named.length} helipads named "${name}" (numbers ${named.map((i) => i + 1).join(', ')}). Choose by helipad number.`
+            );
+          }
+          index = named[0] ?? -1;
+        }
+        if (!data.helipads[index]) {
+          return fail(`${icao} has no such helipad. Use list_start_positions.`);
+        }
+        const chosen = () => {
+          const sp = useAppStore.getState().startPosition;
+          return sp?.isHelipad === true && sp.index === index;
+        };
+        if (!chosen()) app.requestMapCommand({ kind: 'startHelipad', icao, index });
+        if (!(await waitFor(chosen, SELECT_MS))) return fail('The map did not take that helipad.');
         return done(startSummary());
       }
       let index: number;
@@ -607,6 +740,261 @@ export async function runAssistantCommand(
       });
     }
 
+    case 'start_anywhere': {
+      const a = command.args;
+      const mode = a.mode ?? 'ground';
+      if (mode === 'air' && (a.altitude_ft === undefined || a.speed_kts === undefined)) {
+        return fail('An air start needs altitude_ft and speed_kts.');
+      }
+      if (a.deck_position !== undefined && a.final_approach_nm !== undefined) {
+        return fail('Give deck_position or final_approach_nm, not both.');
+      }
+      const heading = (a.heading_deg ?? 0) % 360;
+      app.requestMapCommand({
+        kind: 'startPin',
+        latitude: a.latitude,
+        longitude: a.longitude,
+        heading,
+      });
+      const placed = () => {
+        const sp = useAppStore.getState().startPosition;
+        return (
+          sp?.type === 'custom' &&
+          Math.abs(sp.latitude - a.latitude) < 1e-9 &&
+          Math.abs(sp.longitude - a.longitude) < 1e-9
+        );
+      };
+      // The map clears the request, removes any earlier pin, then draws the new one: wait for
+      // the request to be taken first, or an earlier pin at the same spot would pass for it.
+      const taken = await waitFor(
+        () => useAppStore.getState().pendingMapCommand === null,
+        SELECT_MS
+      );
+      if (!taken || !(await waitFor(placed, SELECT_MS))) {
+        return fail('The map did not take that position.');
+      }
+      const boat = mode === 'carrier' || mode === 'frigate';
+      // The same fields the pin's own options set, one start mode at a time.
+      app.setStartPosition({
+        ...useAppStore.getState().startPosition!,
+        heading,
+        customStartMode: mode,
+        airAltitudeM: mode === 'air' ? a.altitude_ft! * METERS_PER_FOOT : undefined,
+        airSpeedEnum: undefined,
+        airSpeedMs: mode === 'air' ? airSpeedToMs(a.speed_kts!, 'kt') : undefined,
+        airSpeedUnit: 'kt',
+        boatPosition:
+          boat && a.final_approach_nm === undefined
+            ? (a.deck_position ?? (mode === 'carrier' ? 'catapult_1' : 'deck'))
+            : undefined,
+        boatApproachNm: boat ? a.final_approach_nm : undefined,
+      });
+      return done(startSummary());
+    }
+
+    case 'get_simbrief_briefing': {
+      const ofp = await latestOfp(ctx);
+      return typeof ofp === 'string' ? fail(ofp) : done(simbriefBriefing(ofp));
+    }
+
+    case 'import_simbrief': {
+      const ofp = await latestOfp(ctx);
+      if (typeof ofp === 'string') return fail(ofp);
+      useFlightPlanStore.getState().loadFromSimbrief(ofp);
+      return done({ ...simbriefBriefing(ofp), fms_targets: simbriefSummary().fms_targets });
+    }
+
+    case 'send_simbrief_to_fms': {
+      const ofp = useFlightPlanStore.getState().simbriefData;
+      if (!ofp) return fail('No SimBrief plan is imported. Call import_simbrief first.');
+      const targets = useSettingsStore.getState().simbrief.fmsExportTargets;
+      if (targets.length === 0) {
+        return fail('No FMS folder is set up. The pilot adds one in Settings > SimBrief.');
+      }
+      const wanted = command.args.target;
+      const matching = resolveFmsTargets(ofp, targets).filter(
+        (entry) => !wanted || sameName(entry.label, wanted)
+      );
+      if (matching.length === 0) {
+        return fail(
+          wanted
+            ? `No FMS target is named "${wanted}". The targets are: ${targets.map((t) => t.label).join(', ')}.`
+            : 'This SimBrief plan has no file for any of the FMS targets in Settings.'
+        );
+      }
+      const sent = [];
+      for (const entry of matching) {
+        const result = await sendFmsFile({
+          url: entry.url,
+          targetDir: entry.folderPath,
+          filename: entry.filename,
+          format: entry.formatKey,
+        });
+        sent.push({
+          target: entry.label,
+          name: entry.filename,
+          ...(result.success ? { sent: true } : { sent: false, error: result.error }),
+        });
+      }
+      return done({ sent });
+    }
+
+    case 'save_plan_to_xplane': {
+      const builder = usePlanBuilderStore.getState();
+      if (!builder.departure || !builder.arrival || !builder.result) {
+        return fail('The planner has no resolved plan. Call set_route or auto_route first.');
+      }
+      try {
+        const saved = await builder.saveToXPlane();
+        if (!saved) return fail('The plan could not be saved.');
+        return done({ saved_as: saved.split(/[\\/]/).pop(), folder: 'Output/FMS plans' });
+      } catch (err) {
+        return fail(`The plan could not be saved: ${(err as Error).message}`);
+      }
+    }
+
+    case 'plan_taxi_route': {
+      const data = app.selectedAirportData;
+      const icao = app.selectedICAO;
+      if (!data || !icao) return fail('No airport is open. Call open_airport first.');
+      const start = app.startPosition;
+      if (start?.type !== 'ramp') {
+        return fail('A taxi route runs between a gate and a runway. Choose a gate first.');
+      }
+      const runwayEnd = data.runways
+        .flatMap((r) => r.ends)
+        .find((e) => sameName(e.name, command.args.runway));
+      if (!runwayEnd) return fail(`${icao} has no runway end ${command.args.runway}.`);
+      // The taxi panel sits under the chosen gate on the Start tab and loads the taxiways.
+      app.requestAirportTab(icao, 'start');
+      if (!(await waitFor(() => useTaxiRouteStore.getState().graph !== null, TAXI_GRAPH_MS))) {
+        return fail(`${icao} has no taxiway network in its scenery, so no route can be planned.`);
+      }
+      // The panel under the gate makes this airport the active one when it shows; when the
+      // gate is scrolled or filtered out of the list, do what the panel would.
+      const active = () => useTaxiRouteStore.getState().activeTaxiIcao === icao.toUpperCase();
+      if (!(await waitFor(active, TAXI_PANEL_MS))) {
+        useTaxiRouteStore.getState().setActiveAirport(icao);
+      }
+      const taxi = useTaxiRouteStore.getState();
+      const end = command.args.end ?? 'departure';
+      const gate = { lat: start.latitude, lon: start.longitude };
+      const result = planGateRoute(
+        taxi.graph!,
+        data.runways,
+        gate,
+        runwayEnd.name,
+        end,
+        taxi.sizeCode
+      );
+      if (!result)
+        return fail(`No taxi route was found between ${start.name.trim()} and ${runwayEnd.name}.`);
+      if (taxi.mode !== 'network') taxi.setMode('network');
+      if (taxi.direction !== end) taxi.setDirection(end);
+      taxi.setAutoRoute(result, runwayEnd.name, 'planned');
+      return done(taxiSummary());
+    }
+
+    case 'export_taxi_route': {
+      const result = await writeFtgRoute();
+      if (!result) return fail('There is no taxi route on the map. Call plan_taxi_route first.');
+      if (!result.success)
+        return fail(`The taxi route could not be written: ${result.error ?? 'unknown error'}`);
+      return done({ exported: true, route: taxiSummary() });
+    }
+
+    case 'list_flights': {
+      const flights = await ctx.flights();
+      const limit = command.args.limit ?? FLIGHT_LIST_DEFAULT;
+      return done({
+        flights: flights.slice(0, limit).map((f) => logbookEntry(f)),
+        flights_total: flights.length,
+      });
+    }
+
+    case 'get_flight': {
+      const flight = await ctx.flight(command.args.id);
+      if (!flight) return fail('The logbook has no flight with that ID. Use list_flights.');
+      return done(logbookEntry(flight, flight.landings));
+    }
+
+    case 'show_logbook': {
+      const { id } = command.args;
+      if (id && !(await ctx.flight(id))) {
+        return fail('The logbook has no flight with that ID. Use list_flights.');
+      }
+      app.openLogbook('flights', id ?? null);
+      return done({ logbook_open: true, flight: id ?? null });
+    }
+
+    case 'set_map_layers': {
+      const a = command.args;
+      const map = useMapStore.getState();
+      if (a.follow_aircraft === true && !planePositionFrom(usePlaneStore.getState().state)) {
+        return fail('X-Plane is not connected, so there is no aircraft to follow.');
+      }
+      const nav = {
+        ...(a.navaids !== undefined && { navaids: a.navaids }),
+        ...(a.ils !== undefined && { ils: a.ils }),
+        ...(a.airspaces !== undefined && { airspaces: a.airspaces }),
+        ...(a.nat_tracks !== undefined && { natTracks: a.nat_tracks }),
+      };
+      if (Object.keys(nav).length > 0) app.requestMapCommand({ kind: 'navLayers', layers: nav });
+      if (a.weather_radar !== undefined) map.setWeatherRadarEnabled(a.weather_radar);
+      if (a.satellite_clouds !== undefined) map.setCloudLayerEnabled(a.satellite_clouds);
+      if (a.vatsim !== undefined) map.setVatsimEnabled(a.vatsim);
+      if (a.ivao !== undefined) map.setIvaoEnabled(a.ivao);
+      if (a.sim_traffic !== undefined) map.setSimTrafficEnabled(a.sim_traffic);
+      if (a.flight_trail !== undefined) map.setFlightTrailEnabled(a.flight_trail);
+      if (a.range_rings !== undefined) map.setRangeRingsEnabled(a.range_rings);
+      if (a.follow_aircraft !== undefined) {
+        // Following needs the aircraft drawn, as the Track button turns it on.
+        if (a.follow_aircraft) map.setShowPlaneTracker(true);
+        map.setFollowPlane(a.follow_aircraft);
+      }
+      await waitFor(() => useAppStore.getState().pendingMapCommand === null, SELECT_MS);
+      return done(mapSummary());
+    }
+
+    case 'move_map': {
+      const a = command.args;
+      if (a.to === 'airport') {
+        if (!app.selectedICAO) return fail('No airport is open. Call open_airport first.');
+        useMapStore.getState().setFollowPlane(false);
+        app.requestFrameAirport();
+      } else if (a.to === 'plan') {
+        if (!useFlightPlanStore.getState().fmsData) {
+          return fail('There is no flight plan on the map.');
+        }
+        useMapStore.getState().setFollowPlane(false);
+        app.requestMapCommand({ kind: 'viewPlan' });
+      } else if (a.to === 'aircraft') {
+        const position = planePositionFrom(usePlaneStore.getState().state);
+        if (!position) return fail('X-Plane is not connected, so there is no aircraft to show.');
+        useMapStore.getState().setFollowPlane(false);
+        app.requestMapCommand({
+          kind: 'viewPosition',
+          latitude: position.lat,
+          longitude: position.lng,
+          zoom: a.zoom ?? 12,
+        });
+      } else {
+        if (a.latitude === undefined || a.longitude === undefined) {
+          return fail('A position needs latitude and longitude.');
+        }
+        useMapStore.getState().setFollowPlane(false);
+        app.requestMapCommand({
+          kind: 'viewPosition',
+          latitude: a.latitude,
+          longitude: a.longitude,
+          zoom: a.zoom ?? 12,
+        });
+      }
+      // The camera takes a moment to arrive; a screenshot taken at once would show it mid-flight.
+      await sleep(MAP_MOVE_MS);
+      return done({ moved_to: a.to, ...mapSummary() });
+    }
+
     case 'screenshot':
       // Taken by the main process; it never reaches the window.
       return fail('Not available here.');
@@ -638,6 +1026,10 @@ export function useAssistantCommands(ready: boolean): void {
         }),
       procedures: (icao) =>
         queryClient.fetchQuery({ ...airportProceduresQuery(icao), staleTime: 60_000 }),
+      // Always the latest plan: the pilot may have just generated a new one.
+      simbrief: (user) => queryClient.fetchQuery({ ...simbriefLatestQuery(user), staleTime: 0 }),
+      flights: () => queryClient.fetchQuery(flightsListQuery),
+      flight: (id) => queryClient.fetchQuery(flightDetailQuery(id)),
     };
   });
 
