@@ -69,6 +69,27 @@ const TO_ALTITUDE = new Set<PathTerminator>(['CA', 'VA', 'FA']);
 const TO_DISTANCE = new Set<PathTerminator>(['CD', 'VD', 'FD', 'FC']);
 /** Legs terminated by intercepting the next leg's course. */
 const TO_INTERCEPT = new Set<PathTerminator>(['CI', 'VI']);
+/**
+ * Legs whose coded course is the track the aircraft is on when they end. The leg before a
+ * turn is read from here, so the size of the turn is the one the procedure publishes and
+ * not the bearing of whatever line was drawn for that leg.
+ */
+const COURSE_AT_END = new Set<PathTerminator>([
+  'CA',
+  'VA',
+  'FA',
+  'CF',
+  'CI',
+  'VI',
+  'CD',
+  'VD',
+  'FD',
+  'FC',
+  'CR',
+  'VR',
+  'FM',
+  'VM',
+]);
 /** Legs terminated by reaching a published radial from the recommended navaid. */
 const TO_RADIAL = new Set<PathTerminator>(['CR', 'VR']);
 /** Legs with no defined endpoint - flown until manually terminated by ATC/the pilot. */
@@ -779,8 +800,37 @@ export function procedureGeometry(
           : wp.turnDirection === 'R'
             ? -90
             : null;
-      const turnStart =
-        turnSide === null
+      // A turn the data says must be made one way (turn direction valid), when that way is
+      // the long way round to the new heading: more than half a circle, which a corner drawn
+      // at the old position shows as a turn the other way (KCQX NDB-A, left from 114 to 220).
+      // The heading is then flown from where such a turn rolls out: a circle on the published
+      // side, tangent to the old track here and to the new heading there. Its diameter is the
+      // offset a reversal gets, so a turn of exactly 180 degrees comes out the same either way.
+      // The reference draws only its small turn hint here; this departs from it.
+      const priorLeg = waypoints
+        .slice(0, i)
+        .reverse()
+        .find((w) => w.fixType !== 'C' && w.fixType !== 'A');
+      const inboundDeg =
+        priorLeg && COURSE_AT_END.has(priorLeg.pathTerminator)
+          ? (trueCourse(priorLeg.course, from) ?? state.trackDeg)
+          : state.trackDeg;
+      const shortTurnDeg = Number.isNaN(inboundDeg) ? 0 : normalize180(heading - inboundDeg);
+      const publishedSide = wp.turnDirection === 'L' ? -1 : wp.turnDirection === 'R' ? 1 : 0;
+      const longWayRound =
+        !reversal &&
+        wp.turnDirectionValid === true &&
+        publishedSide !== 0 &&
+        Math.abs(shortTurnDeg) >= 1 &&
+        Math.sign(shortTurnDeg) !== publishedSide;
+      const turnRadiusNm = RADIAL_TURN_OFFSET_NM / 2;
+      const turnStart = longWayRound
+        ? destinationPoint(
+            destinationPoint(from, inboundDeg + 90 * publishedSide, turnRadiusNm),
+            heading - 90 * publishedSide,
+            turnRadiusNm
+          )
+        : turnSide === null
           ? null
           : destinationPoint(from, heading + turnSide, RADIAL_TURN_OFFSET_NM);
 

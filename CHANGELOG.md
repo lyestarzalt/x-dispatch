@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A turn published the long way round is drawn that way.** A missed approach or departure told to turn left or right past the opposite heading was drawn turning the short way (KCQX NDB-A).
 - **Deleting an add-on retries when a file is briefly held.** A scanner or X-Plane holding one file left the folder half deleted.
 - **Scenery libraries packed inside a wrapper folder install.** Airport Environment HD and similar were refused as "not a complete add-on".
 - **7z add-ons install on exFAT drives on macOS.** The hidden `._` files macOS writes there stopped the install.
