@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import {
   VerticalProfileChart,
   type VerticalProfileRow,
+  type VerticalProfileStep,
 } from '@/components/profile/VerticalProfileChart';
+import { locateStepClimbs, parseStepClimbs } from '@/lib/simbrief/stepClimbs';
 import type { SimBriefOFP } from '@/types/simbrief';
 
 interface VerticalProfileProps {
@@ -19,7 +21,7 @@ interface VerticalProfileProps {
  * other, like a built plan's.
  */
 export function VerticalProfile({ data, className, onHover }: VerticalProfileProps) {
-  const { rows, tocDistance, todDistance } = useMemo(() => {
+  const { rows, tocDistance, todDistance, stepClimbs } = useMemo(() => {
     const { origin, destination, navlog: fixes } = data;
     const airportRow = (airport: SimBriefOFP['origin'], distance: number): VerticalProfileRow => {
       const elevation = Math.max(parseInt(airport.elevation, 10) || 0, 0);
@@ -36,6 +38,8 @@ export function VerticalProfile({ data, className, onHover }: VerticalProfilePro
     let cumulative = 0;
     let toc: number | null = null;
     let tod: number | null = null;
+    const steps = locateStepClimbs(fixes, parseStepClimbs(data.general.stepclimb_string));
+    const stepClimbs: VerticalProfileStep[] = [];
     const rows: VerticalProfileRow[] = [airportRow(origin, 0)];
     for (let i = 0; i < fixes.length; i++) {
       const fix = fixes[i];
@@ -47,6 +51,8 @@ export function VerticalProfile({ data, className, onHover }: VerticalProfilePro
       const isTopOfDescent = fix.stage === 'CRZ' && next?.stage === 'DSC';
       if (isTopOfClimb) toc = cumulative;
       if (isTopOfDescent) tod = cumulative;
+      const stepClimb = steps.get(i);
+      if (stepClimb) stepClimbs.push({ ...stepClimb, distance: cumulative });
       rows.push({
         distance: Math.round(cumulative),
         latitude: parseFloat(fix.pos_lat),
@@ -56,13 +62,14 @@ export function VerticalProfile({ data, className, onHover }: VerticalProfilePro
         ident: fix.ident,
         isTopOfClimb,
         isTopOfDescent,
+        stepClimb,
         wind: `${fix.wind_dir}°/${fix.wind_spd}kt`,
         oat: `${fix.oat}°C`,
       });
     }
     const total = Math.max(cumulative, parseFloat(data.general.route_distance) || 0);
     rows.push(airportRow(destination, Math.round(total)));
-    return { rows, tocDistance: toc, todDistance: tod };
+    return { rows, tocDistance: toc, todDistance: tod, stepClimbs };
   }, [data]);
 
   return (
@@ -70,6 +77,7 @@ export function VerticalProfile({ data, className, onHover }: VerticalProfilePro
       rows={rows}
       tocDistance={tocDistance}
       todDistance={todDistance}
+      stepClimbs={stepClimbs}
       className={className}
       onHover={onHover ? (row) => onHover(row) : undefined}
     />

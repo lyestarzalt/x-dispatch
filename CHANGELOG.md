@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Arrows on a procedure show which way it is flown.** In the airport panel's procedure preview: along the route, the missed approach and round a hold.
 - **Flight strip settings from the cockpit.** A button at each end of the flight strip window opens its settings under the strip, so you see it change as you set it.
 - **Share a route as a link.** The link button at the top of the planner copies an x-dispatch.app address that opens the same route for anyone who clicks it, and the planner says so when their AIRAC cycle differs from yours.
+- **Step climbs in the SimBrief page.** The navlog and the profile mark each fix where the cruise level changes and the new level, and the Performance tab lists them.
 
 ### Changed
 
