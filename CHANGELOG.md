@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **RADAR on an ILS or LOC with no initial approach fix.** The approach list shows it where the IAF would be named.
 - **ALL TRAFFIC on a single ATIS.** An airport with no separate arrival and departure ATIS says so in the frequency list.
 - **Custom scenery only in Explore → Weather.**
+- **Flight strip settings from the cockpit.** A button at each end of the flight strip window opens its settings under the strip, so you see it change as you set it.
 - **Share a route as a link.** The link button at the top of the planner copies an x-dispatch.app address that opens the same route for anyone who clicks it, and the planner says so when their AIRAC cycle differs from yours.
 
 ### Changed
@@ -28,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Both sets of flight strip window buttons look the same.** The left set was dimmed.
 - **No checkmark on the selected procedure.** The row is already highlighted, and the transition name no longer shifts.
 - **Explore → Routes shows route names in full.**
+- **Chart rows say what a click does.** The PDF icon reads "Open the PDF in your browser", and a shortened approach name shows in full when you hover it.
 - **The Mac app is signed and notarized.** macOS opens it without the "Open Anyway" step or the Terminal command.
 
 ### Fixed

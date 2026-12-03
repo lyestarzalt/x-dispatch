@@ -139,6 +139,36 @@ test('the detached strip adjusts its own opacity without dimming the taxi map', 
   expect(settings.taxiMapOpacity).toBe(1);
 });
 
+// GitHub #471: the strip's settings open under it, in its own window. That window then saves
+// settings too, so the main window has to take them in and not write its older copy back.
+test('the strip window changes its settings from its own panel and the main window follows', async () => {
+  await expect(mainWindow.getByPlaceholder('Search airports...')).toBeVisible({ timeout: 30000 });
+  const opening = app.waitForEvent('window');
+  await mainWindow.evaluate(() => window.appAPI.showFlightStripWindow());
+  const strip = await opening;
+  await strip.getByRole('button', { name: 'Flight strip settings' }).last().click();
+  const panel = strip.getByRole('region', { name: 'Flight strip settings' });
+  await expect(panel).toBeVisible();
+  const wheel = panel.getByRole('switch', { name: 'Adjust with the mouse wheel' });
+  const before = await wheel.isChecked();
+  await wheel.click();
+  await expect(wheel).toBeChecked({ checked: !before });
+
+  await mainWindow.getByRole('button', { name: 'Open settings' }).click();
+  await mainWindow.getByRole('tab', { name: 'Flight Strip' }).click();
+  const inMain = mainWindow.getByRole('switch', { name: 'Adjust with the mouse wheel' });
+  await expect(inMain).toBeChecked({ checked: !before });
+  // A change in the main window afterwards keeps the strip's change.
+  await mainWindow.getByRole('switch', { name: 'Keep above X-Plane' }).click();
+  const saved = await mainWindow.evaluate(
+    () => JSON.parse(localStorage.getItem('xplane-viz-settings')!).state.flightStrip
+  );
+  expect(saved.wheelAdjust).toBe(!before);
+
+  await strip.getByRole('button', { name: 'Flight strip settings' }).last().click();
+  await expect(panel).toBeHidden();
+});
+
 test('the open taxi map follows takeoff and landing with independent opacity', async () => {
   const search = mainWindow.getByPlaceholder('Search airports...');
   await expect(search).toBeVisible({ timeout: 30000 });

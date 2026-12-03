@@ -1210,6 +1210,7 @@
       },
       "showOnMap": "在地图上显示",
       "hideFromMap": "从地图上移除",
+      "openPdf": "在浏览器中打开 PDF",
       "expired": "此航图列表来自已过期的 AIRAC 周期，链接可能无法打开。",
       "simulationOnly": "航图来自 FAA。仅供飞行模拟使用，不得用于真实导航。"
     },
@@ -1380,6 +1381,7 @@
     "lock": "锁定:点击传到 X-Plane",
     "unlock": "解锁以移动或调整大小",
     "taxiMap": "滑行地图",
+    "settings": "飞行条设置",
     "taxiMapNoRoute": "尚未规划滑行路线。请在机场面板中选择停机位并在那里规划路线。"
   },
   "taxiGuidance": {

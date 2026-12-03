@@ -1210,6 +1210,7 @@
       },
       "showOnMap": "Pokaż na mapie",
       "hideFromMap": "Usuń z mapy",
+      "openPdf": "Otwórz PDF w przeglądarce",
       "expired": "Ta lista map pochodzi z minionego cyklu AIRAC. Jej linki mogą już się nie otwierać.",
       "simulationOnly": "Mapy FAA. Tylko do symulacji lotu, nie do rzeczywistej nawigacji."
     },
@@ -1380,6 +1381,7 @@
     "lock": "Zablokuj: kliknięcia trafiają do X-Plane",
     "unlock": "Odblokuj, aby przesunąć lub zmienić rozmiar",
     "taxiMap": "Mapa kołowania",
+    "settings": "Ustawienia paska lotu",
     "taxiMapNoRoute": "Brak zaplanowanej trasy kołowania. Wybierz bramkę w panelu lotniska i zaplanuj ją tam."
   },
   "taxiGuidance": {

@@ -1210,6 +1210,7 @@
       },
       "showOnMap": "Show on the map",
       "hideFromMap": "Remove from the map",
+      "openPdf": "Open the PDF in your browser",
       "expired": "This chart list is from a past AIRAC cycle. Its links may no longer open.",
       "simulationOnly": "Charts from the FAA. For flight simulation only, not for real-world navigation."
     },
@@ -1380,6 +1381,7 @@
     "lock": "Lock: clicks pass through to X-Plane",
     "unlock": "Unlock to move or resize",
     "taxiMap": "Taxi map",
+    "settings": "Flight strip settings",
     "taxiMapNoRoute": "No taxi route planned yet. Select a gate in the airport panel and plan one there."
   },
   "taxiGuidance": {
