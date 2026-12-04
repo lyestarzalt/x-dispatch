@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.22.0] - 2026-12-04
+
 ### Added
 
 - **AI assistants can set up and start a flight.** Turn it on in Settings → AI assistants and Claude or another assistant on your computer can set up the flight, from SimBrief and the taxi route to the weather, launch it and read your logbook, while you watch.
@@ -1230,7 +1232,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.21.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.22.0...HEAD
+[2.22.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.21.0...v2.22.0
 [2.21.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.19.0...v2.20.0
 [2.19.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.18.0...v2.19.0
