@@ -1,5 +1,8 @@
 /**
- * Airway routing between two airports. Main process only.
+ * Airway routing between two airports. Pure: the navdata reads and the NAT tracks come in
+ * as arguments, so it runs in the main process (`autoRouteInProcess.ts`) or on the
+ * auto-route worker thread (`autoRouteWorker.entry.ts`) alike. Keep Electron and the logger
+ * out of its imports: the worker cannot load them.
  *
  * The airway table stores fix names, not positions, so the graph is built per
  * request from the fixes inside a box around the great circle. A* over
@@ -17,18 +20,13 @@
  * airway fixes, the way FRA routes are filed.
  */
 import { pointInRing } from '@/lib/utils/geomath/polygon';
-import { EARTH_RADIUS_NM } from '@/lib/utils/geomath/sphere';
-import {
-  getAirspacesInBounds,
-  getAllAirwaysFromDb,
-  getNavaidsInBounds,
-  getWaypointsInBounds,
-} from '@/lib/xplaneServices/dataService/navdata/navCache';
-import type { Airspace, AirwaySegment } from '@/types/navigation';
+import { EARTH_RADIUS_NM, toDegrees } from '@/lib/utils/geomath/sphere';
+import type { WaypointPosition } from '@/lib/xplaneServices/dataService/navdata/routerQueries';
+import type { Airspace, AirwaySegment, Navaid } from '@/types/navigation';
 import type { Degrees, Feet, NauticalMiles } from '@/types/units';
 import { bandAllows } from './airwayRules';
 import { type LatLon, bearingDeg, greatCircleNm, greatCirclePoints } from './geometry';
-import { type OceanicTrack, getOceanicTracks, tracksForAutoRouting } from './oceanicTracks';
+import type { OceanicTrack } from './oceanicTracks';
 import type { AutoRouteResult, ProcedureChoice, RouteJoin } from './types';
 
 export { bandAllows };
@@ -67,6 +65,12 @@ const MAX_DETOUR_FACTOR = 1.3;
 const MAX_DETOUR_SLACK_NM = 40;
 /** Relaxed pass: direct legs between airway fixes only, a handful of neighbours each. */
 const DIRECT_LEG_NM = 100;
+/**
+ * Latitude difference beyond which two fixes are always more than DIRECT_LEG_NM apart: a great
+ * circle is never shorter than its change of latitude, R·|Δφ|. The margin keeps pairs at the
+ * edge, where rounding could matter, for the exact distance test.
+ */
+const DIRECT_LEG_MAX_DLAT_DEG = toDegrees(DIRECT_LEG_NM / EARTH_RADIUS_NM) * (1 + 1e-9);
 const DIRECT_NEIGHBOURS = 6;
 const DIRECT_PENALTY = 1.35;
 /**
@@ -129,20 +133,112 @@ export interface AutoRouteInput {
   trace?: (message: string) => void;
 }
 
-let cachedSegments: AirwaySegment[] | null = null;
+/** An airway segment with its graph keys and airway names worked out once. */
+interface KeyedSegment {
+  segment: AirwaySegment;
+  from: string;
+  to: string;
+  /** A segment shared by several airways is stored as "A31-A411". */
+  names: string[];
+}
+
+/** The navdata reads the router makes; `routerQueries.ts` implements them on a database handle. */
+export interface RouterData {
+  airways(): AirwaySegment[];
+  waypointsInBounds(
+    minLat: number,
+    maxLat: number,
+    minLon: number,
+    maxLon: number,
+    limit: number
+  ): WaypointPosition[];
+  navaidsInBounds(
+    minLat: number,
+    maxLat: number,
+    minLon: number,
+    maxLon: number,
+    types: string[],
+    limit: number
+  ): Pick<Navaid, 'id' | 'country' | 'latitude' | 'longitude'>[];
+  airspacesInBounds(
+    minLat: number,
+    maxLat: number,
+    minLon: number,
+    maxLon: number,
+    limit: number
+  ): Airspace[];
+}
+
+let cachedSegments: { data: RouterData; segments: KeyedSegment[] } | null = null;
 
 export function resetAutoRouterCacheForTests(): void {
   cachedSegments = null;
 }
 
-/** Airway segments rarely change within a session; loading them is the expensive part. */
-function loadSegments(): AirwaySegment[] {
-  if (!cachedSegments) cachedSegments = getAllAirwaysFromDb();
-  return cachedSegments;
+/**
+ * Airway segments rarely change within a session; loading them is the expensive part, and
+ * building their keys is the next one, so both are kept for the data source they came from.
+ */
+function loadSegments(data: RouterData): KeyedSegment[] {
+  if (cachedSegments?.data !== data) {
+    cachedSegments = {
+      data,
+      segments: data.airways().map((segment) => ({
+        segment,
+        from: fixKey(segment.fromFix, segment.fromRegion),
+        to: fixKey(segment.toFix, segment.toRegion),
+        names: segment.name.split('-'),
+      })),
+    };
+  }
+  return cachedSegments.segments;
 }
 
 export function invalidateAutoRouterCache(): void {
   cachedSegments = null;
+}
+
+/**
+ * The `k` nearest of a stream of candidates, ordered by distance and then by `order`, which is
+ * what a stable sort by distance of the whole stream gives when `order` is the arrival order.
+ * Keeping only `k` while scanning spares building and sorting every candidate in range.
+ * `count` is every candidate offered.
+ */
+export class NearestK {
+  keys: string[] = [];
+  nms: number[] = [];
+  private orders: number[] = [];
+  count = 0;
+
+  constructor(private readonly k: number) {}
+
+  reset(): void {
+    this.keys = [];
+    this.nms = [];
+    this.orders = [];
+    this.count = 0;
+  }
+
+  offer(key: string, nm: number, order: number): void {
+    this.count++;
+    let i = this.keys.length;
+    // Walk back past every kept candidate that sorts after this one.
+    while (
+      i > 0 &&
+      (this.nms[i - 1]! > nm || (this.nms[i - 1] === nm && this.orders[i - 1]! > order))
+    ) {
+      i--;
+    }
+    if (i >= this.k) return;
+    this.keys.splice(i, 0, key);
+    this.nms.splice(i, 0, nm);
+    this.orders.splice(i, 0, order);
+    if (this.keys.length > this.k) {
+      this.keys.pop();
+      this.nms.pop();
+      this.orders.pop();
+    }
+  }
 }
 
 class MinHeap {
@@ -344,7 +440,11 @@ export function longitudeRanges(lons: number[], padDeg: Degrees): [number, numbe
  * Everything the passes share: the fixes in the box, the airway and track edges and the
  * terminal areas. Built once per auto-route; each pass works on its own copy.
  */
-function buildBaseGraph(input: AutoRouteInput): Graph | null {
+function buildBaseGraph(
+  input: AutoRouteInput,
+  data: RouterData,
+  tracks: OceanicTrack[]
+): Graph | null {
   const { departure, arrival, from, to } = input;
   const totalNm = greatCircleNm(from, to);
   const padNm = Math.max(MIN_PADDING_NM, totalNm * PADDING_FRACTION);
@@ -370,13 +470,13 @@ function buildBaseGraph(input: AutoRouteInput): Graph | null {
   const positions = new Map<string, LatLon>();
   const airspaceRows: Airspace[] = [];
   for (const [minLon, maxLon] of lonRanges) {
-    for (const wp of getWaypointsInBounds(minLat, maxLat, minLon, maxLon, FIX_QUERY_LIMIT)) {
+    for (const wp of data.waypointsInBounds(minLat, maxLat, minLon, maxLon, FIX_QUERY_LIMIT)) {
       positions.set(fixKey(wp.id, wp.areaCode), {
         latitude: wp.latitude,
         longitude: wp.longitude,
       });
     }
-    for (const nav of getNavaidsInBounds(
+    for (const nav of data.navaidsInBounds(
       minLat,
       maxLat,
       minLon,
@@ -390,7 +490,7 @@ function buildBaseGraph(input: AutoRouteInput): Graph | null {
       }
     }
     airspaceRows.push(
-      ...getAirspacesInBounds(minLat, maxLat, minLon, maxLon, AIRSPACE_QUERY_LIMIT)
+      ...data.airspacesInBounds(minLat, maxLat, minLon, maxLon, AIRSPACE_QUERY_LIMIT)
     );
   }
   if (positions.size === 0) return null;
@@ -408,12 +508,9 @@ function buildBaseGraph(input: AutoRouteInput): Graph | null {
   const preferHigh = cruiseFt >= HIGH_FAMILY_MIN_FT;
   const avoid = avoidAreasAtLevel(airspaceRows, cruiseFt);
 
-  const tracks = tracksForRouting(input.track);
   const preferredNars = new Set(tracks.flatMap((t) => t.nars));
   const graph: Graph = { positions, edges: new Map(), enroute: new Set(), terminal };
-  for (const s of loadSegments()) {
-    const a = fixKey(s.fromFix, s.fromRegion);
-    const b = fixKey(s.toFix, s.toRegion);
+  for (const { segment: s, from: a, to: b, names } of loadSegments(data)) {
     const pa = positions.get(a);
     const pb = positions.get(b);
     if (!pa || !pb) continue;
@@ -431,7 +528,7 @@ function buildBaseGraph(input: AutoRouteInput): Graph | null {
     }
     // A segment shared by several airways is stored as "A31-A411": one edge per airway,
     // so the path can stay on whichever name it arrived on.
-    for (const name of s.name.split('-')) {
+    for (const name of names) {
       const w = preferredNars.has(name) ? weight * NAR_PREFERENCE : weight;
       // direction: 0 both ways, 1 forward only, 2 backward only
       if (s.direction !== 2) addEdge(graph, a, b, w, name);
@@ -453,21 +550,25 @@ function cloneGraph(graph: Graph): Graph {
   };
 }
 
-/** The base graph plus the pass's direct legs, on a copy the search may wire into. */
-function graphForPass(base: Graph, opts: BuildOptions): Graph {
-  const graph = cloneGraph(base);
-  if (opts.direct) addDirectLegs(graph, opts.oceanic === true);
-  return graph;
+/** A fix's nearest direct-leg neighbours, nearest first, and how many were in reach. */
+interface DirectNeighbours {
+  keys: string[];
+  nms: number[];
+  count: number;
 }
 
 /**
- * The tracks the router may use: the chosen one from any unexpired message (so a track
- * published for the next period can be planned), else per direction the set valid now or,
- * failing that, the upcoming one.
+ * The base graph plus the pass's direct legs, on a copy the search may wire into. `reuse`
+ * carries each fix's direct-leg neighbours from one pass to the next of the same auto-route.
  */
-function tracksForRouting(chosen?: string): OceanicTrack[] {
-  if (chosen) return getOceanicTracks().filter((t) => t.name === chosen.toUpperCase());
-  return tracksForAutoRouting();
+function graphForPass(
+  base: Graph,
+  opts: BuildOptions,
+  reuse: Map<string, DirectNeighbours>
+): Graph {
+  const graph = cloneGraph(base);
+  if (opts.direct) addDirectLegs(graph, opts.oceanic === true, reuse);
+  return graph;
 }
 
 /**
@@ -566,6 +667,42 @@ export function nodesWithinNm(
   keys: readonly string[],
   positions: ReadonlyMap<string, LatLon>
 ): (from: string, minNm: number, maxNm: number) => string[] {
+  const scan = gridScan(keys, positions);
+  return (from, minNm, maxNm) => {
+    const found: number[] = [];
+    scan(from, minNm, maxNm, (index) => found.push(index));
+    return found.sort((a, b) => a - b).map((index) => keys[index]!);
+  };
+}
+
+/**
+ * The `k` nearest of what `nodesWithinNm` returns, nearest first, equal distances in key order:
+ * the same as sorting its result by distance and keeping `k`, without building that list.
+ */
+export function nearestWithinNm(
+  keys: readonly string[],
+  positions: ReadonlyMap<string, LatLon>,
+  k: number
+): (from: string, minNm: number, maxNm: number) => { key: string; nm: number }[] {
+  const scan = gridScan(keys, positions);
+  const nearest = new NearestK(k);
+  return (from, minNm, maxNm) => {
+    nearest.reset();
+    scan(from, minNm, maxNm, (index, nm) => nearest.offer(keys[index]!, nm, index));
+    return nearest.keys.map((key, i) => ({ key, nm: nearest.nms[i]! }));
+  };
+}
+
+/** Calls `visit` with the index and distance of every key between `minNm` and `maxNm` of one. */
+function gridScan(
+  keys: readonly string[],
+  positions: ReadonlyMap<string, LatLon>
+): (
+  from: string,
+  minNm: number,
+  maxNm: number,
+  visit: (index: number, nm: number) => void
+) => void {
   const lonCell = (lon: number) => ((((Math.floor(lon) + 180) % 360) + 360) % 360) - 180;
   const cellKey = (lat: number, lon: number) => (lat + 100) * 1000 + lon + 500;
   const cells = new Map<number, number[]>();
@@ -575,7 +712,7 @@ export function nodesWithinNm(
     if (!cells.has(c)) cells.set(c, []);
     cells.get(c)!.push(index);
   });
-  return (from, minNm, maxNm) => {
+  return (from, minNm, maxNm, visit) => {
     const p = positions.get(from)!;
     const radiusRad = maxNm / EARTH_RADIUS_NM;
     const radiusDeg = (radiusRad * 180) / Math.PI;
@@ -592,7 +729,6 @@ export function nodesWithinNm(
       lonTo - lonFrom >= 359
         ? Array.from({ length: 360 }, (_, i) => i - 180)
         : [...new Set(Array.from({ length: lonTo - lonFrom + 1 }, (_, i) => lonCell(lonFrom + i)))];
-    const found: number[] = [];
     const latFrom = Math.floor(p.latitude - radiusDeg) - 1;
     const latTo = Math.floor(p.latitude + radiusDeg) + 1;
     for (let lat = latFrom; lat <= latTo; lat++) {
@@ -601,11 +737,10 @@ export function nodesWithinNm(
           const key = keys[index]!;
           if (key === from) continue;
           const nm = greatCircleNm(p, positions.get(key)!);
-          if (nm > minNm && nm <= maxNm) found.push(index);
+          if (nm > minNm && nm <= maxNm) visit(index, nm);
         }
       }
     }
-    return found.sort((a, b) => a - b).map((index) => keys[index]!);
   };
 }
 
@@ -618,10 +753,11 @@ export function nodesWithinNm(
  * The oceanic pass also admits lat/lon reporting points, and fixes left with few
  * neighbours get long legs to the nearest others.
  */
-function addDirectLegs(graph: Graph, oceanic: boolean): void {
+function addDirectLegs(graph: Graph, oceanic: boolean, reuse: Map<string, DirectNeighbours>): void {
   const nodes = [...new Set([...graph.enroute, ...graph.edges.keys()])].filter(
     (key) => !key.startsWith('@')
   );
+  const airwayNodes = nodes.length;
   if (oceanic) {
     for (const key of graph.positions.keys()) {
       if (!graph.edges.has(key) && REPORTING_POINT_RE.test(key.split('/')[0]!)) nodes.push(key);
@@ -637,38 +773,60 @@ function addDirectLegs(graph: Graph, oceanic: boolean): void {
     if (!cells.has(c)) cells.set(c, []);
     cells.get(c)!.push({ key, at });
   }
+  // The cells holding a reporting point added for this pass. A fix with none of them in its
+  // window sees exactly the candidates it saw in the pass before, so its neighbours carry over.
+  const addedCells = new Set<number>();
+  for (let i = airwayNodes; i < nodes.length; i++) {
+    const at = graph.positions.get(nodes[i]!)!;
+    addedCells.add(cellKey(Math.floor(at.latitude), Math.floor(at.longitude)));
+  }
+  const nearAdded = (lat: number, lon: number): boolean => {
+    if (addedCells.size === 0) return false;
+    for (let dl = -2; dl <= 2; dl++) {
+      for (let dn = -2; dn <= 2; dn++) {
+        if (addedCells.has(cellKey(lat + dl, lon + dn))) return true;
+      }
+    }
+    return false;
+  };
+
+  const nearest = new NearestK(DIRECT_NEIGHBOURS);
   const sparse: string[] = [];
-  for (const key of nodes) {
+  for (let n = 0; n < nodes.length; n++) {
+    const key = nodes[n]!;
     const p = graph.positions.get(key)!;
     const lat = Math.floor(p.latitude);
     const lon = Math.floor(p.longitude);
-    const near: { key: string; nm: number }[] = [];
-    for (let dl = -2; dl <= 2; dl++) {
-      for (let dn = -2; dn <= 2; dn++) {
-        for (const other of cells.get(cellKey(lat + dl, lon + dn)) ?? []) {
-          if (other.key === key) continue;
-          const nm = greatCircleNm(p, other.at);
-          if (nm <= DIRECT_LEG_NM) near.push({ key: other.key, nm });
+    const unchanged = n < airwayNodes && !nearAdded(lat, lon);
+    let near = unchanged ? reuse.get(key) : undefined;
+    if (!near) {
+      // The six nearest within reach, ties in the order the cells are walked.
+      nearest.reset();
+      let order = 0;
+      for (let dl = -2; dl <= 2; dl++) {
+        for (let dn = -2; dn <= 2; dn++) {
+          for (const other of cells.get(cellKey(lat + dl, lon + dn)) ?? []) {
+            if (other.key === key) continue;
+            // Most pairs in the 5x5 cells are out of reach on latitude alone; skip the trig.
+            if (Math.abs(other.at.latitude - p.latitude) > DIRECT_LEG_MAX_DLAT_DEG) continue;
+            const nm = greatCircleNm(p, other.at);
+            if (nm <= DIRECT_LEG_NM) nearest.offer(other.key, nm, order++);
+          }
         }
       }
+      near = { keys: nearest.keys, nms: nearest.nms, count: nearest.count };
+      if (unchanged) reuse.set(key, near);
     }
-    near.sort((x, y) => x.nm - y.nm);
-    for (const n of near.slice(0, DIRECT_NEIGHBOURS)) {
-      addEdge(graph, key, n.key, n.nm * DIRECT_PENALTY, null);
+    for (let i = 0; i < near.keys.length; i++) {
+      addEdge(graph, key, near.keys[i]!, near.nms[i]! * DIRECT_PENALTY, null);
     }
-    if (near.length < DIRECT_NEIGHBOURS) sparse.push(key);
+    if (near.count < DIRECT_NEIGHBOURS) sparse.push(key);
   }
   if (!oceanic) return;
 
-  const within = nodesWithinNm(nodes, graph.positions);
+  const within = nearestWithinNm(nodes, graph.positions, OCEANIC_NEIGHBOURS);
   for (const key of sparse) {
-    const p = graph.positions.get(key)!;
-    const far = within(key, DIRECT_LEG_NM, OCEANIC_LEG_NM).map((other) => ({
-      key: other,
-      nm: greatCircleNm(p, graph.positions.get(other)!),
-    }));
-    far.sort((x, y) => x.nm - y.nm);
-    for (const n of far.slice(0, OCEANIC_NEIGHBOURS)) {
+    for (const n of within(key, DIRECT_LEG_NM, OCEANIC_LEG_NM)) {
       addEdge(graph, key, n.key, n.nm * OCEANIC_PENALTY, null);
       addEdge(graph, n.key, key, n.nm * OCEANIC_PENALTY, null);
     }
@@ -922,16 +1080,26 @@ function toResult(
   return { routeText: compressPath(deduped), distanceNm: found.distanceNm, sid, star };
 }
 
-export function autoRoute(input: AutoRouteInput): AutoRouteResult | null {
+/**
+ * Routes on the given navdata, with `tracks` the NAT tracks the router may use (see
+ * `tracksForRouting`). `autoRoute` in `autoRouteInProcess.ts` supplies both from the main
+ * process; the worker thread supplies its own connection and the tracks the main process sent.
+ */
+export function autoRouteWith(
+  input: AutoRouteInput,
+  data: RouterData,
+  tracks: OceanicTrack[]
+): AutoRouteResult | null {
   const directNm = greatCircleNm(input.from, input.to);
   if (directNm < 1) return null;
 
-  const base = buildBaseGraph(input);
+  const base = buildBaseGraph(input, data, tracks);
   if (!base) return null;
+  const reuse = new Map<string, DirectNeighbours>();
 
   const run = (name: string, opts: BuildOptions) => {
     const started = Date.now();
-    const graph = graphForPass(base, opts);
+    const graph = graphForPass(base, opts, reuse);
     let result: AutoRouteResult | null = null;
     if (graph.edges.size > 0) {
       const joins = connectEndpoints(graph, input);
