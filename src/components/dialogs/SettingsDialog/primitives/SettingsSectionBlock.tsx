@@ -1,10 +1,13 @@
-import type { LucideIcon } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils/helpers';
 
 interface SettingsSectionBlockProps {
   title?: React.ReactNode;
   description?: React.ReactNode;
-  icon?: LucideIcon;
+  /** A count shown beside the title, e.g. connected devices. */
+  count?: number;
+  /** Small buttons at the right of the heading, e.g. refresh. */
+  action?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }
@@ -12,14 +15,16 @@ interface SettingsSectionBlockProps {
 /**
  * Wrapper for a content block inside a settings tab.
  *
- * Renders the `space-y-3` + `xp-section-heading` shape. Sections
- * separate adjacent blocks with `<Separator />` themselves — the
- * wrapper doesn't include trailing whitespace.
+ * Renders the `space-y-3` + `xp-section-heading` shape: the only way a
+ * settings page draws a heading. The description is one line ending with a
+ * full stop. Sections separate adjacent blocks with `<Separator />`
+ * themselves; the wrapper doesn't include trailing whitespace.
  */
 export function SettingsSectionBlock({
   title,
   description,
-  icon: Icon,
+  count,
+  action,
   className,
   children,
 }: SettingsSectionBlockProps) {
@@ -29,10 +34,19 @@ export function SettingsSectionBlock({
       {hasHeading ? (
         <div>
           {title ? (
-            <h4 className="xp-section-heading flex items-center gap-2">
-              {Icon ? <Icon className="h-4 w-4" /> : null}
-              {title}
-            </h4>
+            <div className="xp-section-heading flex min-h-6 items-center justify-between gap-2">
+              <h4 className="flex min-w-0 items-center gap-2">
+                <span className="truncate">{title}</span>
+                {count !== undefined ? (
+                  <Badge variant="outline" className="font-mono text-xs tracking-normal">
+                    {count}
+                  </Badge>
+                ) : null}
+              </h4>
+              {action ? (
+                <div className="flex shrink-0 items-center gap-1 normal-case">{action}</div>
+              ) : null}
+            </div>
           ) : null}
           {description ? <p className="text-muted-foreground mt-1 text-sm">{description}</p> : null}
         </div>

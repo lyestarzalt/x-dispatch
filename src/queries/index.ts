@@ -26,7 +26,12 @@ export {
 } from './useFlightsQuery';
 
 // Nav data hooks
-export { useNavDataQuery, useNavDataCounts, getNavDataCounts } from './useNavDataQuery';
+export {
+  useNavDataQuery,
+  useNavDataCounts,
+  useSelectedAirportNavData,
+  getNavDataCounts,
+} from './useNavDataQuery';
 
 // US procedure labels from the FAA chart list
 export { useSimulationNotice, useAcknowledgeSimulationNotice } from './useSimulationNotice';

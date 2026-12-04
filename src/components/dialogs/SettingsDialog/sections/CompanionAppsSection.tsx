@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Boxes, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import type { SpawnErrorCode } from '@/lib/companionApps/spawn';
@@ -8,7 +8,7 @@ import { SUGGESTED_COMPANION_APPS } from '@/lib/companionApps/suggested';
 import { cn } from '@/lib/utils/helpers';
 import { toastError } from '@/lib/utils/toastError';
 import { type CompanionApp, useCompanionAppsStore } from '@/stores/companionAppsStore';
-import { SettingsEmptyState, SettingsHeader } from '../primitives';
+import { SettingsEmptyState, SettingsHeader, SettingsSectionBlock } from '../primitives';
 import type { SettingsSectionProps } from '../types';
 import { CompanionAppEditDialog } from './CompanionAppEditDialog';
 
@@ -94,72 +94,67 @@ export function CompanionAppsSection({ className }: SettingsSectionProps = {}) {
 
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={Boxes}
-        title={t('settings.companionApps.title')}
-        description={t('settings.companionApps.description')}
-      />
+      <SettingsHeader tab="companion-apps" description={t('settings.companionApps.description')} />
 
-      {/* Configured tools */}
-      {tools.length === 0 ? (
-        <SettingsEmptyState message={t('settings.companionApps.empty')} />
-      ) : (
-        <ul className="space-y-2">
-          {tools.map((tool) => (
-            <li key={tool.id} className="rounded-lg border p-3">
-              <div className="flex items-start gap-3">
-                <div className="min-w-0 flex-1">
-                  <span className="text-foreground text-sm font-semibold">{tool.name}</span>
-                  <p
-                    className="text-muted-foreground mt-0.5 truncate font-mono text-xs"
-                    title={tool.exePath}
-                  >
-                    {tool.exePath}
-                  </p>
-                  {(tool.args || tool.delayBeforeXPlaneSec > 0) && (
-                    <p className="text-muted-foreground/70 mt-0.5 text-xs">
-                      {tool.args && <span className="font-mono">{tool.args}</span>}
-                      {tool.args && tool.delayBeforeXPlaneSec > 0 && ', '}
-                      {tool.delayBeforeXPlaneSec > 0 && (
-                        <span>
-                          {t('settings.companionApps.delayInline', {
-                            seconds: tool.delayBeforeXPlaneSec,
-                          })}
-                        </span>
-                      )}
+      <SettingsSectionBlock title={t('settings.companionApps.yours')}>
+        {tools.length === 0 ? (
+          <SettingsEmptyState message={t('settings.companionApps.empty')} />
+        ) : (
+          <ul className="space-y-2">
+            {tools.map((tool) => (
+              <li key={tool.id} className="rounded-lg border p-3">
+                <div className="flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-foreground truncate text-sm font-medium">{tool.name}</p>
+                    <p
+                      className="text-muted-foreground mt-0.5 truncate font-mono text-xs"
+                      title={tool.exePath}
+                    >
+                      {tool.exePath}
                     </p>
-                  )}
+                    {(tool.args || tool.delayBeforeXPlaneSec > 0) && (
+                      <p className="text-muted-foreground mt-0.5 text-xs">
+                        {tool.args && <span className="font-mono">{tool.args}</span>}
+                        {tool.args && tool.delayBeforeXPlaneSec > 0 && ', '}
+                        {tool.delayBeforeXPlaneSec > 0 && (
+                          <span>
+                            {t('settings.companionApps.delayInline', {
+                              seconds: tool.delayBeforeXPlaneSec,
+                            })}
+                          </span>
+                        )}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Switch
+                      checked={tool.autoLaunch}
+                      onCheckedChange={(v) => updateTool(tool.id, { autoLaunch: v })}
+                    />
+                    <Button variant="ghost" size="icon" onClick={() => launchNow(tool)}>
+                      <Play className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => openEdit(tool)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => removeTool(tool.id)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
+              </li>
+            ))}
+          </ul>
+        )}
 
-                <div className="flex shrink-0 items-center gap-2">
-                  <Switch
-                    checked={tool.autoLaunch}
-                    onCheckedChange={(v) => updateTool(tool.id, { autoLaunch: v })}
-                  />
-                  <Button variant="ghost" size="icon" onClick={() => launchNow(tool)}>
-                    <Play className="h-4 w-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => openEdit(tool)}>
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => removeTool(tool.id)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+        <Button variant="outline" size="sm" className="gap-2" onClick={openAdd}>
+          <Plus className="h-4 w-4" />
+          {t('settings.companionApps.addButton')}
+        </Button>
+      </SettingsSectionBlock>
 
-      <Button variant="outline" onClick={openAdd} className="w-full">
-        <Plus className="h-4 w-4" />
-        {t('settings.companionApps.addButton')}
-      </Button>
-
-      {/* Suggested */}
-      <div className="space-y-3">
-        <h3 className="xp-section-heading">{t('settings.companionApps.suggested')}</h3>
+      <SettingsSectionBlock title={t('settings.companionApps.suggested')}>
         <ul className="space-y-2">
           {SUGGESTED_COMPANION_APPS.map((s) => {
             const alreadyAdded = tools.some(
@@ -169,7 +164,7 @@ export function CompanionAppsSection({ className }: SettingsSectionProps = {}) {
               <li key={s.id} className="flex items-center gap-3 rounded-lg border p-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-foreground text-sm font-medium">{s.name}</p>
-                  <p className="text-muted-foreground/70 text-xs">{s.description}</p>
+                  <p className="text-muted-foreground truncate text-xs">{s.description}</p>
                 </div>
                 <Button
                   variant="outline"
@@ -184,7 +179,7 @@ export function CompanionAppsSection({ className }: SettingsSectionProps = {}) {
             );
           })}
         </ul>
-      </div>
+      </SettingsSectionBlock>
 
       {edit.open && (
         <CompanionAppEditDialog

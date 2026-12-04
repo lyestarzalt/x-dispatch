@@ -4,6 +4,7 @@ import { Check } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useUnits } from '@/hooks/useUnits';
 import { matchGateIndices } from '@/lib/airports/gateSearch';
+import { rampXPlaneIndices } from '@/lib/airports/rampIndex';
 import { type Degrees } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
 import { useGateSearchStore } from '@/stores/gateSearchStore';
@@ -43,22 +44,7 @@ export function GateList({ gates, searchQuery, onSelect, selectedIndex }: GateLi
   const { t } = useTranslation();
   const units = useUnits();
 
-  const xplaneIndices = useMemo(() => {
-    const sortedWithIndices = gates
-      .map((g, i) => ({ gate: g, originalIndex: i }))
-      .sort((a, b) => {
-        const nameCompare = a.gate.name.localeCompare(b.gate.name);
-        if (nameCompare !== 0) return nameCompare;
-        return a.gate.latitude - b.gate.latitude;
-      });
-
-    const indexMap = new Map<number, number>();
-    sortedWithIndices.forEach((item, sortedIdx) => {
-      indexMap.set(item.originalIndex, sortedIdx);
-    });
-
-    return gates.map((_, i) => indexMap.get(i) ?? i);
-  }, [gates]);
+  const xplaneIndices = useMemo(() => rampXPlaneIndices(gates), [gates]);
 
   // Filter gates by search (also search by operation type, size, and airlines)
   const filteredGates = useMemo(() => {

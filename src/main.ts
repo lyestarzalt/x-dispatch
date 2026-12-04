@@ -28,6 +28,7 @@ import { scaleBucket, widthBucket } from './lib/analytics/buckets';
 import { ANALYTICS_SHORTCUTS, type AnalyticsConsentState } from './lib/analytics/events';
 import { initMainAnalytics, setAnalyticsUpdateContext } from './lib/analytics/mainAnalytics';
 import { recordWindowShown, withStartupTiming } from './lib/analytics/startupTiming';
+import { initAssistantAccess, stopAssistantAccess } from './lib/assistant';
 import { getCliFlags, parseAndApply, printHelpAndExit, printVersionAndExit } from './lib/cli';
 import { registerCompanionAppsIPC } from './lib/companionApps/ipc';
 import { getDbPath, getSqlite, initDb, isDbReady, recoverFromCorruption } from './lib/db';
@@ -52,6 +53,7 @@ import {
   parseFlightStripWindowOptions,
   parseGripRects,
 } from './lib/flightStrip/windowOptions';
+import { autoRouteInWorker, stopAutoRouteWorker } from './lib/flightplan/builder/autoRouteWorker';
 import { NAT_TRACK_RE } from './lib/flightplan/builder/routeTokens';
 import { registerSharedPlanIpc } from './lib/flightplan/sharedPlanIpc';
 import { MENU_COMMANDS, type MenuCommand, buildAppMenuTemplate } from './lib/nativeShell/appMenu';
@@ -2474,14 +2476,14 @@ function registerIpcHandlers() {
 
   handle('flightplan:autoRoute', async (_, request: unknown) => {
     try {
-      const { autoRoute } = await import('./lib/flightplan/builder/autoRouter');
+      const { autoRoute, tracksForRouting } =
+        await import('./lib/flightplan/builder/autoRouteInProcess');
       const { refreshOceanicTracks } = await import('./lib/flightplan/builder/oceanicTracks');
       await refreshOceanicTracks();
       const { departure, arrival, cruiseAltitudeFt, routeFrom, routeTo, exits, entries, track } =
         request as import('./lib/flightplan/builder/types').AutoRouteRequest;
       if (!departure || !arrival) return null;
-      const startedAt = Date.now();
-      const result = autoRoute({
+      const input = {
         departure,
         arrival,
         from: routeFrom ?? departure,
@@ -2490,10 +2492,25 @@ function registerIpcHandlers() {
         entries,
         cruiseAltitudeFt,
         track: typeof track === 'string' && NAT_TRACK_RE.test(track) ? track : undefined,
-        trace: (message) => logger.main.debug(`Auto route pass ${message}`),
-      });
+      };
+      const startedAt = Date.now();
+      const logTrace = (message: string) => logger.main.debug(`Auto route pass ${message}`);
+      let result: import('./lib/flightplan/builder/types').AutoRouteResult | null;
+      let where = 'worker';
+      try {
+        // Off the main thread, so a long search never freezes the window or other IPC calls.
+        const routed = await autoRouteInWorker(getDbPath(), input, tracksForRouting(input.track));
+        routed.trace.forEach(logTrace);
+        result = routed.result;
+      } catch (err) {
+        logger.main.warn(
+          `Auto route worker failed after ${Date.now() - startedAt}ms, routing in-process: ${errorMessage(err)}`
+        );
+        where = 'in-process';
+        result = autoRoute({ ...input, trace: logTrace });
+      }
       logger.main.info(
-        `Auto route ${departure.icao}-${arrival.icao}: ${result ? 'found' : 'none'} in ${Date.now() - startedAt}ms`
+        `Auto route ${departure.icao}-${arrival.icao}: ${result ? 'found' : 'none'} in ${Date.now() - startedAt}ms (${where})`
       );
       return result;
     } catch (err) {
@@ -3341,6 +3358,14 @@ async function bootstrap(): Promise<void> {
       recordTabletClients: (count) => analytics.recordTabletClients(count),
     },
   });
+  initAssistantAccess({
+    appVersion: app.getVersion(),
+    getWindow: () => mainWindow,
+    analytics: {
+      track: (event, props) => analytics.track(event, props),
+      recordAssistantUse: (toolCalls, clients) => analytics.recordAssistantUse(toolCalls, clients),
+    },
+  });
   mainWindow = createWindow();
   reportDisplay(mainWindow);
 
@@ -3368,6 +3393,7 @@ async function bootstrap(): Promise<void> {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
+    void stopAutoRouteWorker();
     dataManager?.close();
     app.quit();
   }
@@ -3379,6 +3405,7 @@ app.on('before-quit', () => {
   // Synchronous: stores the session length for the next launch and never delays quitting.
   analytics.endSession();
   void stopRemoteAccess();
+  void stopAssistantAccess();
 
   // Session summary
   const sessionDuration = Math.round((Date.now() - sessionStartTime) / 1000 / 60);
@@ -3387,6 +3414,7 @@ app.on('before-quit', () => {
   logger.main.info('════════════════════════════════════════════════════════════════');
 
   // Close DB when app is actually quitting (handles macOS Cmd+Q)
+  void stopAutoRouteWorker();
   dataManager?.close();
 });
 

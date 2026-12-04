@@ -29,6 +29,7 @@ export const SETTINGS_TABS = [
   'simbrief',
   'companion-apps',
   'tablet',
+  'assistant',
   'logs',
   'support',
   'about',

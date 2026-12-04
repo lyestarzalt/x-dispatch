@@ -53,7 +53,13 @@ const config: ForgeConfig = {
         {
           // RAR work runs on a worker thread, started from this file by path.
           entry: 'src/lib/addonManager/installer/extraction/rarWorker.entry.ts',
-          config: 'vite.rarWorker.config.mts',
+          config: 'vite.worker.config.mts',
+          target: 'main',
+        },
+        {
+          // Auto-routing runs on a worker thread, started from this file by path.
+          entry: 'src/lib/flightplan/builder/autoRouteWorker.entry.ts',
+          config: 'vite.worker.config.mts',
           target: 'main',
         },
       ],

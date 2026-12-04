@@ -7,6 +7,8 @@ import type {
   AnalyticsEventName,
   AnalyticsEventProps,
 } from '@/lib/analytics/events';
+import type { AssistantCommand, AssistantToolOutcome } from '@/lib/assistant/tools';
+import type { AssistantAccessStatus } from '@/lib/assistant/types';
 import type {
   AutoRouteRequest,
   AutoRouteResult,
@@ -632,6 +634,17 @@ declare global {
       setPort: (port: number) => Promise<RemoteAccessStatus>;
       disconnectAll: () => Promise<RemoteAccessStatus>;
       onStatusChanged: (callback: (status: RemoteAccessStatus) => void) => () => void;
+    };
+    assistantAPI: {
+      getStatus: () => Promise<AssistantAccessStatus>;
+      setEnabled: (enabled: boolean) => Promise<AssistantAccessStatus>;
+      resetToken: () => Promise<AssistantAccessStatus>;
+      openConfigFolder: (clientId: string) => Promise<boolean>;
+      onStatusChanged: (callback: (status: AssistantAccessStatus) => void) => () => void;
+      onCommand: (
+        callback: (request: { id: number; command: AssistantCommand }) => void
+      ) => () => void;
+      sendResult: (id: number, outcome: AssistantToolOutcome) => Promise<void>;
     };
     xpLogAPI: {
       read: () => Promise<XPLogReadResult>;

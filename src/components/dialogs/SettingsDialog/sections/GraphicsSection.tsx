@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { Monitor } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { AirfieldLightsMode } from '@/lib/airportLights/lightFactor';
 import {
@@ -9,10 +8,10 @@ import {
 } from '@/lib/map/referenceLabelSettings';
 import { terrainShadingAllowed } from '@/lib/map/terrainShading';
 import { isRasterTileUrl } from '@/lib/map/tileUrlToStyle';
-import { cn } from '@/lib/utils/helpers';
 import { useMapStore } from '@/stores/mapStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import {
+  SettingsChoiceRow,
   SettingsHeader,
   SettingsSectionBlock,
   SettingsSliderRow,
@@ -59,11 +58,7 @@ export function GraphicsSection() {
 
   return (
     <div className="space-y-6">
-      <SettingsHeader
-        icon={Monitor}
-        title={t('settings.graphics.title')}
-        description={t('settings.graphics.description')}
-      />
+      <SettingsHeader tab="graphics" description={t('settings.graphics.description')} />
 
       {/* Map Style */}
       <SettingsSectionBlock
@@ -200,30 +195,16 @@ export function GraphicsSection() {
           checked={graphics.groundWeather}
           onCheckedChange={(checked) => updateGraphics({ groundWeather: checked })}
         />
-        <div className="space-y-2 pt-2">
-          <div>
-            <p className="text-sm font-medium">{t('settings.graphics.airfieldLights')}</p>
-            <p className="text-muted-foreground text-xs">
-              {t('settings.graphics.airfieldLightsDesc')}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            {AIRFIELD_LIGHT_OPTIONS.map(({ value, labelKey }) => (
-              <Button
-                key={value}
-                variant={graphics.airfieldLights === value ? 'default' : 'outline'}
-                size="sm"
-                className={cn(
-                  'min-w-0 flex-1',
-                  graphics.airfieldLights === value && 'pointer-events-none'
-                )}
-                onClick={() => updateGraphics({ airfieldLights: value })}
-              >
-                <span className="truncate">{t(labelKey)}</span>
-              </Button>
-            ))}
-          </div>
-        </div>
+        <SettingsChoiceRow
+          title={t('settings.graphics.airfieldLights')}
+          description={t('settings.graphics.airfieldLightsDesc')}
+          value={graphics.airfieldLights}
+          options={AIRFIELD_LIGHT_OPTIONS.map(({ value, labelKey }) => ({
+            value,
+            label: t(labelKey),
+          }))}
+          onChange={(airfieldLights) => updateGraphics({ airfieldLights })}
+        />
       </SettingsSectionBlock>
     </div>
   );

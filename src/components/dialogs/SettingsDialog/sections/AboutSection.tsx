@@ -6,7 +6,6 @@ import {
   Download,
   FileText,
   FolderOpen,
-  Info,
   RefreshCw,
   ScrollText,
   TriangleAlert,
@@ -34,6 +33,7 @@ import {
   SettingsHeader,
   SettingsLinkRow,
   SettingsPathDisplay,
+  SettingsRow,
   SettingsSectionBlock,
   SettingsToggleRow,
 } from '../primitives';
@@ -132,12 +132,7 @@ function UpdateStatusRow({ version, update, checking, onCheck }: UpdateStatusRow
     );
   }
 
-  return (
-    <div className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5 text-sm">
-      <span className="min-w-0">{status}</span>
-      {action}
-    </div>
-  );
+  return <SettingsRow title={status}>{action}</SettingsRow>;
 }
 
 export default function AboutSection({ className }: SettingsSectionProps) {
@@ -151,11 +146,7 @@ export default function AboutSection({ className }: SettingsSectionProps) {
 
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={Info}
-        title={t('settings.about.title')}
-        description={t('settings.about.description')}
-      />
+      <SettingsHeader tab="about" description={t('settings.about.description')} />
 
       <div className="flex items-center gap-4">
         <AppLogo size="md" />
@@ -169,39 +160,35 @@ export default function AboutSection({ className }: SettingsSectionProps) {
 
       {version && update && (
         <SettingsSectionBlock title={t('settings.about.updates')}>
-          <div className="divide-border divide-y rounded-lg border">
-            <UpdateStatusRow
-              version={version}
-              update={update}
-              checking={check.isPending}
-              onCheck={() => check.mutate()}
-            />
-            {update.managed && (
-              <DesktopOnly>
-                <SettingsToggleRow
-                  className="rounded-none border-0"
-                  title={t('settings.about.betaUpdates')}
-                  description={
-                    update.betaAvailable && update.latestBetaVersion
-                      ? t('settings.about.betaUpdatesAvailable', {
-                          version: update.latestBetaVersion,
-                        })
-                      : t('settings.about.betaUpdatesNone')
-                  }
-                  checked={update.betaEnabled}
-                  disabled={!update.betaAvailable}
-                  onCheckedChange={(enabled) => window.appAPI.setBetaUpdates(enabled)}
-                />
-              </DesktopOnly>
-            )}
-          </div>
+          <UpdateStatusRow
+            version={version}
+            update={update}
+            checking={check.isPending}
+            onCheck={() => check.mutate()}
+          />
+          {update.managed && (
+            <DesktopOnly>
+              <SettingsToggleRow
+                title={t('settings.about.betaUpdates')}
+                description={
+                  update.betaAvailable && update.latestBetaVersion
+                    ? t('settings.about.betaUpdatesAvailable', {
+                        version: update.latestBetaVersion,
+                      })
+                    : t('settings.about.betaUpdatesNone')
+                }
+                checked={update.betaEnabled}
+                disabled={!update.betaAvailable}
+                onCheckedChange={(enabled) => window.appAPI.setBetaUpdates(enabled)}
+              />
+            </DesktopOnly>
+          )}
         </SettingsSectionBlock>
       )}
 
       {/* Credits + Links side-by-side */}
       <div className="grid gap-6 sm:grid-cols-2">
-        <div className="space-y-3">
-          <h3 className="xp-section-heading">{t('settings.about.credits')}</h3>
+        <SettingsSectionBlock title={t('settings.about.credits')}>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between gap-3">
               <span className="text-muted-foreground">{t('settings.about.developer')}</span>
@@ -225,10 +212,9 @@ export default function AboutSection({ className }: SettingsSectionProps) {
               </span>
             </div>
           </div>
-        </div>
+        </SettingsSectionBlock>
 
-        <div className="space-y-3">
-          <h3 className="xp-section-heading">{t('settings.about.links')}</h3>
+        <SettingsSectionBlock title={t('settings.about.links')}>
           <div className="space-y-1">
             <SettingsLinkRow label={t('settings.about.website')} href={PROJECT_WEBSITE} />
             <Button
@@ -250,16 +236,13 @@ export default function AboutSection({ className }: SettingsSectionProps) {
               onOpen={trackDonateClick}
             />
           </div>
-        </div>
+        </SettingsSectionBlock>
       </div>
 
-      {/* Data Storage */}
-      <div className="space-y-3">
-        <h3 className="xp-section-heading">{t('settings.about.dataStorage')}</h3>
-        <p className="text-muted-foreground text-sm">
-          {t('settings.about.dataStorageDescription')}
-        </p>
-
+      <SettingsSectionBlock
+        title={t('settings.about.dataStorage')}
+        description={t('settings.about.dataStorageDescription')}
+      >
         {/* Config Path */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
@@ -314,7 +297,7 @@ export default function AboutSection({ className }: SettingsSectionProps) {
           </div>
           {logPath && <SettingsPathDisplay path={logPath} />}
         </div>
-      </div>
+      </SettingsSectionBlock>
 
       <div className="text-muted-foreground space-y-1.5 border-t pt-4 text-center text-xs">
         <p>{t('settings.about.projectNotice')}</p>

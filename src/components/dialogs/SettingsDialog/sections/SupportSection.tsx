@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as Sentry from '@sentry/react';
-import { Copy, LifeBuoy, Send } from 'lucide-react';
+import { Copy, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import { DiscordSymbol, KofiMark } from '@/components/icons/BrandMarks';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,14 @@ import {
   useCrashReportId,
   useSetAnalyticsConsent,
 } from '@/queries';
-import { SettingsHeader, SettingsLinkRow, SettingsToggleRow } from '../primitives';
+import {
+  SettingsHeader,
+  SettingsLinkRow,
+  SettingsNote,
+  SettingsRow,
+  SettingsSectionBlock,
+  SettingsToggleRow,
+} from '../primitives';
 import type { SettingsSectionProps } from '../types';
 
 const trackDonateClick = () => trackEvent('donate_clicked', { source: 'settings_support' });
@@ -84,16 +91,13 @@ export default function SupportSection({ className }: SettingsSectionProps) {
 
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={LifeBuoy}
-        title={t('settings.tabs.support')}
-        description={t('settings.support.reportDescription')}
-      />
+      <SettingsHeader tab="support" description={t('settings.support.description')} />
 
-      {/* Report a Problem */}
-      <div className="space-y-3">
-        <h3 className="xp-section-heading">{t('settings.support.reportProblem')}</h3>
-        <div className="space-y-3 rounded-lg border p-4">
+      <SettingsSectionBlock
+        title={t('settings.support.reportProblem')}
+        description={t('settings.support.reportDescription')}
+      >
+        <div className="space-y-3">
           <Textarea
             value={message}
             onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setMessage(e.target.value)}
@@ -120,11 +124,9 @@ export default function SupportSection({ className }: SettingsSectionProps) {
             </Button>
           </div>
         </div>
-      </div>
+      </SettingsSectionBlock>
 
-      {/* Community */}
-      <div className="space-y-3">
-        <h3 className="xp-section-heading">{t('settings.support.community')}</h3>
+      <SettingsSectionBlock title={t('settings.support.community')}>
         <div className="space-y-1">
           <SettingsLinkRow label={t('settings.about.reportIssue')} href={SUPPORT_PAGE} />
           <SettingsLinkRow
@@ -139,11 +141,9 @@ export default function SupportSection({ className }: SettingsSectionProps) {
             onOpen={trackDonateClick}
           />
         </div>
-      </div>
+      </SettingsSectionBlock>
 
-      {/* Privacy */}
-      <div className="space-y-3">
-        <h3 className="xp-section-heading">{t('settings.support.privacy')}</h3>
+      <SettingsSectionBlock title={t('settings.support.privacy')}>
         <SettingsToggleRow
           title={t('settings.about.crashReports')}
           description={t('settings.about.crashReportsDescription')}
@@ -151,27 +151,6 @@ export default function SupportSection({ className }: SettingsSectionProps) {
           onCheckedChange={handleCrashReportsChange}
           disabled={isRemoteClient || isLoadingCrashReports}
         />
-        <p className="text-muted-foreground text-sm">{t('settings.about.crashReportsNote')}</p>
-        {sendCrashReports && crashReportId.data && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border p-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">{t('settings.support.crashReportId')}</p>
-              <p className="text-muted-foreground text-sm">
-                {t('settings.support.crashReportIdDescription')}
-              </p>
-              <p className="mt-2 truncate font-mono text-sm">{crashReportId.data}</p>
-            </div>
-            <Button
-              variant="outline"
-              size="icon-sm"
-              className="shrink-0"
-              onClick={copyCrashReportId}
-              tooltip={t('settings.support.copyCrashReportId')}
-            >
-              <Copy className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        )}
         <SettingsToggleRow
           title={t('settings.support.usageData')}
           description={t('settings.support.usageDataDescription')}
@@ -179,7 +158,25 @@ export default function SupportSection({ className }: SettingsSectionProps) {
           onCheckedChange={(enabled) => setAnalyticsConsent.mutate(enabled)}
           disabled={analyticsConsent.isLoading || setAnalyticsConsent.isPending}
         />
-      </div>
+        {sendCrashReports && crashReportId.data && (
+          <SettingsRow
+            title={t('settings.support.crashReportId')}
+            description={<span className="font-mono">{crashReportId.data}</span>}
+          >
+            <Button
+              variant="outline"
+              size="icon-sm"
+              onClick={copyCrashReportId}
+              tooltip={t('settings.support.copyCrashReportId')}
+            >
+              <Copy className="h-3.5 w-3.5" />
+            </Button>
+          </SettingsRow>
+        )}
+        {sendCrashReports && crashReportId.data && (
+          <SettingsNote>{t('settings.support.crashReportIdDescription')}</SettingsNote>
+        )}
+      </SettingsSectionBlock>
     </div>
   );
 }

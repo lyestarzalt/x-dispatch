@@ -21,7 +21,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useUnits } from '@/hooks/useUnits';
 import { normalizeWidthCode } from '@/lib/airports/standIdentity';
-import { planArrival, planDeparture, routeSummary as summarizeRoute } from '@/lib/taxiGraph';
+import { planGateRoute, routeSummary as summarizeRoute } from '@/lib/taxiGraph';
 import { flightPlanTaxiTarget, replansAutoRoute } from '@/lib/taxiGraph/autoPlan';
 import { writeFtgRoute } from '@/lib/taxiGraph/ftgExport';
 import type { GuidanceSource } from '@/lib/taxiGuidance';
@@ -105,10 +105,7 @@ export default function TaxiRouteInline() {
   ) => {
     if (!graph || !startPosition || !runways) return;
     const gate = { lat: startPosition.latitude, lon: startPosition.longitude };
-    const result =
-      routeDirection === 'departure'
-        ? planDeparture(graph, runways, gate, runwayName, sizeCode)
-        : planArrival(graph, runways, runwayName, gate, sizeCode);
+    const result = planGateRoute(graph, runways, gate, runwayName, routeDirection, sizeCode);
     if (result) setAutoRoute(result, runwayName, source);
     else trackEvent('taxi_route_auto_failed', {});
   };

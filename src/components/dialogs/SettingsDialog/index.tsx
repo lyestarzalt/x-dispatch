@@ -1,24 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Boxes,
-  CloudDownload,
-  Database,
-  GalleryHorizontal,
-  Info,
-  LifeBuoy,
-  Monitor,
-  Palette,
-  PlaneLanding,
-  Rocket,
-  Ruler,
-  ScrollText,
-  Star,
-  Tablet,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
-import { XPlaneMark } from '@/components/icons/XPlaneMark';
 import {
   Dialog,
   DialogContent,
@@ -36,6 +18,7 @@ import {
   AboutSection,
   AirportsSection,
   AppearanceSection,
+  AssistantSection,
   CompanionAppsSection,
   FlightStripSection,
   FlightsSection,
@@ -49,52 +32,12 @@ import {
   UnitsSection,
   XPlaneSection,
 } from './sections';
+import { SETTINGS_TABS, type TabId } from './tabs';
 
 interface SettingsDialogProps {
   open: boolean;
   onClose: () => void;
 }
-
-type TabId =
-  | 'launcher'
-  | 'xplane'
-  | 'data'
-  | 'appearance'
-  | 'flight-strip'
-  | 'units'
-  | 'graphics'
-  | 'flights'
-  | 'airports'
-  | 'simbrief'
-  | 'companion-apps'
-  | 'tablet'
-  | 'logs'
-  | 'support'
-  | 'about';
-
-interface TabConfig {
-  id: TabId;
-  icon: LucideIcon;
-  labelKey: string;
-}
-
-const TABS: TabConfig[] = [
-  { id: 'xplane', icon: XPlaneMark, labelKey: 'settings.tabs.xplane' },
-  { id: 'launcher', icon: Rocket, labelKey: 'settings.tabs.launcher' },
-  { id: 'data', icon: Database, labelKey: 'settings.tabs.data' },
-  { id: 'appearance', icon: Palette, labelKey: 'settings.tabs.appearance' },
-  { id: 'flight-strip', icon: GalleryHorizontal, labelKey: 'settings.tabs.flightStrip' },
-  { id: 'units', icon: Ruler, labelKey: 'settings.tabs.units' },
-  { id: 'graphics', icon: Monitor, labelKey: 'settings.tabs.graphics' },
-  { id: 'flights', icon: PlaneLanding, labelKey: 'settings.tabs.flights' },
-  { id: 'airports', icon: Star, labelKey: 'settings.tabs.airports' },
-  { id: 'simbrief', icon: CloudDownload, labelKey: 'settings.tabs.simbrief' },
-  { id: 'companion-apps', icon: Boxes, labelKey: 'settings.tabs.companionApps' },
-  { id: 'tablet', icon: Tablet, labelKey: 'settings.tabs.tablet' },
-  { id: 'logs', icon: ScrollText, labelKey: 'settings.tabs.logs' },
-  { id: 'support', icon: LifeBuoy, labelKey: 'settings.tabs.support' },
-  { id: 'about', icon: Info, labelKey: 'settings.tabs.about' },
-];
 
 export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   useTrackFeatureOpened('settings', open);
@@ -142,7 +85,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
 
             <nav className="min-h-0 flex-1 overflow-y-auto p-2">
               <TabsList className="flex h-auto w-full flex-col gap-1 bg-transparent p-0">
-                {TABS.map(({ id, icon: Icon, labelKey }) => (
+                {SETTINGS_TABS.map(({ id, icon: Icon, labelKey }) => (
                   <TabsTrigger
                     key={id}
                     value={id}
@@ -153,9 +96,7 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
                     )}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
-                    <span className="min-w-0 truncate">
-                      {labelKey.startsWith('settings.') ? t(labelKey) : labelKey}
-                    </span>
+                    <span className="min-w-0 truncate">{t(labelKey)}</span>
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -297,6 +238,17 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
               <div className="p-6">
                 <SectionErrorBoundary name="Tablet Access">
                   <TabletAccessSection />
+                </SectionErrorBoundary>
+              </div>
+            </TabsContent>
+
+            <TabsContent
+              value="assistant"
+              className="absolute inset-0 mt-0 overflow-y-auto data-[state=inactive]:hidden"
+            >
+              <div className="p-6">
+                <SectionErrorBoundary name="AI Assistants">
+                  <AssistantSection />
                 </SectionErrorBoundary>
               </div>
             </TabsContent>

@@ -189,6 +189,22 @@ describe('tablet access', () => {
     const ended = next.events().find((e) => e.event === 'session_ended');
     expect(ended?.properties.tablet_clients).toBe(3);
   });
+
+  it('reports AI assistant use with the session summary', () => {
+    const first = setup();
+    first.analytics.startSession();
+    first.analytics.recordAssistantUse(4, 1);
+    first.analytics.recordAssistantUse(17, 2);
+    first.advance(60_000);
+    first.analytics.endSession();
+    expect(first.pending()).toMatchObject({ assistantToolCalls: 17, assistantClients: 2 });
+
+    const next = setup({ pending: first.pending()! });
+    next.analytics.startSession();
+    const ended = next.events().find((e) => e.event === 'session_ended');
+    expect(ended?.properties.assistant_tool_calls).toBe(17);
+    expect(ended?.properties.assistant_clients).toBe(2);
+  });
 });
 
 describe('events tracked while quitting', () => {

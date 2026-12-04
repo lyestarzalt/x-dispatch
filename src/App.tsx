@@ -19,6 +19,7 @@ import { Toaster } from './components/ui/sonner';
 import { FullScreenSpinner } from './components/ui/spinner';
 import { TooltipProvider } from './components/ui/tooltip';
 import { useAppActions } from './hooks/useAppActions';
+import { useAssistantCommands } from './hooks/useAssistantCommands';
 import { useFlightStripWindowSync } from './hooks/useFlightStripWindowSync';
 import { useNativeShell } from './hooks/useNativeShell';
 import { useSettingsStorageSync } from './hooks/useSettingsStorageSync';
@@ -50,6 +51,7 @@ function AppContent() {
   const queryClient = useQueryClient();
   const [appState, setAppState] = useState<AppState>('checking');
   useAppActions(appState === 'ready');
+  useAssistantCommands(appState === 'ready');
   const [airports, setAirports] = useState<Airport[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 

@@ -11,7 +11,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { drizzleNodeSqlite, openSqlite } from '@/lib/db/client';
 import * as schema from '@/lib/db/schema';
-import { autoRoute } from '@/lib/flightplan/builder/autoRouter';
+import { autoRoute } from '@/lib/flightplan/builder/autoRouteInProcess';
 import { cruiseBand, cruiseProblem, isConflict } from '@/lib/flightplan/builder/cruiseAdjust';
 import {
   greatCircleNm,
