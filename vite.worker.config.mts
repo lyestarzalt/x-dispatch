@@ -3,15 +3,18 @@ import type { ConfigEnv, UserConfig } from 'vite';
 import { defineConfig } from 'vite';
 import { external } from './vite.base.config.mts';
 
-// The RAR worker thread: one CommonJS file beside main.js, started by path.
+// A worker thread (RAR extraction, auto-routing): one CommonJS file beside main.js, named
+// after its entry (`rarWorker.entry.ts` builds `rarWorker.js`) and started by that path.
 export default defineConfig((env) => {
   const { forgeConfigSelf } = env as ConfigEnv<'build'>;
+  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+  const entry = forgeConfigSelf.entry!;
+  const outputName = `${path.basename(entry).replace(/\.entry\.ts$/, '')}.js`;
   const config: UserConfig = {
     build: {
       lib: {
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        entry: forgeConfigSelf.entry!,
-        fileName: () => 'rarWorker.js',
+        entry,
+        fileName: () => outputName,
         formats: ['cjs'],
       },
       rollupOptions: {

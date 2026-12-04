@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AirwaySegment } from '@/types/navigation';
+import { autoRoute } from './autoRouteInProcess';
 import {
   NearestK,
-  autoRoute,
   bandAllows,
   compressPath,
   crossTrackNm,

@@ -23,6 +23,13 @@ import type {
 } from '@/types/navigation';
 import { FixTypeNumber } from '@/types/navigation';
 import type { NauticalMiles } from '@/types/units';
+import {
+  type WaypointPosition,
+  airspacesInBounds,
+  allAirways,
+  navaidsInBounds,
+  waypointPositionsInBounds,
+} from './routerQueries';
 
 // ============================================================================
 // Types
@@ -545,48 +552,7 @@ export function getNavaidsInBounds(
   types?: string[],
   limit: number = 5000
 ): Navaid[] {
-  const db = getDb();
-
-  const query = db
-    .select()
-    .from(navaids)
-    .where(
-      types && types.length > 0
-        ? sql`${navaids.lat} BETWEEN ${minLat} AND ${maxLat}
-              AND ${navaids.lon} BETWEEN ${minLon} AND ${maxLon}
-              AND ${navaids.type} IN (${sql.join(
-                types.map((t) => sql`${t}`),
-                sql`, `
-              )})`
-        : sql`${navaids.lat} BETWEEN ${minLat} AND ${maxLat}
-              AND ${navaids.lon} BETWEEN ${minLon} AND ${maxLon}`
-    )
-    .limit(limit);
-
-  const results = query.all();
-
-  return results.map((r) => ({
-    id: r.navaidId,
-    name: r.name,
-    type: r.type as Navaid['type'],
-    latitude: r.lat,
-    longitude: r.lon,
-    elevation: r.elevation ?? 0,
-    frequency: r.frequency ?? 0,
-    range: r.range ?? 0,
-    magneticVariation: r.magneticVariation ?? 0,
-    region: r.region ?? '',
-    country: r.country ?? '',
-    bearing: r.bearing ?? undefined,
-    associatedAirport: r.associatedAirport ?? undefined,
-    associatedRunway: r.associatedRunway ?? undefined,
-    glidepathAngle: r.glidepathAngle ?? undefined,
-    course: r.course ?? undefined,
-    lengthOffset: r.lengthOffset ?? undefined,
-    thresholdCrossingHeight: r.thresholdCrossingHeight ?? undefined,
-    refPathIdentifier: r.refPathIdentifier ?? undefined,
-    approachPerformance: r.approachPerformance as Navaid['approachPerformance'],
-  }));
+  return navaidsInBounds(getDb(), minLat, maxLat, minLon, maxLon, types, limit);
 }
 
 /**
@@ -919,21 +885,8 @@ export function getWaypointPositionsInBounds(
   minLon: number,
   maxLon: number,
   limit: number
-): { id: string; areaCode: string; latitude: number; longitude: number }[] {
-  return getDb()
-    .select({
-      id: waypoints.waypointId,
-      areaCode: waypoints.areaCode,
-      latitude: waypoints.lat,
-      longitude: waypoints.lon,
-    })
-    .from(waypoints)
-    .where(
-      sql`${waypoints.lat} BETWEEN ${minLat} AND ${maxLat}
-          AND ${waypoints.lon} BETWEEN ${minLon} AND ${maxLon}`
-    )
-    .limit(limit)
-    .all();
+): WaypointPosition[] {
+  return waypointPositionsInBounds(getDb(), minLat, maxLat, minLon, maxLon, limit);
 }
 
 // ============================================================================
@@ -982,22 +935,7 @@ export async function insertAirways(airwayList: AirwaySegment[]): Promise<void> 
  * Get all airways from database
  */
 export function getAllAirwaysFromDb(): AirwaySegment[] {
-  const db = getDb();
-  const results = db.select().from(airways).all();
-
-  return results.map((r) => ({
-    name: r.name,
-    fromFix: r.fromFix,
-    fromRegion: r.fromRegion,
-    fromNavaidType: r.fromNavaidType as FixTypeNumber,
-    toFix: r.toFix,
-    toRegion: r.toRegion,
-    toNavaidType: r.toNavaidType as FixTypeNumber,
-    isHigh: r.isHigh,
-    baseFl: r.baseFl,
-    topFl: r.topFl,
-    direction: r.direction as AirwayDirection,
-  }));
+  return allAirways(getDb());
 }
 
 /**
@@ -1140,31 +1078,7 @@ export function getAirspacesInBounds(
   maxLon: number,
   limit: number = 1000
 ): Airspace[] {
-  const db = getDb();
-
-  // Query airspaces where bounding boxes overlap
-  // An airspace's bbox overlaps query bbox if:
-  // airspace.minLat <= query.maxLat AND airspace.maxLat >= query.minLat
-  // AND airspace.minLon <= query.maxLon AND airspace.maxLon >= query.minLon
-  const results = db
-    .select()
-    .from(airspaces)
-    .where(
-      sql`${airspaces.minLat} <= ${maxLat}
-          AND ${airspaces.maxLat} >= ${minLat}
-          AND ${airspaces.minLon} <= ${maxLon}
-          AND ${airspaces.maxLon} >= ${minLon}`
-    )
-    .limit(limit)
-    .all();
-
-  return results.map((r) => ({
-    name: r.name,
-    class: r.airspaceClass as AirspaceClass,
-    upperLimit: r.upperLimit ?? '',
-    lowerLimit: r.lowerLimit ?? '',
-    coordinates: JSON.parse(r.coordinates) as [number, number][],
-  }));
+  return airspacesInBounds(getDb(), minLat, maxLat, minLon, maxLon, limit);
 }
 
 /**

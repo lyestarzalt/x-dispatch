@@ -1,5 +1,8 @@
 /**
- * Airway routing between two airports. Main process only.
+ * Airway routing between two airports. Pure: the navdata reads and the NAT tracks come in
+ * as arguments, so it runs in the main process (`autoRouteInProcess.ts`) or on the
+ * auto-route worker thread (`autoRouteWorker.entry.ts`) alike. Keep Electron and the logger
+ * out of its imports: the worker cannot load them.
  *
  * The airway table stores fix names, not positions, so the graph is built per
  * request from the fixes inside a box around the great circle. A* over
@@ -18,17 +21,12 @@
  */
 import { pointInRing } from '@/lib/utils/geomath/polygon';
 import { EARTH_RADIUS_NM, toDegrees } from '@/lib/utils/geomath/sphere';
-import {
-  getAirspacesInBounds,
-  getAllAirwaysFromDb,
-  getNavaidsInBounds,
-  getWaypointPositionsInBounds,
-} from '@/lib/xplaneServices/dataService/navdata/navCache';
-import type { Airspace, AirwaySegment } from '@/types/navigation';
+import type { WaypointPosition } from '@/lib/xplaneServices/dataService/navdata/routerQueries';
+import type { Airspace, AirwaySegment, Navaid } from '@/types/navigation';
 import type { Degrees, Feet, NauticalMiles } from '@/types/units';
 import { bandAllows } from './airwayRules';
 import { type LatLon, bearingDeg, greatCircleNm, greatCirclePoints } from './geometry';
-import { type OceanicTrack, getOceanicTracks, tracksForAutoRouting } from './oceanicTracks';
+import type { OceanicTrack } from './oceanicTracks';
 import type { AutoRouteResult, ProcedureChoice, RouteJoin } from './types';
 
 export { bandAllows };
@@ -144,7 +142,34 @@ interface KeyedSegment {
   names: string[];
 }
 
-let cachedSegments: KeyedSegment[] | null = null;
+/** The navdata reads the router makes; `routerQueries.ts` implements them on a database handle. */
+export interface RouterData {
+  airways(): AirwaySegment[];
+  waypointsInBounds(
+    minLat: number,
+    maxLat: number,
+    minLon: number,
+    maxLon: number,
+    limit: number
+  ): WaypointPosition[];
+  navaidsInBounds(
+    minLat: number,
+    maxLat: number,
+    minLon: number,
+    maxLon: number,
+    types: string[],
+    limit: number
+  ): Pick<Navaid, 'id' | 'country' | 'latitude' | 'longitude'>[];
+  airspacesInBounds(
+    minLat: number,
+    maxLat: number,
+    minLon: number,
+    maxLon: number,
+    limit: number
+  ): Airspace[];
+}
+
+let cachedSegments: { data: RouterData; segments: KeyedSegment[] } | null = null;
 
 export function resetAutoRouterCacheForTests(): void {
   cachedSegments = null;
@@ -152,18 +177,21 @@ export function resetAutoRouterCacheForTests(): void {
 
 /**
  * Airway segments rarely change within a session; loading them is the expensive part, and
- * building their keys is the next one, so both are kept.
+ * building their keys is the next one, so both are kept for the data source they came from.
  */
-function loadSegments(): KeyedSegment[] {
-  if (!cachedSegments) {
-    cachedSegments = getAllAirwaysFromDb().map((segment) => ({
-      segment,
-      from: fixKey(segment.fromFix, segment.fromRegion),
-      to: fixKey(segment.toFix, segment.toRegion),
-      names: segment.name.split('-'),
-    }));
+function loadSegments(data: RouterData): KeyedSegment[] {
+  if (cachedSegments?.data !== data) {
+    cachedSegments = {
+      data,
+      segments: data.airways().map((segment) => ({
+        segment,
+        from: fixKey(segment.fromFix, segment.fromRegion),
+        to: fixKey(segment.toFix, segment.toRegion),
+        names: segment.name.split('-'),
+      })),
+    };
   }
-  return cachedSegments;
+  return cachedSegments.segments;
 }
 
 export function invalidateAutoRouterCache(): void {
@@ -412,7 +440,11 @@ export function longitudeRanges(lons: number[], padDeg: Degrees): [number, numbe
  * Everything the passes share: the fixes in the box, the airway and track edges and the
  * terminal areas. Built once per auto-route; each pass works on its own copy.
  */
-function buildBaseGraph(input: AutoRouteInput): Graph | null {
+function buildBaseGraph(
+  input: AutoRouteInput,
+  data: RouterData,
+  tracks: OceanicTrack[]
+): Graph | null {
   const { departure, arrival, from, to } = input;
   const totalNm = greatCircleNm(from, to);
   const padNm = Math.max(MIN_PADDING_NM, totalNm * PADDING_FRACTION);
@@ -438,19 +470,13 @@ function buildBaseGraph(input: AutoRouteInput): Graph | null {
   const positions = new Map<string, LatLon>();
   const airspaceRows: Airspace[] = [];
   for (const [minLon, maxLon] of lonRanges) {
-    for (const wp of getWaypointPositionsInBounds(
-      minLat,
-      maxLat,
-      minLon,
-      maxLon,
-      FIX_QUERY_LIMIT
-    )) {
+    for (const wp of data.waypointsInBounds(minLat, maxLat, minLon, maxLon, FIX_QUERY_LIMIT)) {
       positions.set(fixKey(wp.id, wp.areaCode), {
         latitude: wp.latitude,
         longitude: wp.longitude,
       });
     }
-    for (const nav of getNavaidsInBounds(
+    for (const nav of data.navaidsInBounds(
       minLat,
       maxLat,
       minLon,
@@ -464,7 +490,7 @@ function buildBaseGraph(input: AutoRouteInput): Graph | null {
       }
     }
     airspaceRows.push(
-      ...getAirspacesInBounds(minLat, maxLat, minLon, maxLon, AIRSPACE_QUERY_LIMIT)
+      ...data.airspacesInBounds(minLat, maxLat, minLon, maxLon, AIRSPACE_QUERY_LIMIT)
     );
   }
   if (positions.size === 0) return null;
@@ -482,10 +508,9 @@ function buildBaseGraph(input: AutoRouteInput): Graph | null {
   const preferHigh = cruiseFt >= HIGH_FAMILY_MIN_FT;
   const avoid = avoidAreasAtLevel(airspaceRows, cruiseFt);
 
-  const tracks = tracksForRouting(input.track);
   const preferredNars = new Set(tracks.flatMap((t) => t.nars));
   const graph: Graph = { positions, edges: new Map(), enroute: new Set(), terminal };
-  for (const { segment: s, from: a, to: b, names } of loadSegments()) {
+  for (const { segment: s, from: a, to: b, names } of loadSegments(data)) {
     const pa = positions.get(a);
     const pb = positions.get(b);
     if (!pa || !pb) continue;
@@ -544,16 +569,6 @@ function graphForPass(
   const graph = cloneGraph(base);
   if (opts.direct) addDirectLegs(graph, opts.oceanic === true, reuse);
   return graph;
-}
-
-/**
- * The tracks the router may use: the chosen one from any unexpired message (so a track
- * published for the next period can be planned), else per direction the set valid now or,
- * failing that, the upcoming one.
- */
-function tracksForRouting(chosen?: string): OceanicTrack[] {
-  if (chosen) return getOceanicTracks().filter((t) => t.name === chosen.toUpperCase());
-  return tracksForAutoRouting();
 }
 
 /**
@@ -1065,11 +1080,20 @@ function toResult(
   return { routeText: compressPath(deduped), distanceNm: found.distanceNm, sid, star };
 }
 
-export function autoRoute(input: AutoRouteInput): AutoRouteResult | null {
+/**
+ * Routes on the given navdata, with `tracks` the NAT tracks the router may use (see
+ * `tracksForRouting`). `autoRoute` in `autoRouteInProcess.ts` supplies both from the main
+ * process; the worker thread supplies its own connection and the tracks the main process sent.
+ */
+export function autoRouteWith(
+  input: AutoRouteInput,
+  data: RouterData,
+  tracks: OceanicTrack[]
+): AutoRouteResult | null {
   const directNm = greatCircleNm(input.from, input.to);
   if (directNm < 1) return null;
 
-  const base = buildBaseGraph(input);
+  const base = buildBaseGraph(input, data, tracks);
   if (!base) return null;
   const reuse = new Map<string, DirectNeighbours>();
 

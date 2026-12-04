@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Settings pages tidied.** Every page follows one layout with one-line descriptions, and Tablet access is now translated.
-- **Auto route is faster on long flights.** Ocean crossings take about 40% less time to plan, with the same route as before.
+- **Auto route is faster and no longer freezes the app.** Ocean crossings take about 40% less time to plan, with the same route as before.
 
 ## [2.21.0] - 2026-12-03
 
