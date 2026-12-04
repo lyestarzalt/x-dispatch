@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ATCController, ResolvedAirportProcedures } from '@/types/navigation';
 
 export const appKeys = {
@@ -91,6 +91,17 @@ export function useAirportATC(icao: string | null, lat: number | null, lon: numb
   });
 }
 
+/** An airport's SIDs, STARs and approaches, already placed on the map's coordinates. */
+export const airportProceduresQuery = (icao: string) =>
+  queryOptions({
+    queryKey: appKeys.procedures(icao),
+    queryFn: (): Promise<ResolvedAirportProcedures | null> => {
+      if (!icao) return Promise.resolve(null);
+      return window.navAPI.getAirportProcedures(icao);
+    },
+    staleTime: 10 * 60 * 1000,
+  });
+
 export function useAirportProcedures(icao: string | null) {
   const queryClient = useQueryClient();
   // The first US airport of a cycle starts the FAA chart download; its labels arrive after.
@@ -101,15 +112,7 @@ export function useAirportProcedures(icao: string | null) {
       }),
     [queryClient]
   );
-  return useQuery({
-    queryKey: appKeys.procedures(icao ?? ''),
-    queryFn: (): Promise<ResolvedAirportProcedures | null> => {
-      if (!icao) return Promise.resolve(null);
-      return window.navAPI.getAirportProcedures(icao);
-    },
-    enabled: !!icao,
-    staleTime: 10 * 60 * 1000,
-  });
+  return useQuery({ ...airportProceduresQuery(icao ?? ''), enabled: !!icao });
 }
 
 export function useInstallations() {

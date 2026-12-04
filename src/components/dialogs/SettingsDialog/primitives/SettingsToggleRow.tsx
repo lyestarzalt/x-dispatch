@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Switch } from '@/components/ui/switch';
-import { cn } from '@/lib/utils/helpers';
+import { SettingsRow } from './SettingsRow';
 
 interface SettingsToggleRowProps {
   title: React.ReactNode;
@@ -12,8 +12,8 @@ interface SettingsToggleRowProps {
 }
 
 /**
- * The switch is linked to the title via `aria-labelledby` so screen
- * readers announce the toggle's name.
+ * A setting that is on or off. The switch is linked to the title via
+ * `aria-labelledby` so screen readers announce the toggle's name.
  */
 export function SettingsToggleRow({
   title,
@@ -25,24 +25,13 @@ export function SettingsToggleRow({
 }: SettingsToggleRowProps) {
   const titleId = useId();
   return (
-    <div
-      className={cn(
-        'border-border/60 flex items-center justify-between gap-4 border-b pb-3 last:border-b-0 last:pb-0',
-        className
-      )}
-    >
-      <div className="min-w-0 space-y-1">
-        <p id={titleId} className="text-sm font-medium">
-          {title}
-        </p>
-        {description ? <p className="text-muted-foreground text-sm">{description}</p> : null}
-      </div>
+    <SettingsRow title={title} description={description} titleId={titleId} className={className}>
       <Switch
         aria-labelledby={titleId}
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
       />
-    </div>
+    </SettingsRow>
   );
 }

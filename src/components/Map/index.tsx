@@ -10,7 +10,8 @@ import ProfileStrip from '@/components/layout/ProfileStrip';
 import Toolbar from '@/components/layout/Toolbar';
 import { NAV_GLOBAL_LOADING } from '@/config/navLayerConfig';
 import { useRouteTerrain } from '@/hooks/useRouteProfile';
-import { startRunways } from '@/lib/airports/startRunways';
+import { rampXPlaneIndices } from '@/lib/airports/rampIndex';
+import { helipadStartRow, startRunways } from '@/lib/airports/startRunways';
 import { getBasemapTheme } from '@/lib/map/basemapTheme';
 import { terrainShadingAllowed } from '@/lib/map/terrainShading';
 import { resolveMapStyleArg } from '@/lib/map/tileUrlToStyle';
@@ -27,7 +28,7 @@ import { useNavDataQuery } from '@/queries/useNavDataQuery';
 import { useNetworkTraffic } from '@/queries/useNetworkTraffic';
 import { useVatsimMetarQuery } from '@/queries/useVatsimMetarQuery';
 import { useVatsimQuery } from '@/queries/useVatsimQuery';
-import { useAppStore } from '@/stores/appStore';
+import { type NavLayerSwitch, useAppStore } from '@/stores/appStore';
 import { useFlightPlanStore } from '@/stores/flightPlanStore';
 import { FeatureDebugInfo, useMapStore } from '@/stores/mapStore';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
@@ -147,6 +148,8 @@ export default function Map({ airports }: MapProps) {
   const clearPendingAirportSelection = useAppStore((s) => s.clearPendingAirportSelection);
   const pendingStartRunway = useAppStore((s) => s.pendingStartRunway);
   const clearPendingStartRunway = useAppStore((s) => s.clearPendingStartRunway);
+  const pendingStartGate = useAppStore((s) => s.pendingStartGate);
+  const clearPendingStartGate = useAppStore((s) => s.clearPendingStartGate);
 
   const layerVisibility = useMapStore((s) => s.layerVisibility);
   const navVisibility = useMapStore((s) => s.navVisibility);
@@ -848,6 +851,29 @@ export default function Map({ airports }: MapProps) {
     clearPendingStartRunway();
   }, [pendingStartRunway, selectedAirportData, selectRunwayEndAsStart, clearPendingStartRunway]);
 
+  // An assistant asked for a gate as the start position. Selecting the gate
+  // that is already the start would clear it, so that case is left alone.
+  useEffect(() => {
+    if (!pendingStartGate || !selectedAirportData) return;
+    if (selectedAirportData.id.toUpperCase() !== pendingStartGate.icao) return;
+    const gate = selectedAirportData.startupLocations[pendingStartGate.index];
+    const current = useAppStore.getState().startPosition;
+    const alreadyChosen = current?.type === 'ramp' && current.index === pendingStartGate.index;
+    if (gate && !alreadyChosen) {
+      selectGateAsStart({
+        name: gate.name,
+        latitude: gate.latitude,
+        longitude: gate.longitude,
+        heading: gate.heading,
+        index: pendingStartGate.index,
+        xplaneIndex: rampXPlaneIndices(selectedAirportData.startupLocations)[
+          pendingStartGate.index
+        ],
+      });
+    }
+    clearPendingStartGate();
+  }, [pendingStartGate, selectedAirportData, selectGateAsStart, clearPendingStartGate]);
+
   const handleNavLayerToggle = useCallback(
     (layer: keyof NavLayerVisibility) => {
       toggleNavLayer(layer);
@@ -863,6 +889,66 @@ export default function Map({ airports }: MapProps) {
     },
     [mapRef, toggleNavLayer, navVisibility]
   );
+
+  // An assistant asked for something only the map can do. Each branch calls what a click
+  // calls, so the result is the one the pilot would get.
+  const pendingMapCommand = useAppStore((s) => s.pendingMapCommand);
+  useEffect(() => {
+    const command = pendingMapCommand;
+    const map = mapRef.current;
+    if (!command || !map) return;
+    useAppStore.getState().clearPendingMapCommand();
+    switch (command.kind) {
+      case 'startHelipad': {
+        const helipad = selectedAirportData?.helipads[command.index];
+        if (!selectedAirportData || !helipad) return;
+        if (selectedAirportData.id.toUpperCase() !== command.icao) return;
+        // Selecting the helipad that is already the start would clear it.
+        const current = useAppStore.getState().startPosition;
+        if (current?.isHelipad && current.index === command.index) return;
+        selectHelipadAsStart({
+          name: helipad.name,
+          latitude: helipad.latitude,
+          longitude: helipad.longitude,
+          heading: helipad.heading,
+          index: command.index,
+          xplaneIndex: `${helipadStartRow(helipad, command.index, selectedAirportData)}_0`,
+        });
+        return;
+      }
+      case 'startPin':
+        void handlePinDropAtCoordinates(command.latitude, command.longitude, {
+          heading: command.heading,
+        });
+        return;
+      case 'navLayers':
+        for (const layer of Object.keys(command.layers) as NavLayerSwitch[]) {
+          if (command.layers[layer] !== navVisibility[layer]) handleNavLayerToggle(layer);
+        }
+        return;
+      case 'viewPlan': {
+        const plan = useFlightPlanStore.getState().fmsData;
+        if (plan) fitPlan(map, plan);
+        return;
+      }
+      case 'viewPosition':
+        map.flyTo({
+          center: [command.longitude, command.latitude],
+          zoom: command.zoom,
+          duration: 1500,
+        });
+        return;
+    }
+  }, [
+    pendingMapCommand,
+    mapRef,
+    selectedAirportData,
+    selectHelipadAsStart,
+    handlePinDropAtCoordinates,
+    navVisibility,
+    handleNavLayerToggle,
+    fitPlan,
+  ]);
 
   const handleToggleWeatherRadar = useCallback(() => {
     setWeatherRadarEnabled(!weatherRadarEnabled);

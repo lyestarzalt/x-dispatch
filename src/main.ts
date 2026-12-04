@@ -28,6 +28,7 @@ import { scaleBucket, widthBucket } from './lib/analytics/buckets';
 import { ANALYTICS_SHORTCUTS, type AnalyticsConsentState } from './lib/analytics/events';
 import { initMainAnalytics, setAnalyticsUpdateContext } from './lib/analytics/mainAnalytics';
 import { recordWindowShown, withStartupTiming } from './lib/analytics/startupTiming';
+import { initAssistantAccess, stopAssistantAccess } from './lib/assistant';
 import { getCliFlags, parseAndApply, printHelpAndExit, printVersionAndExit } from './lib/cli';
 import { registerCompanionAppsIPC } from './lib/companionApps/ipc';
 import { getDbPath, getSqlite, initDb, isDbReady, recoverFromCorruption } from './lib/db';
@@ -3337,6 +3338,14 @@ async function bootstrap(): Promise<void> {
       recordTabletClients: (count) => analytics.recordTabletClients(count),
     },
   });
+  initAssistantAccess({
+    appVersion: app.getVersion(),
+    getWindow: () => mainWindow,
+    analytics: {
+      track: (event, props) => analytics.track(event, props),
+      recordAssistantUse: (toolCalls, clients) => analytics.recordAssistantUse(toolCalls, clients),
+    },
+  });
   mainWindow = createWindow();
   reportDisplay(mainWindow);
 
@@ -3375,6 +3384,7 @@ app.on('before-quit', () => {
   // Synchronous: stores the session length for the next launch and never delays quitting.
   analytics.endSession();
   void stopRemoteAccess();
+  void stopAssistantAccess();
 
   // Session summary
   const sessionDuration = Math.round((Date.now() - sessionStartTime) / 1000 / 60);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { useAppStore } from '@/stores/appStore';
+import type { TrueDegrees } from '@/types/units';
 import { isMapRemoved, safeAddGeoJSONSource } from '../layers/types';
 import { runWhenStyleIsReady } from './styleReadiness';
 import type { MapRef } from './useMapSetup';
@@ -472,7 +473,11 @@ export function usePinDrop({ mapRef }: UsePinDropOptions) {
   // Place pin at specific coordinates; flies to them unless the caller is already
   // looking at the spot (the map's right-click menu).
   const placeAtCoordinates = useCallback(
-    async (lat: number, lon: number, { fly = true }: { fly?: boolean } = {}) => {
+    async (
+      lat: number,
+      lon: number,
+      { fly = true, heading = 0 }: { fly?: boolean; heading?: TrueDegrees } = {}
+    ) => {
       const map = mapRef.current;
       if (!map) return;
 
@@ -481,7 +486,6 @@ export function usePinDrop({ mapRef }: UsePinDropOptions) {
         clearPin(map, pinRef, handleMarkerRef);
       }
 
-      const heading = 0;
       pinRef.current = { lng: lon, lat, heading };
 
       await drawPin(map, () => pinRef.current);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, CloudDownload, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
@@ -9,7 +9,7 @@ import { isSimbriefUser } from '@/lib/simbrief/ofp';
 import { cn } from '@/lib/utils/helpers';
 import { useSimbriefFetch } from '@/queries/useSimbriefQuery';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { SettingsHeader, SettingsLinkRow, SettingsSectionBlock } from '../primitives';
+import { SettingsHeader, SettingsLinkRow, SettingsNote, SettingsSectionBlock } from '../primitives';
 import type { SettingsSectionProps } from '../types';
 import { FmsExportTargets } from './SimbriefSection/FmsExportTargets';
 
@@ -24,7 +24,6 @@ export default function SimbriefSection({ className }: SettingsSectionProps) {
   const trimmed = localPilotId.trim();
   const hasChanges = trimmed !== simbrief.pilotId;
   const isValid = trimmed === '' || isSimbriefUser(trimmed);
-  const isConfigured = !!simbrief.pilotId;
 
   const handleSave = () => {
     updateSimbriefSettings({ pilotId: trimmed });
@@ -38,12 +37,7 @@ export default function SimbriefSection({ className }: SettingsSectionProps) {
 
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={CloudDownload}
-        iconClassName={cn('h-5 w-5', isConfigured ? 'text-primary' : 'text-muted-foreground')}
-        title="SimBrief"
-        description={t('settings.simbrief.description')}
-      />
+      <SettingsHeader tab="simbrief" description={t('settings.simbrief.description')} />
 
       {/* Pilot ID */}
       <SettingsSectionBlock
@@ -91,7 +85,7 @@ export default function SimbriefSection({ className }: SettingsSectionProps) {
           </div>
         )}
 
-        <p className="text-muted-foreground text-sm">{t('settings.simbrief.pilotIdNote')}</p>
+        <SettingsNote>{t('settings.simbrief.pilotIdNote')}</SettingsNote>
       </SettingsSectionBlock>
 
       {/* Help link */}

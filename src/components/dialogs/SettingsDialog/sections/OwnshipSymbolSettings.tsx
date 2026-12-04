@@ -13,10 +13,14 @@ import {
   createOwnshipShapeIcon,
   ownshipColors,
 } from '@/components/Map/layers/dynamic/ownshipIcon';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/helpers';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { SettingsSectionBlock, SettingsToggleRow } from '../primitives';
+import {
+  SettingsChoiceRow,
+  SettingsRow,
+  SettingsSectionBlock,
+  SettingsToggleRow,
+} from '../primitives';
 
 const SIZE_LABEL: Record<OwnshipSize, string> = {
   small: 'settings.appearance.ownshipSizeSmall',
@@ -142,70 +146,49 @@ export function OwnshipSymbolSettings() {
         ))}
       </div>
 
-      <div className="flex items-center justify-between gap-4 pt-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">{t('settings.appearance.ownshipSize')}</p>
-          <p className="text-muted-foreground text-xs">
-            {t('settings.appearance.ownshipSizeDesc')}
-          </p>
-        </div>
-        <div className="bg-muted/50 flex shrink-0 gap-0.5 rounded-md p-0.5">
-          {OWNSHIP_SIZES.map((option) => (
-            <Button
-              key={option}
-              variant={size === option ? 'default' : 'ghost'}
-              size="sm"
-              className={cn('h-7 px-3 text-xs', size === option && 'pointer-events-none')}
-              onClick={() => updateGraphics({ ownshipSize: option })}
-            >
-              {t(SIZE_LABEL[option])}
-            </Button>
-          ))}
-        </div>
-      </div>
+      <SettingsChoiceRow
+        title={t('settings.appearance.ownshipSize')}
+        description={t('settings.appearance.ownshipSizeDesc')}
+        value={size}
+        options={OWNSHIP_SIZES.map((option) => ({ value: option, label: t(SIZE_LABEL[option]) }))}
+        onChange={(ownshipSize) => updateGraphics({ ownshipSize })}
+      />
 
-      <div className="flex items-center justify-between gap-4 pt-3">
-        <div className="min-w-0">
-          <p className="text-sm font-medium">{t('settings.appearance.ownshipColor')}</p>
-          <p className="text-muted-foreground text-xs">
-            {t('settings.appearance.ownshipColorDesc')}
-          </p>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          {OWNSHIP_COLOR_SCHEMES.map((option) => {
-            const { fill, edge } = ownshipColors(option);
-            return (
-              <button
-                key={option}
-                type="button"
-                title={t(COLOR_LABEL[option])}
-                aria-label={t(COLOR_LABEL[option])}
-                aria-pressed={color === option}
-                className={cn(
-                  'h-7 w-7 rounded-full transition-transform hover:scale-110',
-                  'ring-offset-background focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none',
-                  color === option ? 'ring-primary ring-2 ring-offset-2' : 'ring-0'
-                )}
-                onClick={() => updateGraphics({ ownshipColor: option })}
-              >
-                {/* The edge lives on the inner disc: the selection ring is a box-shadow on the button. */}
-                <span
-                  className="block h-full w-full rounded-full"
-                  style={{ background: fill, boxShadow: `inset 0 0 0 3px ${edge}` }}
-                />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="pt-3">
-        <SettingsToggleRow
-          title={t('settings.appearance.ownshipAltitudeCues')}
-          description={t('settings.appearance.ownshipAltitudeCuesDesc')}
-          checked={altitudeCues}
-          onCheckedChange={(ownshipAltitudeCues) => updateGraphics({ ownshipAltitudeCues })}
-        />
-      </div>
+      <SettingsRow
+        title={t('settings.appearance.ownshipColor')}
+        description={t('settings.appearance.ownshipColorDesc')}
+      >
+        {OWNSHIP_COLOR_SCHEMES.map((option) => {
+          const { fill, edge } = ownshipColors(option);
+          return (
+            <button
+              key={option}
+              type="button"
+              title={t(COLOR_LABEL[option])}
+              aria-label={t(COLOR_LABEL[option])}
+              aria-pressed={color === option}
+              className={cn(
+                'h-7 w-7 rounded-full transition-transform hover:scale-110',
+                'ring-offset-background focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none',
+                color === option ? 'ring-primary ring-2 ring-offset-2' : 'ring-0'
+              )}
+              onClick={() => updateGraphics({ ownshipColor: option })}
+            >
+              {/* The edge lives on the inner disc: the selection ring is a box-shadow on the button. */}
+              <span
+                className="block h-full w-full rounded-full"
+                style={{ background: fill, boxShadow: `inset 0 0 0 3px ${edge}` }}
+              />
+            </button>
+          );
+        })}
+      </SettingsRow>
+      <SettingsToggleRow
+        title={t('settings.appearance.ownshipAltitudeCues')}
+        description={t('settings.appearance.ownshipAltitudeCuesDesc')}
+        checked={altitudeCues}
+        onCheckedChange={(ownshipAltitudeCues) => updateGraphics({ ownshipAltitudeCues })}
+      />
     </SettingsSectionBlock>
   );
 }

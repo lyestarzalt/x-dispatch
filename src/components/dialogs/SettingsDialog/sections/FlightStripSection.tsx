@@ -17,7 +17,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { CornerDownRight, GalleryHorizontal, GripVertical } from 'lucide-react';
+import { CornerDownRight, GripVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils/helpers';
 import { useSettingsStore } from '@/stores/settingsStore';
 import {
   SettingsHeader,
+  SettingsNote,
   SettingsSectionBlock,
   SettingsSliderRow,
   SettingsToggleRow,
@@ -182,11 +183,7 @@ export default function FlightStripSection({
   };
 
   const header = (
-    <SettingsHeader
-      icon={GalleryHorizontal}
-      title={t('settings.flightStrip.title')}
-      description={t('settings.flightStrip.description')}
-    />
+    <SettingsHeader tab="flight-strip" description={t('settings.flightStrip.description')} />
   );
   // The detached window only exists on the desktop
   const windowBlock = !isRemote && (
@@ -242,7 +239,7 @@ export default function FlightStripSection({
           onCommit={(percent) => setFlightStripScale(percent / 100)}
           resetLabel={t('settings.flightStrip.reset')}
         />
-        <p className="text-muted-foreground text-xs">{t('settings.flightStrip.opacityGesture')}</p>
+        <SettingsNote>{t('settings.flightStrip.opacityGesture')}</SettingsNote>
       </div>
     </SettingsSectionBlock>
   );
@@ -288,7 +285,7 @@ export default function FlightStripSection({
       title={t('settings.flightStrip.extras')}
       description={t('settings.flightStrip.extrasDescription')}
     >
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="space-y-3">
         {EXTRA_FIELDS.map((field) => (
           <SettingsToggleRow
             key={field}

@@ -39,6 +39,8 @@ interface XPlaneConfig {
     endedAt: string;
     appVersion: string;
     tabletClientsPeak?: number;
+    assistantToolCalls?: number;
+    assistantClients?: number;
   };
   /** Events tracked while quitting, sent on the next launch with their own time */
   analyticsPendingEvents?: {
@@ -48,6 +50,8 @@ interface XPlaneConfig {
   }[];
   /** Tablet access: the LAN server that serves the UI to other devices */
   remoteAccess?: RemoteAccessConfig;
+  /** AI assistants: the local server an assistant on this PC calls; absent means off */
+  assistantAccess?: AssistantAccessConfig;
   /** Download the FAA's chart list for US procedure labels; absent means on */
   faaChartDownload?: boolean;
   /** The pilot has read that the app is for flight simulation only; absent means not yet */
@@ -61,6 +65,14 @@ export interface RemoteAccessConfig {
 }
 
 export const DEFAULT_REMOTE_PORT = 8480;
+
+export interface AssistantAccessConfig {
+  enabled: boolean;
+  port: number;
+  token: string;
+}
+
+export const DEFAULT_ASSISTANT_PORT = 8481;
 
 const CONFIG_VERSION = 1;
 const CONFIG_FILENAME = 'config.json';
@@ -192,6 +204,7 @@ function saveConfig(config: Partial<XPlaneConfig>): boolean {
           ? config.analyticsPendingEvents
           : existing?.analyticsPendingEvents,
       remoteAccess: config.remoteAccess ?? existing?.remoteAccess,
+      assistantAccess: config.assistantAccess ?? existing?.assistantAccess,
       faaChartDownload: config.faaChartDownload ?? existing?.faaChartDownload,
       simulationNoticeAcknowledged:
         config.simulationNoticeAcknowledged ?? existing?.simulationNoticeAcknowledged,
@@ -437,6 +450,25 @@ export function setActiveInstallation(id: string): boolean {
 
 export function newRemoteToken(): string {
   return crypto.randomBytes(16).toString('hex');
+}
+
+export function getAssistantAccessConfig(): AssistantAccessConfig {
+  const stored = loadConfig()?.assistantAccess;
+  return {
+    enabled: stored?.enabled ?? false,
+    port: stored?.port ?? DEFAULT_ASSISTANT_PORT,
+    token: stored?.token ?? '',
+  };
+}
+
+/** The token is made the first time anything is saved, so a server never runs without one. */
+export function setAssistantAccessConfig(
+  patch: Partial<AssistantAccessConfig>
+): AssistantAccessConfig {
+  const next = { ...getAssistantAccessConfig(), ...patch };
+  if (!next.token) next.token = crypto.randomBytes(32).toString('hex');
+  saveConfig({ assistantAccess: next });
+  return next;
 }
 
 export function getRemoteAccessConfig(): RemoteAccessConfig {

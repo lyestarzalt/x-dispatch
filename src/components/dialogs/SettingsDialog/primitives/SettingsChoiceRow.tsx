@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/helpers';
+import { SETTINGS_ROW_CLASS, SettingsRow } from './SettingsRow';
 
 interface SettingsChoiceRowProps<TValue extends string> {
   title: React.ReactNode;
@@ -19,9 +20,8 @@ interface SettingsChoiceRowProps<TValue extends string> {
 }
 
 /**
- * Bordered row for a setting with two to four fixed options. Same row shape
- * as `SettingsToggleRow`; the buttons follow the option pickers in Appearance
- * and Graphics (filled for the chosen value, outline for the rest).
+ * A setting with two to four fixed options: the chosen one filled, the rest
+ * outlined. Same row as `SettingsToggleRow`.
  */
 export function SettingsChoiceRow<TValue extends string>({
   title,
@@ -33,43 +33,47 @@ export function SettingsChoiceRow<TValue extends string>({
   className,
 }: SettingsChoiceRowProps<TValue>) {
   const titleId = useId();
-  const stacked = layout === 'stacked';
-  return (
+  const buttons = (
     <div
-      className={cn(
-        'rounded-lg border p-4',
-        stacked ? 'space-y-3' : 'flex items-center justify-between gap-4',
-        className
-      )}
+      role="radiogroup"
+      aria-labelledby={titleId}
+      className={cn('flex gap-2', layout === 'stacked' && 'flex-wrap')}
     >
-      <div className="min-w-0 flex-1 space-y-1">
+      {options.map((opt) => {
+        const selected = opt.value === value;
+        return (
+          <Button
+            key={opt.value}
+            role="radio"
+            aria-checked={selected}
+            variant={selected ? 'default' : 'outline'}
+            size="sm"
+            className={cn('min-w-14 px-4 whitespace-nowrap', selected && 'pointer-events-none')}
+            onClick={() => onChange(opt.value)}
+          >
+            {opt.label}
+          </Button>
+        );
+      })}
+    </div>
+  );
+
+  if (layout === 'inline') {
+    return (
+      <SettingsRow title={title} description={description} titleId={titleId} className={className}>
+        {buttons}
+      </SettingsRow>
+    );
+  }
+  return (
+    <div className={cn(SETTINGS_ROW_CLASS, 'space-y-3', className)}>
+      <div className="min-w-0 space-y-1">
         <p id={titleId} className="text-sm font-medium">
           {title}
         </p>
         {description ? <p className="text-muted-foreground text-sm">{description}</p> : null}
       </div>
-      <div
-        role="radiogroup"
-        aria-labelledby={titleId}
-        className={cn('flex gap-2', stacked ? 'flex-wrap' : 'shrink-0')}
-      >
-        {options.map((opt) => {
-          const selected = opt.value === value;
-          return (
-            <Button
-              key={opt.value}
-              role="radio"
-              aria-checked={selected}
-              variant={selected ? 'default' : 'outline'}
-              size="sm"
-              className={cn('min-w-14 px-4 whitespace-nowrap', selected && 'pointer-events-none')}
-              onClick={() => onChange(opt.value)}
-            >
-              {opt.label}
-            </Button>
-          );
-        })}
-      </div>
+      {buttons}
     </div>
   );
 }

@@ -1,16 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Building2,
-  Database,
-  Layers,
-  MapPin,
-  Navigation,
-  Plane,
-  Radio,
-  RefreshCw,
-  Route,
-} from 'lucide-react';
+import { Building2, Layers, MapPin, Navigation, Radio, RefreshCw, Route } from 'lucide-react';
 import { DesktopOnly } from '@/components/remote/DesktopOnly';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -125,17 +115,12 @@ export default function NavigationDataSection({ className }: SettingsSectionProp
 
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={Database}
-        title={t('settings.navigation.dataTitle')}
-        description={t('settings.navigation.dataDescription')}
-      />
+      <SettingsHeader tab="data" description={t('settings.navigation.dataDescription')} />
 
       {/* Airport Layout Data */}
       <SettingsSectionBlock
         title={t('settings.navigation.airportLayoutData')}
         description={t('settings.navigation.airportLayoutDescription')}
-        icon={Plane}
       >
         {dataStatus && airportBreakdown && (
           <div className="space-y-3">
@@ -183,7 +168,6 @@ export default function NavigationDataSection({ className }: SettingsSectionProp
       <SettingsSectionBlock
         title={t('settings.navigation.navDataSource')}
         description={t('settings.navigation.navDataSourceDescription')}
-        icon={Radio}
       >
         {globalSource && (
           <div className="flex items-center gap-2">
@@ -312,11 +296,11 @@ export default function NavigationDataSection({ className }: SettingsSectionProp
       <SettingsSectionBlock
         title={t('settings.navigation.cacheManagement')}
         description={t('settings.navigation.cacheDescription')}
-        icon={RefreshCw}
       >
         <DesktopOnly>
           <Button
             variant="outline"
+            size="sm"
             onClick={handleClearCache}
             disabled={isClearing}
             className="gap-2"

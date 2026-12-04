@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Check, FolderOpen, Pencil, Trash2 } from 'lucide-react';
-import { XPlaneMark } from '@/components/icons/XPlaneMark';
 import { DesktopOnly } from '@/components/remote/DesktopOnly';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +12,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { errorMessage } from '@/lib/utils/errors';
 import { cn } from '@/lib/utils/helpers';
 import { appKeys, useActiveInstallation, useInstallations } from '@/queries';
-import { SettingsHeader } from '../primitives';
+import { SettingsHeader, SettingsSectionBlock } from '../primitives';
 import type { SettingsSectionProps } from '../types';
 
 export default function XPlaneSection({ className }: SettingsSectionProps) {
@@ -134,11 +133,7 @@ export default function XPlaneSection({ className }: SettingsSectionProps) {
 
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={XPlaneMark}
-        title={t('settings.xplane.title')}
-        description={t('settings.xplane.description')}
-      />
+      <SettingsHeader tab="xplane" description={t('settings.xplane.description')} />
 
       {/* Error */}
       {error && (
@@ -148,150 +143,157 @@ export default function XPlaneSection({ className }: SettingsSectionProps) {
         </Alert>
       )}
 
-      {/* Installation List */}
-      <div className="space-y-3">
-        {installations.map((install) => {
-          const isActive = install.id === activeInstallation?.id;
-          const isEditing = editingId === install.id;
+      <SettingsSectionBlock title={t('settings.xplane.installations')}>
+        <div className="space-y-2">
+          {installations.map((install) => {
+            const isActive = install.id === activeInstallation?.id;
+            const isEditing = editingId === install.id;
 
-          return (
-            <div
-              key={install.id}
-              className={cn(
-                'rounded-lg border p-4',
-                isActive ? 'border-success/50 bg-success/10' : 'border-border bg-muted/30'
-              )}
-            >
-              <div className="mb-1 flex items-center gap-2">
-                {isActive && <Check className="text-success h-4 w-4 shrink-0" />}
-                {isEditing ? (
-                  <Input
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    onBlur={() => handleRenameSubmit(install.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleRenameSubmit(install.id);
-                      if (e.key === 'Escape') setEditingId(null);
-                    }}
-                    className="h-7 w-40 text-sm"
-                    autoFocus
-                  />
-                ) : (
-                  <span className="text-sm font-medium">{install.name}</span>
+            return (
+              <div
+                key={install.id}
+                className={cn(
+                  'rounded-lg border p-3',
+                  isActive ? 'border-success/50 bg-success/10' : 'border-border bg-muted/30'
                 )}
-                {isActive && versionInfo && (
-                  <>
-                    <Badge variant="secondary" className="text-xs">
-                      {versionInfo.raw}
-                    </Badge>
-                    {versionInfo.isSteam && (
-                      <Badge variant="outline" className="text-xs">
-                        {t('settings.xplane.steam')}
-                      </Badge>
-                    )}
-                  </>
-                )}
-                <div className="ml-auto flex items-center gap-1">
-                  {!isEditing && (
-                    <DesktopOnly>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-
-                        onClick={() => {
-                          setEditingId(install.id);
-                          setEditName(install.name);
-                        }}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                    </DesktopOnly>
+              >
+                <div className="mb-1 flex items-center gap-2">
+                  {isActive && <Check className="text-success h-4 w-4 shrink-0" />}
+                  {isEditing ? (
+                    <Input
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      onBlur={() => handleRenameSubmit(install.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleRenameSubmit(install.id);
+                        if (e.key === 'Escape') setEditingId(null);
+                      }}
+                      className="h-7 w-40 text-sm"
+                      autoFocus
+                    />
+                  ) : (
+                    <span className="text-sm font-medium">{install.name}</span>
                   )}
-                  {!isActive && (
+                  {isActive && versionInfo && (
                     <>
-                      <DesktopOnly>
-                        <Button
-                          variant="outline"
-                          size="xs"
-
-                          onClick={() => handleSwitch(install.id)}
-                          disabled={loading}
-                        >
-                          {t('settings.xplane.switch')}
-                        </Button>
-                      </DesktopOnly>
+                      <Badge variant="secondary" className="text-xs">
+                        {versionInfo.raw}
+                      </Badge>
+                      {versionInfo.isSteam && (
+                        <Badge variant="outline" className="text-xs">
+                          {t('settings.xplane.steam')}
+                        </Badge>
+                      )}
+                    </>
+                  )}
+                  <div className="ml-auto flex items-center gap-1">
+                    {!isEditing && (
                       <DesktopOnly>
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => handleRemove(install.id)}
+
+                          onClick={() => {
+                            setEditingId(install.id);
+                            setEditName(install.name);
+                          }}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Pencil className="h-3.5 w-3.5" />
                         </Button>
                       </DesktopOnly>
-                    </>
-                  )}
-                </div>
-              </div>
-              <p className="text-muted-foreground truncate font-mono text-sm">{install.path}</p>
-            </div>
-          );
-        })}
-      </div>
+                    )}
+                    {!isActive && (
+                      <>
+                        <DesktopOnly>
+                          <Button
+                            variant="outline"
+                            size="xs"
 
-      {/* Pending add: name input + confirm */}
-      {pendingPath ? (
-        <div className="border-primary/50 bg-primary/5 space-y-3 rounded-lg border p-4">
-          <p className="text-muted-foreground truncate font-mono text-sm">{pendingPath}</p>
-          <div className="space-y-1.5">
-            <Label htmlFor="install-name" className="text-sm">
-              {t('settings.xplane.name')} <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="install-name"
-              ref={newNameRef}
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && newName.trim()) handleConfirmAdd(false);
-                if (e.key === 'Escape') handleCancelAdd();
-              }}
-              placeholder={t('settings.xplane.namePlaceholder')}
-              className="h-8 text-sm"
-            />
+                            onClick={() => handleSwitch(install.id)}
+                            disabled={loading}
+                          >
+                            {t('settings.xplane.switch')}
+                          </Button>
+                        </DesktopOnly>
+                        <DesktopOnly>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => handleRemove(install.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </DesktopOnly>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <p className="text-muted-foreground truncate font-mono text-sm">{install.path}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Pending add: name input + confirm */}
+        {pendingPath ? (
+          <div className="border-primary/50 bg-primary/5 space-y-3 rounded-lg border p-3">
+            <p className="text-muted-foreground truncate font-mono text-sm">{pendingPath}</p>
+            <div className="space-y-1.5">
+              <Label htmlFor="install-name" className="text-sm">
+                {t('settings.xplane.name')} <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="install-name"
+                ref={newNameRef}
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && newName.trim()) handleConfirmAdd(false);
+                  if (e.key === 'Escape') handleCancelAdd();
+                }}
+                placeholder={t('settings.xplane.namePlaceholder')}
+                className="h-8 text-sm"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => handleConfirmAdd(true)}
+                disabled={loading || !newName.trim()}
+              >
+                {loading ? <Spinner /> : null}
+                {t('settings.xplane.addAndSwitch')}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleConfirmAdd(false)}
+                disabled={loading || !newName.trim()}
+              >
+                {t('settings.xplane.add')}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleCancelAdd} disabled={loading}>
+                {t('settings.xplane.cancel')}
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="default"
-              size="sm"
-              onClick={() => handleConfirmAdd(true)}
-              disabled={loading || !newName.trim()}
-            >
-              {loading ? <Spinner /> : null}
-              {t('settings.xplane.addAndSwitch')}
-            </Button>
+        ) : (
+          <DesktopOnly>
             <Button
               variant="outline"
               size="sm"
-              onClick={() => handleConfirmAdd(false)}
-              disabled={loading || !newName.trim()}
+              onClick={handleBrowse}
+              disabled={loading}
+              className="gap-2"
             >
-              {t('settings.xplane.add')}
+              {loading ? <Spinner /> : <FolderOpen className="h-4 w-4" />}
+              {t('settings.xplane.addInstallation')}
             </Button>
-            <Button variant="ghost" size="sm" onClick={handleCancelAdd} disabled={loading}>
-              {t('settings.xplane.cancel')}
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <DesktopOnly>
-          <Button variant="outline" onClick={handleBrowse} disabled={loading} className="gap-2">
-            {loading ? <Spinner /> : <FolderOpen className="h-4 w-4" />}
-            {t('settings.xplane.addInstallation')}
-          </Button>
-        </DesktopOnly>
-      )}
+          </DesktopOnly>
+        )}
+      </SettingsSectionBlock>
     </div>
   );
 }

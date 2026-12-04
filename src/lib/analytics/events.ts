@@ -1,3 +1,4 @@
+import { ASSISTANT_CLIENT_KINDS } from '../assistant/clients';
 import { APP_ACTION_KINDS } from '../nativeShell/appUrl';
 import { ANALYTICS_COMPANION_APPS } from './companionApps';
 
@@ -407,6 +408,7 @@ export const ANALYTICS_SETTINGS_TABS = [
   'simbrief',
   'companion-apps',
   'tablet',
+  'assistant',
   'logs',
   'support',
   'about',
@@ -679,6 +681,14 @@ const EVENT_SCHEMA = {
   tablet_access_toggled: { enabled: { kind: 'boolean' } },
   /** A device opened the UI over the network; `devices` is how many are connected now. */
   tablet_connected: { devices: { kind: 'count' } },
+  /** AI assistant access turned on or off in Settings. */
+  assistant_access_toggled: { enabled: { kind: 'boolean' } },
+  /**
+   * An AI assistant used the app for the first time this session, by known kind only (its own
+   * name never leaves the app). How much it was used is on `session_ended`
+   * (`assistant_tool_calls`, `assistant_clients`), added with this event.
+   */
+  assistant_connected: { client: oneOf(ASSISTANT_CLIENT_KINDS) },
   /** One per configured companion app at session start, by known tool id only. */
   companion_app_configured: {
     app: oneOf(ANALYTICS_COMPANION_APPS),

@@ -4,6 +4,8 @@
  * Both build the same objects from a transport; the channel names live only here,
  * so the desktop and a tablet cannot drift apart.
  */
+import type { AssistantCommand, AssistantToolOutcome } from '@/lib/assistant/tools';
+import type { AssistantAccessStatus } from '@/lib/assistant/types';
 import type { FlightEditInput } from '@/lib/flightRecorder/flightEdit';
 import type { StripDragPhase } from '@/lib/flightStrip/windowDrag';
 import type {
@@ -71,6 +73,7 @@ export type BridgeApis = Pick<
   | 'flightsAPI'
   | 'xpLogAPI'
   | 'remoteAccessAPI'
+  | 'assistantAPI'
 >;
 
 export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis {
@@ -472,6 +475,20 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       disconnectAll: () => t.invoke('remote:disconnectAll'),
       onStatusChanged: (callback: (status: RemoteAccessStatus) => void) =>
         t.on('remote:statusChanged', callback),
+    },
+    assistantAPI: {
+      getStatus: () => t.invoke('assistant:getStatus'),
+      setEnabled: (enabled: boolean) => t.invoke('assistant:setEnabled', enabled),
+      resetToken: () => t.invoke('assistant:resetToken'),
+      /** Opens the folder holding that app's config file; false when the folder is not there. */
+      openConfigFolder: (clientId: string) => t.invoke('assistant:openConfigFolder', clientId),
+      onStatusChanged: (callback: (status: AssistantAccessStatus) => void) =>
+        t.on('assistant:statusChanged', callback),
+      /** A tool call from an assistant, to run in this window. */
+      onCommand: (callback: (request: { id: number; command: AssistantCommand }) => void) =>
+        t.on('assistant:command', callback),
+      sendResult: (id: number, outcome: AssistantToolOutcome) =>
+        t.invoke('assistant:result', id, outcome),
     },
   } as BridgeApis;
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, RefreshCw, Tablet, Unplug } from 'lucide-react';
+import { Copy, RefreshCw, Unplug } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -13,10 +13,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useIsRemoteClient } from '@/hooks/useIsRemoteClient';
 import { MAX_REMOTE_PORT, MIN_REMOTE_PORT, parsePort } from '@/lib/remote/port';
 import { cn } from '@/lib/utils/helpers';
@@ -30,7 +28,9 @@ import {
 import {
   SettingsEmptyState,
   SettingsHeader,
+  SettingsNote,
   SettingsPathDisplay,
+  SettingsRow,
   SettingsSectionBlock,
   SettingsToggleRow,
 } from '../primitives';
@@ -69,11 +69,7 @@ export function TabletAccessSection({ className }: SettingsSectionProps) {
 
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={Tablet}
-        title={t('settings.tablet.title')}
-        description={t('settings.tablet.description')}
-      />
+      <SettingsHeader tab="tablet" description={t('settings.tablet.description')} />
 
       {remote ? (
         <SettingsEmptyState message={t('tablet.desktopOnly')} />
@@ -92,23 +88,15 @@ export function TabletAccessSection({ className }: SettingsSectionProps) {
               disabled={!data || setEnabled.isPending}
               onCheckedChange={(checked) => setEnabled.mutate(checked)}
             />
-            <div className="flex items-center justify-between gap-4 rounded-lg border p-4">
-              <div className="min-w-0">
-                <Label htmlFor="tablet-port" className="text-sm font-medium">
-                  {t('settings.tablet.port')}
-                </Label>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  {t('settings.tablet.portDesc', { min: MIN_REMOTE_PORT, max: MAX_REMOTE_PORT })}
-                </p>
-                {portInvalid && (
-                  <p className="text-destructive mt-1 text-xs">
-                    {t('settings.tablet.portInvalid', {
-                      min: MIN_REMOTE_PORT,
-                      max: MAX_REMOTE_PORT,
-                    })}
-                  </p>
-                )}
-              </div>
+            <SettingsRow
+              title={t('settings.tablet.port')}
+              description={t('settings.tablet.portDesc')}
+              htmlFor="tablet-port"
+              error={
+                portInvalid &&
+                t('settings.tablet.portInvalid', { min: MIN_REMOTE_PORT, max: MAX_REMOTE_PORT })
+              }
+            >
               <Input
                 id="tablet-port"
                 inputMode="numeric"
@@ -120,9 +108,9 @@ export function TabletAccessSection({ className }: SettingsSectionProps) {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                 }}
-                className="w-28 shrink-0 font-mono text-sm"
+                className="w-28 font-mono text-sm"
               />
-            </div>
+            </SettingsRow>
             {data?.error && (
               <div className="border-destructive/40 bg-destructive/5 rounded-lg border p-3">
                 <p className="text-destructive text-sm">
@@ -146,11 +134,11 @@ export function TabletAccessSection({ className }: SettingsSectionProps) {
                     <div className="min-w-0 flex-1 space-y-3">
                       <SettingsPathDisplay path={url} />
                       {data.urls.length > 1 && (
-                        <p className="text-muted-foreground text-xs">
+                        <SettingsNote className="truncate">
                           {t('settings.tablet.otherAddresses', {
                             addresses: data.urls.slice(1).join(', '),
                           })}
-                        </p>
+                        </SettingsNote>
                       )}
                       <div className="flex flex-wrap gap-2">
                         <Button variant="outline" size="sm" className="gap-2" onClick={copyUrl}>
@@ -190,14 +178,8 @@ export function TabletAccessSection({ className }: SettingsSectionProps) {
               </SettingsSectionBlock>
 
               <SettingsSectionBlock
-                title={
-                  <span className="flex items-center gap-2">
-                    {t('settings.tablet.devicesSection')}
-                    <Badge variant="outline" className="font-mono text-xs">
-                      {data.clients.length}
-                    </Badge>
-                  </span>
-                }
+                title={t('settings.tablet.devicesSection')}
+                count={data.clients.length}
               >
                 {data.clients.length === 0 ? (
                   <SettingsEmptyState message={t('settings.tablet.noDevices')} />

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { Home, Star, Trash2 } from 'lucide-react';
+import { Home, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { useFavoriteAirports } from '@/hooks/useFavoriteAirports';
 import { cn } from '@/lib/utils/helpers';
 import { useAppStore } from '@/stores/appStore';
@@ -25,11 +24,7 @@ export default function AirportsSection({ className }: SettingsSectionProps) {
 
   return (
     <div className={cn('space-y-6', className)}>
-      <SettingsHeader
-        icon={Star}
-        title={t('settings.airports.title')}
-        description={t('settings.airports.description')}
-      />
+      <SettingsHeader tab="airports" description={t('settings.airports.description')} />
 
       {/* Startup behavior */}
       <SettingsSectionBlock title={t('settings.airports.startup')}>
@@ -42,8 +37,6 @@ export default function AirportsSection({ className }: SettingsSectionProps) {
           }
         />
       </SettingsSectionBlock>
-
-      <Separator />
 
       {/* Favorites + home list */}
       <SettingsSectionBlock
