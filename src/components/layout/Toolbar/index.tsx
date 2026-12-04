@@ -382,8 +382,6 @@ function Toolbar({
   const inputRef = useRef<HTMLInputElement>(null);
 
   // App store
-  const selectedICAO = useAppStore((s) => s.selectedICAO);
-  const selectedAirportData = useAppStore((s) => s.selectedAirportData);
   const hasStartPosition = useAppStore((s) => !!s.startPosition);
   const isCustomPin = useAppStore((s) => s.startPosition?.type === 'custom');
   // Opening the start modes on every drop shows that a pin can also start in the air or on a ship.
@@ -427,21 +425,7 @@ function Toolbar({
   const ivaoPilotCount = ivaoData?.clients.pilots.length;
 
   // Nav data counts - derived from airport location
-  const selectedAirport = useMemo(
-    () => airports.find((a) => a.icao === selectedICAO),
-    [airports, selectedICAO]
-  );
-  const airportLat =
-    selectedAirport?.lat ??
-    (selectedAirportData?.metadata?.datum_lat
-      ? parseFloat(selectedAirportData.metadata.datum_lat)
-      : null);
-  const airportLon =
-    selectedAirport?.lon ??
-    (selectedAirportData?.metadata?.datum_lon
-      ? parseFloat(selectedAirportData.metadata.datum_lon)
-      : null);
-  const navDataCounts = useNavDataCounts(airportLat, airportLon);
+  const navDataCounts = useNavDataCounts();
 
   // Uppercase once per airport list, not once per airport per keystroke —
   // the list holds tens of thousands of entries.

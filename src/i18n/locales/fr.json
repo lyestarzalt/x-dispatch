@@ -1381,6 +1381,7 @@
   },
   "navigation": {
     "heading": "CAP",
+    "compass": "Cap du compas",
     "wind": "VENT",
     "calm": "Calme"
   },

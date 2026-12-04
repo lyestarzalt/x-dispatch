@@ -1381,6 +1381,7 @@
   },
   "navigation": {
     "heading": "PROA",
+    "compass": "Rumo da bússola",
     "wind": "VENTO",
     "calm": "Calmo"
   },
