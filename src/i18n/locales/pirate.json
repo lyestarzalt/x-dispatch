@@ -1381,6 +1381,7 @@
   },
   "navigation": {
     "heading": "HEADING",
+    "compass": "Compass headin'",
     "wind": "WIND",
     "calm": "Calm seas"
   },

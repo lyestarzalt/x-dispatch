@@ -89,6 +89,7 @@ export {
   removeVatsimSectorLayer,
   updateVatsimSectorLayer,
 } from './dynamic/VatsimSectorLayer';
+export { bringNetworkOverlaysToTop } from './dynamic/networkOverlayOrder';
 export {
   NETWORK_ATC_LAYER_IDS,
   applyNetworkAtcTheme,

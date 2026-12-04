@@ -23,7 +23,7 @@ import { airportRunwayUse } from '@/lib/networkTraffic/atis';
 import { formatFrequency } from '@/lib/utils/format';
 import { runwayLengthFeet } from '@/lib/utils/geomath';
 import { toastError } from '@/lib/utils/toastError';
-import { useAirportATC, useNavDataQuery } from '@/queries';
+import { useAirportATC, useSelectedAirportNavData } from '@/queries';
 import { useSceneryList } from '@/queries/useAddonManager';
 import {
   GatewayActionError,
@@ -122,11 +122,7 @@ export default function InfoTab() {
   const [showDetails, setShowDetails] = useState(false);
 
   const { data: vatsimMetarData } = useVatsimMetarQuery(icao);
-  const { data: navData } = useNavDataQuery(
-    airport?.runways[0]?.ends[0]?.latitude ?? null,
-    airport?.runways[0]?.ends[0]?.longitude ?? null,
-    50
-  );
+  const { data: navData } = useSelectedAirportNavData();
   const { data: gatewayUpdate } = useGatewayUpdateCheck(icao, isCustom);
   const gatewayInstall = useGatewayInstall();
   const gatewayRemove = useGatewayRemove();

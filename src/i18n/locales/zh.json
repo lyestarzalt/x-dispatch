@@ -1381,6 +1381,7 @@
   },
   "navigation": {
     "heading": "航向",
+    "compass": "罗盘航向",
     "wind": "风",
     "calm": "无风"
   },

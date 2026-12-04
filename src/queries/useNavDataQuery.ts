@@ -1,4 +1,8 @@
+import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useAppStore } from '@/stores/appStore';
+import type { ParsedAirport } from '@/types/apt';
+import type { Coordinates } from '@/types/geo';
 import type { Airspace, Navaid, Waypoint } from '@/types/navigation';
 import type { NauticalMiles } from '@/types/units';
 
@@ -64,6 +68,28 @@ export function useNavDataQuery(
   });
 }
 
+/**
+ * Where the nav data around the selected airport is queried from: the airport datum, else the
+ * first runway end. Every reader (map layers, toolbar counts, info tab) uses this one point, so
+ * the airport's 50 NM of navaids cross the IPC once.
+ */
+export function selectedAirportNavLocation(airport: ParsedAirport | null): Coordinates | null {
+  if (!airport) return null;
+  const lat = parseFloat(airport.metadata?.datum_lat ?? '');
+  const lon = parseFloat(airport.metadata?.datum_lon ?? '');
+  if (Number.isFinite(lat) && Number.isFinite(lon)) return { latitude: lat, longitude: lon };
+  const end = airport.runways[0]?.ends[0] ?? airport.waterRunways?.[0]?.ends[0];
+  return end ? { latitude: end.latitude, longitude: end.longitude } : null;
+}
+
+/** The 50 NM of nav data around the selected airport, shared by every reader. */
+export function useSelectedAirportNavData() {
+  const airport = useAppStore((s) => s.selectedAirportData);
+  const location = useMemo(() => selectedAirportNavLocation(airport), [airport]);
+  const query = useNavDataQuery(location?.latitude ?? null, location?.longitude ?? null, 50);
+  return { ...query, location };
+}
+
 export function getNavDataCounts(data: NavigationData | undefined) {
   const vors = data?.vors.length ?? 0;
   const ndbs = data?.ndbs.length ?? 0;
@@ -77,13 +103,8 @@ export function getNavDataCounts(data: NavigationData | undefined) {
   };
 }
 
-/**
- * Combined hook that returns nav data counts for the currently selected airport.
- *
- * @param airportLat - Airport latitude (optional, will fetch when provided)
- * @param airportLon - Airport longitude (optional, will fetch when provided)
- */
-export function useNavDataCounts(airportLat: number | null, airportLon: number | null) {
-  const { data: navData } = useNavDataQuery(airportLat, airportLon, 50);
+/** Nav data counts for the toolbar, from the selected airport's shared query. */
+export function useNavDataCounts() {
+  const { data: navData } = useSelectedAirportNavData();
   return getNavDataCounts(navData);
 }

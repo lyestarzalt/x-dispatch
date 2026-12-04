@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Settings pages tidied.** Every page follows one layout with one-line descriptions, and Tablet access is now translated.
+- **Opening an airport settles in half the time.** One shorter flight that already leaves room for the airport panel, and the nav data around the airport is fetched once instead of twice.
 - **Auto route is faster and no longer freezes the app.** Ocean crossings take about 40% less time to plan, with the same route as before.
 
 ## [2.21.0] - 2026-12-03

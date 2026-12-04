@@ -1,8 +1,25 @@
 import { describe, expect, it } from 'vitest';
+import { buildUnitFormatters } from '@/hooks/useUnits';
 import { formatHeading } from '@/lib/utils/format';
-import { formatCursorElevation } from './CompassWidget';
+import { metersToFeet } from '@/lib/utils/geomath';
+import type { AltitudeUnit } from '@/lib/utils/units';
 
 const t = (key: string) => ({ 'units.ft': 'ft', 'units.m': 'm' })[key] ?? key;
+
+const UNITS: Parameters<typeof buildUnitFormatters>[0] = {
+  distance: 'nm',
+  altitude: 'ft',
+  length: 'ft',
+  speed: 'kts',
+  verticalSpeed: 'fpm',
+  weight: 'lbs',
+  coordinates: 'decimal',
+  course: 'magnetic',
+};
+
+/** What the compass pill shows for a cursor elevation in metres, under one altitude setting. */
+const formatCursorElevation = (meters: number, altitude: AltitudeUnit, tr: typeof t) =>
+  buildUnitFormatters({ ...UNITS, altitude }, tr).altitude(metersToFeet(meters));
 
 describe('formatHeading', () => {
   it('pads small bearings to three digits', () => {

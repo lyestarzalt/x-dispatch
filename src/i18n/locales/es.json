@@ -1381,6 +1381,7 @@
   },
   "navigation": {
     "heading": "RUMBO",
+    "compass": "Rumbo de la brújula",
     "wind": "VIENTO",
     "calm": "Calma"
   },

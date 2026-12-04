@@ -112,7 +112,7 @@ vi.mock('@/stores/mapStore', () => ({
 }));
 
 vi.mock('@/queries', () => ({
-  useNavDataQuery: () => navState,
+  useSelectedAirportNavData: () => navState,
   useAirportATC: () => ({ data: undefined }),
   useFaaAirportCharts: () => ({ data: null }),
 }));
