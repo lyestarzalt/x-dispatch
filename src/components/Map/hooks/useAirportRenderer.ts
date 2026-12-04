@@ -4,7 +4,6 @@ import { AirportParser } from '@/lib/parsers/apt';
 import type { ParsedAirport } from '@/types/apt';
 import { LayerVisibility } from '@/types/layers';
 import { LayerRenderer, createLayerRenderers, ensureNavLayerOrder } from '../layers';
-import { calculateOptimalZoom } from '../utils/zoomCalculator';
 import { isStyleReadyForLayerUpdates } from './styleReadiness';
 
 // Map layer IDs to visibility keys.
@@ -201,14 +200,8 @@ export function useAirportRenderer(
           if (m.getStyle()) ensureNavLayerOrder(m);
         });
 
-        const optimalZoom = calculateOptimalZoom(parsedAirport.runways, parsedAirport.waterRunways);
-
-        m.flyTo({
-          center,
-          zoom: optimalZoom,
-          duration: 2000,
-        });
-
+        // The camera is the map component's job (`frameAirport`), so a click and an in-app
+        // select frame the airport the same way, and only once.
         selectedAirport.current = icao;
         return parsedAirport;
       };

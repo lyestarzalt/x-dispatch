@@ -1381,6 +1381,7 @@
   },
   "navigation": {
     "heading": "KURS",
+    "compass": "Kompasskurs",
     "wind": "WIND",
     "calm": "Windstille"
   },

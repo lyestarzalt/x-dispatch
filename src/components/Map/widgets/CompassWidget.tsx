@@ -1,20 +1,10 @@
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useUnits } from '@/hooks/useUnits';
 import { formatHeading } from '@/lib/utils/format';
 import { metersToFeet } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
-import { type AltitudeUnit, type Translate, formatAltitude } from '@/lib/utils/units';
 import { useMapStore } from '@/stores/mapStore';
-import { useSettingsStore } from '@/stores/settingsStore';
-
-/**
- * Format the cursor elevation (sourced in metres) in the user's altitude
- * preference — single pill, never both units at once. Exported for unit
- * tests. See the CLAUDE.md "Cursor elevation widget" TODO this closes.
- */
-export function formatCursorElevation(meters: number, unit: AltitudeUnit, t: Translate): string {
-  return formatAltitude(metersToFeet(meters), unit, t);
-}
 
 // Constants
 const SIZE = 72;
@@ -104,22 +94,33 @@ const LABEL_ELEMENTS = LABEL_POSITIONS.map((pos) => (
  * subscribes to them itself. Subscribing in the parent `Map` component
  * re-rendered the whole toolbar tree per frame during rotation.
  */
+/**
+ * The elevation under the cursor (sourced in metres) in the user's altitude unit: one pill,
+ * never both units at once. It changes on every mouse move; only this line re-renders for it.
+ */
+const CursorElevation = memo(function CursorElevation() {
+  const units = useUnits();
+  const valueM = useMapStore((s) => s.cursorElevation.valueM);
+  return (
+    <span className="text-primary/60 text-2xs font-normal tracking-tight">
+      {valueM == null ? '—' : units.altitude(metersToFeet(valueM))}
+    </span>
+  );
+});
+
 function CompassWidget() {
   const { t } = useTranslation();
   const mapBearing = useMapStore((s) => s.mapBearing);
-  const cursorElevation = useMapStore((s) => s.cursorElevation);
-  const altitudeUnit = useSettingsStore((s) => s.map.units.altitude);
+  const showElevationRow = useMapStore((s) => s.cursorElevation.supported);
 
   const headingDisplay = useMemo(() => formatHeading(mapBearing), [mapBearing]);
 
-  const showElevationRow = cursorElevation.supported;
-  const elevationDisplay = useMemo(() => {
-    const m = cursorElevation.valueM;
-    return m == null ? null : formatCursorElevation(m, altitudeUnit, t);
-  }, [cursorElevation.valueM, altitudeUnit, t]);
-
   return (
-    <div className="absolute bottom-10 left-12 z-10" role="region" aria-label="Compass heading">
+    <div
+      className="absolute bottom-10 left-12 z-10"
+      role="region"
+      aria-label={t('navigation.compass')}
+    >
       <div
         className={cn(
           'flex flex-col items-center rounded-lg border p-3',
@@ -196,11 +197,7 @@ function CompassWidget() {
           )}
         >
           <span>{headingDisplay}°</span>
-          {showElevationRow && (
-            <span className="text-primary/60 text-2xs font-normal tracking-tight">
-              {elevationDisplay ?? '—'}
-            </span>
-          )}
+          {showElevationRow && <CursorElevation />}
         </div>
       </div>
     </div>

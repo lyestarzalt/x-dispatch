@@ -1381,6 +1381,7 @@
   },
   "navigation": {
     "heading": "方位",
+    "compass": "コンパス方位",
     "wind": "風",
     "calm": "穏やか"
   },

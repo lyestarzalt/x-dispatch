@@ -1381,6 +1381,7 @@
   },
   "navigation": {
     "heading": "PRUA",
+    "compass": "Prua della bussola",
     "wind": "VENTO",
     "calm": "Calmo"
   },
