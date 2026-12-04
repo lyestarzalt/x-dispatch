@@ -1156,6 +1156,8 @@ function createWindow(): BrowserWindow {
   // A reload (crash recovery, dev HMR) drops the renderer's listeners: hold
   // app actions again until the new page drains the queue.
   window.webContents.on('did-start-loading', () => pendingAppActions.reset());
+  // A window that is gone drains nothing: its successor must ask for what was held.
+  window.on('closed', () => pendingAppActions.reset());
 
   // A page that never arrives shows the user nothing; the log has to say what happened.
   // -3 is a load the app itself cancelled.
@@ -3090,7 +3092,9 @@ function showOrCreateMainWindow(): void {
 }
 
 function dispatchAppAction(action: AppAction): void {
-  focusMainWindow();
+  // Not focusMainWindow(): with the window gone (closed while the app stays in the Dock,
+  // or only the flight strip left) the action was queued and nothing came up.
+  showOrCreateMainWindow();
   if (pendingAppActions.isReady() && mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('app:action', action);
     return;
