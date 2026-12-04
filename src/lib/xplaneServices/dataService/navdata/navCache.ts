@@ -909,6 +909,33 @@ export function getWaypointsInBounds(
   }));
 }
 
+/**
+ * Each waypoint's position and region code in a box, for the auto-router: the rows of
+ * `getWaypointsInBounds`, in the same order, without the columns the router does not read.
+ */
+export function getWaypointPositionsInBounds(
+  minLat: number,
+  maxLat: number,
+  minLon: number,
+  maxLon: number,
+  limit: number
+): { id: string; areaCode: string; latitude: number; longitude: number }[] {
+  return getDb()
+    .select({
+      id: waypoints.waypointId,
+      areaCode: waypoints.areaCode,
+      latitude: waypoints.lat,
+      longitude: waypoints.lon,
+    })
+    .from(waypoints)
+    .where(
+      sql`${waypoints.lat} BETWEEN ${minLat} AND ${maxLat}
+          AND ${waypoints.lon} BETWEEN ${minLon} AND ${maxLon}`
+    )
+    .limit(limit)
+    .all();
+}
+
 // ============================================================================
 // Airways Database Operations
 // ============================================================================

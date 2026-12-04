@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AirwaySegment } from '@/types/navigation';
 import {
+  NearestK,
   autoRoute,
   bandAllows,
   compressPath,
@@ -8,6 +9,7 @@ import {
   legCrossesArea,
   limitToFeet,
   longitudeRanges,
+  nearestWithinNm,
   nodesWithinNm,
   resetAutoRouterCacheForTests,
 } from './autoRouter';
@@ -37,7 +39,12 @@ const navdata = vi.hoisted(() => ({
 vi.mock('@/lib/xplaneServices/dataService/navdata/navCache', () => ({
   getAllAirwaysFromDb: () => navdata.airways,
   getNavaidsInBounds: () => [],
-  getWaypointsInBounds: (minLat: number, maxLat: number, minLon: number, maxLon: number) => {
+  getWaypointPositionsInBounds: (
+    minLat: number,
+    maxLat: number,
+    minLon: number,
+    maxLon: number
+  ) => {
     navdata.waypointQueries++;
     navdata.boxes.push([minLat, maxLat, minLon, maxLon]);
     return navdata.waypoints;
@@ -109,6 +116,42 @@ describe('nodesWithinNm', () => {
     const grid = nodesWithinNm(keys, positions);
     for (const from of keys.filter((_, i) => i % 7 === 0)) {
       expect(grid(from, 100, 700)).toEqual(scan(from, 100, 700));
+    }
+  });
+
+  it('keeps the same nearest fixes as sorting the whole result by distance', () => {
+    const grid = nodesWithinNm(keys, positions);
+    const nearest = nearestWithinNm(keys, positions, 8);
+    for (const from of keys.filter((_, i) => i % 7 === 0)) {
+      const p = positions.get(from)!;
+      const sorted = grid(from, 100, 700)
+        .map((key) => ({ key, nm: greatCircleNm(p, positions.get(key)!) }))
+        .sort((x, y) => x.nm - y.nm)
+        .slice(0, 8);
+      expect(nearest(from, 100, 700)).toEqual(sorted);
+    }
+  });
+});
+
+describe('NearestK', () => {
+  it('keeps what a stable sort by distance keeps, ties in arrival order', () => {
+    let seed = 7;
+    const r = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let run = 0; run < 300; run++) {
+      // Few distinct distances, so ties are everywhere, including at the cut.
+      const stream = Array.from({ length: Math.floor(r() * 40) }, (_, i) => ({
+        key: `K${i}`,
+        nm: Math.floor(r() * 6),
+      }));
+      const nearest = new NearestK(6);
+      stream.forEach((c, i) => nearest.offer(c.key, c.nm, i));
+      const sorted = [...stream].sort((x, y) => x.nm - y.nm).slice(0, 6);
+      expect(nearest.keys).toEqual(sorted.map((c) => c.key));
+      expect(nearest.nms).toEqual(sorted.map((c) => c.nm));
+      expect(nearest.count).toBe(stream.length);
     }
   });
 });
