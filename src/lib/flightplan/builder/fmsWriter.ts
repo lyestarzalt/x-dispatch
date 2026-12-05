@@ -22,19 +22,30 @@ function waypointLine(wp: FMSWaypoint): string {
   ].join(' ');
 }
 
+export interface SerializeFmsOptions {
+  /**
+   * Write the runway, SID, STAR and approach lines. Off for the FlightFactor
+   * Boeings, whose FMS rejects a file that names a procedure.
+   */
+  procedures?: boolean;
+}
+
 /** X-Plane 11/12 FMS v1100 text. Optional header lines are omitted rather than left blank. */
-export function serializeFms(plan: FMSFlightPlan): string {
+export function serializeFms(plan: FMSFlightPlan, options: SerializeFmsOptions = {}): string {
+  const procedures = options.procedures ?? true;
   // The spec makes CYCLE mandatory as line three; the parser copes with a missing one, so it is
   // only written when known.
   const lines: string[] = ['I', `${FMS_VERSION} Version`];
   if (plan.cycle) lines.push(`CYCLE ${plan.cycle}`);
   lines.push(`ADEP ${plan.departure.icao}`);
-  const depRwy = runwayField(plan.departure.runway);
+  const depRwy = procedures ? runwayField(plan.departure.runway) : undefined;
   if (depRwy) lines.push(`DEPRWY ${depRwy}`);
-  if (plan.departure.sid) lines.push(`SID ${plan.departure.sid}`);
-  if (plan.departure.sidTransition) lines.push(`SIDTRANS ${plan.departure.sidTransition}`);
+  if (procedures && plan.departure.sid) lines.push(`SID ${plan.departure.sid}`);
+  if (procedures && plan.departure.sidTransition) {
+    lines.push(`SIDTRANS ${plan.departure.sidTransition}`);
+  }
   lines.push(`ADES ${plan.arrival.icao}`);
-  const desRwy = runwayField(plan.arrival.runway);
+  const desRwy = procedures ? runwayField(plan.arrival.runway) : undefined;
   if (desRwy) lines.push(`DESRWY ${desRwy}`);
   // X-Plane rejects a STAR or approach without DESRWY, so without a runway they are left out.
   if (desRwy) {

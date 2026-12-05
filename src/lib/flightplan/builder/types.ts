@@ -102,7 +102,18 @@ export interface RouteJoin {
  * and the STAR or approach entry once procedures are chosen, else the airports.
  * When no procedure is chosen the candidate joins let the router pick one.
  */
+/** Which airway family the router leans to: the cruise level's, or one the pilot picked. */
+export type AirwayPreference = 'cruise' | 'high' | 'low';
+/** Restricted areas: cross them on published airways (they only nudge), or route round. */
+export type RestrictedAirspacePolicy = 'avoid' | 'cross';
+/** Which approach type comes first for a runway: precision (ILS, LOC) or RNAV. */
+export type ApproachPreference = 'precision' | 'rnav';
+
 export interface AutoRouteRequest extends PlanDraft {
+  airways?: AirwayPreference;
+  /** Allow direct legs between fixes to cut a long detour; off keeps to the airways where they reach. */
+  directLegs?: boolean;
+  restrictedAirspace?: RestrictedAirspacePolicy;
   routeFrom?: { latitude: number; longitude: number };
   routeTo?: { latitude: number; longitude: number };
   exits?: RouteJoin[];
@@ -170,8 +181,16 @@ export interface NatFeed {
   error: string | null;
 }
 
-export interface SaveFmsResult {
+export interface PlanExportResult {
   success: boolean;
   path?: string;
   error?: string;
+  /** `aircraft_not_found`: the add-on is not under the Aircraft folder. */
+  code?: 'aircraft_not_found' | 'invalid' | 'no_xplane_path' | 'write_failed';
+}
+
+export interface PlanExportArgs {
+  format: import('../export/formats').PlanExportFormatId;
+  filename: string;
+  content: string;
 }

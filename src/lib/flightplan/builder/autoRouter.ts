@@ -27,7 +27,13 @@ import type { Degrees, Feet, NauticalMiles } from '@/types/units';
 import { bandAllows } from './airwayRules';
 import { type LatLon, bearingDeg, greatCircleNm, greatCirclePoints } from './geometry';
 import type { OceanicTrack } from './oceanicTracks';
-import type { AutoRouteResult, ProcedureChoice, RouteJoin } from './types';
+import type {
+  AirwayPreference,
+  AutoRouteResult,
+  ProcedureChoice,
+  RestrictedAirspacePolicy,
+  RouteJoin,
+} from './types';
 
 export { bandAllows };
 
@@ -48,6 +54,8 @@ const JOIN_PENALTY = 2;
 const JOIN_FALLBACK_COUNT = 5;
 /** Airways of the wrong altitude family cost a little more so a jet stays on the upper network. */
 const WRONG_FAMILY_PENALTY = 1.15;
+/** When the pilot asked for a family, the other one costs a lot more. */
+const CHOSEN_FAMILY_PENALTY = 1.5;
 /** A track whose published levels leave out the cruise level costs this much more. */
 const OUT_OF_BAND_PENALTY = 1.6;
 const HIGH_FAMILY_MIN_FT = 18000;
@@ -94,6 +102,8 @@ const REPORTING_POINT_RE = /^\d{4}[NSEW]$|^\d{2}[NSEW]\d{2}$/;
  * crossed by published airways all the time, so they only nudge.
  */
 const AIRSPACE_PENALTY: Partial<Record<Airspace['class'], number>> = { P: 2, R: 1.15 };
+/** Settings → Flight planner "route around": a restricted area costs as much as a prohibited one did. */
+const AIRSPACE_AVOID_PENALTY: Partial<Record<Airspace['class'], number>> = { P: 4, R: 2.5 };
 
 /** Only en-route navaids sit on airways; ILS, glideslope and markers are noise here. */
 const AIRWAY_NAVAID_TYPES = ['VOR', 'NDB', 'DME', 'VOR-DME', 'VORTAC', 'TACAN'];
@@ -127,6 +137,15 @@ export interface AutoRouteInput {
   exits?: RouteJoin[];
   entries?: RouteJoin[];
   cruiseAltitudeFt: Feet | null;
+  /** The airway family to lean to; by default the one for the cruise level. */
+  airways?: AirwayPreference;
+  /**
+   * Direct legs between fixes when the airways alone make a long detour; on by default. Off
+   * keeps the airway route however long; the oceanic pass still runs where no airway reaches.
+   */
+  directLegs?: boolean;
+  /** Cross restricted areas on airways (default) or route round them. */
+  restrictedAirspace?: RestrictedAirspacePolicy;
   /** A NAT track the route must use, by designator ("NATA"); the other tracks are left out. */
   track?: string;
   /** Receives one line per pass, for the main log. */
@@ -328,10 +347,14 @@ interface AvoidArea {
   penalty: number;
 }
 
-function avoidAreasAtLevel(spaces: Airspace[], cruiseFt: Feet): AvoidArea[] {
+function avoidAreasAtLevel(
+  spaces: Airspace[],
+  cruiseFt: Feet,
+  penalties: Partial<Record<Airspace['class'], number>>
+): AvoidArea[] {
   const out: AvoidArea[] = [];
   for (const a of spaces) {
-    const penalty = AIRSPACE_PENALTY[a.class];
+    const penalty = penalties[a.class];
     if (!penalty || a.coordinates.length < 3) continue;
     const floor = limitToFeet(a.lowerLimit) ?? 0;
     const ceiling = limitToFeet(a.upperLimit) ?? Infinity;
@@ -402,6 +425,11 @@ interface Graph {
    * them are closed at the level flown or were withdrawn altogether.
    */
   enroute: Set<string>;
+  /**
+   * Areas a direct leg is charged for crossing. Empty unless the pilot routes round restricted
+   * areas: by default a direct leg is weighed by its length alone, as it always was.
+   */
+  avoid: AvoidArea[];
   /** Fix keys inside either terminal area. */
   terminal: Set<string>;
   /** The track the route must fly whole, once its entry and exit are in the graph. */
@@ -505,11 +533,24 @@ function buildBaseGraph(
 
   const cruiseFt = input.cruiseAltitudeFt ?? HIGH_FAMILY_MIN_FT;
   const cruiseFl = Math.round(cruiseFt / 100);
-  const preferHigh = cruiseFt >= HIGH_FAMILY_MIN_FT;
-  const avoid = avoidAreasAtLevel(airspaceRows, cruiseFt);
+  const preference = input.airways ?? 'cruise';
+  const preferHigh =
+    preference === 'cruise' ? cruiseFt >= HIGH_FAMILY_MIN_FT : preference === 'high';
+  const familyPenalty = preference === 'cruise' ? WRONG_FAMILY_PENALTY : CHOSEN_FAMILY_PENALTY;
+  const avoid = avoidAreasAtLevel(
+    airspaceRows,
+    cruiseFt,
+    input.restrictedAirspace === 'avoid' ? AIRSPACE_AVOID_PENALTY : AIRSPACE_PENALTY
+  );
 
   const preferredNars = new Set(tracks.flatMap((t) => t.nars));
-  const graph: Graph = { positions, edges: new Map(), enroute: new Set(), terminal };
+  const graph: Graph = {
+    positions,
+    edges: new Map(),
+    enroute: new Set(),
+    terminal,
+    avoid: input.restrictedAirspace === 'avoid' ? avoid : [],
+  };
   for (const { segment: s, from: a, to: b, names } of loadSegments(data)) {
     const pa = positions.get(a);
     const pb = positions.get(b);
@@ -519,7 +560,7 @@ function buildBaseGraph(
     // An airway not published at the cruise level is not an option: a plan that mixes a low
     // airway into a high-level route has no level that fits it, and the pilot cannot fix that.
     if (!bandAllows(s, cruiseFl)) continue;
-    let weight = greatCircleNm(pa, pb) * (s.isHigh === preferHigh ? 1 : WRONG_FAMILY_PENALTY);
+    let weight = greatCircleNm(pa, pb) * (s.isHigh === preferHigh ? 1 : familyPenalty);
     for (const area of avoid) {
       if (legCrossesArea(pa, pb, area)) {
         weight *= area.penalty;
@@ -547,6 +588,7 @@ function cloneGraph(graph: Graph): Graph {
     enroute: graph.enroute,
     terminal: new Set(graph.terminal),
     chosenTrack: graph.chosenTrack,
+    avoid: graph.avoid,
   };
 }
 
@@ -753,6 +795,17 @@ function gridScan(
  * The oceanic pass also admits lat/lon reporting points, and fixes left with few
  * neighbours get long legs to the nearest others.
  */
+/** A direct leg's weight, charged like an airway segment for the areas the graph avoids. */
+function directWeight(graph: Graph, from: LatLon, toKey: string, weight: number): number {
+  if (graph.avoid.length === 0) return weight;
+  const to = graph.positions.get(toKey);
+  if (!to) return weight;
+  for (const area of graph.avoid) {
+    if (legCrossesArea(from, to, area)) return weight * area.penalty;
+  }
+  return weight;
+}
+
 function addDirectLegs(graph: Graph, oceanic: boolean, reuse: Map<string, DirectNeighbours>): void {
   const nodes = [...new Set([...graph.enroute, ...graph.edges.keys()])].filter(
     (key) => !key.startsWith('@')
@@ -818,7 +871,14 @@ function addDirectLegs(graph: Graph, oceanic: boolean, reuse: Map<string, Direct
       if (unchanged) reuse.set(key, near);
     }
     for (let i = 0; i < near.keys.length; i++) {
-      addEdge(graph, key, near.keys[i]!, near.nms[i]! * DIRECT_PENALTY, null);
+      const other = near.keys[i]!;
+      addEdge(
+        graph,
+        key,
+        other,
+        directWeight(graph, p, other, near.nms[i]! * DIRECT_PENALTY),
+        null
+      );
     }
     if (near.count < DIRECT_NEIGHBOURS) sparse.push(key);
   }
@@ -826,9 +886,11 @@ function addDirectLegs(graph: Graph, oceanic: boolean, reuse: Map<string, Direct
 
   const within = nearestWithinNm(nodes, graph.positions, OCEANIC_NEIGHBOURS);
   for (const key of sparse) {
+    const p = graph.positions.get(key)!;
     for (const n of within(key, DIRECT_LEG_NM, OCEANIC_LEG_NM)) {
-      addEdge(graph, key, n.key, n.nm * OCEANIC_PENALTY, null);
-      addEdge(graph, n.key, key, n.nm * OCEANIC_PENALTY, null);
+      const w = directWeight(graph, p, n.key, n.nm * OCEANIC_PENALTY);
+      addEdge(graph, key, n.key, w, null);
+      addEdge(graph, n.key, key, w, null);
     }
   }
 }
@@ -1118,7 +1180,10 @@ export function autoRouteWith(
   const limitNm = directNm * MAX_DETOUR_FACTOR + MAX_DETOUR_SLACK_NM;
   const airways = run('airways', { direct: false });
   if (airways && airways.distanceNm <= limitNm) return airways;
-  const withDirect = run('airways and direct legs', { direct: true });
+  // With direct legs off, a long way round on airways still beats a shortcut off them.
+  if (airways && input.directLegs === false) return airways;
+  const withDirect =
+    input.directLegs === false ? null : run('airways and direct legs', { direct: true });
   let best = shorter(airways, withDirect);
   // Nothing, or only a long way round: let long legs bridge the gaps in the network.
   if (!best || best.distanceNm > limitNm) {

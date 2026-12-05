@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { Feet, NauticalMiles } from '@/types/units';
 import {
+  estimateFuelKg,
   estimateMinutes,
   greatCircleNm,
   greatCirclePoints,
@@ -32,6 +34,26 @@ describe('geometry', () => {
     expect(suggestCruiseAltitudeFt(200, 'jet', false)).toBe(30000);
     expect(suggestCruiseAltitudeFt(2000, 'jet', true)).toBe(41000);
     expect(suggestCruiseAltitudeFt(50, 'prop', true)).toBe(3000);
+  });
+
+  it('keeps the suggested cruise under the pilot ceiling, on a level for the direction', () => {
+    // No ceiling, or one above the class cap, changes nothing.
+    expect(suggestCruiseAltitudeFt(2000, 'jet', true, null)).toBe(41000);
+    expect(suggestCruiseAltitudeFt(2000, 'jet', true, 45000 as Feet)).toBe(41000);
+    // A ceiling on an even thousand drops an eastbound flight one level further.
+    expect(suggestCruiseAltitudeFt(2000, 'jet', true, 10000 as Feet)).toBe(9000);
+    expect(suggestCruiseAltitudeFt(2000, 'jet', false, 10000 as Feet)).toBe(10000);
+    // A ceiling between levels rounds down to a whole thousand first.
+    expect(suggestCruiseAltitudeFt(2000, 'jet', false, 9500 as Feet)).toBe(8000);
+    expect(suggestCruiseAltitudeFt(2000, 'jet', true, 9500 as Feet)).toBe(9000);
+    // Short flights already below the ceiling are untouched.
+    expect(suggestCruiseAltitudeFt(200, 'jet', true, 36000 as Feet)).toBe(29000);
+    // A low ceiling wins over the class figures: a prop capped at 5000 flies 5000 or 4000.
+    expect(suggestCruiseAltitudeFt(300, 'prop', true, 5000 as Feet)).toBe(5000);
+    expect(suggestCruiseAltitudeFt(300, 'prop', false, 5000 as Feet)).toBe(4000);
+    // Even under the class floor (6000 for a jet) the ceiling is never exceeded.
+    expect(suggestCruiseAltitudeFt(300, 'jet', true, 5000 as Feet)).toBeLessThanOrEqual(5000);
+    expect(suggestCruiseAltitudeFt(300, 'jet', false, 5000 as Feet)).toBeLessThanOrEqual(5000);
   });
 
   it('rounds a right-angle corner with an arc that stays near the corner', () => {
@@ -114,5 +136,24 @@ describe('greatCirclePoints', () => {
     expect(
       greatCirclePoints({ latitude: 1, longitude: 1 }, { latitude: 1, longitude: 1 }, 5)
     ).toHaveLength(2);
+  });
+});
+
+describe('estimateFuelKg with the planner settings', () => {
+  it('uses the pilot reserve and contingency instead of the defaults', () => {
+    const base = estimateFuelKg(500 as NauticalMiles, 'jet');
+    const lean = estimateFuelKg(500 as NauticalMiles, 'jet', {
+      reserveMinutes: 30,
+      contingencyPercent: 0,
+    });
+    const rich = estimateFuelKg(500 as NauticalMiles, 'jet', {
+      reserveMinutes: 60,
+      contingencyPercent: 10,
+    });
+    expect(lean).toBeLessThan(base);
+    expect(rich).toBeGreaterThan(base);
+    expect(
+      estimateFuelKg(500 as NauticalMiles, 'jet', { reserveMinutes: 45, contingencyPercent: 5 })
+    ).toBe(base);
   });
 });

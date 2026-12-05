@@ -14,8 +14,9 @@ import type {
   AutoRouteResult,
   NatFeed,
   PlanDraft,
+  PlanExportArgs,
+  PlanExportResult,
   RouteResolveResult,
-  SaveFmsResult,
 } from '@/lib/flightplan/builder/types';
 import type { AppAction } from '@/lib/nativeShell/appUrl';
 import type { RemoteAccessStatus } from '@/lib/remote/types';
@@ -369,7 +370,8 @@ declare global {
       autoRoute: (request: AutoRouteRequest) => Promise<AutoRouteResult | null>;
       /** The North Atlantic track messages with their geometry and the download state. */
       oceanicTracks: () => Promise<NatFeed>;
-      saveFms: (args: { stem: string; content: string }) => Promise<SaveFmsResult>;
+      /** Writes one plan file where its add-on reads it. */
+      exportPlan: (args: PlanExportArgs) => Promise<PlanExportResult>;
     };
     simbriefAPI: {
       fetchLatest: (pilotId: string) => Promise<import('@/types/simbrief').SimBriefFetchResult>;

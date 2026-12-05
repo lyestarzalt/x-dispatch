@@ -13,14 +13,12 @@ import {
   procedureFloorFt,
 } from '@/lib/flightplan/builder/cruiseAdjust';
 import type { FiledProcedures, FmsDraft } from '@/lib/flightplan/builder/fmsDraft';
-import { fmsFileStem, serializeFms } from '@/lib/flightplan/builder/fmsWriter';
 import { builtProcedurePaths } from '@/lib/flightplan/builder/legGeometry';
 import {
   type ProcedureParts,
   choiceKey,
   composePlan,
   enrichedFromPlan,
-  planForFile,
   procedureEntry,
   procedureExit,
   sidFirstTurn,
@@ -30,11 +28,15 @@ import { tokenizeRoute } from '@/lib/flightplan/builder/routeTokens';
 import type {
   PlanDraft,
   PlanEndpoint,
+  PlanExportResult,
   ProcedureChoice,
   RouteJoin,
   RouteResolveResult,
 } from '@/lib/flightplan/builder/types';
+import { buildExportFile } from '@/lib/flightplan/export/exportFile';
+import type { PlanExportFormatId } from '@/lib/flightplan/export/formats';
 import logger from '@/lib/utils/loggerRenderer';
+import { useSettingsStore } from '@/stores/settingsStore';
 import type { EnrichedFlightPlan, FMSFlightPlan, RunwayEnd } from '@/types/fms';
 import type { RangeRingCategory } from '@/types/layers';
 import type { NetworkId } from '@/types/networkTraffic';
@@ -101,6 +103,17 @@ function draftOf(state: SavedDraft): SavedDraft {
     cruiseAltitudeFt: state.cruiseAltitudeFt,
     aircraftClass: state.aircraftClass,
   };
+}
+
+/** A failed export, with the main process's reason code when it gave one. */
+export class PlanExportError extends Error {
+  constructor(
+    message: string,
+    readonly code?: PlanExportResult['code']
+  ) {
+    super(message);
+    this.name = 'PlanExportError';
+  }
 }
 
 export type PlannerPanelSize = 'full' | 'half' | 'rail';
@@ -183,7 +196,11 @@ interface PlanBuilderState extends PlanDraft {
   composed: () => { plan: FMSFlightPlan; enriched: EnrichedFlightPlan } | null;
   /** Pushes the composed plan into the flight plan store so the map draws it. */
   showOnMap: () => void;
-  saveToXPlane: () => Promise<string | null>;
+  /**
+   * Writes the plan where the format's add-on reads it; X-Plane's Output/FMS plans by
+   * default. `name` replaces the ORIGDEST file name.
+   */
+  exportPlan: (format?: PlanExportFormatId, name?: string) => Promise<string | null>;
   startAtDeparture: () => void;
   /** The last plans the planner put away, newest first. */
   previousPlans: PreviousPlan[];
@@ -466,6 +483,9 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           const exit = procedureExit(procedures.sid);
           const entry = procedureEntry(procedures.star ?? procedures.approach);
           const result = await window.flightPlanAPI.autoRoute({
+            airways: useSettingsStore.getState().planner.airways,
+            directLegs: useSettingsStore.getState().planner.directLegs,
+            restrictedAirspace: useSettingsStore.getState().planner.restrictedAirspace,
             departure,
             arrival,
             routeText,
@@ -540,15 +560,13 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
         void addStationData(composed.enriched);
       },
 
-      saveToXPlane: async () => {
-        const { departure, arrival, result, procedures } = get();
+      exportPlan: async (format = 'xplane', name) => {
+        const { departure, arrival, result, procedures, cruiseAltitudeFt } = get();
         if (!result || !departure || !arrival) return null;
-        const response = await window.flightPlanAPI.saveFms({
-          stem: fmsFileStem(departure.icao, arrival.icao),
-          content: serializeFms(planForFile(result.plan, procedures)),
-        });
+        const file = buildExportFile(format, result.plan, procedures, cruiseAltitudeFt, name);
+        const response = await window.flightPlanAPI.exportPlan({ format, ...file });
         if (!response.success || !response.path) {
-          throw new Error(response.error ?? 'save failed');
+          throw new PlanExportError(response.error ?? 'save failed', response.code);
         }
         set({ savedPath: response.path });
         return response.path;

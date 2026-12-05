@@ -265,6 +265,7 @@
     "save": "Stow in X-Plane",
     "saved": "Stowed at {{path}}",
     "saveFailed": "Couldn't stow it in X-Plane ({{error}}). Check yer X-Plane folder in Settings.",
+    "saveFor": "Stow it fer an add-on",
     "light": {
       "phase": {
         "day": "Day",
@@ -302,7 +303,18 @@
     "cruiseConflictPlain": "The course wants {{floor}} or higher and {{ceiling}} or lower. No height fits both.",
     "levelsBetween": "{{min}} to {{max}}",
     "levelsFrom": "from {{min}}",
-    "levelsUpTo": "up to {{max}}"
+    "levelsUpTo": "up to {{max}}",
+    "aircraftNotFound": "{{addon}} be nowhere in the Aircraft folder.",
+    "defaultFormat": "Default",
+    "saveAs": {
+      "menu": "Stow it as…",
+      "title": "Stow it as",
+      "description": "Name the file an’ pick the FMS it be for.",
+      "name": "File name",
+      "nameHint": "Capitals, digits, dash an’ underscore; the CDU keys the name without the extension.",
+      "format": "Format"
+    },
+    "saveTo": "Stow fer {{target}}"
   },
   "toolbar": {
     "clock": {
@@ -505,7 +517,8 @@
       "logs": "X-Plane Cap'n's Logs",
       "flights": "Voyages",
       "tablet": "Tablet boardin’",
-      "assistant": "AI Deckhands"
+      "assistant": "AI Deckhands",
+      "planner": "Flight planner"
     },
     "airports": {
       "description": "Mark yer favorite ports and yer home harbor.",
@@ -1105,6 +1118,54 @@
       "toolCalls_one": "{{count}} deed",
       "toolCalls_other": "{{count}} deeds",
       "accessSection": "Boardin’"
+    },
+    "planner": {
+      "description": "How the planner charts, reckons and stows a plan.",
+      "saving": "Stowin’",
+      "format": "Save button format",
+      "formatDesc": "The file the Save button writes; the menu offers the rest.",
+      "askFileName": "Ask fer a file name",
+      "askFileNameDesc": "Save opens the name an’ format dialog instead o’ writin’ ORIGDEST.",
+      "routing": "Auto course",
+      "airways": "Sea lanes",
+      "airwaysDesc": "Which lanes the auto course follows.",
+      "airwaysCruise": "By cruise level",
+      "airwaysHigh": "High lanes",
+      "airwaysLow": "Low lanes",
+      "directLegs": "Straight runs",
+      "directLegsDesc": "Cut a long detour with straight runs between marks.",
+      "fuel": "Grog reckoning",
+      "reserve": "Final reserve",
+      "reserveDesc": "Minutes of holding grog added to the block reckoning.",
+      "reserveInvalid": "0 to 180 minutes, matey.",
+      "contingency": "Contingency",
+      "contingencyDesc": "Share o' the trip grog added to the block reckoning.",
+      "reset": "Reset",
+      "class": "Vessel class",
+      "classDesc": "Speed and grog figures a new plan starts with.",
+      "classAircraft": "From Flight setup",
+      "suggestProcedures": "Suggest procedures",
+      "suggestProceduresDesc": "Fill empty SID, STAR and approach slots for the runways.",
+      "suggestAlternate": "Suggest an alternate",
+      "suggestAlternateDesc": "Pick a nearby alternate port when the arrival be set.",
+      "windRunwayHint": "Into-wind runway hint",
+      "windRunwayHintDesc": "Offer the runway facing the METAR wind under the picker.",
+      "suggestions": "Suggestions",
+      "autoRouteNewPlan": "Auto course a new plan",
+      "autoRouteNewPlanDesc": "Chart a lane course as soon as both ports be set.",
+      "restricted": "Forbidden waters",
+      "restrictedDesc": "Sea lanes cross 'em; sailin' round costs miles.",
+      "restrictedCross": "Cross on the lanes",
+      "restrictedAvoid": "Sail around",
+      "maxCruise": "Cruise ceiling",
+      "maxCruiseDesc": "The suggested cruise never climbs above this level.",
+      "maxCruiseNone": "No ceiling",
+      "approach": "Approach type",
+      "approachDesc": "Which approach be suggested first for the runway.",
+      "approachPrecision": "ILS first",
+      "approachRnav": "RNAV first",
+      "alternateRange": "Alternate range",
+      "alternateRangeDesc": "How far from the arrival the alternate port may be."
     }
   },
   "sidebar": {

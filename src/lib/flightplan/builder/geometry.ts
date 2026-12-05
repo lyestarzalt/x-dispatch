@@ -74,15 +74,25 @@ export function minutesToNm(minutes: Minutes, category: RangeRingCategory): Naut
 
 /** Typical block burn per class, kg per hour: a narrow-body jet, a regional turboprop, a light piston. */
 const BURN_KG_PER_HOUR: Record<RangeRingCategory, number> = { jet: 2500, turboprop: 600, prop: 30 };
-const RESERVE_MINUTES = 45;
-const CONTINGENCY = 0.05;
+export interface FuelPolicy {
+  reserveMinutes: Minutes;
+  /** Contingency on the trip fuel, in percent. */
+  contingencyPercent: number;
+}
 
-/** Trip fuel plus five percent contingency and a 45 minute reserve, rounded to 10 kg. */
-export function estimateFuelKg(distanceNm: NauticalMiles, category: RangeRingCategory): Kilograms {
+/** Settings → Flight planner defaults: a 45 minute reserve and five percent contingency. */
+export const DEFAULT_FUEL_POLICY: FuelPolicy = { reserveMinutes: 45, contingencyPercent: 5 };
+
+/** Trip fuel plus the contingency and the reserve of the policy, rounded to 10 kg. */
+export function estimateFuelKg(
+  distanceNm: NauticalMiles,
+  category: RangeRingCategory,
+  policy: FuelPolicy = DEFAULT_FUEL_POLICY
+): Kilograms {
   if (distanceNm <= 0) return 0 as Kilograms;
   const perMinute = BURN_KG_PER_HOUR[category] / 60;
   const trip = estimateMinutes(distanceNm, category) * perMinute;
-  const block = trip * (1 + CONTINGENCY) + RESERVE_MINUTES * perMinute;
+  const block = trip * (1 + policy.contingencyPercent / 100) + policy.reserveMinutes * perMinute;
   return (Math.round(block / 10) * 10) as Kilograms;
 }
 
@@ -93,9 +103,12 @@ export function estimateFuelKg(distanceNm: NauticalMiles, category: RangeRingCat
 export function suggestCruiseAltitudeFt(
   distanceNm: NauticalMiles,
   category: RangeRingCategory,
-  eastbound: boolean
+  eastbound: boolean,
+  /** Settings → Flight planner ceiling; the suggestion stays on or under it. */
+  maxFt: Feet | null = null
 ): Feet {
-  const cap = category === 'jet' ? 41000 : category === 'turboprop' ? 27000 : 11000;
+  const classCap = category === 'jet' ? 41000 : category === 'turboprop' ? 27000 : 11000;
+  const cap = maxFt === null ? classCap : Math.min(classCap, Math.floor(maxFt / 1000) * 1000);
   const perNm = category === 'jet' ? 150 : category === 'turboprop' ? 110 : 60;
   const floor = category === 'prop' ? 3000 : 6000;
   const alt = Math.min(cap, Math.max(floor, Math.round((distanceNm * perNm) / 1000) * 1000));

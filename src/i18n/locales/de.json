@@ -265,6 +265,7 @@
     "save": "In X-Plane speichern",
     "saved": "Gespeichert unter {{path}}",
     "saveFailed": "Speichern in X-Plane fehlgeschlagen ({{error}}). Prüfe den X-Plane-Ordner in den Einstellungen.",
+    "saveFor": "Für ein Add-on speichern",
     "light": {
       "phase": {
         "day": "Tag",
@@ -302,7 +303,18 @@
     "cruiseConflictPlain": "Die Route braucht {{floor}} oder höher und {{ceiling}} oder tiefer. Keine Höhe passt zu beiden.",
     "levelsBetween": "{{min}} bis {{max}}",
     "levelsFrom": "ab {{min}}",
-    "levelsUpTo": "bis {{max}}"
+    "levelsUpTo": "bis {{max}}",
+    "aircraftNotFound": "{{addon}} wurde im Aircraft-Ordner nicht gefunden.",
+    "defaultFormat": "Standard",
+    "saveAs": {
+      "menu": "Speichern unter …",
+      "title": "Speichern unter",
+      "description": "Datei benennen und das FMS wählen, für das sie ist.",
+      "name": "Dateiname",
+      "nameHint": "Großbuchstaben, Ziffern, Bindestrich und Unterstrich; im CDU wird der Name ohne Endung eingegeben.",
+      "format": "Format"
+    },
+    "saveTo": "Für {{target}} speichern"
   },
   "toolbar": {
     "clock": {
@@ -505,7 +517,8 @@
       "logs": "X-Plane-Protokolle",
       "flights": "Flüge",
       "tablet": "Tablet-Zugriff",
-      "assistant": "KI-Assistenten"
+      "assistant": "KI-Assistenten",
+      "planner": "Flugplaner"
     },
     "airports": {
       "description": "Verwalten Sie Ihre Favoriten und den Heimatflughafen.",
@@ -1105,6 +1118,54 @@
       "toolCalls_one": "{{count}} Aktion",
       "toolCalls_other": "{{count}} Aktionen",
       "accessSection": "Zugriff"
+    },
+    "planner": {
+      "description": "Wie der Planer eine Route sucht, schätzt und speichert.",
+      "saving": "Speichern",
+      "format": "Format der Speichern-Taste",
+      "formatDesc": "Die Datei der Speichern-Taste; das Menü bietet den Rest.",
+      "askFileName": "Nach einem Dateinamen fragen",
+      "askFileNameDesc": "Speichern öffnet den Dialog für Name und Format statt ORIGDEST zu schreiben.",
+      "routing": "Auto-Route",
+      "airways": "Luftstraßen",
+      "airwaysDesc": "Welches Luftstraßennetz die Auto-Route nutzt.",
+      "airwaysCruise": "Nach Reiseflughöhe",
+      "airwaysHigh": "Obere Luftstraßen",
+      "airwaysLow": "Untere Luftstraßen",
+      "directLegs": "Direktstrecken",
+      "directLegsDesc": "Lange Umwege mit Direktstrecken zwischen Fixes abkürzen.",
+      "fuel": "Kraftstoffschätzung",
+      "reserve": "Endreserve",
+      "reserveDesc": "Minuten Holding-Kraftstoff in der Blockschätzung.",
+      "reserveInvalid": "0 bis 180 Minuten.",
+      "contingency": "Contingency",
+      "contingencyDesc": "Anteil des Streckenkraftstoffs in der Schätzung.",
+      "reset": "Zurücksetzen",
+      "class": "Flugzeugklasse",
+      "classDesc": "Geschwindigkeit und Verbrauch eines neuen Plans.",
+      "classAircraft": "Aus dem Flug-Setup",
+      "suggestProcedures": "Verfahren vorschlagen",
+      "suggestProceduresDesc": "Leere SID-, STAR- und Anflugfelder für die Pisten füllen.",
+      "suggestAlternate": "Ausweichplatz vorschlagen",
+      "suggestAlternateDesc": "Nahen Ausweichplatz wählen, sobald das Ziel steht.",
+      "windRunwayHint": "Hinweis auf Gegenwindpiste",
+      "windRunwayHintDesc": "Die Piste gegen den METAR-Wind unter der Auswahl anbieten.",
+      "suggestions": "Vorschläge",
+      "autoRouteNewPlan": "Neuen Plan automatisch routen",
+      "autoRouteNewPlanDesc": "Luftstraßenroute bauen, sobald beide Flughäfen gesetzt sind.",
+      "restricted": "Sperrgebiete",
+      "restrictedDesc": "Luftstraßen kreuzen sie; ein Umweg kostet Meilen.",
+      "restrictedCross": "Auf Luftstraßen kreuzen",
+      "restrictedAvoid": "Umfliegen",
+      "maxCruise": "Reiseflug-Obergrenze",
+      "maxCruiseDesc": "Die vorgeschlagene Reiseflughöhe bleibt darunter.",
+      "maxCruiseNone": "Keine Grenze",
+      "approach": "Anflugart",
+      "approachDesc": "Welcher Anflug zuerst vorgeschlagen wird.",
+      "approachPrecision": "ILS zuerst",
+      "approachRnav": "RNAV zuerst",
+      "alternateRange": "Ausweich-Reichweite",
+      "alternateRangeDesc": "Wie weit der Ausweichplatz vom Ziel liegen darf."
     }
   },
   "sidebar": {

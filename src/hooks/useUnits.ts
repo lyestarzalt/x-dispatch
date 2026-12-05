@@ -36,7 +36,8 @@ type UnitPreferences = ReturnType<typeof useSettingsStore.getState>['map']['unit
  */
 export function buildUnitFormatters(units: UnitPreferences, t: Translate) {
   return {
-    distance: (nm: NauticalMiles) => formatDistance(nm, units.distance, t),
+    distance: (nm: NauticalMiles, fractionDigits: 0 | 1 = 1) =>
+      formatDistance(nm, units.distance, t, fractionDigits),
     altitude: (ft: Feet) => formatAltitude(ft, units.altitude, t),
     // Runway lengths and other ground lengths, apart from altitude (Settings → Units).
     length: (ft: Feet) => formatLength(ft, units.length, t),

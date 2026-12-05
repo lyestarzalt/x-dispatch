@@ -9,7 +9,7 @@ import type {
   ResolvedProcedureWaypoint,
 } from '@/types/navigation';
 import type { NauticalMiles } from '@/types/units';
-import type { ProcedureChoice, RouteJoin } from './types';
+import type { ApproachPreference, ProcedureChoice, RouteJoin } from './types';
 
 export interface ProcedureParts {
   sid?: ResolvedProcedure;
@@ -398,6 +398,20 @@ export function planForFile(base: FMSFlightPlan, parts: ProcedureParts): FMSFlig
   return { ...base, ...header(base, parts), waypoints };
 }
 
+/**
+ * The plan for a file that names no procedure, or for a route line: airports and the
+ * enroute fixes between the procedures, with the SID exit and STAR entry kept so the
+ * FMS has a fix to join each procedure to.
+ */
+export function planForRoute(base: FMSFlightPlan, parts: ProcedureParts): FMSFlightPlan {
+  const { departure, arrival, enroute } = splitBase(base, parts);
+  const waypoints: FMSWaypoint[] = [];
+  if (departure) waypoints.push(departure);
+  waypoints.push(...enroute);
+  if (arrival) waypoints.push(arrival);
+  return { ...base, ...header(base, parts), waypoints };
+}
+
 export interface DrawingHints {
   runwayEnds?: EnrichedFlightPlan['runwayEnds'];
   firstTurn?: EnrichedFlightPlan['firstTurn'];
@@ -436,11 +450,15 @@ export function approachRunway(name: string): string | undefined {
   return /^[A-Z](\d{2}[LCR]?)/.exec(name.toUpperCase())?.[1];
 }
 
-/** Preference between approach types for the same runway: precision first. */
-const APPROACH_TYPE_ORDER = ['I', 'L', 'R', 'D', 'V', 'N'];
-function approachPriority(name: string): number {
-  const index = APPROACH_TYPE_ORDER.indexOf(name.charAt(0).toUpperCase());
-  return index === -1 ? APPROACH_TYPE_ORDER.length : index;
+/** Preference between approach types for the same runway, by the CIFP name's first letter. */
+const APPROACH_TYPE_ORDER: Record<ApproachPreference, string[]> = {
+  precision: ['I', 'L', 'R', 'D', 'V', 'N'],
+  rnav: ['R', 'I', 'L', 'D', 'V', 'N'],
+};
+function approachPriority(name: string, preference: ApproachPreference): number {
+  const order = APPROACH_TYPE_ORDER[preference];
+  const index = order.indexOf(name.charAt(0).toUpperCase());
+  return index === -1 ? order.length : index;
 }
 
 export interface ProcedureSuggestionInput {
@@ -454,6 +472,8 @@ export interface ProcedureSuggestionInput {
   lastEnrouteFixId?: string;
   /** An already chosen STAR; its exit decides the approach transition. */
   star?: ResolvedProcedure;
+  /** Which approach type comes first; precision unless Settings say RNAV. */
+  approachPreference?: ApproachPreference;
 }
 
 export interface ProcedureSuggestions {
@@ -498,8 +518,10 @@ export function suggestProcedures(input: ProcedureSuggestionInput): ProcedureSug
   if (input.arrivalRunway) {
     const runway = input.arrivalRunway.toUpperCase();
     const forRunway = input.approaches.filter((a) => approachRunway(a.name) === runway);
+    const preference = input.approachPreference ?? 'precision';
     const bestName = [...new Set(forRunway.map((a) => a.name))].sort(
-      (a, b) => approachPriority(a) - approachPriority(b) || a.localeCompare(b)
+      (a, b) =>
+        approachPriority(a, preference) - approachPriority(b, preference) || a.localeCompare(b)
     )[0];
     if (bestName) {
       const variants = forRunway.filter((a) => a.name === bestName);

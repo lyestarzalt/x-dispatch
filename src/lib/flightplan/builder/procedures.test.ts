@@ -6,6 +6,7 @@ import {
   filedProcedureChoice,
   matchProcedure,
   planForFile,
+  planForRoute,
   proceduresForRunway,
   sidFirstTurn,
   sidInitialClimbNm,
@@ -82,6 +83,40 @@ const star: ResolvedProcedure = {
     wp('LOST', 0, 0, { resolved: false }),
   ],
 };
+
+describe('planForRoute', () => {
+  it('keeps the join fixes with the enroute legs and names the procedures in the header', () => {
+    const plan = planForRoute(base, { sid, star });
+    expect(plan.waypoints.map((w) => w.id)).toEqual(['EHAM', 'ARNEM', 'UNOKO', 'EDDF']);
+    expect(plan.departure.sid).toBe('ARNEM2S');
+    expect(plan.arrival.star).toBe('UNOKO1A');
+    expect(plan.arrival.starTransition).toBe('UNOKO');
+  });
+
+  it('drops enroute fixes the SID already flies over', () => {
+    const extra = {
+      ...base,
+      waypoints: [
+        base.waypoints[0]!,
+        {
+          type: 11 as const,
+          id: 'EH020',
+          via: 'DRCT',
+          altitude: 29000,
+          latitude: 52.2,
+          longitude: 5.0,
+        },
+        ...base.waypoints.slice(1),
+      ],
+    };
+    expect(planForRoute(extra, { sid }).waypoints.map((w) => w.id)).toEqual([
+      'EHAM',
+      'ARNEM',
+      'UNOKO',
+      'EDDF',
+    ]);
+  });
+});
 
 describe('composePlan', () => {
   it('stitches SID and STAR around the enroute legs without repeating join fixes', () => {
@@ -353,6 +388,51 @@ describe('suggestProcedures', () => {
     expect(s.star).toEqual({ name: 'MOLI2A', transition: null });
     // MOLI2A ends at SUGOL, so the SUGOL transition of the ILS is the one to fly.
     expect(s.approach).toEqual({ name: 'I36C', transition: 'SUGOL' });
+  });
+
+  it('puts RNAV first when the pilot prefers it, and still takes the ILS where there is no RNAV', () => {
+    const rnav = suggestProcedures({
+      sids: [],
+      stars: [],
+      approaches,
+      arrivalRunway: '36C',
+      approachPreference: 'rnav',
+    });
+    expect(rnav.approach).toEqual({ name: 'R36C', transition: null });
+    const precision = suggestProcedures({
+      sids: [],
+      stars: [],
+      approaches,
+      arrivalRunway: '36C',
+      approachPreference: 'precision',
+    });
+    expect(precision.approach).toEqual({ name: 'I36C', transition: null });
+    // Between a localizer-only and an RNAV approach the preference decides both ways.
+    const locAndRnav = [
+      proc('APPROACH', 'L27', null, null, ['FIX27', 'AM270']),
+      proc('APPROACH', 'R27', null, null, ['FIX27', 'AM270']),
+    ];
+    expect(
+      suggestProcedures({ sids: [], stars: [], approaches: locAndRnav, arrivalRunway: '27' })
+        .approach
+    ).toEqual({ name: 'L27', transition: null });
+    expect(
+      suggestProcedures({
+        sids: [],
+        stars: [],
+        approaches: locAndRnav,
+        arrivalRunway: '27',
+        approachPreference: 'rnav',
+      }).approach
+    ).toEqual({ name: 'R27', transition: null });
+    const noRnav = suggestProcedures({
+      sids: [],
+      stars: [],
+      approaches,
+      arrivalRunway: '18R',
+      approachPreference: 'rnav',
+    });
+    expect(noRnav.approach).toEqual({ name: 'I18R', transition: null });
   });
 
   it('falls back to the plain approach when no transition joins the route, and to nothing for an unknown runway', () => {

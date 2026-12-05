@@ -11,6 +11,7 @@ import {
   Palette,
   PlaneLanding,
   Rocket,
+  Route,
   Ruler,
   ScrollText,
   Star,
@@ -27,6 +28,7 @@ export type TabId =
   | 'units'
   | 'graphics'
   | 'flights'
+  | 'planner'
   | 'airports'
   | 'simbrief'
   | 'companion-apps'
@@ -55,6 +57,7 @@ export const SETTINGS_TABS: readonly TabConfig[] = [
   { id: 'units', icon: Ruler, labelKey: 'settings.tabs.units' },
   { id: 'graphics', icon: Monitor, labelKey: 'settings.tabs.graphics' },
   { id: 'flights', icon: PlaneLanding, labelKey: 'settings.tabs.flights' },
+  { id: 'planner', icon: Route, labelKey: 'settings.tabs.planner' },
   { id: 'airports', icon: Star, labelKey: 'settings.tabs.airports' },
   { id: 'simbrief', icon: CloudDownload, labelKey: 'settings.tabs.simbrief' },
   { id: 'companion-apps', icon: Boxes, labelKey: 'settings.tabs.companionApps' },

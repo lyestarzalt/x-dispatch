@@ -265,6 +265,7 @@
     "save": "X-Planeに保存",
     "saved": "{{path}} に保存しました",
     "saveFailed": "X-Plane に保存できませんでした（{{error}}）。設定で X-Plane フォルダーを確認してください。",
+    "saveFor": "アドオン用に保存",
     "light": {
       "phase": {
         "day": "昼",
@@ -302,7 +303,18 @@
     "cruiseConflictPlain": "このルートは {{floor}} 以上かつ {{ceiling}} 以下を求めています。両方に合う高度はありません。",
     "levelsBetween": "{{min}} から {{max}}",
     "levelsFrom": "{{min}} 以上",
-    "levelsUpTo": "{{max}} 以下"
+    "levelsUpTo": "{{max}} 以下",
+    "aircraftNotFound": "{{addon}} が Aircraft フォルダに見つかりません。",
+    "defaultFormat": "既定",
+    "saveAs": {
+      "menu": "名前を付けて保存…",
+      "title": "名前を付けて保存",
+      "description": "ファイル名を付け、対象の FMS を選びます。",
+      "name": "ファイル名",
+      "nameHint": "大文字、数字、ハイフン、アンダースコアのみ。CDU では拡張子なしで入力します。",
+      "format": "形式"
+    },
+    "saveTo": "{{target}} 用に保存"
   },
   "toolbar": {
     "clock": {
@@ -505,7 +517,8 @@
       "logs": "X-Plane ログ",
       "flights": "フライト",
       "tablet": "タブレット接続",
-      "assistant": "AIアシスタント"
+      "assistant": "AIアシスタント",
+      "planner": "フライトプランナー"
     },
     "airports": {
       "description": "お気に入りの空港と拠点空港を管理します。",
@@ -1105,6 +1118,54 @@
       "toolCalls_one": "{{count}} 件の操作",
       "toolCalls_other": "{{count}} 件の操作",
       "accessSection": "アクセス"
+    },
+    "planner": {
+      "description": "プランナーの経路探索、見積もり、保存の方法。",
+      "saving": "保存",
+      "format": "保存ボタンの形式",
+      "formatDesc": "保存ボタンが書き出すファイル。他はメニューから。",
+      "askFileName": "ファイル名を確認する",
+      "askFileNameDesc": "保存で ORIGDEST を書かず、名前と形式のダイアログを開きます。",
+      "routing": "自動ルート",
+      "airways": "航空路",
+      "airwaysDesc": "自動ルートが使う航空路のネットワーク。",
+      "airwaysCruise": "巡航高度に合わせる",
+      "airwaysHigh": "高高度航空路",
+      "airwaysLow": "低高度航空路",
+      "directLegs": "直行区間",
+      "directLegsDesc": "長い迂回をフィックス間の直行区間で短縮します。",
+      "fuel": "燃料見積もり",
+      "reserve": "最終予備燃料",
+      "reserveDesc": "ブロック見積もりに加える待機時間（分）。",
+      "reserveInvalid": "0〜180分で入力してください。",
+      "contingency": "不測燃料",
+      "contingencyDesc": "ブロック見積もりに加える区間燃料の割合。",
+      "reset": "リセット",
+      "class": "機体クラス",
+      "classDesc": "新しいプランが使う速度と燃費の基準。",
+      "classAircraft": "フライト設定から",
+      "suggestProcedures": "方式を提案",
+      "suggestProceduresDesc": "滑走路に合わせて空のSID・STAR・進入を埋めます。",
+      "suggestAlternate": "代替空港を提案",
+      "suggestAlternateDesc": "到着地を決めると近くの代替空港を選びます。",
+      "windRunwayHint": "向かい風滑走路のヒント",
+      "windRunwayHintDesc": "METARの風に向いた滑走路を選択欄の下に示します。",
+      "suggestions": "提案",
+      "autoRouteNewPlan": "新しいプランを自動ルート",
+      "autoRouteNewPlanDesc": "両空港を設定したらすぐに航空路のルートを作ります。",
+      "restricted": "制限空域",
+      "restrictedDesc": "航空路は通過します。迂回は距離が増えます。",
+      "restrictedCross": "航空路で通過",
+      "restrictedAvoid": "迂回する",
+      "maxCruise": "巡航高度の上限",
+      "maxCruiseDesc": "提案する巡航高度はこの高度を超えません。",
+      "maxCruiseNone": "上限なし",
+      "approach": "進入方式の種類",
+      "approachDesc": "滑走路に対して最初に提案する進入方式。",
+      "approachPrecision": "ILS優先",
+      "approachRnav": "RNAV優先",
+      "alternateRange": "代替空港の範囲",
+      "alternateRangeDesc": "到着地から代替空港までの最大距離。"
     }
   },
   "sidebar": {

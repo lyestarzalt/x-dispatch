@@ -265,6 +265,7 @@
     "save": "Salvar no X-Plane",
     "saved": "Salvo em {{path}}",
     "saveFailed": "Não foi possível salvar no X-Plane ({{error}}). Verifique a pasta do X-Plane nas Configurações.",
+    "saveFor": "Guardar para um add-on",
     "light": {
       "phase": {
         "day": "Dia",
@@ -302,7 +303,18 @@
     "cruiseConflictPlain": "A rota pede {{floor}} ou acima e {{ceiling}} ou abaixo. Nenhum nível serve para ambos.",
     "levelsBetween": "de {{min}} a {{max}}",
     "levelsFrom": "a partir de {{min}}",
-    "levelsUpTo": "até {{max}}"
+    "levelsUpTo": "até {{max}}",
+    "aircraftNotFound": "{{addon}} não foi encontrado na pasta Aircraft.",
+    "defaultFormat": "Predefinido",
+    "saveAs": {
+      "menu": "Guardar como…",
+      "title": "Guardar como",
+      "description": "Dê nome ao ficheiro e escolha o FMS a que se destina.",
+      "name": "Nome do ficheiro",
+      "nameHint": "Maiúsculas, dígitos, hífen e sublinhado; o CDU introduz o nome sem a extensão.",
+      "format": "Formato"
+    },
+    "saveTo": "Guardar para {{target}}"
   },
   "toolbar": {
     "clock": {
@@ -505,7 +517,8 @@
       "logs": "Registos do X-Plane",
       "flights": "Voos",
       "tablet": "Acesso por tablet",
-      "assistant": "Assistentes de IA"
+      "assistant": "Assistentes de IA",
+      "planner": "Planeador"
     },
     "airports": {
       "description": "Gira os seus aeroportos favoritos e o seu aeroporto base.",
@@ -1105,6 +1118,54 @@
       "toolCalls_one": "{{count}} ação",
       "toolCalls_other": "{{count}} ações",
       "accessSection": "Acesso"
+    },
+    "planner": {
+      "description": "Como o planejador traça, estima e salva um plano.",
+      "saving": "Guardar",
+      "format": "Formato do botão Guardar",
+      "formatDesc": "O ficheiro que o botão Guardar escreve; o menu oferece o resto.",
+      "askFileName": "Pedir um nome de ficheiro",
+      "askFileNameDesc": "Guardar abre o diálogo de nome e formato em vez de escrever ORIGDEST.",
+      "routing": "Rota automática",
+      "airways": "Aerovias",
+      "airwaysDesc": "Qual rede de aerovias a rota automática segue.",
+      "airwaysCruise": "Pelo nível de cruzeiro",
+      "airwaysHigh": "Aerovias altas",
+      "airwaysLow": "Aerovias baixas",
+      "directLegs": "Trechos diretos",
+      "directLegsDesc": "Encurtar um desvio longo com trechos diretos entre fixos.",
+      "fuel": "Estimativa de combustível",
+      "reserve": "Reserva final",
+      "reserveDesc": "Minutos de espera somados à estimativa de bloco.",
+      "reserveInvalid": "De 0 a 180 minutos.",
+      "contingency": "Contingência",
+      "contingencyDesc": "Parte do combustível de viagem somada ao bloco.",
+      "reset": "Redefinir",
+      "class": "Classe da aeronave",
+      "classDesc": "Velocidade e consumo com que um novo plano começa.",
+      "classAircraft": "Da preparação do voo",
+      "suggestProcedures": "Sugerir procedimentos",
+      "suggestProceduresDesc": "Preencher SID, STAR e aproximação vazios para as pistas.",
+      "suggestAlternate": "Sugerir alternado",
+      "suggestAlternateDesc": "Escolher um alternado próximo ao definir o destino.",
+      "windRunwayHint": "Pista contra o vento",
+      "windRunwayHintDesc": "Oferecer a pista contra o vento do METAR sob o seletor.",
+      "suggestions": "Sugestões",
+      "autoRouteNewPlan": "Rota automática no plano novo",
+      "autoRouteNewPlanDesc": "Traçar uma rota por aerovias assim que os dois aeroportos forem definidos.",
+      "restricted": "Áreas restritas",
+      "restrictedDesc": "As aerovias as cruzam; contornar custa milhas.",
+      "restrictedCross": "Cruzar por aerovias",
+      "restrictedAvoid": "Contornar",
+      "maxCruise": "Teto de cruzeiro",
+      "maxCruiseDesc": "O cruzeiro sugerido nunca passa deste nível.",
+      "maxCruiseNone": "Sem teto",
+      "approach": "Tipo de aproximação",
+      "approachDesc": "Qual aproximação é sugerida primeiro para a pista.",
+      "approachPrecision": "ILS primeiro",
+      "approachRnav": "RNAV primeiro",
+      "alternateRange": "Alcance do alternado",
+      "alternateRangeDesc": "A que distância do destino o alternado pode ficar."
     }
   },
   "sidebar": {

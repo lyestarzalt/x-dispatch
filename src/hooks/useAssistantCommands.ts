@@ -845,7 +845,7 @@ export async function runAssistantCommand(
         return fail('The planner has no resolved plan. Call set_route or auto_route first.');
       }
       try {
-        const saved = await builder.saveToXPlane();
+        const saved = await builder.exportPlan();
         if (!saved) return fail('The plan could not be saved.');
         return done({ saved_as: saved.split(/[\\/]/).pop(), folder: 'Output/FMS plans' });
       } catch (err) {

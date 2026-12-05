@@ -5,10 +5,12 @@
  */
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import type { RangeRingCategory } from '@/types/layers';
+import type { NauticalMiles } from '@/types/units';
 import { type LatLon, greatCircleNm } from './geometry';
 
 const MIN_NM = 20;
-const MAX_NM = 150;
+/** How far out the search goes unless Settings → Flight planner says otherwise. */
+export const DEFAULT_ALTERNATE_MAX_NM = 150 as NauticalMiles;
 /** A single-runway field costs this many miles against a multi-runway one for jets. */
 const SINGLE_RUNWAY_PENALTY_NM = 30;
 
@@ -16,7 +18,8 @@ export function suggestAlternate(
   airports: Airport[],
   arrival: LatLon & { icao: string },
   departureIcao: string | null,
-  category: RangeRingCategory
+  category: RangeRingCategory,
+  maxNm: NauticalMiles = DEFAULT_ALTERNATE_MAX_NM
 ): Airport | null {
   let best: Airport | null = null;
   let bestScore = Infinity;
@@ -25,7 +28,7 @@ export function suggestAlternate(
     if (category !== 'prop' && a.surfaceType !== 'paved') continue;
     if (a.runwayCount < 1) continue;
     const nm = greatCircleNm(arrival, { latitude: a.lat, longitude: a.lon });
-    if (nm < MIN_NM || nm > MAX_NM) continue;
+    if (nm < MIN_NM || nm > maxNm) continue;
     const score = nm + (category === 'jet' && a.runwayCount < 2 ? SINGLE_RUNWAY_PENALTY_NM : 0);
     if (score < bestScore) {
       bestScore = score;

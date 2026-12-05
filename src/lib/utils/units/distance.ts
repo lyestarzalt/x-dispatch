@@ -27,9 +27,15 @@ export function convertDistance(nm: NauticalMiles, unit: DistanceUnit): number {
 }
 
 /** Canonical NM -> localized display string with suffix, e.g. "12.5 NM". */
-export function formatDistance(nm: NauticalMiles, unit: DistanceUnit, t: Translate): string {
-  const value = roundForDisplay(convertDistance(nm, unit), 1);
-  return `${value.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${t(SUFFIX_KEY[unit])}`;
+export function formatDistance(
+  nm: NauticalMiles,
+  unit: DistanceUnit,
+  t: Translate,
+  /** One decimal by default; 0 for a round figure such as a range choice. */
+  fractionDigits: 0 | 1 = 1
+): string {
+  const value = roundForDisplay(convertDistance(nm, unit), fractionDigits);
+  return `${value.toLocaleString(undefined, { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits })} ${t(SUFFIX_KEY[unit])}`;
 }
 
 /** Display unit -> canonical NM, for user-typed values. */

@@ -17,6 +17,19 @@ const plan: FMSFlightPlan = {
 };
 
 describe('serializeFms', () => {
+  it('leaves every runway and procedure line out when asked', () => {
+    const lines = serializeFms(plan, { procedures: false }).split('\n');
+    expect(lines.slice(0, 6)).toEqual([
+      'I',
+      '1100 Version',
+      'CYCLE 2409',
+      'ADEP EHAM',
+      'ADES EDDF',
+      'NUMENR 4',
+    ]);
+    expect(parseFMSFile(lines.join('\n')).data?.departure.sid).toBeUndefined();
+  });
+
   it('round-trips through the parser', () => {
     const text = serializeFms(plan);
     const parsed = parseFMSFile(text);

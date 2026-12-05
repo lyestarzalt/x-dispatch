@@ -55,6 +55,14 @@ import {
 } from './lib/flightStrip/windowOptions';
 import { autoRouteInWorker, stopAutoRouteWorker } from './lib/flightplan/builder/autoRouteWorker';
 import { NAT_TRACK_RE } from './lib/flightplan/builder/routeTokens';
+import type {
+  AirwayPreference,
+  PlanExportArgs,
+  RestrictedAirspacePolicy,
+} from './lib/flightplan/builder/types';
+import { appendCorteRoute } from './lib/flightplan/export/exportFile';
+import { resolveExportDir } from './lib/flightplan/export/exportFolders';
+import { isPlanExportFormatId, planExportFormat } from './lib/flightplan/export/formats';
 import { registerSharedPlanIpc } from './lib/flightplan/sharedPlanIpc';
 import { MENU_COMMANDS, type MenuCommand, buildAppMenuTemplate } from './lib/nativeShell/appMenu';
 import {
@@ -2480,8 +2488,19 @@ function registerIpcHandlers() {
         await import('./lib/flightplan/builder/autoRouteInProcess');
       const { refreshOceanicTracks } = await import('./lib/flightplan/builder/oceanicTracks');
       await refreshOceanicTracks();
-      const { departure, arrival, cruiseAltitudeFt, routeFrom, routeTo, exits, entries, track } =
-        request as import('./lib/flightplan/builder/types').AutoRouteRequest;
+      const {
+        departure,
+        arrival,
+        cruiseAltitudeFt,
+        routeFrom,
+        routeTo,
+        exits,
+        entries,
+        track,
+        airways,
+        directLegs,
+        restrictedAirspace,
+      } = request as import('./lib/flightplan/builder/types').AutoRouteRequest;
       if (!departure || !arrival) return null;
       const input = {
         departure,
@@ -2491,6 +2510,11 @@ function registerIpcHandlers() {
         exits,
         entries,
         cruiseAltitudeFt,
+        airways: (airways === 'high' || airways === 'low' ? airways : 'cruise') as AirwayPreference,
+        directLegs: directLegs !== false,
+        restrictedAirspace: (restrictedAirspace === 'avoid'
+          ? 'avoid'
+          : 'cross') as RestrictedAirspacePolicy,
         track: typeof track === 'string' && NAT_TRACK_RE.test(track) ? track : undefined,
       };
       const startedAt = Date.now();
@@ -2540,25 +2564,51 @@ function registerIpcHandlers() {
     }
   });
 
-  handle('flightplan:saveFms', async (_, args: { stem?: unknown; content?: unknown }) => {
-    const stem = typeof args?.stem === 'string' ? args.stem.replace(/[^A-Za-z0-9_-]/g, '') : '';
+  handle('flightplan:exportPlan', async (_, args: Partial<PlanExportArgs> | undefined) => {
+    const format = isPlanExportFormatId(args?.format) ? args.format : null;
+    const filename = typeof args?.filename === 'string' ? args.filename : '';
     const content = typeof args?.content === 'string' ? args.content : '';
-    if (!stem || !content || content.length > 1_000_000) {
-      return { success: false, error: 'Invalid flight plan' };
+    // The name is the format's own: a fixed file (corte.in) or the format's extension, so a
+    // remote client cannot drop a file of another kind into the add-on's folder.
+    const file = format ? planExportFormat(format).file : null;
+    const nameFits =
+      file !== null &&
+      ('name' in file
+        ? filename === file.name
+        : /^[A-Za-z0-9_-]+\.[a-z]+$/.test(filename) && filename.endsWith(file.extension));
+    if (!format || !nameFits || !content || content.length > 1_000_000) {
+      return { success: false, code: 'invalid', error: 'Invalid flight plan' };
     }
     const xplanePath = dataManager.getXPlanePath();
-    if (!xplanePath) return { success: false, error: 'X-Plane path is not set' };
-    const dir = path.join(xplanePath, 'Output', 'FMS plans');
-    const target = path.join(dir, `${stem}.fms`);
+    if (!xplanePath) {
+      return { success: false, code: 'no_xplane_path', error: 'X-Plane path is not set' };
+    }
+    const dir = await resolveExportDir(xplanePath, format, {
+      platform: process.platform,
+      documentsPath: app.getPath('documents'),
+      gtnSimData: process.env.GTNSIMDATA,
+    });
+    if (!dir) {
+      logger.main.warn(`Flight plan export: no aircraft folder for ${format}`);
+      return { success: false, code: 'aircraft_not_found', error: 'Aircraft not found' };
+    }
+    const target = path.join(dir, filename);
     try {
       await fs.promises.mkdir(dir, { recursive: true });
-      await fs.promises.writeFile(target, content, 'utf-8');
-      logger.main.info(`Flight plan written to ${target}`);
+      if (planExportFormat(format).mode === 'append') {
+        const existing = fs.existsSync(target) ? await fs.promises.readFile(target, 'utf-8') : '';
+        const { text, name } = appendCorteRoute(existing, content);
+        await fs.promises.writeFile(target, text, 'utf-8');
+        logger.main.info(`Flight plan ${name} appended to ${target}`);
+      } else {
+        await fs.promises.writeFile(target, content, 'utf-8');
+        logger.main.info(`Flight plan written to ${target}`);
+      }
       return { success: true, path: target };
     } catch (err) {
       const reason = errorMessage(err);
       logger.main.warn(`Flight plan write failed for ${target}: ${reason}`);
-      return { success: false, error: reason };
+      return { success: false, code: 'write_failed', error: reason };
     }
   });
 

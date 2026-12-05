@@ -265,6 +265,7 @@
     "save": "Save to X-Plane",
     "saved": "Saved to {{path}}",
     "saveFailed": "Couldn't save to X-Plane ({{error}}). Check the X-Plane folder in Settings.",
+    "saveFor": "Save for an add-on",
     "light": {
       "phase": {
         "day": "Day",
@@ -302,7 +303,18 @@
     "cruiseConflictPlain": "The route needs {{floor}} or higher and {{ceiling}} or lower. No level fits both.",
     "levelsBetween": "{{min}} to {{max}}",
     "levelsFrom": "from {{min}}",
-    "levelsUpTo": "up to {{max}}"
+    "levelsUpTo": "up to {{max}}",
+    "aircraftNotFound": "{{addon}} was not found in the Aircraft folder.",
+    "defaultFormat": "Default",
+    "saveAs": {
+      "menu": "Save as…",
+      "title": "Save as",
+      "description": "Name the file and pick the FMS it is for.",
+      "name": "File name",
+      "nameHint": "Capitals, digits, dash and underscore; the CDU keys the name without the extension.",
+      "format": "Format"
+    },
+    "saveTo": "Save for {{target}}"
   },
   "toolbar": {
     "clock": {
@@ -505,7 +517,8 @@
       "logs": "X-Plane logs",
       "flights": "Flights",
       "tablet": "Tablet access",
-      "assistant": "AI assistants"
+      "assistant": "AI assistants",
+      "planner": "Flight planner"
     },
     "airports": {
       "description": "Manage your favorite airports and home base.",
@@ -1105,6 +1118,54 @@
       "toolCalls_one": "{{count}} action",
       "toolCalls_other": "{{count}} actions",
       "accessSection": "Access"
+    },
+    "planner": {
+      "description": "How the planner routes, estimates and saves a plan.",
+      "saving": "Saving",
+      "format": "Save button format",
+      "formatDesc": "The file the Save button writes; the menu offers the rest.",
+      "askFileName": "Ask for a file name",
+      "askFileNameDesc": "Save opens the name and format dialog instead of writing ORIGDEST.",
+      "routing": "Auto route",
+      "airways": "Airways",
+      "airwaysDesc": "Which airway network the auto route follows.",
+      "airwaysCruise": "By cruise level",
+      "airwaysHigh": "High airways",
+      "airwaysLow": "Low airways",
+      "directLegs": "Direct legs",
+      "directLegsDesc": "Cut a long airway detour with direct legs between fixes.",
+      "fuel": "Fuel estimate",
+      "reserve": "Final reserve",
+      "reserveDesc": "Minutes of holding fuel added to the block estimate.",
+      "reserveInvalid": "0 to 180 minutes.",
+      "contingency": "Contingency",
+      "contingencyDesc": "Share of the trip fuel added to the block estimate.",
+      "reset": "Reset",
+      "class": "Aircraft class",
+      "classDesc": "Speed and fuel figures a new plan starts with.",
+      "classAircraft": "From Flight setup",
+      "suggestProcedures": "Suggest procedures",
+      "suggestProceduresDesc": "Fill empty SID, STAR and approach slots for the runways.",
+      "suggestAlternate": "Suggest an alternate",
+      "suggestAlternateDesc": "Pick a nearby alternate when the arrival is set.",
+      "windRunwayHint": "Into-wind runway hint",
+      "windRunwayHintDesc": "Offer the runway facing the METAR wind under the picker.",
+      "suggestions": "Suggestions",
+      "autoRouteNewPlan": "Auto route a new plan",
+      "autoRouteNewPlanDesc": "Build an airway route as soon as both airports are set.",
+      "restricted": "Restricted areas",
+      "restrictedDesc": "Airways cross them; routing round costs miles.",
+      "restrictedCross": "Cross on airways",
+      "restrictedAvoid": "Route around",
+      "maxCruise": "Cruise ceiling",
+      "maxCruiseDesc": "The suggested cruise never goes above this level.",
+      "maxCruiseNone": "No ceiling",
+      "approach": "Approach type",
+      "approachDesc": "Which approach is suggested first for the runway.",
+      "approachPrecision": "ILS first",
+      "approachRnav": "RNAV first",
+      "alternateRange": "Alternate range",
+      "alternateRangeDesc": "How far from the arrival the alternate may be."
     }
   },
   "sidebar": {
