@@ -12,7 +12,7 @@ import type {
   FlightStripGripRect,
   FlightStripWindowOptions,
 } from '@/lib/flightStrip/windowOptions';
-import type { AutoRouteRequest, PlanDraft } from '@/lib/flightplan/builder/types';
+import type { AutoRouteRequest, PlanDraft, PlanExportArgs } from '@/lib/flightplan/builder/types';
 import type { SharedPlanDoc } from '@/lib/flightplan/sharedPlan';
 import type { MenuCommand } from '@/lib/nativeShell/appMenu';
 import type { AppAction } from '@/lib/nativeShell/appUrl';
@@ -318,7 +318,7 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       resolveRoute: (draft: PlanDraft) => t.invoke('flightplan:resolveRoute', draft),
       autoRoute: (request: AutoRouteRequest) => t.invoke('flightplan:autoRoute', request),
       oceanicTracks: () => t.invoke('flightplan:oceanicTracks'),
-      saveFms: (args: { stem: string; content: string }) => t.invoke('flightplan:saveFms', args),
+      exportPlan: (args: PlanExportArgs) => t.invoke('flightplan:exportPlan', args),
       getShared: () => t.invoke('plan:get'),
       setShared: (doc: SharedPlanDoc) => t.send('plan:set', doc),
       onSharedChanged: (callback: (doc: SharedPlanDoc) => void) => t.on('plan:changed', callback),

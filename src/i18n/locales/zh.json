@@ -265,6 +265,7 @@
     "save": "保存到 X-Plane",
     "saved": "已保存到 {{path}}",
     "saveFailed": "无法保存到 X-Plane（{{error}}）。请在设置中检查 X-Plane 文件夹。",
+    "saveFor": "保存给插件机模",
     "light": {
       "phase": {
         "day": "白昼",
@@ -302,7 +303,18 @@
     "cruiseConflictPlain": "此航线要求 {{floor}} 或更高且 {{ceiling}} 或更低。没有同时适合的高度层。",
     "levelsBetween": "{{min}} 至 {{max}}",
     "levelsFrom": "{{min}} 以上",
-    "levelsUpTo": "{{max}} 以下"
+    "levelsUpTo": "{{max}} 以下",
+    "aircraftNotFound": "在 Aircraft 文件夹中找不到 {{addon}}。",
+    "defaultFormat": "默认",
+    "saveAs": {
+      "menu": "另存为…",
+      "title": "另存为",
+      "description": "为文件命名并选择它对应的 FMS。",
+      "name": "文件名",
+      "nameHint": "大写字母、数字、连字符和下划线；CDU 输入时不带扩展名。",
+      "format": "格式"
+    },
+    "saveTo": "保存给 {{target}}"
   },
   "toolbar": {
     "clock": {
@@ -505,7 +517,8 @@
       "logs": "X-Plane 日志",
       "flights": "飞行",
       "tablet": "平板访问",
-      "assistant": "AI 助手"
+      "assistant": "AI 助手",
+      "planner": "飞行计划器"
     },
     "airports": {
       "description": "管理收藏机场和基地机场。",
@@ -1105,6 +1118,39 @@
       "toolCalls_one": "{{count}} 次操作",
       "toolCalls_other": "{{count}} 次操作",
       "accessSection": "访问"
+    },
+    "planner": {
+      "description": "规划器如何寻路、估算和保存计划。",
+      "saving": "保存",
+      "format": "保存按钮格式",
+      "formatDesc": "保存按钮写出的文件，其余在菜单中。",
+      "askFileName": "询问文件名",
+      "askFileNameDesc": "保存会打开名称和格式对话框，而不是直接写入 ORIGDEST。",
+      "routing": "自动航路",
+      "airways": "航路网络",
+      "airwaysDesc": "自动航路使用哪一套航路网络。",
+      "airwaysCruise": "按巡航高度",
+      "airwaysHigh": "高空航路",
+      "airwaysLow": "低空航路",
+      "directLegs": "直飞航段",
+      "directLegsDesc": "用定位点之间的直飞航段缩短过长的绕行。",
+      "fuel": "燃油估算",
+      "reserve": "最终备份油",
+      "reserveDesc": "计入总油量估算的等待分钟数。",
+      "reserveInvalid": "请输入 0 到 180 分钟。",
+      "contingency": "应急油",
+      "contingencyDesc": "计入总油量估算的航程油比例。",
+      "reset": "重置",
+      "newPlan": "新计划",
+      "class": "机型类别",
+      "classDesc": "新计划采用的速度和油耗基准。",
+      "classAircraft": "来自飞行设置",
+      "suggestProcedures": "建议程序",
+      "suggestProceduresDesc": "按跑道填入空缺的 SID、STAR 和进近。",
+      "suggestAlternate": "建议备降场",
+      "suggestAlternateDesc": "设定目的地后选择附近的备降场。",
+      "windRunwayHint": "逆风跑道提示",
+      "windRunwayHintDesc": "在跑道选择下方提示迎 METAR 风向的跑道。"
     }
   },
   "sidebar": {

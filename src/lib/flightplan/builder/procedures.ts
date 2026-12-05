@@ -398,6 +398,20 @@ export function planForFile(base: FMSFlightPlan, parts: ProcedureParts): FMSFlig
   return { ...base, ...header(base, parts), waypoints };
 }
 
+/**
+ * The plan for a file that names no procedure, or for a route line: airports and the
+ * enroute fixes between the procedures, with the SID exit and STAR entry kept so the
+ * FMS has a fix to join each procedure to.
+ */
+export function planForRoute(base: FMSFlightPlan, parts: ProcedureParts): FMSFlightPlan {
+  const { departure, arrival, enroute } = splitBase(base, parts);
+  const waypoints: FMSWaypoint[] = [];
+  if (departure) waypoints.push(departure);
+  waypoints.push(...enroute);
+  if (arrival) waypoints.push(arrival);
+  return { ...base, ...header(base, parts), waypoints };
+}
+
 export interface DrawingHints {
   runwayEnds?: EnrichedFlightPlan['runwayEnds'];
   firstTurn?: EnrichedFlightPlan['firstTurn'];

@@ -404,6 +404,7 @@ export const ANALYTICS_SETTINGS_TABS = [
   'units',
   'graphics',
   'flights',
+  'planner',
   'airports',
   'simbrief',
   'companion-apps',

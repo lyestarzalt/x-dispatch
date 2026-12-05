@@ -265,6 +265,7 @@
     "save": "Guardar en X-Plane",
     "saved": "Guardado en {{path}}",
     "saveFailed": "No se pudo guardar en X-Plane ({{error}}). Revisa la carpeta de X-Plane en Ajustes.",
+    "saveFor": "Guardar para un add-on",
     "light": {
       "phase": {
         "day": "Día",
@@ -302,7 +303,18 @@
     "cruiseConflictPlain": "La ruta pide {{floor}} o más y {{ceiling}} o menos. Ningún nivel vale para ambos.",
     "levelsBetween": "de {{min}} a {{max}}",
     "levelsFrom": "desde {{min}}",
-    "levelsUpTo": "hasta {{max}}"
+    "levelsUpTo": "hasta {{max}}",
+    "aircraftNotFound": "No se encontró {{addon}} en la carpeta Aircraft.",
+    "defaultFormat": "Predeterminado",
+    "saveAs": {
+      "menu": "Guardar como…",
+      "title": "Guardar como",
+      "description": "Pon nombre al archivo y elige el FMS al que va.",
+      "name": "Nombre del archivo",
+      "nameHint": "Mayúsculas, dígitos, guion y guion bajo; el CDU teclea el nombre sin la extensión.",
+      "format": "Formato"
+    },
+    "saveTo": "Guardar para {{target}}"
   },
   "toolbar": {
     "clock": {
@@ -505,7 +517,8 @@
       "logs": "Registros de X-Plane",
       "flights": "Vuelos",
       "tablet": "Acceso desde tablet",
-      "assistant": "Asistentes de IA"
+      "assistant": "Asistentes de IA",
+      "planner": "Planificador"
     },
     "airports": {
       "description": "Gestiona tus aeropuertos favoritos y tu aeropuerto base.",
@@ -1105,6 +1118,39 @@
       "toolCalls_one": "{{count}} acción",
       "toolCalls_other": "{{count}} acciones",
       "accessSection": "Acceso"
+    },
+    "planner": {
+      "description": "Cómo el planificador traza, estima y guarda un plan.",
+      "saving": "Guardado",
+      "format": "Formato del botón Guardar",
+      "formatDesc": "El archivo del botón Guardar; el menú ofrece el resto.",
+      "askFileName": "Pedir un nombre de archivo",
+      "askFileNameDesc": "Guardar abre el diálogo de nombre y formato en vez de escribir ORIGDEST.",
+      "routing": "Ruta automática",
+      "airways": "Aerovías",
+      "airwaysDesc": "Qué red de aerovías sigue la ruta automática.",
+      "airwaysCruise": "Según el nivel de crucero",
+      "airwaysHigh": "Aerovías altas",
+      "airwaysLow": "Aerovías bajas",
+      "directLegs": "Tramos directos",
+      "directLegsDesc": "Acortar un rodeo largo con tramos directos entre fijos.",
+      "fuel": "Estimación de combustible",
+      "reserve": "Reserva final",
+      "reserveDesc": "Minutos de espera añadidos a la estimación de bloque.",
+      "reserveInvalid": "De 0 a 180 minutos.",
+      "contingency": "Contingencia",
+      "contingencyDesc": "Parte del combustible de viaje añadida al bloque.",
+      "reset": "Restablecer",
+      "newPlan": "Plan nuevo",
+      "class": "Clase de aeronave",
+      "classDesc": "Velocidad y consumo con que empieza un plan nuevo.",
+      "classAircraft": "De Preparar vuelo",
+      "suggestProcedures": "Sugerir procedimientos",
+      "suggestProceduresDesc": "Rellenar SID, STAR y aproximación vacíos para las pistas.",
+      "suggestAlternate": "Sugerir alternativo",
+      "suggestAlternateDesc": "Elegir un alternativo cercano al fijar el destino.",
+      "windRunwayHint": "Pista contra el viento",
+      "windRunwayHintDesc": "Ofrecer la pista contra el viento METAR bajo el selector."
     }
   },
   "sidebar": {

@@ -265,6 +265,7 @@
     "save": "Enregistrer dans X-Plane",
     "saved": "Enregistré dans {{path}}",
     "saveFailed": "Impossible d'enregistrer dans X-Plane ({{error}}). Vérifiez le dossier X-Plane dans les Paramètres.",
+    "saveFor": "Enregistrer pour un add-on",
     "light": {
       "phase": {
         "day": "Jour",
@@ -302,7 +303,18 @@
     "cruiseConflictPlain": "La route demande {{floor}} ou plus et {{ceiling}} ou moins. Aucun niveau ne convient aux deux.",
     "levelsBetween": "de {{min}} à {{max}}",
     "levelsFrom": "à partir de {{min}}",
-    "levelsUpTo": "jusqu'à {{max}}"
+    "levelsUpTo": "jusqu'à {{max}}",
+    "aircraftNotFound": "{{addon}} est introuvable dans le dossier Aircraft.",
+    "defaultFormat": "Par défaut",
+    "saveAs": {
+      "menu": "Enregistrer sous…",
+      "title": "Enregistrer sous",
+      "description": "Nommez le fichier et choisissez le FMS auquel il est destiné.",
+      "name": "Nom du fichier",
+      "nameHint": "Majuscules, chiffres, tiret et tiret bas ; le CDU saisit le nom sans l’extension.",
+      "format": "Format"
+    },
+    "saveTo": "Enregistrer pour {{target}}"
   },
   "toolbar": {
     "clock": {
@@ -505,7 +517,8 @@
       "logs": "Journaux X-Plane",
       "flights": "Vols",
       "tablet": "Accès tablette",
-      "assistant": "Assistants IA"
+      "assistant": "Assistants IA",
+      "planner": "Planificateur"
     },
     "airports": {
       "description": "Gérez vos aéroports favoris et votre aéroport de base.",
@@ -1105,6 +1118,39 @@
       "toolCalls_one": "{{count}} action",
       "toolCalls_other": "{{count}} actions",
       "accessSection": "Accès"
+    },
+    "planner": {
+      "description": "Comment le planificateur trace, estime et enregistre un plan.",
+      "saving": "Enregistrement",
+      "format": "Format du bouton Enregistrer",
+      "formatDesc": "Le fichier du bouton Enregistrer ; le menu offre le reste.",
+      "askFileName": "Demander un nom de fichier",
+      "askFileNameDesc": "Enregistrer ouvre le dialogue nom et format au lieu d’écrire ORIGDEST.",
+      "routing": "Route automatique",
+      "airways": "Voies aériennes",
+      "airwaysDesc": "Réseau de voies aériennes de la route automatique.",
+      "airwaysCruise": "Selon le niveau de croisière",
+      "airwaysHigh": "Voies supérieures",
+      "airwaysLow": "Voies inférieures",
+      "directLegs": "Segments directs",
+      "directLegsDesc": "Raccourcir un long détour par des segments directs.",
+      "fuel": "Estimation carburant",
+      "reserve": "Réserve finale",
+      "reserveDesc": "Minutes d'attente ajoutées à l'estimation bloc.",
+      "reserveInvalid": "De 0 à 180 minutes.",
+      "contingency": "Contingence",
+      "contingencyDesc": "Part du carburant d'étape ajoutée au bloc.",
+      "reset": "Réinitialiser",
+      "newPlan": "Nouveau plan",
+      "class": "Classe d'appareil",
+      "classDesc": "Vitesse et consommation d'un nouveau plan.",
+      "classAircraft": "Depuis Préparer le vol",
+      "suggestProcedures": "Suggérer les procédures",
+      "suggestProceduresDesc": "Remplir SID, STAR et approche vides pour les pistes.",
+      "suggestAlternate": "Suggérer un dégagement",
+      "suggestAlternateDesc": "Choisir un dégagement proche dès que l'arrivée est fixée.",
+      "windRunwayHint": "Piste face au vent",
+      "windRunwayHintDesc": "Proposer la piste face au vent METAR sous le sélecteur."
     }
   },
   "sidebar": {

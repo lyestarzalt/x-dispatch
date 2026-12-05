@@ -534,3 +534,66 @@ describe('autoRoute graph reuse', () => {
     expect(navdata.waypointQueries).toBe(1);
   });
 });
+
+describe('autoRoute and the airway preference', () => {
+  const a = { id: 'AAAAA', areaCode: 'EG', latitude: 50, longitude: -10 };
+  // A small detour: the high airway is about 8% longer than the low one.
+  const m = { id: 'MMMMM', areaCode: 'EG', latitude: 53, longitude: -30 };
+  const c = { id: 'CCCCC', areaCode: 'EG', latitude: 50, longitude: -50 };
+  const input = {
+    departure: { latitude: 50, longitude: -9 },
+    from: { latitude: 50, longitude: -9 },
+    arrival: { latitude: 50, longitude: -51 },
+    to: { latitude: 50, longitude: -51 },
+    cruiseAltitudeFt: 30000,
+  };
+  beforeEach(() => {
+    navdata.waypoints = [...BASE_FIXES, a, m, c];
+    navdata.airways = [
+      { ...segment('L10', a, c), isHigh: false, baseFl: 50, topFl: 460 },
+      { ...segment('UL28', a, m), baseFl: 50, topFl: 460 },
+      { ...segment('UL28', m, c), baseFl: 50, topFl: 460 },
+    ];
+  });
+
+  it('follows the cruise level by default: a high cruise takes the upper airway', () => {
+    expect(autoRoute(input)?.routeText).toContain('UL28');
+  });
+
+  it('takes the low airway when the pilot prefers low airways, and the high one when asked', () => {
+    expect(autoRoute({ ...input, airways: 'low' })?.routeText).toContain('L10');
+    expect(autoRoute({ ...input, airways: 'high', cruiseAltitudeFt: 10000 })?.routeText).toContain(
+      'UL28'
+    );
+  });
+});
+
+describe('autoRoute without direct legs', () => {
+  // A to C is 77 NM; the only airway goes round by M, 164 NM, so the relaxed pass cuts across.
+  const a = { id: 'AAAAA', areaCode: 'EG', latitude: 50, longitude: -10 };
+  const m = { id: 'MMMMM', areaCode: 'EG', latitude: 51.2, longitude: -11 };
+  const c = { id: 'CCCCC', areaCode: 'EG', latitude: 50, longitude: -12 };
+  const input = {
+    departure: { latitude: 50, longitude: -9.9 },
+    from: { latitude: 50, longitude: -9.9 },
+    arrival: { latitude: 50, longitude: -12.2 },
+    to: { latitude: 50, longitude: -12.2 },
+    cruiseAltitudeFt: 30000,
+  };
+  beforeEach(() => {
+    navdata.waypoints = [...BASE_FIXES, a, m, c];
+    // Only a long way round on airways; the direct pass would cut the corner from A to C.
+    navdata.airways = [
+      { ...segment('UL28', a, m), baseFl: 50, topFl: 460 },
+      { ...segment('UL28', m, c), baseFl: 50, topFl: 460 },
+    ];
+  });
+
+  it('keeps the long airway route when direct legs are off', () => {
+    const shortcut = autoRoute(input);
+    const airwaysOnly = autoRoute({ ...input, directLegs: false });
+    expect(shortcut?.routeText).toBe('AAAAA DCT CCCCC');
+    expect(airwaysOnly?.routeText).toBe('AAAAA UL28 CCCCC');
+    expect(airwaysOnly!.distanceNm).toBeGreaterThan(shortcut!.distanceNm);
+  });
+});

@@ -13,6 +13,7 @@ import type { RouteToken } from '@/lib/flightplan/builder/types';
 import { useAirportProcedures } from '@/queries';
 import { useAirportRunways } from '@/queries/useAirportRunways';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import type { ResolvedProcedure } from '@/types/navigation';
 
 const NO_PROCEDURES: ResolvedProcedure[] = [];
@@ -107,8 +108,9 @@ export function usePlanProcedures(isOpen: boolean): PlanProcedures {
   // the runway. Only empty slots are filled, so a choice (or a deliberate "none") stays put until
   // the runway, the route or the STAR changes (the STAR decides the approach transition).
   const suggestedFor = useRef<string | null>(null);
+  const suggest = useSettingsStore((s) => s.planner.suggestProcedures);
   useEffect(() => {
-    if (!isOpen || depLoading || arrLoading) return;
+    if (!suggest || !isOpen || depLoading || arrLoading) return;
     const enroute =
       result?.plan.waypoints.filter((w) => w.via !== 'ADEP' && w.via !== 'ADES') ?? [];
     const firstEnrouteFixId = enroute[0]?.id;
@@ -144,6 +146,7 @@ export function usePlanProcedures(isOpen: boolean): PlanProcedures {
       setProcedureChoice('approach', suggestion.approach);
     }
   }, [
+    suggest,
     isOpen,
     depLoading,
     arrLoading,

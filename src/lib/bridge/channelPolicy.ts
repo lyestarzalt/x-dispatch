@@ -44,7 +44,7 @@ export const REMOTE_ALLOWED_CHANNELS: readonly string[] = [
   'flightplan:enrich',
   'flightplan:oceanicTracks',
   'flightplan:resolveRoute',
-  'flightplan:saveFms',
+  'flightplan:exportPlan',
   'flights:get',
   'flights:list',
   'flights:liveState',

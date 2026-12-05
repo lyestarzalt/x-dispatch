@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The planner saves for add-on FMSs.** Next to Save to X-Plane, save the plan for the FlightFactor 757/767/777 and A320 Ultimate, Rotate MD-80/MD-11, JARDesign, IXEG 737 and the Reality XP Garmin GTN, in each one's own file and folder, and Save as… names the file yourself.
+- **Flight planner settings.** A new Settings page picks high or low airways and direct legs for the auto route, the reserve and contingency in the fuel estimate, the default aircraft class, whether procedures, an alternate and the into-wind runway are suggested, and what the Save button writes.
+
 ## [2.22.0] - 2026-12-04
 
 ### Added

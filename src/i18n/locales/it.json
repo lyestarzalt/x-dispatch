@@ -265,6 +265,7 @@
     "save": "Salva in X-Plane",
     "saved": "Salvato in {{path}}",
     "saveFailed": "Impossibile salvare in X-Plane ({{error}}). Controlla la cartella di X-Plane nelle Impostazioni.",
+    "saveFor": "Salva per un add-on",
     "light": {
       "phase": {
         "day": "Giorno",
@@ -302,7 +303,18 @@
     "cruiseConflictPlain": "La rotta richiede {{floor}} o superiore e {{ceiling}} o inferiore. Nessun livello va bene per entrambi.",
     "levelsBetween": "da {{min}} a {{max}}",
     "levelsFrom": "da {{min}}",
-    "levelsUpTo": "fino a {{max}}"
+    "levelsUpTo": "fino a {{max}}",
+    "aircraftNotFound": "{{addon}} non è stato trovato nella cartella Aircraft.",
+    "defaultFormat": "Predefinito",
+    "saveAs": {
+      "menu": "Salva come…",
+      "title": "Salva come",
+      "description": "Dai un nome al file e scegli l’FMS a cui è destinato.",
+      "name": "Nome del file",
+      "nameHint": "Maiuscole, cifre, trattino e trattino basso; il CDU digita il nome senza estensione.",
+      "format": "Formato"
+    },
+    "saveTo": "Salva per {{target}}"
   },
   "toolbar": {
     "clock": {
@@ -505,7 +517,8 @@
       "logs": "Log di X-Plane",
       "flights": "Voli",
       "tablet": "Accesso da tablet",
-      "assistant": "Assistenti IA"
+      "assistant": "Assistenti IA",
+      "planner": "Pianificatore"
     },
     "airports": {
       "description": "Gestisci i tuoi aeroporti preferiti e l'aeroporto di base.",
@@ -1105,6 +1118,39 @@
       "toolCalls_one": "{{count}} azione",
       "toolCalls_other": "{{count}} azioni",
       "accessSection": "Accesso"
+    },
+    "planner": {
+      "description": "Come il pianificatore traccia, stima e salva un piano.",
+      "saving": "Salvataggio",
+      "format": "Formato del pulsante Salva",
+      "formatDesc": "Il file che il pulsante Salva scrive; il menu offre il resto.",
+      "askFileName": "Chiedi un nome file",
+      "askFileNameDesc": "Salva apre la finestra nome e formato invece di scrivere ORIGDEST.",
+      "routing": "Rotta automatica",
+      "airways": "Aerovie",
+      "airwaysDesc": "Quale rete di aerovie segue la rotta automatica.",
+      "airwaysCruise": "Per livello di crociera",
+      "airwaysHigh": "Aerovie alte",
+      "airwaysLow": "Aerovie basse",
+      "directLegs": "Tratte dirette",
+      "directLegsDesc": "Accorciare una lunga deviazione con tratte dirette tra fix.",
+      "fuel": "Stima carburante",
+      "reserve": "Riserva finale",
+      "reserveDesc": "Minuti di attesa aggiunti alla stima di blocco.",
+      "reserveInvalid": "Da 0 a 180 minuti.",
+      "contingency": "Contingenza",
+      "contingencyDesc": "Quota del carburante di tratta aggiunta al blocco.",
+      "reset": "Ripristina",
+      "newPlan": "Nuovo piano",
+      "class": "Classe di velivolo",
+      "classDesc": "Velocità e consumo con cui parte un nuovo piano.",
+      "classAircraft": "Da Prepara volo",
+      "suggestProcedures": "Suggerisci procedure",
+      "suggestProceduresDesc": "Riempi SID, STAR e avvicinamento vuoti per le piste.",
+      "suggestAlternate": "Suggerisci un alternato",
+      "suggestAlternateDesc": "Scegli un alternato vicino quando l'arrivo è impostato.",
+      "windRunwayHint": "Pista controvento",
+      "windRunwayHintDesc": "Proponi la pista contro il vento METAR sotto il selettore."
     }
   },
   "sidebar": {

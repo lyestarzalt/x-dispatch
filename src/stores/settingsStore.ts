@@ -21,6 +21,8 @@ import {
   DEFAULT_FLIGHT_STRIP_WINDOW_OPTIONS,
   clampFlightStripOpacity,
 } from '@/lib/flightStrip/windowOptions';
+import type { AirwayPreference } from '@/lib/flightplan/builder/types';
+import type { PlanExportFormatId } from '@/lib/flightplan/export/formats';
 import {
   DEFAULT_REFERENCE_LABEL_SETTINGS,
   type ReferenceLabelSettings,
@@ -40,7 +42,8 @@ import type {
 import { uuid } from '@/lib/utils/uuid';
 import { XPLANE_WEB_API_PORT } from '@/lib/xplaneServices/client/port';
 import type { LaunchEnvVar } from '@/lib/xplaneServices/launch/launchEnv';
-import type { NauticalMiles } from '@/types/units';
+import type { RangeRingCategory } from '@/types/layers';
+import type { Minutes, NauticalMiles } from '@/types/units';
 
 export type FontSize = 'small' | 'medium' | 'large';
 
@@ -180,6 +183,29 @@ export interface GraphicsSettings {
   networkTrafficColor: NetworkTrafficColorChoice;
 }
 
+export interface PlannerSettings {
+  /** The format the planner's Save button writes; the menu offers the rest. */
+  exportFormat: PlanExportFormatId;
+  /** Save opens the name and format dialog instead of writing ORIGDEST straight away. */
+  askFileName: boolean;
+  /** Which airway family the auto router leans to. */
+  airways: AirwayPreference;
+  /** Let the auto router cut a long detour with direct legs between fixes. */
+  directLegs: boolean;
+  /** Final reserve in the block fuel estimate. */
+  reserveMinutes: Minutes;
+  /** Contingency on the trip fuel in the estimate, percent. */
+  contingencyPercent: number;
+  /** Fill empty SID, STAR and approach slots the way a dispatcher would. */
+  suggestProcedures: boolean;
+  /** Pick an alternate when the arrival is set. */
+  suggestAlternate: boolean;
+  /** Show the into-wind runway under the runway picker when the METAR says so. */
+  windRunwayHint: boolean;
+  /** Class a new plan starts with: that of the aircraft chosen in Flight setup, or a fixed one. */
+  defaultAircraftClass: 'aircraft' | RangeRingCategory;
+}
+
 export interface FlightsSettings {
   /** Record every flight while X-Plane is connected. */
   recording: boolean;
@@ -231,6 +257,7 @@ interface SettingsState {
   graphics: GraphicsSettings;
   launcher: LauncherSettings;
   flights: FlightsSettings;
+  planner: PlannerSettings;
   support: SupportSettings;
   airports: AirportsSettings;
   desktop: DesktopSettings;
@@ -245,6 +272,7 @@ interface SettingsState {
   updateGraphicsSettings: (settings: Partial<GraphicsSettings>) => void;
   updateLauncherSettings: (settings: Partial<LauncherSettings>) => void;
   updateFlightsSettings: (settings: Partial<FlightsSettings>) => void;
+  updatePlannerSettings: (settings: Partial<PlannerSettings>) => void;
   updateSupportSettings: (settings: Partial<SupportSettings>) => void;
   updateAirportsSettings: (settings: Partial<AirportsSettings>) => void;
   updateDesktopSettings: (settings: Partial<DesktopSettings>) => void;
@@ -332,6 +360,19 @@ const DEFAULT_LAUNCHER_SETTINGS: LauncherSettings = {
   launchEnv: [],
 };
 
+const DEFAULT_PLANNER_SETTINGS: PlannerSettings = {
+  exportFormat: 'xplane',
+  askFileName: false,
+  airways: 'cruise',
+  directLegs: true,
+  reserveMinutes: 45,
+  contingencyPercent: 5,
+  suggestProcedures: true,
+  suggestAlternate: true,
+  windRunwayHint: true,
+  defaultAircraftClass: 'aircraft',
+};
+
 const DEFAULT_FLIGHTS_SETTINGS: FlightsSettings = {
   recording: true,
   landingReport: true,
@@ -382,6 +423,7 @@ export const useSettingsStore = create<SettingsState>()(
       graphics: DEFAULT_GRAPHICS_SETTINGS,
       launcher: DEFAULT_LAUNCHER_SETTINGS,
       flights: DEFAULT_FLIGHTS_SETTINGS,
+      planner: DEFAULT_PLANNER_SETTINGS,
       support: DEFAULT_SUPPORT_SETTINGS,
       airports: DEFAULT_AIRPORTS_SETTINGS,
       desktop: DEFAULT_DESKTOP_SETTINGS,
@@ -472,6 +514,11 @@ export const useSettingsStore = create<SettingsState>()(
       updateFlightsSettings: (settings) =>
         set((state) => ({
           flights: { ...state.flights, ...settings },
+        })),
+
+      updatePlannerSettings: (settings) =>
+        set((state) => ({
+          planner: { ...state.planner, ...settings },
         })),
 
       updateSupportSettings: (settings) =>
@@ -576,6 +623,7 @@ export const useSettingsStore = create<SettingsState>()(
           graphics: DEFAULT_GRAPHICS_SETTINGS,
           launcher: DEFAULT_LAUNCHER_SETTINGS,
           flights: DEFAULT_FLIGHTS_SETTINGS,
+          planner: DEFAULT_PLANNER_SETTINGS,
           support: DEFAULT_SUPPORT_SETTINGS,
           airports: DEFAULT_AIRPORTS_SETTINGS,
           desktop: DEFAULT_DESKTOP_SETTINGS,
@@ -585,7 +633,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'xplane-viz-settings',
-      version: 47,
+      version: 49,
       migrate: (persistedState, version) => migrateSettings(persistedState, version),
       onRehydrateStorage: () => (state) => {
         if (state) {
@@ -923,6 +971,15 @@ export function migrateSettings(persistedState: unknown, version: number): Setti
         flightMapOnTakeoff: false,
       },
     };
+  }
+
+  if (version < 48) {
+    state = { ...state, planner: { ...DEFAULT_PLANNER_SETTINGS, ...state.planner } };
+  }
+
+  // 48 shipped only the save options; 49 adds the routing, fuel and new-plan options.
+  if (version < 49) {
+    state = { ...state, planner: { ...DEFAULT_PLANNER_SETTINGS, ...state.planner } };
   }
   return state as SettingsState;
 }

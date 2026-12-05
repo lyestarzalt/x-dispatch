@@ -265,6 +265,7 @@
     "save": "Сохранить в X-Plane",
     "saved": "Сохранено в {{path}}",
     "saveFailed": "Не удалось сохранить в X-Plane ({{error}}). Проверьте папку X-Plane в настройках.",
+    "saveFor": "Сохранить для дополнения",
     "light": {
       "phase": {
         "day": "День",
@@ -302,7 +303,18 @@
     "cruiseConflictPlain": "Маршруту нужен {{floor}} и выше и {{ceiling}} и ниже. Ни один эшелон не подходит.",
     "levelsBetween": "от {{min}} до {{max}}",
     "levelsFrom": "от {{min}}",
-    "levelsUpTo": "до {{max}}"
+    "levelsUpTo": "до {{max}}",
+    "aircraftNotFound": "{{addon}} не найден в папке Aircraft.",
+    "defaultFormat": "По умолчанию",
+    "saveAs": {
+      "menu": "Сохранить как…",
+      "title": "Сохранить как",
+      "description": "Назовите файл и выберите FMS, для которого он.",
+      "name": "Имя файла",
+      "nameHint": "Заглавные буквы, цифры, дефис и подчёркивание; в CDU имя вводится без расширения.",
+      "format": "Формат"
+    },
+    "saveTo": "Сохранить для {{target}}"
   },
   "toolbar": {
     "clock": {
@@ -505,7 +517,8 @@
       "logs": "Журналы X-Plane",
       "flights": "Полёты",
       "tablet": "Доступ с планшета",
-      "assistant": "ИИ-ассистенты"
+      "assistant": "ИИ-ассистенты",
+      "planner": "Планировщик"
     },
     "airports": {
       "description": "Управляйте избранными аэропортами и домашним аэропортом.",
@@ -1105,6 +1118,39 @@
       "toolCalls_one": "Действия: {{count}}",
       "toolCalls_other": "Действия: {{count}}",
       "accessSection": "Доступ"
+    },
+    "planner": {
+      "description": "Как планировщик строит, оценивает и сохраняет план.",
+      "saving": "Сохранение",
+      "format": "Формат кнопки Сохранить",
+      "formatDesc": "Файл, который пишет кнопка Сохранить; остальное в меню.",
+      "askFileName": "Спрашивать имя файла",
+      "askFileNameDesc": "Сохранить открывает окно имени и формата вместо записи ORIGDEST.",
+      "routing": "Автомаршрут",
+      "airways": "Трассы",
+      "airwaysDesc": "По какой сети трасс идёт автомаршрут.",
+      "airwaysCruise": "По эшелону",
+      "airwaysHigh": "Верхние трассы",
+      "airwaysLow": "Нижние трассы",
+      "directLegs": "Прямые участки",
+      "directLegsDesc": "Срезать длинный обход прямыми участками между точками.",
+      "fuel": "Оценка топлива",
+      "reserve": "Конечный запас",
+      "reserveDesc": "Минуты ожидания, добавляемые к блочной оценке.",
+      "reserveInvalid": "От 0 до 180 минут.",
+      "contingency": "Непредвиденный запас",
+      "contingencyDesc": "Доля топлива на маршрут, добавляемая к оценке.",
+      "reset": "Сбросить",
+      "newPlan": "Новый план",
+      "class": "Класс ВС",
+      "classDesc": "Скорость и расход, с которых начинается новый план.",
+      "classAircraft": "Из подготовки полёта",
+      "suggestProcedures": "Предлагать процедуры",
+      "suggestProceduresDesc": "Заполнять пустые SID, STAR и заход для полос.",
+      "suggestAlternate": "Предлагать запасной",
+      "suggestAlternateDesc": "Выбирать ближний запасной, когда задан пункт прибытия.",
+      "windRunwayHint": "Подсказка полосы против ветра",
+      "windRunwayHintDesc": "Показывать полосу против ветра METAR под выбором полосы."
     }
   },
   "sidebar": {

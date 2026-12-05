@@ -265,6 +265,7 @@
     "save": "Zapisz w X-Plane",
     "saved": "Zapisano w {{path}}",
     "saveFailed": "Nie udało się zapisać w X-Plane ({{error}}). Sprawdź folder X-Plane w Ustawieniach.",
+    "saveFor": "Zapisz dla dodatku",
     "light": {
       "phase": {
         "day": "Dzień",
@@ -302,7 +303,18 @@
     "cruiseConflictPlain": "Trasa wymaga {{floor}} lub wyżej i {{ceiling}} lub niżej. Żaden poziom nie pasuje do obu.",
     "levelsBetween": "od {{min}} do {{max}}",
     "levelsFrom": "od {{min}}",
-    "levelsUpTo": "do {{max}}"
+    "levelsUpTo": "do {{max}}",
+    "aircraftNotFound": "Nie znaleziono {{addon}} w folderze Aircraft.",
+    "defaultFormat": "Domyślny",
+    "saveAs": {
+      "menu": "Zapisz jako…",
+      "title": "Zapisz jako",
+      "description": "Nazwij plik i wybierz FMS, dla którego jest.",
+      "name": "Nazwa pliku",
+      "nameHint": "Wielkie litery, cyfry, myślnik i podkreślenie; w CDU wpisuje się nazwę bez rozszerzenia.",
+      "format": "Format"
+    },
+    "saveTo": "Zapisz dla {{target}}"
   },
   "toolbar": {
     "clock": {
@@ -505,7 +517,8 @@
       "logs": "Dzienniki X-Plane",
       "flights": "Loty",
       "tablet": "Dostęp z tabletu",
-      "assistant": "Asystenci AI"
+      "assistant": "Asystenci AI",
+      "planner": "Planer lotu"
     },
     "airports": {
       "description": "Zarządzaj ulubionymi lotniskami i lotniskiem bazowym.",
@@ -1105,6 +1118,39 @@
       "toolCalls_one": "Akcje: {{count}}",
       "toolCalls_other": "Akcje: {{count}}",
       "accessSection": "Dostęp"
+    },
+    "planner": {
+      "description": "Jak planer wyznacza, szacuje i zapisuje plan.",
+      "saving": "Zapis",
+      "format": "Format przycisku Zapisz",
+      "formatDesc": "Plik zapisywany przyciskiem Zapisz; resztę oferuje menu.",
+      "askFileName": "Pytaj o nazwę pliku",
+      "askFileNameDesc": "Zapisz otwiera okno nazwy i formatu zamiast zapisywać ORIGDEST.",
+      "routing": "Trasa automatyczna",
+      "airways": "Drogi lotnicze",
+      "airwaysDesc": "Sieć dróg lotniczych dla trasy automatycznej.",
+      "airwaysCruise": "Według poziomu przelotu",
+      "airwaysHigh": "Drogi górne",
+      "airwaysLow": "Drogi dolne",
+      "directLegs": "Odcinki bezpośrednie",
+      "directLegsDesc": "Skracaj długie objazdy odcinkami bezpośrednimi między punktami.",
+      "fuel": "Szacunek paliwa",
+      "reserve": "Rezerwa końcowa",
+      "reserveDesc": "Minuty oczekiwania doliczane do szacunku blokowego.",
+      "reserveInvalid": "Od 0 do 180 minut.",
+      "contingency": "Rezerwa na nieprzewidziane",
+      "contingencyDesc": "Część paliwa trasowego doliczana do bloku.",
+      "reset": "Przywróć",
+      "newPlan": "Nowy plan",
+      "class": "Klasa statku powietrznego",
+      "classDesc": "Prędkość i zużycie, od których zaczyna nowy plan.",
+      "classAircraft": "Z przygotowania lotu",
+      "suggestProcedures": "Podpowiadaj procedury",
+      "suggestProceduresDesc": "Uzupełniaj puste SID, STAR i podejście dla pasów.",
+      "suggestAlternate": "Podpowiadaj zapasowe",
+      "suggestAlternateDesc": "Wybierz pobliskie lotnisko zapasowe po ustawieniu celu.",
+      "windRunwayHint": "Podpowiedź pasa pod wiatr",
+      "windRunwayHintDesc": "Pokaż pas pod wiatr z METAR pod wyborem pasa."
     }
   },
   "sidebar": {

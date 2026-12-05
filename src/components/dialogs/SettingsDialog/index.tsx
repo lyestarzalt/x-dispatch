@@ -26,6 +26,7 @@ import {
   LauncherSection,
   LogsSection,
   NavigationDataSection,
+  PlannerSection,
   SimbriefSection,
   SupportSection,
   TabletAccessSection,
@@ -194,6 +195,17 @@ export default function SettingsDialog({ open, onClose }: SettingsDialogProps) {
               <div className="p-6">
                 <SectionErrorBoundary name="Flights">
                   <FlightsSection />
+                </SectionErrorBoundary>
+              </div>
+            </TabsContent>
+
+            <TabsContent
+              value="planner"
+              className="absolute inset-0 mt-0 overflow-y-auto data-[state=inactive]:hidden"
+            >
+              <div className="p-6">
+                <SectionErrorBoundary name="Flight planner">
+                  <PlannerSection />
                 </SectionErrorBoundary>
               </div>
             </TabsContent>

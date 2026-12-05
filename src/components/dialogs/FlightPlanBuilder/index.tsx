@@ -31,6 +31,7 @@ import { useTrackFeatureOpened } from '@/queries';
 import { useLoadingStatus } from '@/queries/useAppQuery';
 import { type ExploreTab, usePlanBuilderStore } from '@/stores/planBuilderStore';
 import { usePlaneStore } from '@/stores/planeStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import type { RangeRingCategory } from '@/types/layers';
 import { toEndpoint } from './AirportPicker';
 import { CruiseStat } from './CruiseStat';
@@ -110,7 +111,12 @@ function FlightPlanBuilder({
   const markVisit = usePlanVisit(isOpen);
   const procedures = usePlanProcedures(isOpen);
   const { sids, stars, approaches } = procedures;
-  const cls = aircraftClass ?? planningClass(aircraftCategory);
+  const plannerSettings = useSettingsStore((s) => s.planner);
+  const cls =
+    aircraftClass ??
+    (plannerSettings.defaultAircraftClass === 'aircraft'
+      ? planningClass(aircraftCategory)
+      : plannerSettings.defaultAircraftClass);
   const {
     crossing,
     natFeed,
@@ -138,11 +144,12 @@ function FlightPlanBuilder({
   ]);
 
   // An alternate is suggested once per arrival; the user can still pick another.
+  const suggestAlt = plannerSettings.suggestAlternate;
   useEffect(() => {
-    if (!arrival || alternate !== null) return;
+    if (!suggestAlt || !arrival || alternate !== null) return;
     const pick = suggestAlternate(airports, arrival, departure?.icao ?? null, cls);
     if (pick) setAlternate(toEndpoint(pick));
-  }, [airports, arrival, alternate, departure?.icao, cls, setAlternate]);
+  }, [suggestAlt, airports, arrival, alternate, departure?.icao, cls, setAlternate]);
 
   const distanceNm = result?.distanceNm ?? 0;
   const ready = status === 'ready' && result !== null;
@@ -240,7 +247,11 @@ function FlightPlanBuilder({
               )}
               <Stat
                 label={t('planBuilder.fuel')}
-                value={ready ? units.weight(kgToLbs(estimateFuelKg(distanceNm, cls))) : '—'}
+                value={
+                  ready
+                    ? units.weight(kgToLbs(estimateFuelKg(distanceNm, cls, plannerSettings)))
+                    : '—'
+                }
               />
             </div>
 

@@ -781,3 +781,38 @@ describe('own-aircraft colour at v39', () => {
     expect(migrateSettings(blob('white'), 40).graphics.ownshipColor).toBe('white');
   });
 });
+
+describe('planner settings at v48', () => {
+  it('starts on the X-Plane file without asking for a name', () => {
+    const result = migrateSettings({ flights: { recording: false } }, 47);
+    expect(result.planner).toEqual({
+      exportFormat: 'xplane',
+      askFileName: false,
+      airways: 'cruise',
+      directLegs: true,
+      reserveMinutes: 45,
+      contingencyPercent: 5,
+      suggestProcedures: true,
+      suggestAlternate: true,
+      windRunwayHint: true,
+      defaultAircraftClass: 'aircraft',
+    });
+    expect(result.flights.recording).toBe(false);
+  });
+
+  it('keeps the v48 save options and fills the routing, fuel and new-plan options at v49', () => {
+    const result = migrateSettings({ planner: { exportFormat: 'rotate', askFileName: true } }, 48);
+    expect(result.planner).toMatchObject({
+      exportFormat: 'rotate',
+      askFileName: true,
+      airways: 'cruise',
+      directLegs: true,
+      reserveMinutes: 45,
+      contingencyPercent: 5,
+      suggestProcedures: true,
+      suggestAlternate: true,
+      windRunwayHint: true,
+      defaultAircraftClass: 'aircraft',
+    });
+  });
+});

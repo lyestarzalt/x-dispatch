@@ -468,3 +468,62 @@ describe('planBuilderStore — the AIRAC cycle of a shared link', () => {
     expect(usePlanBuilderStore.getState().linkAirac).toBeNull();
   });
 });
+
+describe('planBuilderStore — exporting the plan', () => {
+  const resolved = {
+    plan: {
+      version: 1100,
+      departure: { icao: 'EHAM', runway: '36L' },
+      arrival: { icao: 'EDDF', runway: '25L' },
+      waypoints: [
+        { type: 1, id: 'EHAM', via: 'ADEP', altitude: 0, latitude: 52.3, longitude: 4.76 },
+        { type: 11, id: 'ARNEM', via: 'DRCT', altitude: 29000, latitude: 51.98, longitude: 5.79 },
+        { type: 1, id: 'EDDF', via: 'ADES', altitude: 0, latitude: 50.03, longitude: 8.57 },
+      ],
+    },
+  };
+
+  it('writes the X-Plane file by default and the add-on file for a chosen target', async () => {
+    const exportPlan = vi
+      .fn()
+      .mockResolvedValue({ success: true, path: '/xp/Output/FMS plans/EHAMEDDF.fms' });
+    vi.stubGlobal('window', { flightPlanAPI: { exportPlan } });
+    usePlanBuilderStore.setState({
+      departure: { icao: 'EHAM' } as PlanEndpoint,
+      arrival: { icao: 'EDDF' } as PlanEndpoint,
+      result: resolved as never,
+      procedures: {},
+      cruiseAltitudeFt: 29000,
+    });
+    await usePlanBuilderStore.getState().exportPlan();
+    expect(exportPlan).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'xplane', filename: 'EHAMEDDF.fms' })
+    );
+    expect(usePlanBuilderStore.getState().savedPath).toBe('/xp/Output/FMS plans/EHAMEDDF.fms');
+
+    await usePlanBuilderStore.getState().exportPlan('rotate', 'AMS-FRA');
+    expect(exportPlan).toHaveBeenLastCalledWith({
+      format: 'rotate',
+      filename: 'AMS-FRA.txt',
+      content: 'EHAM SID ARNEM STAR EDDF\n',
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it('throws with the reason code when the main process refuses', async () => {
+    const exportPlan = vi
+      .fn()
+      .mockResolvedValue({ success: false, code: 'aircraft_not_found', error: 'gone' });
+    vi.stubGlobal('window', { flightPlanAPI: { exportPlan } });
+    usePlanBuilderStore.setState({
+      departure: { icao: 'EHAM' } as PlanEndpoint,
+      arrival: { icao: 'EDDF' } as PlanEndpoint,
+      result: resolved as never,
+      procedures: {},
+    });
+    await expect(usePlanBuilderStore.getState().exportPlan()).rejects.toMatchObject({
+      code: 'aircraft_not_found',
+    });
+    vi.unstubAllGlobals();
+  });
+});

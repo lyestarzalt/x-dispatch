@@ -6,6 +6,7 @@ import {
   filedProcedureChoice,
   matchProcedure,
   planForFile,
+  planForRoute,
   proceduresForRunway,
   sidFirstTurn,
   sidInitialClimbNm,
@@ -82,6 +83,40 @@ const star: ResolvedProcedure = {
     wp('LOST', 0, 0, { resolved: false }),
   ],
 };
+
+describe('planForRoute', () => {
+  it('keeps the join fixes with the enroute legs and names the procedures in the header', () => {
+    const plan = planForRoute(base, { sid, star });
+    expect(plan.waypoints.map((w) => w.id)).toEqual(['EHAM', 'ARNEM', 'UNOKO', 'EDDF']);
+    expect(plan.departure.sid).toBe('ARNEM2S');
+    expect(plan.arrival.star).toBe('UNOKO1A');
+    expect(plan.arrival.starTransition).toBe('UNOKO');
+  });
+
+  it('drops enroute fixes the SID already flies over', () => {
+    const extra = {
+      ...base,
+      waypoints: [
+        base.waypoints[0]!,
+        {
+          type: 11 as const,
+          id: 'EH020',
+          via: 'DRCT',
+          altitude: 29000,
+          latitude: 52.2,
+          longitude: 5.0,
+        },
+        ...base.waypoints.slice(1),
+      ],
+    };
+    expect(planForRoute(extra, { sid }).waypoints.map((w) => w.id)).toEqual([
+      'EHAM',
+      'ARNEM',
+      'UNOKO',
+      'EDDF',
+    ]);
+  });
+});
 
 describe('composePlan', () => {
   it('stitches SID and STAR around the enroute legs without repeating join fixes', () => {

@@ -27,7 +27,7 @@ import type { Degrees, Feet, NauticalMiles } from '@/types/units';
 import { bandAllows } from './airwayRules';
 import { type LatLon, bearingDeg, greatCircleNm, greatCirclePoints } from './geometry';
 import type { OceanicTrack } from './oceanicTracks';
-import type { AutoRouteResult, ProcedureChoice, RouteJoin } from './types';
+import type { AirwayPreference, AutoRouteResult, ProcedureChoice, RouteJoin } from './types';
 
 export { bandAllows };
 
@@ -48,6 +48,8 @@ const JOIN_PENALTY = 2;
 const JOIN_FALLBACK_COUNT = 5;
 /** Airways of the wrong altitude family cost a little more so a jet stays on the upper network. */
 const WRONG_FAMILY_PENALTY = 1.15;
+/** When the pilot asked for a family, the other one costs a lot more. */
+const CHOSEN_FAMILY_PENALTY = 1.5;
 /** A track whose published levels leave out the cruise level costs this much more. */
 const OUT_OF_BAND_PENALTY = 1.6;
 const HIGH_FAMILY_MIN_FT = 18000;
@@ -127,6 +129,13 @@ export interface AutoRouteInput {
   exits?: RouteJoin[];
   entries?: RouteJoin[];
   cruiseAltitudeFt: Feet | null;
+  /** The airway family to lean to; by default the one for the cruise level. */
+  airways?: AirwayPreference;
+  /**
+   * Direct legs between fixes when the airways alone make a long detour; on by default. Off
+   * keeps the airway route however long; the oceanic pass still runs where no airway reaches.
+   */
+  directLegs?: boolean;
   /** A NAT track the route must use, by designator ("NATA"); the other tracks are left out. */
   track?: string;
   /** Receives one line per pass, for the main log. */
@@ -505,7 +514,10 @@ function buildBaseGraph(
 
   const cruiseFt = input.cruiseAltitudeFt ?? HIGH_FAMILY_MIN_FT;
   const cruiseFl = Math.round(cruiseFt / 100);
-  const preferHigh = cruiseFt >= HIGH_FAMILY_MIN_FT;
+  const preference = input.airways ?? 'cruise';
+  const preferHigh =
+    preference === 'cruise' ? cruiseFt >= HIGH_FAMILY_MIN_FT : preference === 'high';
+  const familyPenalty = preference === 'cruise' ? WRONG_FAMILY_PENALTY : CHOSEN_FAMILY_PENALTY;
   const avoid = avoidAreasAtLevel(airspaceRows, cruiseFt);
 
   const preferredNars = new Set(tracks.flatMap((t) => t.nars));
@@ -519,7 +531,7 @@ function buildBaseGraph(
     // An airway not published at the cruise level is not an option: a plan that mixes a low
     // airway into a high-level route has no level that fits it, and the pilot cannot fix that.
     if (!bandAllows(s, cruiseFl)) continue;
-    let weight = greatCircleNm(pa, pb) * (s.isHigh === preferHigh ? 1 : WRONG_FAMILY_PENALTY);
+    let weight = greatCircleNm(pa, pb) * (s.isHigh === preferHigh ? 1 : familyPenalty);
     for (const area of avoid) {
       if (legCrossesArea(pa, pb, area)) {
         weight *= area.penalty;
@@ -1118,7 +1130,10 @@ export function autoRouteWith(
   const limitNm = directNm * MAX_DETOUR_FACTOR + MAX_DETOUR_SLACK_NM;
   const airways = run('airways', { direct: false });
   if (airways && airways.distanceNm <= limitNm) return airways;
-  const withDirect = run('airways and direct legs', { direct: true });
+  // With direct legs off, a long way round on airways still beats a shortcut off them.
+  if (airways && input.directLegs === false) return airways;
+  const withDirect =
+    input.directLegs === false ? null : run('airways and direct legs', { direct: true });
   let best = shorter(airways, withDirect);
   // Nothing, or only a long way round: let long legs bridge the gaps in the network.
   if (!best || best.distanceNm > limitNm) {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { NauticalMiles } from '@/types/units';
 import {
+  estimateFuelKg,
   estimateMinutes,
   greatCircleNm,
   greatCirclePoints,
@@ -114,5 +116,24 @@ describe('greatCirclePoints', () => {
     expect(
       greatCirclePoints({ latitude: 1, longitude: 1 }, { latitude: 1, longitude: 1 }, 5)
     ).toHaveLength(2);
+  });
+});
+
+describe('estimateFuelKg with the planner settings', () => {
+  it('uses the pilot reserve and contingency instead of the defaults', () => {
+    const base = estimateFuelKg(500 as NauticalMiles, 'jet');
+    const lean = estimateFuelKg(500 as NauticalMiles, 'jet', {
+      reserveMinutes: 30,
+      contingencyPercent: 0,
+    });
+    const rich = estimateFuelKg(500 as NauticalMiles, 'jet', {
+      reserveMinutes: 60,
+      contingencyPercent: 10,
+    });
+    expect(lean).toBeLessThan(base);
+    expect(rich).toBeGreaterThan(base);
+    expect(
+      estimateFuelKg(500 as NauticalMiles, 'jet', { reserveMinutes: 45, contingencyPercent: 5 })
+    ).toBe(base);
   });
 });

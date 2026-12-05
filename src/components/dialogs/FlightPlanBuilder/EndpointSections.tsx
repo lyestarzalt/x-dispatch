@@ -8,6 +8,7 @@ import { chartTitleTags } from '@/lib/parsers/nav/faaChartIndex';
 import type { NauticalMiles } from '@/lib/utils/geomath';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import type { ResolvedProcedure } from '@/types/navigation';
 import { AirportPicker } from './AirportPicker';
 import { EndpointLabel } from './EndpointLabel';
@@ -46,6 +47,7 @@ interface DepartureSectionProps {
 export function DepartureSection({ airports, sids }: DepartureSectionProps) {
   const { t } = useTranslation();
   const chartLabel = useChartLabel();
+  const windHint = useSettingsStore((s) => s.planner.windRunwayHint);
   const departure = usePlanBuilderStore((s) => s.departure);
   const setDeparture = usePlanBuilderStore((s) => s.setDeparture);
   const setRunway = usePlanBuilderStore((s) => s.setRunway);
@@ -88,11 +90,13 @@ export function DepartureSection({ airports, sids }: DepartureSectionProps) {
               />
             </Field>
           </div>
-          <WindHint
-            icao={departure.icao}
-            selected={departure.runway}
-            onUse={(end) => setRunway('departure', end.name, end)}
-          />
+          {windHint && (
+            <WindHint
+              icao={departure.icao}
+              selected={departure.runway}
+              onUse={(end) => setRunway('departure', end.name, end)}
+            />
+          )}
         </>
       )}
     </section>
@@ -110,6 +114,7 @@ export function ArrivalSection({ airports, stars, approaches }: ArrivalSectionPr
   const { t } = useTranslation();
   const units = useUnits();
   const chartLabel = useChartLabel();
+  const windHint = useSettingsStore((s) => s.planner.windRunwayHint);
   const arrival = usePlanBuilderStore((s) => s.arrival);
   const setArrival = usePlanBuilderStore((s) => s.setArrival);
   const alternate = usePlanBuilderStore((s) => s.alternate ?? null);
@@ -167,11 +172,13 @@ export function ArrivalSection({ airports, stars, approaches }: ArrivalSectionPr
               />
             </Field>
           </div>
-          <WindHint
-            icao={arrival.icao}
-            selected={arrival.runway}
-            onUse={(end) => setRunway('arrival', end.name, end)}
-          />
+          {windHint && (
+            <WindHint
+              icao={arrival.icao}
+              selected={arrival.runway}
+              onUse={(end) => setRunway('arrival', end.name, end)}
+            />
+          )}
           <Field
             label={
               alternate

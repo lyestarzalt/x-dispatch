@@ -12,5 +12,6 @@ export { default as SupportSection } from './SupportSection';
 export { CompanionAppsSection } from './CompanionAppsSection';
 export { LogsSection } from './LogsSection';
 export { FlightsSection } from './FlightsSection';
+export { PlannerSection } from './PlannerSection';
 export { AssistantSection } from './AssistantSection';
 export { TabletAccessSection } from './TabletAccessSection';
