@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-12-05
+
 ### Added
 
 - **The planner saves for add-on FMSs.** Next to Save to X-Plane, save the plan for the FlightFactor 757/767/777 and A320 Ultimate, Rotate MD-80/MD-11, JARDesign, IXEG 737 and the Reality XP Garmin GTN, in each one's own file and folder, and Save as… names the file yourself.
@@ -1237,7 +1239,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.22.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.23.0...HEAD
+[2.23.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.22.0...v2.23.0
 [2.22.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.21.0...v2.22.0
 [2.21.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.20.0...v2.21.0
 [2.20.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.19.0...v2.20.0
