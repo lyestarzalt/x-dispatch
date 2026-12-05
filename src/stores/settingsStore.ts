@@ -21,7 +21,11 @@ import {
   DEFAULT_FLIGHT_STRIP_WINDOW_OPTIONS,
   clampFlightStripOpacity,
 } from '@/lib/flightStrip/windowOptions';
-import type { AirwayPreference } from '@/lib/flightplan/builder/types';
+import type {
+  AirwayPreference,
+  ApproachPreference,
+  RestrictedAirspacePolicy,
+} from '@/lib/flightplan/builder/types';
 import type { PlanExportFormatId } from '@/lib/flightplan/export/formats';
 import {
   DEFAULT_REFERENCE_LABEL_SETTINGS,
@@ -43,7 +47,7 @@ import { uuid } from '@/lib/utils/uuid';
 import { XPLANE_WEB_API_PORT } from '@/lib/xplaneServices/client/port';
 import type { LaunchEnvVar } from '@/lib/xplaneServices/launch/launchEnv';
 import type { RangeRingCategory } from '@/types/layers';
-import type { Minutes, NauticalMiles } from '@/types/units';
+import type { Feet, Minutes, NauticalMiles } from '@/types/units';
 
 export type FontSize = 'small' | 'medium' | 'large';
 
@@ -204,6 +208,16 @@ export interface PlannerSettings {
   windRunwayHint: boolean;
   /** Class a new plan starts with: that of the aircraft chosen in Flight setup, or a fixed one. */
   defaultAircraftClass: 'aircraft' | RangeRingCategory;
+  /** Build an airway route as soon as both airports are set. */
+  autoRouteNewPlan: boolean;
+  /** The suggested cruise never goes above this; null for the class cap alone. */
+  maxCruiseAltitudeFt: Feet | null;
+  /** How far from the arrival the suggested alternate may be. */
+  alternateMaxNm: NauticalMiles;
+  /** Which approach type the suggestion takes first. */
+  approachPreference: ApproachPreference;
+  /** Cross restricted areas on airways, or route round them. */
+  restrictedAirspace: RestrictedAirspacePolicy;
 }
 
 export interface FlightsSettings {
@@ -371,6 +385,11 @@ const DEFAULT_PLANNER_SETTINGS: PlannerSettings = {
   suggestAlternate: true,
   windRunwayHint: true,
   defaultAircraftClass: 'aircraft',
+  autoRouteNewPlan: true,
+  maxCruiseAltitudeFt: null,
+  alternateMaxNm: 150,
+  approachPreference: 'precision',
+  restrictedAirspace: 'cross',
 };
 
 const DEFAULT_FLIGHTS_SETTINGS: FlightsSettings = {
@@ -633,7 +652,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'xplane-viz-settings',
-      version: 49,
+      version: 50,
       migrate: (persistedState, version) => migrateSettings(persistedState, version),
       onRehydrateStorage: () => (state) => {
         if (state) {
@@ -979,6 +998,11 @@ export function migrateSettings(persistedState: unknown, version: number): Setti
 
   // 48 shipped only the save options; 49 adds the routing, fuel and new-plan options.
   if (version < 49) {
+    state = { ...state, planner: { ...DEFAULT_PLANNER_SETTINGS, ...state.planner } };
+  }
+
+  // 50 adds the routing policy, the cruise ceiling, the alternate range and the approach type.
+  if (version < 50) {
     state = { ...state, planner: { ...DEFAULT_PLANNER_SETTINGS, ...state.planner } };
   }
   return state as SettingsState;

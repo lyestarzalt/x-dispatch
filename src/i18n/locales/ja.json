@@ -1141,7 +1141,6 @@
       "contingency": "不測燃料",
       "contingencyDesc": "ブロック見積もりに加える区間燃料の割合。",
       "reset": "リセット",
-      "newPlan": "新しいプラン",
       "class": "機体クラス",
       "classDesc": "新しいプランが使う速度と燃費の基準。",
       "classAircraft": "フライト設定から",
@@ -1150,7 +1149,23 @@
       "suggestAlternate": "代替空港を提案",
       "suggestAlternateDesc": "到着地を決めると近くの代替空港を選びます。",
       "windRunwayHint": "向かい風滑走路のヒント",
-      "windRunwayHintDesc": "METARの風に向いた滑走路を選択欄の下に示します。"
+      "windRunwayHintDesc": "METARの風に向いた滑走路を選択欄の下に示します。",
+      "suggestions": "提案",
+      "autoRouteNewPlan": "新しいプランを自動ルート",
+      "autoRouteNewPlanDesc": "両空港を設定したらすぐに航空路のルートを作ります。",
+      "restricted": "制限空域",
+      "restrictedDesc": "航空路は通過します。迂回は距離が増えます。",
+      "restrictedCross": "航空路で通過",
+      "restrictedAvoid": "迂回する",
+      "maxCruise": "巡航高度の上限",
+      "maxCruiseDesc": "提案する巡航高度はこの高度を超えません。",
+      "maxCruiseNone": "上限なし",
+      "approach": "進入方式の種類",
+      "approachDesc": "滑走路に対して最初に提案する進入方式。",
+      "approachPrecision": "ILS優先",
+      "approachRnav": "RNAV優先",
+      "alternateRange": "代替空港の範囲",
+      "alternateRangeDesc": "到着地から代替空港までの最大距離。"
     }
   },
   "sidebar": {

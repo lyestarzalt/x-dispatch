@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Airport } from '@/lib/xplaneServices/dataService';
+import type { NauticalMiles } from '@/types/units';
 import { suggestAlternate } from './alternate';
 
 const airport = (
@@ -40,6 +41,29 @@ describe('suggestAlternate', () => {
     const list = [airport('ORIG', 50.6, 8), airport('GRAS', 50.5, 8, { surfaceType: 'unpaved' })];
     expect(suggestAlternate(list, arrival, 'ORIG', 'prop')?.icao).toBe('GRAS');
     expect(suggestAlternate(list, arrival, 'ORIG', 'jet')).toBeNull();
+  });
+
+  it('searches no further than the range given, 150 NM by default', () => {
+    const list = [
+      airport('NEAR', 50.8, 8), // 48 nm
+      airport('FAR1', 52, 8), // 120 nm
+      airport('FAR2', 53, 8), // 180 nm
+    ];
+    expect(suggestAlternate(list.slice(1), arrival, null, 'jet')?.icao).toBe('FAR1');
+    expect(suggestAlternate(list.slice(2), arrival, null, 'jet')).toBeNull();
+    expect(suggestAlternate(list.slice(2), arrival, null, 'jet', 200 as NauticalMiles)?.icao).toBe(
+      'FAR2'
+    );
+    expect(suggestAlternate(list, arrival, null, 'jet', 60 as NauticalMiles)?.icao).toBe('NEAR');
+    expect(suggestAlternate(list.slice(1), arrival, null, 'jet', 60 as NauticalMiles)).toBeNull();
+    // The range is inclusive at the edge: a field 60.04 NM out needs a 61 NM range.
+    const edge = [airport('EDGE', 51, 8)];
+    expect(suggestAlternate(edge, arrival, null, 'jet', 60 as NauticalMiles)).toBeNull();
+    expect(suggestAlternate(edge, arrival, null, 'jet', 61 as NauticalMiles)?.icao).toBe('EDGE');
+    // The closest fields stay out whatever the range: 20 NM is no diversion.
+    expect(
+      suggestAlternate([airport('TOOC', 50.1, 8)], arrival, null, 'jet', 60 as NauticalMiles)
+    ).toBeNull();
   });
 
   it('prefers a second runway for jets when the distances are close', () => {

@@ -1141,7 +1141,6 @@
       "contingency": "Contingency",
       "contingencyDesc": "Anteil des Streckenkraftstoffs in der Schätzung.",
       "reset": "Zurücksetzen",
-      "newPlan": "Neuer Plan",
       "class": "Flugzeugklasse",
       "classDesc": "Geschwindigkeit und Verbrauch eines neuen Plans.",
       "classAircraft": "Aus dem Flug-Setup",
@@ -1150,7 +1149,23 @@
       "suggestAlternate": "Ausweichplatz vorschlagen",
       "suggestAlternateDesc": "Nahen Ausweichplatz wählen, sobald das Ziel steht.",
       "windRunwayHint": "Hinweis auf Gegenwindpiste",
-      "windRunwayHintDesc": "Die Piste gegen den METAR-Wind unter der Auswahl anbieten."
+      "windRunwayHintDesc": "Die Piste gegen den METAR-Wind unter der Auswahl anbieten.",
+      "suggestions": "Vorschläge",
+      "autoRouteNewPlan": "Neuen Plan automatisch routen",
+      "autoRouteNewPlanDesc": "Luftstraßenroute bauen, sobald beide Flughäfen gesetzt sind.",
+      "restricted": "Sperrgebiete",
+      "restrictedDesc": "Luftstraßen kreuzen sie; ein Umweg kostet Meilen.",
+      "restrictedCross": "Auf Luftstraßen kreuzen",
+      "restrictedAvoid": "Umfliegen",
+      "maxCruise": "Reiseflug-Obergrenze",
+      "maxCruiseDesc": "Die vorgeschlagene Reiseflughöhe bleibt darunter.",
+      "maxCruiseNone": "Keine Grenze",
+      "approach": "Anflugart",
+      "approachDesc": "Welcher Anflug zuerst vorgeschlagen wird.",
+      "approachPrecision": "ILS zuerst",
+      "approachRnav": "RNAV zuerst",
+      "alternateRange": "Ausweich-Reichweite",
+      "alternateRangeDesc": "Wie weit der Ausweichplatz vom Ziel liegen darf."
     }
   },
   "sidebar": {

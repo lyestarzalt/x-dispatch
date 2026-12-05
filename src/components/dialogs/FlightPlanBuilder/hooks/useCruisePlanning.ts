@@ -26,6 +26,7 @@ import type { NauticalMiles } from '@/lib/utils/geomath';
 import { toastError } from '@/lib/utils/toastError';
 import { trackEvent, useOceanicTracks } from '@/queries';
 import { routerOwnsRoute, usePlanBuilderStore } from '@/stores/planBuilderStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import type { RangeRingCategory } from '@/types/layers';
 import type { PlanProcedures } from './usePlanProcedures';
 import type { MarkVisit } from './usePlanVisit';
@@ -83,6 +84,8 @@ export function useCruisePlanning({
   const setCruiseAltitude = usePlanBuilderStore((s) => s.setCruiseAltitude);
   const setAircraftClass = usePlanBuilderStore((s) => s.setAircraftClass);
   const autoRoute = usePlanBuilderStore((s) => s.autoRoute);
+  const autoRouteNewPlan = useSettingsStore((s) => s.planner.autoRouteNewPlan);
+  const maxCruiseFt = useSettingsStore((s) => s.planner.maxCruiseAltitudeFt);
   const ready = status === 'ready' && result !== null;
   const distanceNm = result?.distanceNm ?? 0;
 
@@ -99,7 +102,7 @@ export function useCruisePlanning({
     band?: LevelBand
   ) => {
     const eastbound = isEastbound(departure, arrival);
-    let suggested = suggestCruiseAltitudeFt(distanceNm, cls, eastbound);
+    let suggested = suggestCruiseAltitudeFt(distanceNm, cls, eastbound, maxCruiseFt);
     if (crossing)
       suggested = cruiseOnTracks(suggested, offeredTracks(natFeed, crossing), eastbound);
     if (band) suggested = fitCruiseToBand(suggested, band, eastbound);
@@ -124,6 +127,8 @@ export function useCruisePlanning({
       return;
     }
     autoRoutedPair.current = pair;
+    // Settings → Flight planner can leave a new plan's route empty for the pilot to type.
+    if (!autoRouteNewPlan) return;
     void autoRoute(joins);
     // suggestCruise is rebuilt every render from values that are all listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -136,6 +141,8 @@ export function useCruisePlanning({
     cls,
     crossing,
     natFeed,
+    maxCruiseFt,
+    autoRouteNewPlan,
     setCruiseAltitude,
     autoRoute,
     joins,

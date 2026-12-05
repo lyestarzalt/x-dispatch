@@ -104,11 +104,16 @@ export interface RouteJoin {
  */
 /** Which airway family the router leans to: the cruise level's, or one the pilot picked. */
 export type AirwayPreference = 'cruise' | 'high' | 'low';
+/** Restricted areas: cross them on published airways (they only nudge), or route round. */
+export type RestrictedAirspacePolicy = 'avoid' | 'cross';
+/** Which approach type comes first for a runway: precision (ILS, LOC) or RNAV. */
+export type ApproachPreference = 'precision' | 'rnav';
 
 export interface AutoRouteRequest extends PlanDraft {
   airways?: AirwayPreference;
   /** Allow direct legs between fixes to cut a long detour; off keeps to the airways where they reach. */
   directLegs?: boolean;
+  restrictedAirspace?: RestrictedAirspacePolicy;
   routeFrom?: { latitude: number; longitude: number };
   routeTo?: { latitude: number; longitude: number };
   exits?: RouteJoin[];

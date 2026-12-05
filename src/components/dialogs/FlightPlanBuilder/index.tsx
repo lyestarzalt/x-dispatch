@@ -145,11 +145,21 @@ function FlightPlanBuilder({
 
   // An alternate is suggested once per arrival; the user can still pick another.
   const suggestAlt = plannerSettings.suggestAlternate;
+  const alternateMaxNm = plannerSettings.alternateMaxNm;
   useEffect(() => {
     if (!suggestAlt || !arrival || alternate !== null) return;
-    const pick = suggestAlternate(airports, arrival, departure?.icao ?? null, cls);
+    const pick = suggestAlternate(airports, arrival, departure?.icao ?? null, cls, alternateMaxNm);
     if (pick) setAlternate(toEndpoint(pick));
-  }, [suggestAlt, airports, arrival, alternate, departure?.icao, cls, setAlternate]);
+  }, [
+    suggestAlt,
+    alternateMaxNm,
+    airports,
+    arrival,
+    alternate,
+    departure?.icao,
+    cls,
+    setAlternate,
+  ]);
 
   const distanceNm = result?.distanceNm ?? 0;
   const ready = status === 'ready' && result !== null;

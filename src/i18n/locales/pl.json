@@ -1141,7 +1141,6 @@
       "contingency": "Rezerwa na nieprzewidziane",
       "contingencyDesc": "Część paliwa trasowego doliczana do bloku.",
       "reset": "Przywróć",
-      "newPlan": "Nowy plan",
       "class": "Klasa statku powietrznego",
       "classDesc": "Prędkość i zużycie, od których zaczyna nowy plan.",
       "classAircraft": "Z przygotowania lotu",
@@ -1150,7 +1149,23 @@
       "suggestAlternate": "Podpowiadaj zapasowe",
       "suggestAlternateDesc": "Wybierz pobliskie lotnisko zapasowe po ustawieniu celu.",
       "windRunwayHint": "Podpowiedź pasa pod wiatr",
-      "windRunwayHintDesc": "Pokaż pas pod wiatr z METAR pod wyborem pasa."
+      "windRunwayHintDesc": "Pokaż pas pod wiatr z METAR pod wyborem pasa.",
+      "suggestions": "Podpowiedzi",
+      "autoRouteNewPlan": "Trasa automatyczna nowego planu",
+      "autoRouteNewPlanDesc": "Buduj trasę po drogach lotniczych po ustawieniu obu lotnisk.",
+      "restricted": "Strefy ograniczone",
+      "restrictedDesc": "Drogi je przecinają; objazd kosztuje mile.",
+      "restrictedCross": "Przecinaj po drogach",
+      "restrictedAvoid": "Omijaj",
+      "maxCruise": "Pułap przelotu",
+      "maxCruiseDesc": "Podpowiadany przelot nigdy nie przekracza tego poziomu.",
+      "maxCruiseNone": "Bez pułapu",
+      "approach": "Rodzaj podejścia",
+      "approachDesc": "Które podejście jest podpowiadane jako pierwsze.",
+      "approachPrecision": "Najpierw ILS",
+      "approachRnav": "Najpierw RNAV",
+      "alternateRange": "Zasięg zapasowego",
+      "alternateRangeDesc": "Jak daleko od celu może leżeć lotnisko zapasowe."
     }
   },
   "sidebar": {

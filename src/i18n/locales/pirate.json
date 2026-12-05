@@ -1141,7 +1141,6 @@
       "contingency": "Contingency",
       "contingencyDesc": "Share o' the trip grog added to the block reckoning.",
       "reset": "Reset",
-      "newPlan": "New plan",
       "class": "Vessel class",
       "classDesc": "Speed and grog figures a new plan starts with.",
       "classAircraft": "From Flight setup",
@@ -1150,7 +1149,23 @@
       "suggestAlternate": "Suggest an alternate",
       "suggestAlternateDesc": "Pick a nearby alternate port when the arrival be set.",
       "windRunwayHint": "Into-wind runway hint",
-      "windRunwayHintDesc": "Offer the runway facing the METAR wind under the picker."
+      "windRunwayHintDesc": "Offer the runway facing the METAR wind under the picker.",
+      "suggestions": "Suggestions",
+      "autoRouteNewPlan": "Auto course a new plan",
+      "autoRouteNewPlanDesc": "Chart a lane course as soon as both ports be set.",
+      "restricted": "Forbidden waters",
+      "restrictedDesc": "Sea lanes cross 'em; sailin' round costs miles.",
+      "restrictedCross": "Cross on the lanes",
+      "restrictedAvoid": "Sail around",
+      "maxCruise": "Cruise ceiling",
+      "maxCruiseDesc": "The suggested cruise never climbs above this level.",
+      "maxCruiseNone": "No ceiling",
+      "approach": "Approach type",
+      "approachDesc": "Which approach be suggested first for the runway.",
+      "approachPrecision": "ILS first",
+      "approachRnav": "RNAV first",
+      "alternateRange": "Alternate range",
+      "alternateRangeDesc": "How far from the arrival the alternate port may be."
     }
   },
   "sidebar": {

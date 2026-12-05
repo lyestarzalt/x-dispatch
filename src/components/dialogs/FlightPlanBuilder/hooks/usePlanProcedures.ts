@@ -109,6 +109,7 @@ export function usePlanProcedures(isOpen: boolean): PlanProcedures {
   // the runway, the route or the STAR changes (the STAR decides the approach transition).
   const suggestedFor = useRef<string | null>(null);
   const suggest = useSettingsStore((s) => s.planner.suggestProcedures);
+  const approachPreference = useSettingsStore((s) => s.planner.approachPreference);
   useEffect(() => {
     if (!suggest || !isOpen || depLoading || arrLoading) return;
     const enroute =
@@ -135,6 +136,7 @@ export function usePlanProcedures(isOpen: boolean): PlanProcedures {
       firstEnrouteFixId,
       lastEnrouteFixId,
       star: matchProcedure(stars, arrival?.star, arrival?.runway),
+      approachPreference,
     });
     if (departure?.runway && !departure.sid && suggestion.sid) {
       setProcedureChoice('sid', suggestion.sid);
@@ -147,6 +149,7 @@ export function usePlanProcedures(isOpen: boolean): PlanProcedures {
     }
   }, [
     suggest,
+    approachPreference,
     isOpen,
     depLoading,
     arrLoading,

@@ -1141,7 +1141,6 @@
       "contingency": "Непредвиденный запас",
       "contingencyDesc": "Доля топлива на маршрут, добавляемая к оценке.",
       "reset": "Сбросить",
-      "newPlan": "Новый план",
       "class": "Класс ВС",
       "classDesc": "Скорость и расход, с которых начинается новый план.",
       "classAircraft": "Из подготовки полёта",
@@ -1150,7 +1149,23 @@
       "suggestAlternate": "Предлагать запасной",
       "suggestAlternateDesc": "Выбирать ближний запасной, когда задан пункт прибытия.",
       "windRunwayHint": "Подсказка полосы против ветра",
-      "windRunwayHintDesc": "Показывать полосу против ветра METAR под выбором полосы."
+      "windRunwayHintDesc": "Показывать полосу против ветра METAR под выбором полосы.",
+      "suggestions": "Подсказки",
+      "autoRouteNewPlan": "Автомаршрут для нового плана",
+      "autoRouteNewPlanDesc": "Строить маршрут по трассам, как только заданы оба аэропорта.",
+      "restricted": "Зоны ограничения",
+      "restrictedDesc": "Трассы проходят через них; обход стоит миль.",
+      "restrictedCross": "Проходить по трассам",
+      "restrictedAvoid": "Обходить",
+      "maxCruise": "Потолок эшелона",
+      "maxCruiseDesc": "Предлагаемый эшелон никогда не выше этого уровня.",
+      "maxCruiseNone": "Без потолка",
+      "approach": "Тип захода",
+      "approachDesc": "Какой заход предлагается для полосы первым.",
+      "approachPrecision": "Сначала ILS",
+      "approachRnav": "Сначала RNAV",
+      "alternateRange": "Дальность запасного",
+      "alternateRangeDesc": "Как далеко от пункта прибытия может быть запасной."
     }
   },
   "sidebar": {

@@ -1141,7 +1141,6 @@
       "contingency": "应急油",
       "contingencyDesc": "计入总油量估算的航程油比例。",
       "reset": "重置",
-      "newPlan": "新计划",
       "class": "机型类别",
       "classDesc": "新计划采用的速度和油耗基准。",
       "classAircraft": "来自飞行设置",
@@ -1150,7 +1149,23 @@
       "suggestAlternate": "建议备降场",
       "suggestAlternateDesc": "设定目的地后选择附近的备降场。",
       "windRunwayHint": "逆风跑道提示",
-      "windRunwayHintDesc": "在跑道选择下方提示迎 METAR 风向的跑道。"
+      "windRunwayHintDesc": "在跑道选择下方提示迎 METAR 风向的跑道。",
+      "suggestions": "建议",
+      "autoRouteNewPlan": "新计划自动寻路",
+      "autoRouteNewPlanDesc": "设定两个机场后立即生成航路路线。",
+      "restricted": "限制区",
+      "restrictedDesc": "已公布航路会穿越限制区，绕行会增加里程。",
+      "restrictedCross": "沿航路穿越",
+      "restrictedAvoid": "绕行",
+      "maxCruise": "巡航高度上限",
+      "maxCruiseDesc": "建议的巡航高度不会超过此高度。",
+      "maxCruiseNone": "无上限",
+      "approach": "进近类型",
+      "approachDesc": "为跑道优先建议哪种进近。",
+      "approachPrecision": "优先 ILS",
+      "approachRnav": "优先 RNAV",
+      "alternateRange": "备降场范围",
+      "alternateRangeDesc": "备降场距目的地的最大距离。"
     }
   },
   "sidebar": {

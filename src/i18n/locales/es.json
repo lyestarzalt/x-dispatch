@@ -1141,7 +1141,6 @@
       "contingency": "Contingencia",
       "contingencyDesc": "Parte del combustible de viaje añadida al bloque.",
       "reset": "Restablecer",
-      "newPlan": "Plan nuevo",
       "class": "Clase de aeronave",
       "classDesc": "Velocidad y consumo con que empieza un plan nuevo.",
       "classAircraft": "De Preparar vuelo",
@@ -1150,7 +1149,23 @@
       "suggestAlternate": "Sugerir alternativo",
       "suggestAlternateDesc": "Elegir un alternativo cercano al fijar el destino.",
       "windRunwayHint": "Pista contra el viento",
-      "windRunwayHintDesc": "Ofrecer la pista contra el viento METAR bajo el selector."
+      "windRunwayHintDesc": "Ofrecer la pista contra el viento METAR bajo el selector.",
+      "suggestions": "Sugerencias",
+      "autoRouteNewPlan": "Ruta automática al crear",
+      "autoRouteNewPlanDesc": "Trazar una ruta por aerovías al fijar ambos aeropuertos.",
+      "restricted": "Zonas restringidas",
+      "restrictedDesc": "Las aerovías las cruzan; rodearlas cuesta millas.",
+      "restrictedCross": "Cruzar por aerovías",
+      "restrictedAvoid": "Rodear",
+      "maxCruise": "Techo de crucero",
+      "maxCruiseDesc": "El crucero sugerido nunca supera este nivel.",
+      "maxCruiseNone": "Sin techo",
+      "approach": "Tipo de aproximación",
+      "approachDesc": "Qué aproximación se sugiere primero para la pista.",
+      "approachPrecision": "ILS primero",
+      "approachRnav": "RNAV primero",
+      "alternateRange": "Alcance del alternativo",
+      "alternateRangeDesc": "Distancia máxima del alternativo al destino."
     }
   },
   "sidebar": {

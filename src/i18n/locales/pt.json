@@ -1141,7 +1141,6 @@
       "contingency": "Contingência",
       "contingencyDesc": "Parte do combustível de viagem somada ao bloco.",
       "reset": "Redefinir",
-      "newPlan": "Novo plano",
       "class": "Classe da aeronave",
       "classDesc": "Velocidade e consumo com que um novo plano começa.",
       "classAircraft": "Da preparação do voo",
@@ -1150,7 +1149,23 @@
       "suggestAlternate": "Sugerir alternado",
       "suggestAlternateDesc": "Escolher um alternado próximo ao definir o destino.",
       "windRunwayHint": "Pista contra o vento",
-      "windRunwayHintDesc": "Oferecer a pista contra o vento do METAR sob o seletor."
+      "windRunwayHintDesc": "Oferecer a pista contra o vento do METAR sob o seletor.",
+      "suggestions": "Sugestões",
+      "autoRouteNewPlan": "Rota automática no plano novo",
+      "autoRouteNewPlanDesc": "Traçar uma rota por aerovias assim que os dois aeroportos forem definidos.",
+      "restricted": "Áreas restritas",
+      "restrictedDesc": "As aerovias as cruzam; contornar custa milhas.",
+      "restrictedCross": "Cruzar por aerovias",
+      "restrictedAvoid": "Contornar",
+      "maxCruise": "Teto de cruzeiro",
+      "maxCruiseDesc": "O cruzeiro sugerido nunca passa deste nível.",
+      "maxCruiseNone": "Sem teto",
+      "approach": "Tipo de aproximação",
+      "approachDesc": "Qual aproximação é sugerida primeiro para a pista.",
+      "approachPrecision": "ILS primeiro",
+      "approachRnav": "RNAV primeiro",
+      "alternateRange": "Alcance do alternado",
+      "alternateRangeDesc": "A que distância do destino o alternado pode ficar."
     }
   },
   "sidebar": {

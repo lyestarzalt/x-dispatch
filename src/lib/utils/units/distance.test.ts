@@ -31,6 +31,12 @@ describe('formatDistance', () => {
   it('formats km with the unit suffix', () => {
     expect(formatDistance(nm(100), 'km', t)).toBe('185.2 km');
   });
+
+  it('gives a round figure when asked for no decimals', () => {
+    expect(formatDistance(nm(50), 'km', t, 0)).toBe('93 km');
+    expect(formatDistance(nm(250), 'mi', t, 0)).toBe('288 mi');
+    expect(formatDistance(nm(150), 'nm', t, 0)).toBe('150 NM');
+  });
 });
 
 describe('parseDistanceInput', () => {

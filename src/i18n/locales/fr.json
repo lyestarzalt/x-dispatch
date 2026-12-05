@@ -1141,7 +1141,6 @@
       "contingency": "Contingence",
       "contingencyDesc": "Part du carburant d'étape ajoutée au bloc.",
       "reset": "Réinitialiser",
-      "newPlan": "Nouveau plan",
       "class": "Classe d'appareil",
       "classDesc": "Vitesse et consommation d'un nouveau plan.",
       "classAircraft": "Depuis Préparer le vol",
@@ -1150,7 +1149,23 @@
       "suggestAlternate": "Suggérer un dégagement",
       "suggestAlternateDesc": "Choisir un dégagement proche dès que l'arrivée est fixée.",
       "windRunwayHint": "Piste face au vent",
-      "windRunwayHintDesc": "Proposer la piste face au vent METAR sous le sélecteur."
+      "windRunwayHintDesc": "Proposer la piste face au vent METAR sous le sélecteur.",
+      "suggestions": "Suggestions",
+      "autoRouteNewPlan": "Route automatique au départ",
+      "autoRouteNewPlanDesc": "Tracer une route par voies aériennes dès les deux aéroports fixés.",
+      "restricted": "Zones réglementées",
+      "restrictedDesc": "Les voies les traversent, le détour coûte des NM.",
+      "restrictedCross": "Traverser par les voies",
+      "restrictedAvoid": "Contourner",
+      "maxCruise": "Plafond de croisière",
+      "maxCruiseDesc": "La croisière suggérée ne dépasse jamais ce niveau.",
+      "maxCruiseNone": "Sans plafond",
+      "approach": "Type d'approche",
+      "approachDesc": "Approche suggérée en premier pour la piste.",
+      "approachPrecision": "ILS d'abord",
+      "approachRnav": "RNAV d'abord",
+      "alternateRange": "Portée du dégagement",
+      "alternateRangeDesc": "Distance maximale du dégagement à l'arrivée."
     }
   },
   "sidebar": {

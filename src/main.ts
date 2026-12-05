@@ -55,7 +55,11 @@ import {
 } from './lib/flightStrip/windowOptions';
 import { autoRouteInWorker, stopAutoRouteWorker } from './lib/flightplan/builder/autoRouteWorker';
 import { NAT_TRACK_RE } from './lib/flightplan/builder/routeTokens';
-import type { AirwayPreference, PlanExportArgs } from './lib/flightplan/builder/types';
+import type {
+  AirwayPreference,
+  PlanExportArgs,
+  RestrictedAirspacePolicy,
+} from './lib/flightplan/builder/types';
 import { appendCorteRoute } from './lib/flightplan/export/exportFile';
 import { resolveExportDir } from './lib/flightplan/export/exportFolders';
 import { isPlanExportFormatId, planExportFormat } from './lib/flightplan/export/formats';
@@ -2495,6 +2499,7 @@ function registerIpcHandlers() {
         track,
         airways,
         directLegs,
+        restrictedAirspace,
       } = request as import('./lib/flightplan/builder/types').AutoRouteRequest;
       if (!departure || !arrival) return null;
       const input = {
@@ -2507,6 +2512,9 @@ function registerIpcHandlers() {
         cruiseAltitudeFt,
         airways: (airways === 'high' || airways === 'low' ? airways : 'cruise') as AirwayPreference,
         directLegs: directLegs !== false,
+        restrictedAirspace: (restrictedAirspace === 'avoid'
+          ? 'avoid'
+          : 'cross') as RestrictedAirspacePolicy,
         track: typeof track === 'string' && NAT_TRACK_RE.test(track) ? track : undefined,
       };
       const startedAt = Date.now();

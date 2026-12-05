@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AirwaySegment } from '@/types/navigation';
 import { autoRoute } from './autoRouteInProcess';
 import {
@@ -31,6 +31,7 @@ interface MockFix {
 // Settable per test; one fix far from every test route keeps the graph from being empty.
 const navdata = vi.hoisted(() => ({
   airways: [] as unknown[],
+  airspaces: [] as unknown[],
   waypoints: [{ id: 'ZZZZZ', areaCode: 'EG', latitude: 60, longitude: -5 }] as unknown[],
   waypointQueries: 0,
   /** The boxes asked for, as [minLat, maxLat, minLon, maxLon]. */
@@ -49,7 +50,7 @@ vi.mock('@/lib/xplaneServices/dataService/navdata/navCache', () => ({
     navdata.boxes.push([minLat, maxLat, minLon, maxLon]);
     return navdata.waypoints;
   },
-  getAirspacesInBounds: () => [],
+  getAirspacesInBounds: () => navdata.airspaces,
 }));
 vi.mock('@/lib/utils/logger', () => {
   const noop = new Proxy({}, { get: () => () => {} });
@@ -595,5 +596,117 @@ describe('autoRoute without direct legs', () => {
     expect(shortcut?.routeText).toBe('AAAAA DCT CCCCC');
     expect(airwaysOnly?.routeText).toBe('AAAAA UL28 CCCCC');
     expect(airwaysOnly!.distanceNm).toBeGreaterThan(shortcut!.distanceNm);
+  });
+});
+
+describe('autoRoute and restricted airspace', () => {
+  // A to C is 77 NM on UL10; UL28 goes round by M in 105 NM. A box of airspace sits on the
+  // direct airway only.
+  const a = { id: 'AAAAA', areaCode: 'EG', latitude: 50, longitude: -10 };
+  const m = { id: 'MMMMM', areaCode: 'EG', latitude: 50.6, longitude: -11 };
+  const c = { id: 'CCCCC', areaCode: 'EG', latitude: 50, longitude: -12 };
+  const input = {
+    departure: { latitude: 50, longitude: -9.9 },
+    from: { latitude: 50, longitude: -9.9 },
+    arrival: { latitude: 50, longitude: -12.2 },
+    to: { latitude: 50, longitude: -12.2 },
+    cruiseAltitudeFt: 30000,
+  };
+  const box = (cls: 'P' | 'R', lowerLimit = 'GND', upperLimit = 'UNL') => ({
+    class: cls,
+    name: `${cls} box`,
+    lowerLimit,
+    upperLimit,
+    coordinates: [
+      [-11.3, 49.9],
+      [-10.7, 49.9],
+      [-10.7, 50.1],
+      [-11.3, 50.1],
+    ],
+  });
+  beforeEach(() => {
+    navdata.waypoints = [...BASE_FIXES, a, m, c];
+    navdata.airways = [
+      { ...segment('UL10', a, c), baseFl: 50, topFl: 460 },
+      { ...segment('UL28', a, m), baseFl: 50, topFl: 460 },
+      { ...segment('UL28', m, c), baseFl: 50, topFl: 460 },
+    ];
+  });
+  afterEach(() => {
+    navdata.airspaces = [];
+  });
+
+  it('takes the direct airway when nothing is in the way, whatever the setting', () => {
+    expect(autoRoute(input)?.routeText).toBe('AAAAA UL10 CCCCC');
+    expect(autoRoute({ ...input, restrictedAirspace: 'avoid' })?.routeText).toBe(
+      'AAAAA UL10 CCCCC'
+    );
+    expect(autoRoute({ ...input, restrictedAirspace: 'avoid' })?.distanceNm).toBe(
+      autoRoute(input)?.distanceNm
+    );
+  });
+
+  it('routes round on airways even where a direct leg would cut through the area', () => {
+    // Round by M the airway route is 196 NM: long enough for the direct-leg pass to run.
+    const far = { ...m, latitude: 51.5 };
+    navdata.waypoints = [...BASE_FIXES, a, far, c];
+    navdata.airways = [
+      { ...segment('UL10', a, c), baseFl: 50, topFl: 460 },
+      { ...segment('UL28', a, far), baseFl: 50, topFl: 460 },
+      { ...segment('UL28', far, c), baseFl: 50, topFl: 460 },
+    ];
+    navdata.airspaces = [box('R')];
+    // Crossing allowed: the airway through the area is the shortcut it always was.
+    expect(autoRoute(input)?.routeText).toBe('AAAAA UL10 CCCCC');
+    // Routing round: the direct leg is charged for the area like the airway through it.
+    expect(autoRoute({ ...input, restrictedAirspace: 'avoid' })?.routeText).toBe(
+      'AAAAA UL28 CCCCC'
+    );
+  });
+
+  it('crosses a restricted area on a published airway by default', () => {
+    navdata.airspaces = [box('R')];
+    expect(autoRoute(input)?.routeText).toBe('AAAAA UL10 CCCCC');
+    expect(autoRoute({ ...input, restrictedAirspace: 'cross' })?.routeText).toBe(
+      'AAAAA UL10 CCCCC'
+    );
+  });
+
+  it('routes round a restricted area when the pilot asks to avoid them', () => {
+    navdata.airspaces = [box('R')];
+    expect(autoRoute({ ...input, restrictedAirspace: 'avoid' })?.routeText).toBe(
+      'AAAAA UL28 CCCCC'
+    );
+  });
+
+  it('routes round a prohibited area whatever the setting', () => {
+    navdata.airspaces = [box('P')];
+    expect(autoRoute(input)?.routeText).toBe('AAAAA UL28 CCCCC');
+    expect(autoRoute({ ...input, restrictedAirspace: 'cross' })?.routeText).toBe(
+      'AAAAA UL28 CCCCC'
+    );
+  });
+
+  it('ignores an area that does not reach the cruise level', () => {
+    navdata.airspaces = [box('R', 'GND', 'FL100')];
+    expect(autoRoute({ ...input, restrictedAirspace: 'avoid' })?.routeText).toBe(
+      'AAAAA UL10 CCCCC'
+    );
+  });
+
+  it('still crosses when the way round is far too long', () => {
+    // Round by a far M the airway route is 250 NM, more than the penalised 77 NM crossing.
+    const far = { ...m, latitude: 52 };
+    navdata.waypoints = [...BASE_FIXES, a, far, c];
+    navdata.airways = [
+      { ...segment('UL10', a, c), baseFl: 50, topFl: 460 },
+      { ...segment('UL28', a, far), baseFl: 50, topFl: 460 },
+      { ...segment('UL28', far, c), baseFl: 50, topFl: 460 },
+    ];
+    navdata.airspaces = [box('R')];
+    // Airways only: the long way round would also trigger the direct-leg pass.
+    expect(autoRoute({ ...input, restrictedAirspace: 'avoid', directLegs: false })?.routeText).toBe(
+      'AAAAA UL10 CCCCC'
+    );
   });
 });

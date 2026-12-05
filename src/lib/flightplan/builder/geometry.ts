@@ -103,9 +103,12 @@ export function estimateFuelKg(
 export function suggestCruiseAltitudeFt(
   distanceNm: NauticalMiles,
   category: RangeRingCategory,
-  eastbound: boolean
+  eastbound: boolean,
+  /** Settings → Flight planner ceiling; the suggestion stays on or under it. */
+  maxFt: Feet | null = null
 ): Feet {
-  const cap = category === 'jet' ? 41000 : category === 'turboprop' ? 27000 : 11000;
+  const classCap = category === 'jet' ? 41000 : category === 'turboprop' ? 27000 : 11000;
+  const cap = maxFt === null ? classCap : Math.min(classCap, Math.floor(maxFt / 1000) * 1000);
   const perNm = category === 'jet' ? 150 : category === 'turboprop' ? 110 : 60;
   const floor = category === 'prop' ? 3000 : 6000;
   const alt = Math.min(cap, Math.max(floor, Math.round((distanceNm * perNm) / 1000) * 1000));

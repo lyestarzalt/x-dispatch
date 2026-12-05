@@ -796,6 +796,11 @@ describe('planner settings at v48', () => {
       suggestAlternate: true,
       windRunwayHint: true,
       defaultAircraftClass: 'aircraft',
+      autoRouteNewPlan: true,
+      maxCruiseAltitudeFt: null,
+      alternateMaxNm: 150,
+      approachPreference: 'precision',
+      restrictedAirspace: 'cross',
     });
     expect(result.flights.recording).toBe(false);
   });
@@ -814,5 +819,70 @@ describe('planner settings at v48', () => {
       windRunwayHint: true,
       defaultAircraftClass: 'aircraft',
     });
+  });
+
+  it('keeps the v49 options and fills the routing policy, cruise ceiling, alternate range and approach preference at v50', () => {
+    const result = migrateSettings(
+      {
+        planner: {
+          exportFormat: 'ixeg',
+          askFileName: false,
+          airways: 'low',
+          directLegs: false,
+          reserveMinutes: 30,
+          contingencyPercent: 3,
+          suggestProcedures: false,
+          suggestAlternate: true,
+          windRunwayHint: false,
+          defaultAircraftClass: 'prop',
+        },
+      },
+      49
+    );
+    expect(result.planner).toEqual({
+      exportFormat: 'ixeg',
+      askFileName: false,
+      airways: 'low',
+      directLegs: false,
+      reserveMinutes: 30,
+      contingencyPercent: 3,
+      suggestProcedures: false,
+      suggestAlternate: true,
+      windRunwayHint: false,
+      defaultAircraftClass: 'prop',
+      autoRouteNewPlan: true,
+      maxCruiseAltitudeFt: null,
+      alternateMaxNm: 150,
+      approachPreference: 'precision',
+      restrictedAirspace: 'cross',
+    });
+  });
+
+  it('leaves a v49 store that already carries the v50 options untouched', () => {
+    const planner = {
+      exportFormat: 'xplane',
+      askFileName: false,
+      airways: 'cruise',
+      directLegs: true,
+      reserveMinutes: 45,
+      contingencyPercent: 5,
+      suggestProcedures: true,
+      suggestAlternate: true,
+      windRunwayHint: true,
+      defaultAircraftClass: 'aircraft',
+      autoRouteNewPlan: false,
+      maxCruiseAltitudeFt: 10000,
+      alternateMaxNm: 50,
+      approachPreference: 'rnav',
+      restrictedAirspace: 'avoid',
+    };
+    expect(migrateSettings({ planner }, 49).planner).toEqual(planner);
+  });
+
+  it('migrates a v47 store through every planner step without losing the rest of the state', () => {
+    const result = migrateSettings({ flights: { recording: true }, map: { units: {} } }, 47);
+    expect(result.planner.exportFormat).toBe('xplane');
+    expect(result.planner.restrictedAirspace).toBe('cross');
+    expect(result.flights.recording).toBe(true);
   });
 });

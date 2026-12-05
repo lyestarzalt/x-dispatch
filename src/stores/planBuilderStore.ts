@@ -485,6 +485,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           const result = await window.flightPlanAPI.autoRoute({
             airways: useSettingsStore.getState().planner.airways,
             directLegs: useSettingsStore.getState().planner.directLegs,
+            restrictedAirspace: useSettingsStore.getState().planner.restrictedAirspace,
             departure,
             arrival,
             routeText,
