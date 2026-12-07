@@ -118,9 +118,11 @@ beforeEach(() => {
   isElevatedMock.mockReturnValue(false);
 });
 
-afterEach(() => {
+afterEach(async () => {
   setPlatform(REAL_PLATFORM);
   vi.clearAllMocks();
+  const fs = await import('fs');
+  vi.mocked(fs.existsSync).mockReset().mockReturnValue(false);
 });
 
 // ---------------------------------------------------------------------------
@@ -249,6 +251,51 @@ describe('XPlaneLauncher.launch — spawn vs error resolution', () => {
     lastSpawned!.emit('spawn');
     await launchPromise;
     expect(settled).toBe(true);
+  });
+});
+
+describe('XPlaneLauncher.launch — Steam copies', () => {
+  /** A Steam copy: `steam_appid.txt` exists next to the sim, nothing else does. */
+  async function markSteamCopy(): Promise<void> {
+    const fs = await import('fs');
+    vi.mocked(fs.existsSync).mockImplementation((p) => String(p).endsWith('steam_appid.txt'));
+  }
+
+  it('asks Steam to start a Steam copy on Linux instead of running the binary itself', async () => {
+    setPlatform('linux');
+    await markSteamCopy();
+    const { exec } = await import('child_process');
+
+    const result = await getLauncher(FAKE_PATH).launch(PAYLOAD);
+
+    expect(result).toEqual({ success: true, method: 'steam_url' });
+    expect(spawnMock).not.toHaveBeenCalled();
+    expect(exec).toHaveBeenCalledTimes(1);
+    const command = vi.mocked(exec).mock.calls[0]?.[0];
+    expect(command).toMatch(/^xdg-open "steam:\/\/rungameid\/2014780\/\/.*--new_flight_json.*\/"$/);
+  });
+
+  it('opens the Steam URL with `open` on macOS', async () => {
+    setPlatform('darwin');
+    await markSteamCopy();
+    const { exec } = await import('child_process');
+
+    const result = await getLauncher(FAKE_PATH).launch(PAYLOAD);
+
+    expect(result).toEqual({ success: true, method: 'steam_url' });
+    expect(spawnMock).not.toHaveBeenCalled();
+    expect(vi.mocked(exec).mock.calls[0]?.[0]).toMatch(/^open "steam:\/\/rungameid\/2014780\/\//);
+  });
+
+  it('still runs the binary itself for a Steam copy on Windows', async () => {
+    setPlatform('win32');
+    await markSteamCopy();
+    const launchPromise = getLauncher(FAKE_PATH).launch(PAYLOAD);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(lastSpawned).not.toBeNull();
+    lastSpawned!.emit('spawn');
+    expect(await launchPromise).toEqual({ success: true, method: 'direct' });
   });
 });
 

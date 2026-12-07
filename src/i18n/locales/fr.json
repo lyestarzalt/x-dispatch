@@ -493,7 +493,7 @@
       "webApiPortRestart": "Redémarrez X-Plane après avoir changé le port. Un X-Plane lancé à la main doit l’être avec --web_server_port={{port}}.",
       "behavior": "Comportement au lancement",
       "env": "Variables d’environnement",
-      "envDescription": "Transmises à X-Plane à chaque démarrage à froid, sauf via Steam sur macOS.",
+      "envDescription": "Transmises à X-Plane à chaque démarrage à froid, sauf via Steam sur macOS et Linux.",
       "envNamePlaceholder": "NOM",
       "envValuePlaceholder": "valeur",
       "envInvalidName": "Un nom se compose de lettres, de chiffres et de tirets bas, et ne commence pas par un chiffre."

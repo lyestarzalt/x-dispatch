@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Launch through Steam on Linux.** A Steam copy is started by Steam, so X-Plane no longer stops with the notice that it was started outside Steam's client runtime.
+
 ## [2.23.0] - 2026-12-05
 
 ### Added

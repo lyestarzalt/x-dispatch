@@ -493,7 +493,7 @@
       "webApiPortRestart": "Riavvia X-Plane dopo aver cambiato la porta. Un X-Plane avviato a mano deve essere lanciato con --web_server_port={{port}}.",
       "behavior": "Comportamento all’avvio",
       "env": "Variabili d’ambiente",
-      "envDescription": "Passate a X-Plane a ogni avvio a freddo, tranne via Steam su macOS.",
+      "envDescription": "Passate a X-Plane a ogni avvio a freddo, tranne via Steam su macOS e Linux.",
       "envNamePlaceholder": "NOME",
       "envValuePlaceholder": "valore",
       "envInvalidName": "Un nome è fatto di lettere, cifre e trattini bassi e non inizia con una cifra."

@@ -493,7 +493,7 @@
       "webApiPortRestart": "ポートを変更したら X-Plane を再起動してください。手動で起動する X-Plane は --web_server_port={{port}} を付けて起動する必要があります。",
       "behavior": "起動時の動作",
       "env": "環境変数",
-      "envDescription": "コールドスタートごとに X-Plane へ渡します（macOS の Steam 経由を除く）。",
+      "envDescription": "コールドスタートごとに X-Plane へ渡します（macOS と Linux の Steam 経由を除く）。",
       "envNamePlaceholder": "名前",
       "envValuePlaceholder": "値",
       "envInvalidName": "名前は英字、数字、アンダースコアで構成し、数字で始めることはできません。"

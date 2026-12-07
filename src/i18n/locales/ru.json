@@ -493,7 +493,7 @@
       "webApiPortRestart": "После смены порта перезапустите X-Plane. X-Plane, запущенный вручную, должен стартовать с --web_server_port={{port}}.",
       "behavior": "Поведение при запуске",
       "env": "Переменные окружения",
-      "envDescription": "Передаются X-Plane при каждом холодном старте, кроме Steam на macOS.",
+      "envDescription": "Передаются X-Plane при каждом холодном старте, кроме Steam на macOS и Linux.",
       "envNamePlaceholder": "ИМЯ",
       "envValuePlaceholder": "значение",
       "envInvalidName": "Имя состоит из букв, цифр и подчёркиваний и не начинается с цифры."

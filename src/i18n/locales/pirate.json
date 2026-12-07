@@ -493,7 +493,7 @@
       "webApiPortRestart": "Restart X-Plane after changin’ the port. An X-Plane ye launch by hand must sail with --web_server_port={{port}}.",
       "behavior": "Launchin’ manners",
       "env": "Environment variables",
-      "envDescription": "Handed to X-Plane on every cold start, save via Steam on macOS.",
+      "envDescription": "Handed to X-Plane on every cold start, save via Steam on macOS and Linux.",
       "envNamePlaceholder": "NAME",
       "envValuePlaceholder": "value",
       "envInvalidName": "A name be letters, digits an’ underscores, an’ never starts with a digit."

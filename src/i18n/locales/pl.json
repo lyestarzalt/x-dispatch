@@ -493,7 +493,7 @@
       "webApiPortRestart": "Po zmianie portu uruchom X-Plane ponownie. X-Plane uruchamiany ręcznie musi być startowany z --web_server_port={{port}}.",
       "behavior": "Zachowanie przy uruchamianiu",
       "env": "Zmienne środowiskowe",
-      "envDescription": "Przekazywane do X-Plane przy każdym zimnym starcie, poza Steam na macOS.",
+      "envDescription": "Przekazywane do X-Plane przy każdym zimnym starcie, poza Steam na macOS i Linux.",
       "envNamePlaceholder": "NAZWA",
       "envValuePlaceholder": "wartość",
       "envInvalidName": "Nazwa składa się z liter, cyfr i podkreśleń i nie zaczyna się od cyfry."

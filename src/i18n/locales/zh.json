@@ -493,7 +493,7 @@
       "webApiPortRestart": "更改端口后请重启 X-Plane。手动启动的 X-Plane 必须带上 --web_server_port={{port}} 参数。",
       "behavior": "启动行为",
       "env": "环境变量",
-      "envDescription": "每次冷启动时传给 X-Plane，macOS 上经 Steam 启动时除外。",
+      "envDescription": "每次冷启动时传给 X-Plane，macOS 和 Linux 上经 Steam 启动时除外。",
       "envNamePlaceholder": "名称",
       "envValuePlaceholder": "值",
       "envInvalidName": "名称只能包含字母、数字和下划线，且不能以数字开头。"
