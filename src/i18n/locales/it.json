@@ -2616,7 +2616,8 @@
     "bearing": "Rilevamento",
     "radial": "Radiale",
     "distance": "Distanza",
-    "noPlane": "Posizione aereo non disponibile"
+    "noPlane": "Posizione aereo non disponibile",
+    "ident": "Identificativo"
   },
   "networkPopup": {
     "altitude": "Altitudine",
@@ -2835,5 +2836,10 @@
       "debugPanels": "Pannelli di debug",
       "closeDialog": "Chiudi finestra di dialogo o menu"
     }
+  },
+  "morse": {
+    "play": "Riproduci identificativo",
+    "stop": "Ferma",
+    "pattern": "{{ident}} in morse: {{pattern}}"
   }
 }

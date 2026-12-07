@@ -2616,7 +2616,8 @@
     "bearing": "Peilung",
     "radial": "Radial",
     "distance": "Entfernung",
-    "noPlane": "Keine Flugzeugposition"
+    "noPlane": "Keine Flugzeugposition",
+    "ident": "Kennung"
   },
   "networkPopup": {
     "altitude": "Höhe",
@@ -2835,5 +2836,10 @@
       "debugPanels": "Debug-Panels",
       "closeDialog": "Dialog oder Menü schließen"
     }
+  },
+  "morse": {
+    "play": "Kennung abspielen",
+    "stop": "Stopp",
+    "pattern": "{{ident}} in Morse: {{pattern}}"
   }
 }

@@ -2616,7 +2616,8 @@
     "bearing": "Rumbo",
     "radial": "Radial",
     "distance": "Distancia",
-    "noPlane": "Sin posición de la aeronave"
+    "noPlane": "Sin posición de la aeronave",
+    "ident": "Identificador"
   },
   "networkPopup": {
     "altitude": "Altitud",
@@ -2835,5 +2836,10 @@
       "debugPanels": "Paneles de depuración",
       "closeDialog": "Cerrar diálogo o menú"
     }
+  },
+  "morse": {
+    "play": "Reproducir identificador",
+    "stop": "Detener",
+    "pattern": "{{ident}} en morse: {{pattern}}"
   }
 }

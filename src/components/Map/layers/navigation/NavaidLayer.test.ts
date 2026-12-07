@@ -46,3 +46,10 @@ describe('NavaidLayer positions', () => {
     expect(fc.features[0]?.properties).toMatchObject({ latitude: 43.6653, longitude: 7.215 });
   });
 });
+
+describe('NavaidLayer Morse', () => {
+  it('carries the ident in chart Morse for the label', () => {
+    const fc = createGeoJSON([navaid({ id: 'SDM' })]);
+    expect(fc.features[0]?.properties).toMatchObject({ morse: '· · ·   – · ·   – –' });
+  });
+});

@@ -2616,7 +2616,8 @@
     "bearing": "Bearing",
     "radial": "Radial",
     "distance": "Distance",
-    "noPlane": "No aircraft position"
+    "noPlane": "No aircraft position",
+    "ident": "Ident"
   },
   "networkPopup": {
     "altitude": "Altitude",
@@ -2835,5 +2836,10 @@
       "debugPanels": "Debug panels",
       "closeDialog": "Close dialog or menu"
     }
+  },
+  "morse": {
+    "play": "Play ident",
+    "stop": "Stop",
+    "pattern": "{{ident}} in Morse: {{pattern}}"
   }
 }

@@ -5,6 +5,7 @@
 import * as maplibregl from 'maplibre-gl';
 import { NAV_COLORS } from '@/config/navLayerConfig';
 import { labelFont } from '@/lib/map/labelFonts';
+import { morseChartText, morseIdent } from '@/lib/morse/morse';
 import { svgToDataUrl } from '@/lib/utils/helpers';
 import type { Navaid } from '@/types/navigation';
 import { zoomScaledTextSize } from '../labelSize';
@@ -197,6 +198,9 @@ function getNavaidColor(navaid: Navaid): string {
   }
 }
 
+/** From this zoom the label carries the ident's Morse under the frequency. */
+const MORSE_LABEL_MIN_ZOOM = 9;
+
 function formatFrequency(navaid: Navaid): string {
   if (navaid.type === 'NDB') {
     return `${navaid.frequency} kHz`;
@@ -250,6 +254,7 @@ export class NavaidLayerRenderer extends NavLayerRenderer<Navaid> {
             type: navaid.type,
             frequency: navaid.frequency,
             freqDisplay: formatFrequency(navaid),
+            morse: morseChartText(morseIdent(navaid.id)),
             elevation: navaid.elevation,
             magneticVariation: navaid.magneticVariation,
             roseRotation: hasRose ? (navaid.magneticVariation ?? 0) : 0,
@@ -341,7 +346,15 @@ export class NavaidLayerRenderer extends NavLayerRenderer<Navaid> {
       source: this.sourceId,
       minzoom: 7,
       layout: {
-        'text-field': ['concat', ['get', 'id'], '\n', ['get', 'freqDisplay']],
+        // The ident's Morse joins the label once the map is close enough to read it,
+        // as a chart prints it beside the station.
+        'text-field': [
+          'step',
+          ['zoom'],
+          ['concat', ['get', 'id'], '\n', ['get', 'freqDisplay']],
+          MORSE_LABEL_MIN_ZOOM,
+          ['concat', ['get', 'id'], '\n', ['get', 'freqDisplay'], '\n', ['get', 'morse']],
+        ],
         'text-font': labelFont(map, 'bold'),
         'text-size': zoomScaledTextSize(10),
         'text-offset': [0, 2],

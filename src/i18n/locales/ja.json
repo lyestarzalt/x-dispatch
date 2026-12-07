@@ -2616,7 +2616,8 @@
     "bearing": "方位",
     "radial": "ラジアル",
     "distance": "距離",
-    "noPlane": "機体位置なし"
+    "noPlane": "機体位置なし",
+    "ident": "識別符号"
   },
   "networkPopup": {
     "altitude": "高度",
@@ -2835,5 +2836,10 @@
       "debugPanels": "デバッグパネル",
       "closeDialog": "ダイアログまたはメニューを閉じる"
     }
+  },
+  "morse": {
+    "play": "識別符号を再生",
+    "stop": "停止",
+    "pattern": "{{ident}} のモールス符号: {{pattern}}"
   }
 }

@@ -2616,7 +2616,8 @@
     "bearing": "Namiar",
     "radial": "Radial",
     "distance": "Odległość",
-    "noPlane": "Brak pozycji samolotu"
+    "noPlane": "Brak pozycji samolotu",
+    "ident": "Identyfikator"
   },
   "networkPopup": {
     "altitude": "Wysokość",
@@ -2835,5 +2836,10 @@
       "debugPanels": "Panele debugowania",
       "closeDialog": "Zamknij okno dialogowe lub menu"
     }
+  },
+  "morse": {
+    "play": "Odtwórz identyfikator",
+    "stop": "Zatrzymaj",
+    "pattern": "{{ident}} alfabetem Morse'a: {{pattern}}"
   }
 }

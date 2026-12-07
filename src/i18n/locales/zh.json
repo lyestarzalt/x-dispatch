@@ -2616,7 +2616,8 @@
     "bearing": "方位",
     "radial": "径向线",
     "distance": "距离",
-    "noPlane": "无飞机位置"
+    "noPlane": "无飞机位置",
+    "ident": "识别码"
   },
   "networkPopup": {
     "altitude": "高度",
@@ -2835,5 +2836,10 @@
       "debugPanels": "调试面板",
       "closeDialog": "关闭对话框或菜单"
     }
+  },
+  "morse": {
+    "play": "播放识别码",
+    "stop": "停止",
+    "pattern": "{{ident}} 的摩尔斯电码：{{pattern}}"
   }
 }
