@@ -3,7 +3,9 @@ import type { FMSFlightPlan } from '@/types/fms';
 import type { ResolvedProcedure } from '@/types/navigation';
 import {
   composePlan,
+  defaultProcedureChoice,
   filedProcedureChoice,
+  groupProcedureChoices,
   matchProcedure,
   planForFile,
   planForRoute,
@@ -500,5 +502,38 @@ describe('filedProcedureChoice', () => {
       name: 'NANJ4R',
       transition: null,
     });
+  });
+});
+
+describe('groupProcedureChoices', () => {
+  const published = [
+    { name: 'VIICE2', transition: 'ZQA', runway: 'RW08L', waypoints: [] },
+    { name: 'VIICE2', transition: 'HOBEE', runway: 'RW08L', waypoints: [] },
+    { name: 'VIICE2', transition: 'ZQA', runway: 'RW26R', waypoints: [] },
+    { name: 'ROCKT3', transition: null, runway: 'RW08L', waypoints: [] },
+    { name: 'ROCKT3', transition: 'TIBOS', runway: 'RW08L', waypoints: [] },
+    { name: 'ANGLE1', transition: null, runway: 'RW26R', waypoints: [] },
+  ] as unknown as ResolvedProcedure[];
+
+  it('lists each name once, sorted, with its transitions, for any runway', () => {
+    const groups = groupProcedureChoices(published, undefined);
+    expect(groups.map((g) => g.name)).toEqual(['ANGLE1', 'ROCKT3', 'VIICE2']);
+    expect(groups[2]).toEqual({ name: 'VIICE2', plain: false, transitions: ['HOBEE', 'ZQA'] });
+    expect(groups[1]).toEqual({ name: 'ROCKT3', plain: true, transitions: ['TIBOS'] });
+    expect(groups[0]).toEqual({ name: 'ANGLE1', plain: true, transitions: [] });
+  });
+
+  it('keeps only the names published for the chosen runway', () => {
+    expect(groupProcedureChoices(published, '26R').map((g) => g.name)).toEqual([
+      'ANGLE1',
+      'VIICE2',
+    ]);
+    expect(groupProcedureChoices(published, '26R')[1]?.transitions).toEqual(['ZQA']);
+  });
+
+  it('the default choice is the plain variant, else the first transition', () => {
+    const groups = groupProcedureChoices(published, undefined);
+    expect(defaultProcedureChoice(groups[1]!)).toEqual({ name: 'ROCKT3', transition: null });
+    expect(defaultProcedureChoice(groups[2]!)).toEqual({ name: 'VIICE2', transition: 'HOBEE' });
   });
 });

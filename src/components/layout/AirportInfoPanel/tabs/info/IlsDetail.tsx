@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { MorseIdent } from '@/components/MorseIdent';
 import { useUnits } from '@/hooks/useUnits';
 import { type Degrees, type NauticalMiles } from '@/lib/utils/geomath';
 import type { Navaid } from '@/types/navigation';
@@ -57,7 +58,15 @@ export function IlsDetail({
         <KvRow label={t('airportInfo.ils.localizer')} value={headingStr} />
         {!isLocalizerOnly(ils) && <KvRow label={t('airportInfo.ils.glideslope')} value={gsStr} />}
         <KvRow label={t('airportInfo.ils.range')} value={rangeStr} />
-        <KvRow label={t('airportInfo.ils.ident')} value={ils.id} />
+        <KvRow
+          label={t('airportInfo.ils.ident')}
+          value={
+            <span className="inline-flex items-center gap-2">
+              {ils.id}
+              <MorseIdent ident={ils.id} kind={ils.type} />
+            </span>
+          }
+        />
       </div>
     </div>
   );

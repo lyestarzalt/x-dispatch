@@ -1,4 +1,6 @@
-export function KvRow({ label, value }: { label: string; value: string }) {
+import type { ReactNode } from 'react';
+
+export function KvRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-0.5">
       <span className="xp-label">{label}</span>

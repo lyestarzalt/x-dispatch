@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "アプローチ",
     "noProcedure": "なし",
+    "transition": "トランジション",
+    "noTransition": "トランジションなし",
     "routeHint": "申請どおりの航空路とフィックス。自動ルートは航空路上の最短経路を探します。",
     "removeToken": "{{token}} を削除",
     "departure": "出発",
@@ -493,7 +495,7 @@
       "webApiPortRestart": "ポートを変更したら X-Plane を再起動してください。手動で起動する X-Plane は --web_server_port={{port}} を付けて起動する必要があります。",
       "behavior": "起動時の動作",
       "env": "環境変数",
-      "envDescription": "コールドスタートごとに X-Plane へ渡します（macOS の Steam 経由を除く）。",
+      "envDescription": "コールドスタートごとに X-Plane へ渡します（macOS と Linux の Steam 経由を除く）。",
       "envNamePlaceholder": "名前",
       "envValuePlaceholder": "値",
       "envInvalidName": "名前は英字、数字、アンダースコアで構成し、数字で始めることはできません。"
@@ -2616,7 +2618,8 @@
     "bearing": "方位",
     "radial": "ラジアル",
     "distance": "距離",
-    "noPlane": "機体位置なし"
+    "noPlane": "機体位置なし",
+    "ident": "識別符号"
   },
   "networkPopup": {
     "altitude": "高度",
@@ -2835,5 +2838,10 @@
       "debugPanels": "デバッグパネル",
       "closeDialog": "ダイアログまたはメニューを閉じる"
     }
+  },
+  "morse": {
+    "play": "識別符号を再生",
+    "stop": "停止",
+    "pattern": "{{ident}} のモールス符号: {{pattern}}"
   }
 }

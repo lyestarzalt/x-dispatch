@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "进近",
     "noProcedure": "无",
+    "transition": "过渡",
+    "noTransition": "无过渡",
     "routeHint": "按申报格式输入航路和航路点。自动航路会寻找最短的航路路径。",
     "removeToken": "移除 {{token}}",
     "departure": "出发",
@@ -493,7 +495,7 @@
       "webApiPortRestart": "更改端口后请重启 X-Plane。手动启动的 X-Plane 必须带上 --web_server_port={{port}} 参数。",
       "behavior": "启动行为",
       "env": "环境变量",
-      "envDescription": "每次冷启动时传给 X-Plane，macOS 上经 Steam 启动时除外。",
+      "envDescription": "每次冷启动时传给 X-Plane，macOS 和 Linux 上经 Steam 启动时除外。",
       "envNamePlaceholder": "名称",
       "envValuePlaceholder": "值",
       "envInvalidName": "名称只能包含字母、数字和下划线，且不能以数字开头。"
@@ -2616,7 +2618,8 @@
     "bearing": "方位",
     "radial": "径向线",
     "distance": "距离",
-    "noPlane": "无飞机位置"
+    "noPlane": "无飞机位置",
+    "ident": "识别码"
   },
   "networkPopup": {
     "altitude": "高度",
@@ -2835,5 +2838,10 @@
       "debugPanels": "调试面板",
       "closeDialog": "关闭对话框或菜单"
     }
+  },
+  "morse": {
+    "play": "播放识别码",
+    "stop": "停止",
+    "pattern": "{{ident}} 的摩尔斯电码：{{pattern}}"
   }
 }
