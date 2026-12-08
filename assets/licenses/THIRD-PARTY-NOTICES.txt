@@ -1066,7 +1066,7 @@ permanent authorization for you to choose that version for the
 Library.
 
 ------------------------------------------------------------------------------
-@deck.gl/core 9.4.1
+@deck.gl/core 9.4.2
 License: MIT
 Source: https://github.com/visgl/deck.gl
 
@@ -1091,7 +1091,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-@deck.gl/layers 9.4.1
+@deck.gl/layers 9.4.2
 License: MIT
 Source: https://github.com/visgl/deck.gl
 
@@ -1116,7 +1116,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-@deck.gl/maplibre 9.4.1
+@deck.gl/maplibre 9.4.2
 License: MIT
 Source: https://github.com/visgl/deck.gl
 
@@ -1603,6 +1603,66 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+------------------------------------------------------------------------------
+@isaacs/nonrecursive-glob-match 1.1.0
+License: BlueOak-1.0.0
+
+# Blue Oak Model License
+
+Version 1.0.0
+
+## Purpose
+
+This license gives everyone as much permission to work with
+this software as possible, while protecting contributors
+from liability.
+
+## Acceptance
+
+In order to receive this license, you must agree to its
+rules.  The rules of this license are both obligations
+under that agreement and conditions to your license.
+You must not do anything with this software that triggers
+a rule that you cannot or will not follow.
+
+## Copyright
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe that contributor's
+copyright in it.
+
+## Notices
+
+You must ensure that everyone who gets a copy of
+any part of this software from you, with or without
+changes, also gets the text of this license or a link to
+<https://blueoakcouncil.org/license/1.0.0>.
+
+## Excuse
+
+If anyone notifies you in writing that you have not
+complied with [Notices](#notices), you can keep your
+license by taking all practical steps to comply within 30
+days after the notice.  If you do not do so, your license
+ends immediately.
+
+## Patent
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe any patent claims
+they can license or become able to license.
+
+## Reliability
+
+No contributor can revoke this license.
+
+## No Liability
+
+***As far as the law allows, this software comes as is,
+without any warranty or condition, and no contributor
+will be liable to anyone for any damages related to this
+software or this license, under any kind of legal claim.***
 
 ------------------------------------------------------------------------------
 @jridgewell/sourcemap-codec 1.6.0
@@ -2298,7 +2358,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-@maplibre/geojson-vt 6.3.0
+@maplibre/geojson-vt 7.0.1
 License: ISC
 Source: https://github.com/maplibre/geojson-vt
 
@@ -2343,7 +2403,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-@maplibre/maplibre-gl-style-spec 26.5.1
+@maplibre/maplibre-gl-style-spec 27.1.0
 License: ISC
 Source: https://github.com/maplibre/maplibre-style-spec
 
@@ -2465,7 +2525,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-@maplibre/mlt 1.3.0
+@maplibre/mlt 1.4.0
 License: (MIT OR Apache-2.0)
 Source: https://github.com/maplibre/maplibre-tile-spec
 
@@ -5751,7 +5811,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/browser 11.8.0
+@sentry/browser 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -5778,7 +5838,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/browser-utils 11.8.0
+@sentry/browser-utils 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -5805,7 +5865,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/bundler-plugins 11.8.0
+@sentry/bundler-plugins 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -5841,7 +5901,43 @@ Functional Source License, Version 1.1, Apache 2.0 Future License
 (FSL-1.1-Apache-2.0): https://github.com/getsentry/cli/blob/main/LICENSE.md
 
 ------------------------------------------------------------------------------
-@sentry/conventions 0.27.0
+@sentry/bundler-plugins 11.22.0
+License: MIT
+Source: https://github.com/getsentry/sentry-javascript
+
+MIT License
+
+Copyright (c) 2022 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Third-Party Dependency Notice
+
+The MIT License above applies to the code in this package. This package has
+the Sentry CLI (the `sentry` package on npm, https://github.com/getsentry/cli)
+as a direct or transitive dependency. The Sentry CLI is not part of this package
+and is not covered by the MIT License above. It is licensed under the
+Functional Source License, Version 1.1, Apache 2.0 Future License
+(FSL-1.1-Apache-2.0): https://github.com/getsentry/cli/blob/main/LICENSE.md
+
+------------------------------------------------------------------------------
+@sentry/conventions 0.34.0
 License: MIT
 Source: https://github.com/getsentry/sentry-conventions
 
@@ -5868,7 +5964,34 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/core 11.8.0
+@sentry/conventions 0.37.0
+License: MIT
+Source: https://github.com/getsentry/sentry-conventions
+
+MIT License
+
+Copyright (c) 2023-2025 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+@sentry/core 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -5895,7 +6018,34 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/electron 8.3.0
+@sentry/core 11.22.0
+License: MIT
+Source: https://github.com/getsentry/sentry-javascript
+
+MIT License
+
+Copyright (c) 2019 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+@sentry/electron 8.5.0
 License: MIT
 Source: https://github.com/getsentry/sentry-electron
 
@@ -5923,7 +6073,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/feedback 11.8.0
+@sentry/feedback 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -5950,7 +6100,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/node 11.8.0
+@sentry/node 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -5986,7 +6136,7 @@ Functional Source License, Version 1.1, Apache 2.0 Future License
 (FSL-1.1-Apache-2.0): https://github.com/getsentry/cli/blob/main/LICENSE.md
 
 ------------------------------------------------------------------------------
-@sentry/opentelemetry 11.8.0
+@sentry/opentelemetry 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -6013,7 +6163,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/react 11.8.0
+@sentry/react 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -6040,7 +6190,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/replay 11.8.0
+@sentry/replay 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -6067,7 +6217,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/replay-canvas 11.8.0
+@sentry/replay-canvas 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -6094,21 +6244,81 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/server-runtime-injection 11.8.0
+@sentry/server-runtime-injection 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
-Licensed under MIT. See https://github.com/getsentry/sentry-javascript for the license text.
+MIT License
+
+Copyright (c) 2012 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Third-Party Dependency Notice
+
+The MIT License above applies to the code in this repository. Some packages
+published from this repository have the Sentry CLI (the `sentry` package on npm,
+https://github.com/getsentry/cli) as a direct or transitive dependency. The
+Sentry CLI is not part of this repository and is not covered by the MIT License
+above. It is licensed under the Functional Source License, Version 1.1, Apache
+2.0 Future License (FSL-1.1-Apache-2.0):
+https://github.com/getsentry/cli/blob/main/LICENSE.md
 
 ------------------------------------------------------------------------------
-@sentry/server-utils 11.8.0
+@sentry/server-utils 11.16.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
-Licensed under MIT. See https://github.com/getsentry/sentry-javascript for the license text.
+MIT License
+
+Copyright (c) 2012 Functional Software, Inc. dba Sentry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Third-Party Dependency Notice
+
+The MIT License above applies to the code in this repository. Some packages
+published from this repository have the Sentry CLI (the `sentry` package on npm,
+https://github.com/getsentry/cli) as a direct or transitive dependency. The
+Sentry CLI is not part of this repository and is not covered by the MIT License
+above. It is licensed under the Functional Source License, Version 1.1, Apache
+2.0 Future License (FSL-1.1-Apache-2.0):
+https://github.com/getsentry/cli/blob/main/LICENSE.md
 
 ------------------------------------------------------------------------------
-@sentry/vite-plugin 11.8.0
+@sentry/vite-plugin 11.22.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -6197,7 +6407,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/query-core 5.107.1
+@tanstack/query-core 5.108.4
 License: MIT
 Source: https://github.com/TanStack/query
 
@@ -6224,7 +6434,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/react-query 5.107.1
+@tanstack/react-query 5.108.4
 License: MIT
 Source: https://github.com/TanStack/query
 
@@ -6251,7 +6461,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/react-virtual 3.14.26
+@tanstack/react-virtual 3.14.31
 License: MIT
 Source: https://github.com/TanStack/virtual
 
@@ -6278,7 +6488,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/virtual-core 3.19.11
+@tanstack/virtual-core 3.19.16
 License: MIT
 Source: https://github.com/TanStack/virtual
 
@@ -7238,7 +7448,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-bufferutil 4.1.0
+bufferutil 4.2.0
 License: MIT
 Source: https://github.com/websockets/bufferutil
 
@@ -7829,7 +8039,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-cross-spawn 7.0.6
+cross-spawn 7.1.2
 License: MIT
 Source: https://github.com/moxystudio/node-cross-spawn
 
@@ -9358,7 +9568,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-framer-motion 14.10.1
+framer-motion 14.14.0
 License: MIT
 Source: https://github.com/motiondivision/motion
 
@@ -9557,7 +9767,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-glob 13.0.7
+glob 14.0.7
 License: BlueOak-1.0.0
 Source: https://github.com/isaacs/node-glob
 
@@ -9651,21 +9861,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-------------------------------------------------------------------------------
-has-flag 4.0.0
-License: MIT
-Source: https://github.com/sindresorhus/has-flag
-
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
 has-symbols 1.1.0
@@ -9805,7 +10000,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-i18next 27.0.0
+i18next 27.2.10
 License: MIT
 Source: https://github.com/i18next/i18next
 
@@ -10529,7 +10724,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 
 ------------------------------------------------------------------------------
-lru-cache 11.5.3
+lru-cache 11.5.4
 License: BlueOak-1.0.0
 Source: https://github.com/isaacs/node-lru-cache
 
@@ -10590,7 +10785,7 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 
 ------------------------------------------------------------------------------
-lucide-react 1.70.0
+lucide-react 1.86.0
 License: ISC
 Source: https://github.com/lucide-icons/lucide
 
@@ -10679,7 +10874,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-maplibre-contour 0.1.1
+maplibre-contour 0.2.0
 License: BSD-3-Clause
 Source: https://github.com/onthegomap/maplibre-contour
 
@@ -10757,7 +10952,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-maplibre-gl 6.16.0
+maplibre-gl 6.21.0
 License: BSD-3-Clause
 Source: https://github.com/maplibre/maplibre-gl-js
 
@@ -11037,7 +11232,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-minimatch 10.2.6
+minimatch 11.0.10
 License: BlueOak-1.0.0
 Source: https://github.com/isaacs/minimatch
 
@@ -11237,7 +11432,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-motion 14.10.1
+motion 14.14.0
 License: MIT
 Source: https://github.com/motiondivision/motion
 
@@ -11264,7 +11459,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-motion-dom 14.10.1
+motion-dom 14.14.0
 License: MIT
 Source: https://github.com/motiondivision/motion
 
@@ -11744,7 +11939,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-path-scurry 2.0.2
+path-scurry 3.0.3
 License: BlueOak-1.0.0
 Source: https://github.com/isaacs/path-scurry
 
@@ -11832,7 +12027,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-pbf 5.1.2
+pbf 5.2.1
 License: BSD-3-Clause
 Source: https://github.com/mapbox/pbf
 
@@ -12810,7 +13005,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-react-i18next 18.0.0
+react-i18next 18.0.3
 License: MIT
 Source: https://github.com/i18next/react-i18next
 
@@ -12952,7 +13147,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-recharts 3.10.1
+recharts 3.11.3
 License: MIT
 Source: https://github.com/recharts/recharts
 
@@ -13135,33 +13330,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-resolve-protobuf-schema 2.1.0
-License: MIT
-Source: https://github.com/mafintosh/resolve-protobuf-schema
-
-The MIT License (MIT)
-
-Copyright (c) 2014 Mathias Buus
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-------------------------------------------------------------------------------
 router 2.3.0
 License: MIT
 Source: https://github.com/pillarjs/router
@@ -13274,9 +13442,9 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-sentry 0.45.0
+sentry 0.50.0
 License: Apache*
-Source: https://github.com/getsentry/cli
+Source: https://github.com/getsentry/toolkit
 
 # Functional Source License, Version 1.1, Apache 2.0 Future License
 
@@ -13680,7 +13848,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-suncalc 2.1.2
+suncalc 2.1.4
 License: BSD*
 Source: https://github.com/mourner/suncalc
 
@@ -13708,22 +13876,7 @@ TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF TH
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ------------------------------------------------------------------------------
-supports-color 8.1.1
-License: MIT
-Source: https://github.com/chalk/supports-color
-
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-------------------------------------------------------------------------------
-tailwind-merge 3.7.0
+tailwind-merge 3.7.3
 License: MIT
 Source: https://github.com/dcastil/tailwind-merge
 
@@ -14271,7 +14424,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-utf-8-validate 6.0.6
+utf-8-validate 6.1.0
 License: MIT
 Source: https://github.com/websockets/utf-8-validate
 
@@ -14363,7 +14516,7 @@ Source: https://github.com/velopack/velopack
 Licensed under MIT. See https://github.com/velopack/velopack for the license text.
 
 ------------------------------------------------------------------------------
-victory-vendor 37.4.1
+victory-vendor 38.1.1
 License: MIT AND ISC AND BSD-3-Clause
 Source: https://github.com/FormidableLabs/victory
 
@@ -14802,7 +14955,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-ws 8.22.1
+ws 8.23.1
 License: MIT
 Source: https://github.com/websockets/ws
 
