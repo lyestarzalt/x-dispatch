@@ -352,6 +352,29 @@ describe('planBuilderStore — persisted filter', () => {
   it('cascades from v1 through the later steps', () => {
     const migrated = migratePlanBuilderState({}, 1) as Record<string, unknown>;
     expect(migrated.exploreMinStand).toBe('any');
+    expect(migrated.planAircraft).toBeNull();
+  });
+
+  it('gives a v4 draft no picked aircraft, drops its old class pick and keeps the rest', () => {
+    const migrated = migratePlanBuilderState(
+      { routeText: 'SUGOL', aircraftClass: 'prop', previousPlans: [] },
+      4
+    ) as Record<string, unknown>;
+    expect(migrated.planAircraft).toBeNull();
+    // The old class toggle has no control left, so its pick would override the aircraft
+    // the planner follows.
+    expect(migrated.aircraftClass).toBeNull();
+    expect(migrated.routeText).toBe('SUGOL');
+  });
+
+  it('sets the class with the picked aircraft and clears both together', () => {
+    const { setPlanAircraft } = usePlanBuilderStore.getState();
+    setPlanAircraft({ icao: 'C172', name: 'Cessna 172 SP', usableFuelLbs: 318, cls: 'prop' });
+    expect(usePlanBuilderStore.getState().aircraftClass).toBe('prop');
+    expect(usePlanBuilderStore.getState().planAircraft?.icao).toBe('C172');
+    setPlanAircraft(null);
+    expect(usePlanBuilderStore.getState().aircraftClass).toBeNull();
+    expect(usePlanBuilderStore.getState().planAircraft).toBeNull();
   });
 
   it('holds the chosen filter', () => {

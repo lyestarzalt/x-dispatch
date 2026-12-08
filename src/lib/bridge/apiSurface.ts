@@ -319,6 +319,11 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       autoRoute: (request: AutoRouteRequest) => t.invoke('flightplan:autoRoute', request),
       oceanicTracks: () => t.invoke('flightplan:oceanicTracks'),
       exportPlan: (args: PlanExportArgs) => t.invoke('flightplan:exportPlan', args),
+      openPerformanceFile: () => t.invoke('performance:openFile'),
+      fetchWindsAloft: (points: { latitude: number; longitude: number }[]) =>
+        t.invoke('performance:windsAloft', points),
+      savePerformanceFile: (args: { fileName: string; content: string }) =>
+        t.invoke('performance:saveFile', args),
       getShared: () => t.invoke('plan:get'),
       setShared: (doc: SharedPlanDoc) => t.send('plan:set', doc),
       onSharedChanged: (callback: (doc: SharedPlanDoc) => void) => t.on('plan:changed', callback),

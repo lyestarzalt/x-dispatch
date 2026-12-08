@@ -19,7 +19,9 @@ import { execFile } from 'node:child_process';
 import type { StatementSync } from 'node:sqlite';
 import path from 'path';
 import { HttpSource, type UpdateInfo, UpdateManager, VelopackApp } from 'velopack';
+import { MAX_WIND_POINTS, windsAloftUrl } from '@/lib/performance/windsAloft';
 import { errorMessage } from '@/lib/utils/errors';
+import { isRecord } from '@/lib/utils/typeGuards';
 import type { NauticalMiles } from '@/types/units';
 import { CONTENT_SECURITY_POLICY } from './config/csp';
 import { PROJECT_WEBSITE } from './config/links';
@@ -2444,6 +2446,88 @@ function registerIpcHandlers() {
       return { content, fileName };
     } catch (err) {
       logger.main.error('Failed to open flight plan file', err);
+      return null;
+    }
+  });
+
+  // Aircraft performance files (.lnmperf): opened and saved where the pilot picks.
+  handle('performance:openFile', async () => {
+    const dialogOptions: Electron.OpenDialogOptions = {
+      title: 'Import Aircraft Performance',
+      filters: [
+        { name: 'Aircraft Performance', extensions: ['lnmperf'] },
+        { name: 'All Files', extensions: ['*'] },
+      ],
+      properties: ['openFile'],
+    };
+    try {
+      const result =
+        mainWindow && !mainWindow.isDestroyed()
+          ? await dialog.showOpenDialog(mainWindow, dialogOptions)
+          : await dialog.showOpenDialog(dialogOptions);
+      if (result.canceled || result.filePaths.length === 0) return null;
+      const filePath = result.filePaths[0]!;
+      // A performance file is a few kilobytes; anything far bigger is not one.
+      if (fs.statSync(filePath).size > 1024 * 1024) {
+        logger.main.warn(`performance:openFile refused ${path.basename(filePath)}: too large`);
+        return { content: null, fileName: path.basename(filePath), error: 'too_large' };
+      }
+      return {
+        content: fs.readFileSync(filePath, 'utf-8'),
+        fileName: path.basename(filePath),
+        error: null,
+      };
+    } catch (err) {
+      logger.main.error('Failed to open performance file', err);
+      return { content: null, fileName: null, error: 'read_failed' };
+    }
+  });
+
+  handle('performance:windsAloft', async (_, points: unknown) => {
+    const valid =
+      Array.isArray(points) &&
+      points.length > 0 &&
+      points.length <= MAX_WIND_POINTS &&
+      points.every(
+        (p) =>
+          isRecord(p) &&
+          typeof p.latitude === 'number' &&
+          typeof p.longitude === 'number' &&
+          Math.abs(p.latitude) <= 90 &&
+          Math.abs(p.longitude) <= 180
+      );
+    if (!valid) return { data: null, error: 'Invalid points' };
+    return proxyFetch(windsAloftUrl(points as { latitude: number; longitude: number }[]), {
+      timeoutMs: 10_000,
+      maxBytes: 4 * 1024 * 1024,
+    });
+  });
+
+  handle('performance:saveFile', async (_, args: unknown) => {
+    const { fileName, content } = (args ?? {}) as { fileName?: unknown; content?: unknown };
+    if (
+      typeof fileName !== 'string' ||
+      typeof content !== 'string' ||
+      content.length > 1024 * 1024
+    ) {
+      logger.main.warn('performance:saveFile rejected its arguments');
+      return null;
+    }
+    const dialogOptions: Electron.SaveDialogOptions = {
+      title: 'Export Aircraft Performance',
+      defaultPath: path.basename(fileName).replace(/[^\w .-]/g, '_'),
+      filters: [{ name: 'Aircraft Performance', extensions: ['lnmperf'] }],
+    };
+    try {
+      const result =
+        mainWindow && !mainWindow.isDestroyed()
+          ? await dialog.showSaveDialog(mainWindow, dialogOptions)
+          : await dialog.showSaveDialog(dialogOptions);
+      if (result.canceled || !result.filePath) return null;
+      fs.writeFileSync(result.filePath, content, 'utf-8');
+      return result.filePath;
+    } catch (err) {
+      logger.main.error('Failed to save performance file', err);
       return null;
     }
   });

@@ -316,7 +316,73 @@
       "nameHint": "Mayúsculas, dígitos, guion y guion bajo; el CDU teclea el nombre sin la extensión.",
       "format": "Formato"
     },
-    "saveTo": "Guardar para {{target}}"
+    "saveTo": "Guardar para {{target}}",
+    "aircraftAuto": "Seguir X-Plane",
+    "aircraftFrom": {
+      "sim": "X-Plane",
+      "setup": "Preparación"
+    },
+    "aircraftPick": "Elige una aeronave",
+    "aircraftSearch": "Tipo o nombre",
+    "aircraftInstalled": "Instaladas",
+    "aircraftProfiles": "Otros perfiles",
+    "aircraftNone": "No se encontró ninguna aeronave",
+    "fuelPlan": {
+      "title": "Plan de combustible",
+      "climb": "Ascenso",
+      "cruise": "Crucero",
+      "descent": "Descenso",
+      "trip": "Viaje",
+      "contingency": "Contingencia {{percent}} %",
+      "alternate": "Alternativo {{icao}}",
+      "reserve": "Reserva final",
+      "extra": "Extra",
+      "taxi": "Rodaje",
+      "block": "Bloque",
+      "overTanks": "Más de lo que caben en los tanques.",
+      "noAircraft": "Elige una aeronave para planificar el combustible.",
+      "source": "Cifras de {{source}}.",
+      "sourceAt": "Cifras de {{source}}, calculadas a {{level}}.",
+      "addProfile": "Añadir perfil",
+      "addProfileHint": "Introduce las cifras de {{type}} de su manual, o importa un archivo .lnmperf, y el planificador calcula el combustible.",
+      "editProfile": "Editar perfil",
+      "sourcePilot": "Tus propias cifras.",
+      "windTail": "Viento previsto: {{value}} kt de cola de media.",
+      "windHead": "Viento previsto: {{value}} kt de cara de media.",
+      "payload": "Carga útil",
+      "zeroFuel": "Sin combustible",
+      "takeoff": "Despegue",
+      "landing": "Aterrizaje",
+      "max": "máx. {{value}}",
+      "otherSetup": "La configuración de vuelo tiene el {{name}}; elige un {{type}} allí para pesarlo y cargar el combustible.",
+      "navLog": "Log de navegación",
+      "loadFuel": "Cargar en la configuración",
+      "loaded": "Cargado",
+      "wind": {
+        "off": "Aire en calma: los vientos en altura están desactivados en Ajustes.",
+        "loading": "Obteniendo los vientos previstos…",
+        "failed": "Vientos previstos no disponibles; aire en calma.",
+        "forecast": "Vientos previstos."
+      }
+    },
+    "navLog": {
+      "title": "Log de navegación",
+      "subtitle": "{{departure}} → {{arrival}} · {{type}}",
+      "fix": "Fijo",
+      "via": "Vía",
+      "altitude": "Alt",
+      "leg": "Tramo",
+      "total": "Total",
+      "wind": "Viento",
+      "windValue": "{{value}} kt",
+      "groundSpeed": "GS",
+      "time": "Tiempo",
+      "elapsed": "ETE",
+      "fuelLeft": "Combustible restante",
+      "stillAir": "Aire en calma: sin viento en tiempos y combustible.",
+      "windNote": "El viento es la componente prevista de cola (+) o de cara (−).",
+      "print": "Imprimir"
+    }
   },
   "toolbar": {
     "clock": {
@@ -1138,21 +1204,22 @@
       "directLegsDesc": "Acortar un rodeo largo con tramos directos entre fijos.",
       "fuel": "Estimación de combustible",
       "reserve": "Reserva final",
-      "reserveDesc": "Minutos de espera añadidos a la estimación de bloque.",
-      "reserveInvalid": "De 0 a 180 minutos.",
+      "reserveDesc": "Minutos de espera sumados al bloque.",
       "contingency": "Contingencia",
       "contingencyDesc": "Parte del combustible de viaje añadida al bloque.",
+      "taxi": "Tiempo de rodaje",
+      "taxiDesc": "Minutos al ralentí sumados al bloque.",
+      "windsAloft": "Vientos en altura",
+      "windsAloftDesc": "Volar el plan con los vientos previstos.",
       "reset": "Restablecer",
-      "class": "Clase de aeronave",
-      "classDesc": "Velocidad y consumo con que empieza un plan nuevo.",
-      "classAircraft": "De Preparar vuelo",
       "suggestProcedures": "Sugerir procedimientos",
       "suggestProceduresDesc": "Rellenar SID, STAR y aproximación vacíos para las pistas.",
       "suggestAlternate": "Sugerir alternativo",
       "suggestAlternateDesc": "Elegir un alternativo cercano al fijar el destino.",
       "windRunwayHint": "Pista contra el viento",
       "windRunwayHintDesc": "Ofrecer la pista contra el viento METAR bajo el selector.",
-      "suggestions": "Sugerencias",
+      "procedures": "Procedimientos",
+      "alternate": "Alternativo",
       "autoRouteNewPlan": "Ruta automática al crear",
       "autoRouteNewPlanDesc": "Trazar una ruta por aerovías al fijar ambos aeropuertos.",
       "restricted": "Zonas restringidas",
@@ -1167,7 +1234,18 @@
       "approachPrecision": "ILS primero",
       "approachRnav": "RNAV primero",
       "alternateRange": "Alcance del alternativo",
-      "alternateRangeDesc": "Distancia máxima del alternativo al destino."
+      "alternateRangeDesc": "Distancia máxima del alternativo al destino.",
+      "profiles": {
+        "heading": "Rendimiento de aeronaves",
+        "description": "Tus cifras de un tipo sustituyen a las integradas.",
+        "add": "Añadir perfil",
+        "edited": "Editado",
+        "cruiseSpeed": "TAS de crucero ({{unit}})",
+        "cruiseFlow": "Consumo en crucero ({{unit}}/h)",
+        "deleteTitle": "¿Eliminar este perfil?",
+        "deleteBackToBuiltin": "{{type}} vuelve a las cifras integradas.",
+        "deleteGone": "{{type}} no tendrá cifras de combustible hasta que vuelvas a añadir un perfil."
+      }
     }
   },
   "sidebar": {
@@ -2843,5 +2921,37 @@
     "play": "Reproducir identificador",
     "stop": "Detener",
     "pattern": "{{ident}} en morse: {{pattern}}"
+  },
+  "profileEditor": {
+    "titleNew": "Nuevo perfil de rendimiento",
+    "titleEdit": "Perfil de rendimiento",
+    "description": "Velocidad verdadera, velocidad vertical y flujo de combustible por fase, del manual de la aeronave.",
+    "type": "Tipo",
+    "name": "Nombre",
+    "fuelType": "Combustible",
+    "jet": "Jet A",
+    "avgas": "Avgas",
+    "usableFuel": "Combustible utilizable",
+    "taxiFuel": "Combustible de rodaje",
+    "speed": "TAS ({{unit}})",
+    "verticalSpeed": "Vertical ({{unit}})",
+    "fuelFlow": "Flujo ({{unit}}/h)",
+    "import": "Importar archivo",
+    "export": "Exportar",
+    "useBuiltin": "Usar el integrado",
+    "delete": "Eliminar",
+    "imported": "Leído de {{file}}. Guarda para usarlo.",
+    "exported": "Guardado en {{path}}.",
+    "errors": {
+      "type": "El tipo debe ser un designador OACI, como C172.",
+      "figures": "Rellena cada velocidad, velocidad vertical y flujo."
+    },
+    "importErrors": {
+      "notLnmperf": "Esto no es un archivo de rendimiento.",
+      "missingField": "Al archivo le falta {{field}}.",
+      "badNumber": "{{field}} en el archivo no es un número.",
+      "tooLarge": "El archivo es demasiado grande para ser de rendimiento.",
+      "readFailed": "No se pudo leer el archivo."
+    }
   }
 }

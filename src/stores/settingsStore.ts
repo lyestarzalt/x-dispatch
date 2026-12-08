@@ -46,7 +46,6 @@ import type {
 import { uuid } from '@/lib/utils/uuid';
 import { XPLANE_WEB_API_PORT } from '@/lib/xplaneServices/client/port';
 import type { LaunchEnvVar } from '@/lib/xplaneServices/launch/launchEnv';
-import type { RangeRingCategory } from '@/types/layers';
 import type { Feet, Minutes, NauticalMiles } from '@/types/units';
 
 export type FontSize = 'small' | 'medium' | 'large';
@@ -200,14 +199,16 @@ export interface PlannerSettings {
   reserveMinutes: Minutes;
   /** Contingency on the trip fuel in the estimate, percent. */
   contingencyPercent: number;
+  /** Ground idle before takeoff, turned into taxi fuel with the aircraft's profile. */
+  taxiMinutes: Minutes;
+  /** Fly the plan in the forecast upper winds (Open-Meteo) instead of still air. */
+  windsAloft: boolean;
   /** Fill empty SID, STAR and approach slots the way a dispatcher would. */
   suggestProcedures: boolean;
   /** Pick an alternate when the arrival is set. */
   suggestAlternate: boolean;
   /** Show the into-wind runway under the runway picker when the METAR says so. */
   windRunwayHint: boolean;
-  /** Class a new plan starts with: that of the aircraft chosen in Flight setup, or a fixed one. */
-  defaultAircraftClass: 'aircraft' | RangeRingCategory;
   /** Build an airway route as soon as both airports are set. */
   autoRouteNewPlan: boolean;
   /** The suggested cruise never goes above this; null for the class cap alone. */
@@ -381,10 +382,11 @@ const DEFAULT_PLANNER_SETTINGS: PlannerSettings = {
   directLegs: true,
   reserveMinutes: 45,
   contingencyPercent: 5,
+  taxiMinutes: 10,
+  windsAloft: true,
   suggestProcedures: true,
   suggestAlternate: true,
   windRunwayHint: true,
-  defaultAircraftClass: 'aircraft',
   autoRouteNewPlan: true,
   maxCruiseAltitudeFt: null,
   alternateMaxNm: 150,
@@ -652,7 +654,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'xplane-viz-settings',
-      version: 50,
+      version: 52,
       migrate: (persistedState, version) => migrateSettings(persistedState, version),
       onRehydrateStorage: () => (state) => {
         if (state) {
@@ -1003,6 +1005,20 @@ export function migrateSettings(persistedState: unknown, version: number): Setti
 
   // 50 adds the routing policy, the cruise ceiling, the alternate range and the approach type.
   if (version < 50) {
+    state = { ...state, planner: { ...DEFAULT_PLANNER_SETTINGS, ...state.planner } };
+  }
+
+  // 51 adds the taxi time of the fuel plan.
+  if (version < 51) {
+    // v51: taxi time added; the default aircraft class is gone, the class follows the aircraft.
+    const { defaultAircraftClass: _dropped, ...planner } = {
+      ...DEFAULT_PLANNER_SETTINGS,
+      ...(state.planner as Partial<PlannerSettings> & { defaultAircraftClass?: unknown }),
+    };
+    state = { ...state, planner };
+  }
+  if (version < 52) {
+    // v52: winds aloft added to the planner settings.
     state = { ...state, planner: { ...DEFAULT_PLANNER_SETTINGS, ...state.planner } };
   }
   return state as SettingsState;

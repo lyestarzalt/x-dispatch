@@ -16,27 +16,29 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { usePlanPerformance } from '@/hooks/usePlanPerformance';
+import { cruiseAltitudeFor } from '@/hooks/useRouteProfile';
 import { useUnits } from '@/hooks/useUnits';
 import { formatDuration } from '@/lib/flightRecorder/format';
 import { suggestAlternate } from '@/lib/flightplan/builder/alternate';
 import { formatLevel } from '@/lib/flightplan/builder/formatLevel';
-import { estimateFuelKg, estimateMinutes } from '@/lib/flightplan/builder/geometry';
-import { planningClass } from '@/lib/flightplan/builder/planningClass';
+import { estimateMinutes } from '@/lib/flightplan/builder/geometry';
 import { planWebLink } from '@/lib/nativeShell/appUrl';
-import { kgToLbs } from '@/lib/utils/format';
+import { fuelTypeOfClass } from '@/lib/performance';
 import type { NauticalMiles } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { useTrackFeatureOpened } from '@/queries';
 import { useLoadingStatus } from '@/queries/useAppQuery';
+import { useFlightPlanStore } from '@/stores/flightPlanStore';
 import { type ExploreTab, usePlanBuilderStore } from '@/stores/planBuilderStore';
-import { usePlaneStore } from '@/stores/planeStore';
 import { useSettingsStore } from '@/stores/settingsStore';
-import type { RangeRingCategory } from '@/types/layers';
+import { AircraftPicker } from './AircraftPicker';
 import { toEndpoint } from './AirportPicker';
 import { CruiseStat } from './CruiseStat';
 import { ArrivalSection, DepartureSection } from './EndpointSections';
 import { EnrouteSection } from './EnrouteSection';
+import { FuelStat } from './FuelStat';
 import { LightSection } from './LightSection';
 import { PlannerFooter } from './PlannerFooter';
 import { PlannerHeader } from './PlannerHeader';
@@ -45,11 +47,12 @@ import { RouteEnd } from './RouteEnd';
 import { Stat } from './Stat';
 import { ExploreFlyout } from './explore/ExploreFlyout';
 import { useCruisePlanning } from './hooks/useCruisePlanning';
+import { usePlanFuel } from './hooks/usePlanFuel';
+import { usePlanLoad } from './hooks/usePlanLoad';
 import { usePlanProcedures } from './hooks/usePlanProcedures';
 import { usePlanVisit } from './hooks/usePlanVisit';
 
 const RESOLVE_DEBOUNCE_MS = 400;
-const CLASSES: RangeRingCategory[] = ['jet', 'turboprop', 'prop'];
 /** Explore flyout tabs, in header order. */
 const EXPLORE_TABS = [
   { id: 'random', icon: Dices },
@@ -100,9 +103,8 @@ function FlightPlanBuilder({
   const navCycle = useLoadingStatus().data?.status.sources?.global.cycle ?? null;
   const setCruiseAltitude = usePlanBuilderStore((s) => s.setCruiseAltitude);
   const adjustCruiseAltitude = usePlanBuilderStore((s) => s.adjustCruiseAltitude);
-  const aircraftClass = usePlanBuilderStore((s) => s.aircraftClass);
   const resolve = usePlanBuilderStore((s) => s.resolve);
-  const aircraftCategory = usePlaneStore((s) => s.state?.aircraftCategory);
+  const mapPlan = useFlightPlanStore((s) => s.fmsData);
   const explore = usePlanBuilderStore((s) => s.explore);
   const setExplore = usePlanBuilderStore((s) => s.setExplore);
   const showExplore = explore !== null && !folded;
@@ -112,11 +114,7 @@ function FlightPlanBuilder({
   const procedures = usePlanProcedures(isOpen);
   const { sids, stars, approaches } = procedures;
   const plannerSettings = useSettingsStore((s) => s.planner);
-  const cls =
-    aircraftClass ??
-    (plannerSettings.defaultAircraftClass === 'aircraft'
-      ? planningClass(aircraftCategory)
-      : plannerSettings.defaultAircraftClass);
+  const { aircraft, builtin, pilotProfile, perf, cls } = usePlanPerformance();
   const {
     crossing,
     natFeed,
@@ -124,7 +122,7 @@ function FlightPlanBuilder({
     selectedTrack,
     handleAutoRoute,
     handlePickTrack,
-    handleAircraftClassChange,
+    handleAircraftChange,
   } = useCruisePlanning({ isOpen, procedures, cls, markVisit });
 
   // Resolve a beat after the last edit, and once when the panel opens with a stored draft.
@@ -163,6 +161,19 @@ function FlightPlanBuilder({
 
   const distanceNm = result?.distanceNm ?? 0;
   const ready = status === 'ready' && result !== null;
+  const { fuel, wind } = usePlanFuel(
+    perf,
+    ready ? (mapPlan ?? undefined) : undefined,
+    airports,
+    mapPlan ? cruiseAltitudeFor(mapPlan, cruiseAltitudeFt) : null,
+    arrival,
+    alternate,
+    plannerSettings.windsAloft
+  );
+  const { weights, loadFuel, otherSetupAircraft } = usePlanLoad(aircraft, fuel, builtin);
+  const navLogVias = useMemo(() => (mapPlan?.waypoints ?? []).map((w) => w.via), [mapPlan]);
+  // The profile's own time when there is one, else the class's flat estimate.
+  const eteMinutes = fuel ? fuel.tripMinutes : estimateMinutes(distanceNm, cls);
 
   // Departure, resolved en-route fixes and arrival, so the light band follows
   // the filed route rather than the great circle between the airports.
@@ -244,7 +255,7 @@ function FlightPlanBuilder({
               />
               <Stat
                 label={t('planBuilder.ete')}
-                value={ready ? formatDuration(estimateMinutes(distanceNm, cls) * 60) : '—'}
+                value={ready ? formatDuration(eteMinutes * 60) : '—'}
               />
               {compact ? (
                 <Stat label={t('planBuilder.cruiseShort')} value={formatLevel(cruiseAltitudeFt)} />
@@ -255,13 +266,33 @@ function FlightPlanBuilder({
                   onChange={setCruiseAltitude}
                 />
               )}
-              <Stat
+              <FuelStat
                 label={t('planBuilder.fuel')}
-                value={
-                  ready
-                    ? units.weight(kgToLbs(estimateFuelKg(distanceNm, cls, plannerSettings)))
-                    : '—'
+                plan={ready ? fuel : null}
+                aircraft={
+                  aircraft && {
+                    aircraftType: aircraft.icao,
+                    name: aircraft.name,
+                    usableFuelLbs: aircraft.usableFuelLbs,
+                    fuelType: fuelTypeOfClass(cls),
+                  }
                 }
+                hasProfile={perf !== undefined}
+                pilotProfile={pilotProfile !== undefined}
+                contingencyPercent={plannerSettings.contingencyPercent}
+                alternateIcao={alternate?.icao ?? null}
+                source={builtin?.source ?? null}
+                profileAltitudeFt={builtin?.cruiseAltitudeFt ?? null}
+                wind={wind}
+                weights={weights}
+                onLoadFuel={loadFuel}
+                otherSetupAircraft={otherSetupAircraft}
+                vias={navLogVias}
+                navLogTitle={t('planBuilder.navLog.subtitle', {
+                  departure: departure?.icao ?? '',
+                  arrival: arrival?.icao ?? '',
+                  type: aircraft?.icao ?? '',
+                })}
               />
             </div>
 
@@ -303,19 +334,7 @@ function FlightPlanBuilder({
               )}
             >
               <span className="xp-label min-w-0 truncate">{t('planBuilder.aircraft')}</span>
-              <ToggleGroup
-                type="single"
-                size="xs"
-                variant="outline"
-                value={cls}
-                onValueChange={handleAircraftClassChange}
-              >
-                {CLASSES.map((c) => (
-                  <ToggleGroupItem key={c} value={c}>
-                    {t(`planBuilder.class.${c}`)}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
+              <AircraftPicker aircraft={aircraft} onChange={handleAircraftChange} />
             </div>
 
             <ToggleGroup
@@ -363,7 +382,7 @@ function FlightPlanBuilder({
                 departure={departure}
                 arrival={arrival}
                 routePoints={lightRoutePoints}
-                eteMinutes={estimateMinutes(distanceNm, cls)}
+                eteMinutes={eteMinutes}
               />
             )}
           </div>

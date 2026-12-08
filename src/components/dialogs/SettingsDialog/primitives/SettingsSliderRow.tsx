@@ -8,8 +8,10 @@ import { SettingsRow } from './SettingsRow';
 interface SettingsSliderRowProps {
   title: React.ReactNode;
   description?: React.ReactNode;
-  /** Percent, shown as typed; the row never converts units. */
+  /** Shown as typed, a percent unless `formatValue` says otherwise; the row never converts units. */
   value: number;
+  /** The readout beside the slider; a percent by default. */
+  formatValue?: (value: number) => string;
   defaultValue: number;
   min: number;
   max: number;
@@ -23,7 +25,7 @@ interface SettingsSliderRowProps {
 }
 
 /**
- * A setting row whose control is a slider with its percent readout and a reset
+ * A setting row whose control is a slider with its readout and a reset
  * button. The slider is linked to the title via `aria-labelledby`.
  */
 export function SettingsSliderRow({
@@ -36,6 +38,7 @@ export function SettingsSliderRow({
   step,
   onCommit,
   onPreview,
+  formatValue = (v) => `${v}%`,
   resetLabel,
   disabled,
   className,
@@ -70,7 +73,7 @@ export function SettingsSliderRow({
         disabled={disabled}
         className="flex-1"
       />
-      <span className="min-w-[4.5ch] text-center font-mono text-sm">{display}%</span>
+      <span className="min-w-[4.5ch] text-center font-mono text-sm">{formatValue(display)}</span>
       <Button
         variant="ghost"
         size="xs"

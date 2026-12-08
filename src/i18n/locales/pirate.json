@@ -316,7 +316,73 @@
       "nameHint": "Capitals, digits, dash an’ underscore; the CDU keys the name without the extension.",
       "format": "Format"
     },
-    "saveTo": "Stow fer {{target}}"
+    "saveTo": "Stow fer {{target}}",
+    "aircraftAuto": "Follow X-Plane",
+    "aircraftFrom": {
+      "sim": "X-Plane",
+      "setup": "Flight setup"
+    },
+    "aircraftPick": "Pick yer craft",
+    "aircraftSearch": "Type or name",
+    "aircraftInstalled": "In the hold",
+    "aircraftProfiles": "Other charts",
+    "aircraftNone": "No craft found",
+    "fuelPlan": {
+      "title": "Grog plan",
+      "climb": "Climb",
+      "cruise": "Cruise",
+      "descent": "Descent",
+      "trip": "Voyage",
+      "contingency": "Rainy day {{percent}}%",
+      "alternate": "Bolt-hole {{icao}}",
+      "reserve": "Last barrel",
+      "extra": "Extra",
+      "taxi": "Taxi",
+      "block": "Block",
+      "overTanks": "More than the casks can hold.",
+      "noAircraft": "Pick a craft to plan yer grog.",
+      "source": "Figures from {{source}}.",
+      "sourceAt": "Figures from {{source}}, reckoned at {{level}}.",
+      "addProfile": "Add a chart",
+      "addProfileHint": "Scribble the figures for {{type}} from its manual, or haul in a .lnmperf file, and the planner reckons yer grog.",
+      "editProfile": "Mend the chart",
+      "sourcePilot": "Yer own figures.",
+      "windTail": "Forecast wind: {{value}} kt at yer stern on average.",
+      "windHead": "Forecast wind: {{value}} kt on the bow on average.",
+      "payload": "Cargo",
+      "zeroFuel": "Dry hold",
+      "takeoff": "Castin' off",
+      "landing": "Makin' port",
+      "max": "max {{value}}",
+      "otherSetup": "Flight setup has the {{name}}; pick a {{type}} there to weigh her an' fill her tanks.",
+      "navLog": "Ship's log",
+      "loadFuel": "Fill the tanks in Flight setup",
+      "loaded": "Tanks full",
+      "wind": {
+        "off": "Becalmed: winds aloft be off in Settings.",
+        "loading": "Sniffin' the winds…",
+        "failed": "No word o' the winds; reckoned becalmed.",
+        "forecast": "Forecast winds."
+      }
+    },
+    "navLog": {
+      "title": "Ship's log",
+      "subtitle": "{{departure}} → {{arrival}} · {{type}}",
+      "fix": "Mark",
+      "via": "By way o'",
+      "altitude": "Alt",
+      "leg": "Leg",
+      "total": "All told",
+      "wind": "Wind",
+      "windValue": "{{value}} kt",
+      "groundSpeed": "GS",
+      "time": "Time",
+      "elapsed": "ETE",
+      "fuelLeft": "Grog left",
+      "stillAir": "Becalmed: no wind in the times an' grog.",
+      "windNote": "Wind be the forecast push (+) or shove (−) along yer track.",
+      "print": "Print"
+    }
   },
   "toolbar": {
     "clock": {
@@ -1138,21 +1204,22 @@
       "directLegsDesc": "Cut a long detour with straight runs between marks.",
       "fuel": "Grog reckoning",
       "reserve": "Final reserve",
-      "reserveDesc": "Minutes of holding grog added to the block reckoning.",
-      "reserveInvalid": "0 to 180 minutes, matey.",
+      "reserveDesc": "Minutes o' holding grog added to the block.",
       "contingency": "Contingency",
       "contingencyDesc": "Share o' the trip grog added to the block reckoning.",
+      "taxi": "Taxi time",
+      "taxiDesc": "Minutes idlin' ashore added to the block reckoning.",
+      "windsAloft": "Winds aloft",
+      "windsAloftDesc": "Sail the plan in the forecast winds.",
       "reset": "Reset",
-      "class": "Vessel class",
-      "classDesc": "Speed and grog figures a new plan starts with.",
-      "classAircraft": "From Flight setup",
       "suggestProcedures": "Suggest procedures",
       "suggestProceduresDesc": "Fill empty SID, STAR and approach slots for the runways.",
       "suggestAlternate": "Suggest an alternate",
       "suggestAlternateDesc": "Pick a nearby alternate port when the arrival be set.",
       "windRunwayHint": "Into-wind runway hint",
       "windRunwayHintDesc": "Offer the runway facing the METAR wind under the picker.",
-      "suggestions": "Suggestions",
+      "procedures": "Procedures",
+      "alternate": "Bolt-hole port",
       "autoRouteNewPlan": "Auto course a new plan",
       "autoRouteNewPlanDesc": "Chart a lane course as soon as both ports be set.",
       "restricted": "Forbidden waters",
@@ -1167,7 +1234,18 @@
       "approachPrecision": "ILS first",
       "approachRnav": "RNAV first",
       "alternateRange": "Alternate range",
-      "alternateRangeDesc": "How far from the arrival the alternate port may be."
+      "alternateRangeDesc": "How far from the arrival the alternate port may be.",
+      "profiles": {
+        "heading": "Craft performance",
+        "description": "Yer figures fer a type replace the ship's own.",
+        "add": "Add a chart",
+        "edited": "Tinkered",
+        "cruiseSpeed": "Cruise TAS ({{unit}})",
+        "cruiseFlow": "Cruise thirst ({{unit}}/h)",
+        "deleteTitle": "Scuttle this chart?",
+        "deleteBackToBuiltin": "{{type}} goes back to the ship's own figures.",
+        "deleteGone": "{{type}} will have no grog figures till ye add a chart again."
+      }
     }
   },
   "sidebar": {
@@ -2843,5 +2921,37 @@
     "play": "Sound the ident",
     "stop": "Belay",
     "pattern": "{{ident}} in Morse: {{pattern}}"
+  },
+  "profileEditor": {
+    "titleNew": "New sailin' chart",
+    "titleEdit": "Sailin' chart",
+    "description": "True airspeed, climb rate an' grog flow for each leg o' the voyage, from the craft's manual.",
+    "type": "Type",
+    "name": "Name",
+    "fuelType": "Grog",
+    "jet": "Jet A",
+    "avgas": "Avgas",
+    "usableFuel": "Usable grog",
+    "taxiFuel": "Taxi grog",
+    "speed": "TAS ({{unit}})",
+    "verticalSpeed": "Climb rate ({{unit}})",
+    "fuelFlow": "Grog flow ({{unit}}/h)",
+    "import": "Haul in a file",
+    "export": "Send it off",
+    "useBuiltin": "Use the ship's own",
+    "delete": "Scuttle",
+    "imported": "Read from {{file}}. Save to use it.",
+    "exported": "Stowed at {{path}}.",
+    "errors": {
+      "type": "Type must be an ICAO mark, like C172.",
+      "figures": "Fill in every speed, climb rate an' grog flow."
+    },
+    "importErrors": {
+      "notLnmperf": "This be no sailin' chart.",
+      "missingField": "The file lacks {{field}}.",
+      "badNumber": "{{field}} in the file be no number.",
+      "tooLarge": "The file be too big fer a sailin' chart.",
+      "readFailed": "The file could not be read."
+    }
   }
 }

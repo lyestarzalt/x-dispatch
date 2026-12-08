@@ -12,6 +12,10 @@ export const METERS_PER_FOOT = 0.3048;
 export const KNOTS_PER_MPS = 1.94384;
 export const LBS_TO_KG = 0.453592;
 export const KG_TO_LBS = 2.20462;
+/** Dispatch planning density of Jet A, pounds per US gallon. */
+export const LBS_PER_GAL_JET_A = 6.7;
+/** Dispatch planning density of avgas 100LL, pounds per US gallon. */
+export const LBS_PER_GAL_AVGAS = 6.0;
 export const HPA_PER_INHG = 33.8639;
 /** Metres in one degree of latitude, for flat local projections around an airport. */
 export const METERS_PER_DEG_LAT = 111_320;

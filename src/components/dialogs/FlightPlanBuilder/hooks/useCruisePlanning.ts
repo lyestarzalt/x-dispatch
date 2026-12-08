@@ -22,6 +22,7 @@ import {
 } from '@/lib/flightplan/builder/trackChoice';
 import type { NatDirection } from '@/lib/flightplan/builder/trackChoice';
 import type { LevelBand, NatFeed, PlanEndpoint } from '@/lib/flightplan/builder/types';
+import type { PlanAircraft } from '@/lib/performance/planAircraft';
 import type { NauticalMiles } from '@/lib/utils/geomath';
 import { toastError } from '@/lib/utils/toastError';
 import { trackEvent, useOceanicTracks } from '@/queries';
@@ -48,7 +49,7 @@ export interface CruisePlanning {
   handleAutoRoute: () => Promise<void>;
   handlePickTrack: (track: string | null) => Promise<void>;
   /** The aircraft class toggle: a new class means a new cruise and, on a routed plan, a new route. */
-  handleAircraftClassChange: (value: string) => void;
+  handleAircraftChange: (aircraft: PlanAircraft | null) => void;
 }
 
 interface UseCruisePlanningOptions {
@@ -82,7 +83,7 @@ export function useCruisePlanning({
   const trackRequest = usePlanBuilderStore((s) => s.trackRequest);
   const clearTrackRequest = usePlanBuilderStore((s) => s.clearTrackRequest);
   const setCruiseAltitude = usePlanBuilderStore((s) => s.setCruiseAltitude);
-  const setAircraftClass = usePlanBuilderStore((s) => s.setAircraftClass);
+  const setPlanAircraft = usePlanBuilderStore((s) => s.setPlanAircraft);
   const autoRoute = usePlanBuilderStore((s) => s.autoRoute);
   const autoRouteNewPlan = useSettingsStore((s) => s.planner.autoRouteNewPlan);
   const maxCruiseFt = useSettingsStore((s) => s.planner.maxCruiseAltitudeFt);
@@ -231,13 +232,13 @@ export function useCruisePlanning({
     void autoRoute(joins);
   }, [cruiseAltitudeFt, autoRouting, autoRoute, joins, markVisit]);
 
-  const handleAircraftClassChange = useCallback(
-    (value: string) => {
-      if (!value) return;
-      setAircraftClass(value as RangeRingCategory);
+  // A new aircraft brings a new class and cruise, so the router's route follows it.
+  const handleAircraftChange = useCallback(
+    (aircraft: PlanAircraft | null) => {
+      setPlanAircraft(aircraft);
       rerouteAfterCruise.current = autoRouting || routerOwnsRoute({ routeText, autoRoutedText });
     },
-    [setAircraftClass, autoRouting, routeText, autoRoutedText]
+    [setPlanAircraft, autoRouting, routeText, autoRoutedText]
   );
 
   // A new cruise on a route the router built is routed again for that level, so the plan
@@ -309,6 +310,6 @@ export function useCruisePlanning({
     selectedTrack,
     handleAutoRoute,
     handlePickTrack,
-    handleAircraftClassChange,
+    handleAircraftChange,
   };
 }

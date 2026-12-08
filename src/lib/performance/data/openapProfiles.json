@@ -1,0 +1,533 @@
+{
+  "source": "OpenAP 2.4",
+  "profiles": {
+    "A319": {
+      "name": "Airbus A319",
+      "engine": "V2524-A5",
+      "fuelType": "jet",
+      "usableFuelLbs": 53246,
+      "massLbs": 128199,
+      "cruiseAltitudeFt": 37900.0,
+      "climb": {
+        "speedKt": 381.7,
+        "verticalSpeedFpm": 1808,
+        "fuelFlowLbsPerHour": 9850,
+        "distanceNm": 133.1,
+        "minutes": 20.9
+      },
+      "cruise": {
+        "speedKt": 441.6,
+        "fuelFlowLbsPerHour": 4886
+      },
+      "descent": {
+        "speedKt": 304.2,
+        "verticalSpeedFpm": 1325,
+        "fuelFlowLbsPerHour": 1762,
+        "distanceNm": 144.9,
+        "minutes": 28.6
+      },
+      "idleFuelFlowLbsPerHour": 964,
+      "weights": {
+        "emptyLbs": 89948,
+        "maxTakeoffLbs": 166449,
+        "maxLandingLbs": 137789,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "A320": {
+      "name": "Airbus A320",
+      "engine": "CFM56-5B4",
+      "fuelType": "jet",
+      "usableFuelLbs": 42699,
+      "massLbs": 132939,
+      "cruiseAltitudeFt": 35800.0,
+      "climb": {
+        "speedKt": 384.7,
+        "verticalSpeedFpm": 1624,
+        "fuelFlowLbsPerHour": 9957,
+        "distanceNm": 141.1,
+        "minutes": 22.0
+      },
+      "cruise": {
+        "speedKt": 448.0,
+        "fuelFlowLbsPerHour": 5571
+      },
+      "descent": {
+        "speedKt": 292.7,
+        "verticalSpeedFpm": 1362,
+        "fuelFlowLbsPerHour": 1913,
+        "distanceNm": 128.0,
+        "minutes": 26.2
+      },
+      "idleFuelFlowLbsPerHour": 1375,
+      "weights": {
+        "emptyLbs": 93917,
+        "maxTakeoffLbs": 171960,
+        "maxLandingLbs": 145505,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "A321": {
+      "name": "Airbus A321",
+      "engine": "CFM56-5B1",
+      "fuelType": "jet",
+      "usableFuelLbs": 52964,
+      "massLbs": 156528,
+      "cruiseAltitudeFt": 34200.0,
+      "climb": {
+        "speedKt": 389.0,
+        "verticalSpeedFpm": 1551,
+        "fuelFlowLbsPerHour": 11174,
+        "distanceNm": 142.6,
+        "minutes": 22.0
+      },
+      "cruise": {
+        "speedKt": 451.2,
+        "fuelFlowLbsPerHour": 6589
+      },
+      "descent": {
+        "speedKt": 294.9,
+        "verticalSpeedFpm": 1278,
+        "fuelFlowLbsPerHour": 2526,
+        "distanceNm": 131.5,
+        "minutes": 26.8
+      },
+      "idleFuelFlowLbsPerHour": 1468,
+      "weights": {
+        "emptyLbs": 106924,
+        "maxTakeoffLbs": 206132,
+        "maxLandingLbs": 171519,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "A332": {
+      "name": "Airbus A330-200",
+      "engine": "Trent 772",
+      "fuelType": "jet",
+      "usableFuelLbs": 245154,
+      "massLbs": 386029,
+      "cruiseAltitudeFt": 38300.0,
+      "climb": {
+        "speedKt": 396.6,
+        "verticalSpeedFpm": 1530,
+        "fuelFlowLbsPerHour": 23052,
+        "distanceNm": 165.3,
+        "minutes": 25.0
+      },
+      "cruise": {
+        "speedKt": 464.6,
+        "fuelFlowLbsPerHour": 11311
+      },
+      "descent": {
+        "speedKt": 307.5,
+        "verticalSpeedFpm": 1287,
+        "fuelFlowLbsPerHour": 4259,
+        "distanceNm": 152.5,
+        "minutes": 29.8
+      },
+      "idleFuelFlowLbsPerHour": 1816,
+      "weights": {
+        "emptyLbs": 264995,
+        "maxTakeoffLbs": 507063,
+        "maxLandingLbs": 401241,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "A333": {
+      "name": "Airbus A330-300",
+      "engine": "Trent 772",
+      "fuelType": "jet",
+      "usableFuelLbs": 245154,
+      "massLbs": 402101,
+      "cruiseAltitudeFt": 37700.0,
+      "climb": {
+        "speedKt": 397.2,
+        "verticalSpeedFpm": 1403,
+        "fuelFlowLbsPerHour": 21824,
+        "distanceNm": 177.6,
+        "minutes": 26.8
+      },
+      "cruise": {
+        "speedKt": 464.6,
+        "fuelFlowLbsPerHour": 11404
+      },
+      "descent": {
+        "speedKt": 303.0,
+        "verticalSpeedFpm": 1273,
+        "fuelFlowLbsPerHour": 4184,
+        "distanceNm": 149.4,
+        "minutes": 29.6
+      },
+      "idleFuelFlowLbsPerHour": 1832,
+      "weights": {
+        "emptyLbs": 270683,
+        "maxTakeoffLbs": 533518,
+        "maxLandingLbs": 414469,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "A343": {
+      "name": "Airbus A340-300",
+      "engine": "CFM56-5C3",
+      "fuelType": "jet",
+      "usableFuelLbs": 260762,
+      "massLbs": 447538,
+      "cruiseAltitudeFt": 35600.0,
+      "climb": {
+        "speedKt": 390.4,
+        "verticalSpeedFpm": 1165,
+        "fuelFlowLbsPerHour": 25697,
+        "distanceNm": 198.4,
+        "minutes": 30.5
+      },
+      "cruise": {
+        "speedKt": 465.6,
+        "fuelFlowLbsPerHour": 16463
+      },
+      "descent": {
+        "speedKt": 304.6,
+        "verticalSpeedFpm": 1252,
+        "fuelFlowLbsPerHour": 6028,
+        "distanceNm": 144.3,
+        "minutes": 28.4
+      },
+      "idleFuelFlowLbsPerHour": 2783,
+      "weights": {
+        "emptyLbs": 286601,
+        "maxTakeoffLbs": 608475,
+        "maxLandingLbs": 418878,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "A388": {
+      "name": "Airbus A380-800",
+      "engine": "GP7270",
+      "fuelType": "jet",
+      "usableFuelLbs": 564383,
+      "massLbs": 922633,
+      "cruiseAltitudeFt": 38500.0,
+      "climb": {
+        "speedKt": 413.8,
+        "verticalSpeedFpm": 1375,
+        "fuelFlowLbsPerHour": 47072,
+        "distanceNm": 193.1,
+        "minutes": 28.0
+      },
+      "cruise": {
+        "speedKt": 481.8,
+        "fuelFlowLbsPerHour": 28265
+      },
+      "descent": {
+        "speedKt": 308.0,
+        "verticalSpeedFpm": 1200,
+        "fuelFlowLbsPerHour": 12146,
+        "distanceNm": 164.7,
+        "minutes": 32.1
+      },
+      "idleFuelFlowLbsPerHour": 5346,
+      "weights": {
+        "emptyLbs": 610680,
+        "maxTakeoffLbs": 1234587,
+        "maxLandingLbs": 850983,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "B737": {
+      "name": "Boeing 737-700",
+      "engine": "CFM56-7B26",
+      "fuelType": "jet",
+      "usableFuelLbs": 45856,
+      "massLbs": 118609,
+      "cruiseAltitudeFt": 38500.0,
+      "climb": {
+        "speedKt": 386.5,
+        "verticalSpeedFpm": 1989,
+        "fuelFlowLbsPerHour": 10997,
+        "distanceNm": 124.5,
+        "minutes": 19.3
+      },
+      "cruise": {
+        "speedKt": 447.4,
+        "fuelFlowLbsPerHour": 4834
+      },
+      "descent": {
+        "speedKt": 307.1,
+        "verticalSpeedFpm": 1290,
+        "fuelFlowLbsPerHour": 1947,
+        "distanceNm": 152.7,
+        "minutes": 29.8
+      },
+      "idleFuelFlowLbsPerHour": 881,
+      "weights": {
+        "emptyLbs": 82894,
+        "maxTakeoffLbs": 154323,
+        "maxLandingLbs": 129191,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "B738": {
+      "name": "Boeing 737-800",
+      "engine": "CFM56-7B26",
+      "fuelType": "jet",
+      "usableFuelLbs": 45856,
+      "massLbs": 132718,
+      "cruiseAltitudeFt": 36800.0,
+      "climb": {
+        "speedKt": 383.6,
+        "verticalSpeedFpm": 1820,
+        "fuelFlowLbsPerHour": 10463,
+        "distanceNm": 128.9,
+        "minutes": 20.2
+      },
+      "cruise": {
+        "speedKt": 447.4,
+        "fuelFlowLbsPerHour": 5293
+      },
+      "descent": {
+        "speedKt": 302.9,
+        "verticalSpeedFpm": 1361,
+        "fuelFlowLbsPerHour": 1816,
+        "distanceNm": 136.3,
+        "minutes": 27.0
+      },
+      "idleFuelFlowLbsPerHour": 1132,
+      "weights": {
+        "emptyLbs": 91271,
+        "maxTakeoffLbs": 174165,
+        "maxLandingLbs": 146166,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "B739": {
+      "name": "Boeing 737-900",
+      "engine": "CFM56-7B27E",
+      "fuelType": "jet",
+      "usableFuelLbs": 45856,
+      "massLbs": 142970,
+      "cruiseAltitudeFt": 34500.0,
+      "climb": {
+        "speedKt": 386.8,
+        "verticalSpeedFpm": 1687,
+        "fuelFlowLbsPerHour": 10381,
+        "distanceNm": 131.6,
+        "minutes": 20.4
+      },
+      "cruise": {
+        "speedKt": 450.6,
+        "fuelFlowLbsPerHour": 5619
+      },
+      "descent": {
+        "speedKt": 294.4,
+        "verticalSpeedFpm": 1254,
+        "fuelFlowLbsPerHour": 2064,
+        "distanceNm": 134.9,
+        "minutes": 27.5
+      },
+      "idleFuelFlowLbsPerHour": 1147,
+      "weights": {
+        "emptyLbs": 98326,
+        "maxTakeoffLbs": 187613,
+        "maxLandingLbs": 157189,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "B744": {
+      "name": "Boeing 747-400",
+      "engine": "CF6-80C2B1F",
+      "fuelType": "jet",
+      "usableFuelLbs": 358912,
+      "massLbs": 638458,
+      "cruiseAltitudeFt": 35500.0,
+      "climb": {
+        "speedKt": 415.2,
+        "verticalSpeedFpm": 1636,
+        "fuelFlowLbsPerHour": 46178,
+        "distanceNm": 149.9,
+        "minutes": 21.7
+      },
+      "cruise": {
+        "speedKt": 483.1,
+        "fuelFlowLbsPerHour": 27776
+      },
+      "descent": {
+        "speedKt": 304.9,
+        "verticalSpeedFpm": 1342,
+        "fuelFlowLbsPerHour": 10761,
+        "distanceNm": 134.2,
+        "minutes": 26.4
+      },
+      "idleFuelFlowLbsPerHour": 4910,
+      "weights": {
+        "emptyLbs": 402123,
+        "maxTakeoffLbs": 874793,
+        "maxLandingLbs": 573863,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "B752": {
+      "name": "Boeing 757-200",
+      "engine": "RB211-535E4",
+      "fuelType": "jet",
+      "usableFuelLbs": 76721,
+      "massLbs": 191802,
+      "cruiseAltitudeFt": 36600.0,
+      "climb": {
+        "speedKt": 393.9,
+        "verticalSpeedFpm": 1719,
+        "fuelFlowLbsPerHour": 15892,
+        "distanceNm": 139.5,
+        "minutes": 21.2
+      },
+      "cruise": {
+        "speedKt": 453.1,
+        "fuelFlowLbsPerHour": 9012
+      },
+      "descent": {
+        "speedKt": 298.9,
+        "verticalSpeedFpm": 1339,
+        "fuelFlowLbsPerHour": 3852,
+        "distanceNm": 136.1,
+        "minutes": 27.3
+      },
+      "idleFuelFlowLbsPerHour": 1875,
+      "weights": {
+        "emptyLbs": 128750,
+        "maxTakeoffLbs": 254854,
+        "maxLandingLbs": 203266,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "B77W": {
+      "name": "Boeing 777-300ER",
+      "engine": "GE90-115B",
+      "fuelType": "jet",
+      "usableFuelLbs": 319758,
+      "massLbs": 572430,
+      "cruiseAltitudeFt": 34000.0,
+      "climb": {
+        "speedKt": 408.1,
+        "verticalSpeedFpm": 1637,
+        "fuelFlowLbsPerHour": 40209,
+        "distanceNm": 141.1,
+        "minutes": 20.8
+      },
+      "cruise": {
+        "speedKt": 486.4,
+        "fuelFlowLbsPerHour": 24610
+      },
+      "descent": {
+        "speedKt": 300.6,
+        "verticalSpeedFpm": 1345,
+        "fuelFlowLbsPerHour": 9454,
+        "distanceNm": 126.5,
+        "minutes": 25.2
+      },
+      "idleFuelFlowLbsPerHour": 4662,
+      "weights": {
+        "emptyLbs": 369935,
+        "maxTakeoffLbs": 774924,
+        "maxLandingLbs": 554021,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "B788": {
+      "name": "Boeing 787-8",
+      "engine": "Trent 1000-E2",
+      "fuelType": "jet",
+      "usableFuelLbs": 222578,
+      "massLbs": 382502,
+      "cruiseAltitudeFt": 39400.0,
+      "climb": {
+        "speedKt": 410.5,
+        "verticalSpeedFpm": 1673,
+        "fuelFlowLbsPerHour": 18702,
+        "distanceNm": 160.8,
+        "minutes": 23.5
+      },
+      "cruise": {
+        "speedKt": 487.5,
+        "fuelFlowLbsPerHour": 10267
+      },
+      "descent": {
+        "speedKt": 308.4,
+        "verticalSpeedFpm": 1366,
+        "fuelFlowLbsPerHour": 3332,
+        "distanceNm": 148.2,
+        "minutes": 28.8
+      },
+      "idleFuelFlowLbsPerHour": 1938,
+      "weights": {
+        "emptyLbs": 262350,
+        "maxTakeoffLbs": 502653,
+        "maxLandingLbs": 379195,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "B789": {
+      "name": "Boeing 787-9",
+      "engine": "Trent 1000-K2",
+      "fuelType": "jet",
+      "usableFuelLbs": 222931,
+      "massLbs": 421082,
+      "cruiseAltitudeFt": 38000.0,
+      "climb": {
+        "speedKt": 415.6,
+        "verticalSpeedFpm": 1626,
+        "fuelFlowLbsPerHour": 24569,
+        "distanceNm": 161.6,
+        "minutes": 23.3
+      },
+      "cruise": {
+        "speedKt": 487.5,
+        "fuelFlowLbsPerHour": 14287
+      },
+      "descent": {
+        "speedKt": 308.9,
+        "verticalSpeedFpm": 1343,
+        "fuelFlowLbsPerHour": 5531,
+        "distanceNm": 145.4,
+        "minutes": 28.2
+      },
+      "idleFuelFlowLbsPerHour": 2699,
+      "weights": {
+        "emptyLbs": 282191,
+        "maxTakeoffLbs": 559973,
+        "maxLandingLbs": 425492,
+        "maxZeroFuelLbs": null
+      }
+    },
+    "E190": {
+      "name": "Embraer E190 (LR)",
+      "engine": "CF34-10E5",
+      "fuelType": "jet",
+      "usableFuelLbs": 28489,
+      "massLbs": 86039,
+      "cruiseAltitudeFt": 36300.0,
+      "climb": {
+        "speedKt": 363.6,
+        "verticalSpeedFpm": 1655,
+        "fuelFlowLbsPerHour": 6889,
+        "distanceNm": 132.8,
+        "minutes": 21.9
+      },
+      "cruise": {
+        "speedKt": 441.6,
+        "fuelFlowLbsPerHour": 4116
+      },
+      "descent": {
+        "speedKt": 309.8,
+        "verticalSpeedFpm": 1276,
+        "fuelFlowLbsPerHour": 1842,
+        "distanceNm": 146.7,
+        "minutes": 28.4
+      },
+      "idleFuelFlowLbsPerHour": 1027,
+      "weights": {
+        "emptyLbs": 61185,
+        "maxTakeoffLbs": 110892,
+        "maxLandingLbs": 94799,
+        "maxZeroFuelLbs": null
+      }
+    }
+  }
+}

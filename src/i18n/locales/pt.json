@@ -316,7 +316,73 @@
       "nameHint": "Maiúsculas, dígitos, hífen e sublinhado; o CDU introduz o nome sem a extensão.",
       "format": "Formato"
     },
-    "saveTo": "Guardar para {{target}}"
+    "saveTo": "Guardar para {{target}}",
+    "aircraftAuto": "Seguir o X-Plane",
+    "aircraftFrom": {
+      "sim": "X-Plane",
+      "setup": "Preparação"
+    },
+    "aircraftPick": "Escolha uma aeronave",
+    "aircraftSearch": "Tipo ou nome",
+    "aircraftInstalled": "Instaladas",
+    "aircraftProfiles": "Outros perfis",
+    "aircraftNone": "Nenhuma aeronave encontrada",
+    "fuelPlan": {
+      "title": "Plano de combustível",
+      "climb": "Subida",
+      "cruise": "Cruzeiro",
+      "descent": "Descida",
+      "trip": "Viagem",
+      "contingency": "Contingência {{percent}}%",
+      "alternate": "Alternativa {{icao}}",
+      "reserve": "Reserva final",
+      "extra": "Extra",
+      "taxi": "Táxi",
+      "block": "Bloco",
+      "overTanks": "Mais do que os tanques comportam.",
+      "noAircraft": "Escolha uma aeronave para planejar o combustível.",
+      "source": "Valores de {{source}}.",
+      "sourceAt": "Valores de {{source}}, calculados a {{level}}.",
+      "addProfile": "Adicionar perfil",
+      "addProfileHint": "Digite os valores do {{type}} do manual, ou importe um arquivo .lnmperf, e o planejador calcula o combustível.",
+      "editProfile": "Editar perfil",
+      "sourcePilot": "Seus próprios valores.",
+      "windTail": "Vento previsto: {{value}} kt de cauda em média.",
+      "windHead": "Vento previsto: {{value}} kt de proa em média.",
+      "payload": "Carga paga",
+      "zeroFuel": "Sem combustível",
+      "takeoff": "Decolagem",
+      "landing": "Pouso",
+      "max": "máx. {{value}}",
+      "otherSetup": "A configuração de voo tem o {{name}}; escolha um {{type}} lá para pesá-lo e carregar o combustível.",
+      "navLog": "Log de navegação",
+      "loadFuel": "Carregar na configuração",
+      "loaded": "Carregado",
+      "wind": {
+        "off": "Ar calmo: os ventos em altitude estão desligados nas Configurações.",
+        "loading": "Obtendo os ventos previstos…",
+        "failed": "Ventos previstos indisponíveis; ar calmo.",
+        "forecast": "Ventos previstos."
+      }
+    },
+    "navLog": {
+      "title": "Log de navegação",
+      "subtitle": "{{departure}} → {{arrival}} · {{type}}",
+      "fix": "Fixo",
+      "via": "Via",
+      "altitude": "Alt",
+      "leg": "Perna",
+      "total": "Total",
+      "wind": "Vento",
+      "windValue": "{{value}} kt",
+      "groundSpeed": "GS",
+      "time": "Tempo",
+      "elapsed": "ETE",
+      "fuelLeft": "Combustível restante",
+      "stillAir": "Ar calmo: sem vento nos tempos e combustível.",
+      "windNote": "O vento é a componente prevista de cauda (+) ou de proa (−).",
+      "print": "Imprimir"
+    }
   },
   "toolbar": {
     "clock": {
@@ -1139,20 +1205,21 @@
       "fuel": "Estimativa de combustível",
       "reserve": "Reserva final",
       "reserveDesc": "Minutos de espera somados à estimativa de bloco.",
-      "reserveInvalid": "De 0 a 180 minutos.",
       "contingency": "Contingência",
       "contingencyDesc": "Parte do combustível de viagem somada ao bloco.",
+      "taxi": "Tempo de táxi",
+      "taxiDesc": "Minutos em marcha lenta somados ao bloco.",
+      "windsAloft": "Ventos em altitude",
+      "windsAloftDesc": "Voar o plano com os ventos previstos.",
       "reset": "Redefinir",
-      "class": "Classe da aeronave",
-      "classDesc": "Velocidade e consumo com que um novo plano começa.",
-      "classAircraft": "Da preparação do voo",
       "suggestProcedures": "Sugerir procedimentos",
       "suggestProceduresDesc": "Preencher SID, STAR e aproximação vazios para as pistas.",
       "suggestAlternate": "Sugerir alternado",
       "suggestAlternateDesc": "Escolher um alternado próximo ao definir o destino.",
       "windRunwayHint": "Pista contra o vento",
       "windRunwayHintDesc": "Oferecer a pista contra o vento do METAR sob o seletor.",
-      "suggestions": "Sugestões",
+      "procedures": "Procedimentos",
+      "alternate": "Alternativo",
       "autoRouteNewPlan": "Rota automática no plano novo",
       "autoRouteNewPlanDesc": "Traçar uma rota por aerovias assim que os dois aeroportos forem definidos.",
       "restricted": "Áreas restritas",
@@ -1167,7 +1234,18 @@
       "approachPrecision": "ILS primeiro",
       "approachRnav": "RNAV primeiro",
       "alternateRange": "Alcance do alternado",
-      "alternateRangeDesc": "A que distância do destino o alternado pode ficar."
+      "alternateRangeDesc": "A que distância do destino o alternado pode ficar.",
+      "profiles": {
+        "heading": "Desempenho das aeronaves",
+        "description": "Seus valores para um tipo substituem os integrados.",
+        "add": "Adicionar perfil",
+        "edited": "Editado",
+        "cruiseSpeed": "TAS de cruzeiro ({{unit}})",
+        "cruiseFlow": "Consumo em cruzeiro ({{unit}}/h)",
+        "deleteTitle": "Excluir este perfil?",
+        "deleteBackToBuiltin": "{{type}} volta aos valores integrados.",
+        "deleteGone": "{{type}} ficará sem valores de combustível até você adicionar um perfil de novo."
+      }
     }
   },
   "sidebar": {
@@ -2843,5 +2921,37 @@
     "play": "Reproduzir identificador",
     "stop": "Parar",
     "pattern": "{{ident}} em morse: {{pattern}}"
+  },
+  "profileEditor": {
+    "titleNew": "Novo perfil de desempenho",
+    "titleEdit": "Perfil de desempenho",
+    "description": "Velocidade verdadeira, velocidade vertical e fluxo de combustível por fase, do manual da aeronave.",
+    "type": "Tipo",
+    "name": "Nome",
+    "fuelType": "Combustível",
+    "jet": "Jet A",
+    "avgas": "Avgas",
+    "usableFuel": "Combustível utilizável",
+    "taxiFuel": "Combustível de táxi",
+    "speed": "TAS ({{unit}})",
+    "verticalSpeed": "Vertical ({{unit}})",
+    "fuelFlow": "Fluxo ({{unit}}/h)",
+    "import": "Importar arquivo",
+    "export": "Exportar",
+    "useBuiltin": "Usar o integrado",
+    "delete": "Excluir",
+    "imported": "Lido de {{file}}. Salve para usar.",
+    "exported": "Salvo em {{path}}.",
+    "errors": {
+      "type": "O tipo deve ser um designador ICAO, como C172.",
+      "figures": "Preencha cada velocidade, velocidade vertical e fluxo."
+    },
+    "importErrors": {
+      "notLnmperf": "Isto não é um arquivo de desempenho.",
+      "missingField": "O arquivo não tem {{field}}.",
+      "badNumber": "{{field}} no arquivo não é um número.",
+      "tooLarge": "O arquivo é grande demais para ser de desempenho.",
+      "readFailed": "Não foi possível ler o arquivo."
+    }
   }
 }

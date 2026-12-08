@@ -792,10 +792,11 @@ describe('planner settings at v48', () => {
       directLegs: true,
       reserveMinutes: 45,
       contingencyPercent: 5,
+      taxiMinutes: 10,
+      windsAloft: true,
       suggestProcedures: true,
       suggestAlternate: true,
       windRunwayHint: true,
-      defaultAircraftClass: 'aircraft',
       autoRouteNewPlan: true,
       maxCruiseAltitudeFt: null,
       alternateMaxNm: 150,
@@ -817,7 +818,6 @@ describe('planner settings at v48', () => {
       suggestProcedures: true,
       suggestAlternate: true,
       windRunwayHint: true,
-      defaultAircraftClass: 'aircraft',
     });
   });
 
@@ -846,10 +846,11 @@ describe('planner settings at v48', () => {
       directLegs: false,
       reserveMinutes: 30,
       contingencyPercent: 3,
+      taxiMinutes: 10,
+      windsAloft: true,
       suggestProcedures: false,
       suggestAlternate: true,
       windRunwayHint: false,
-      defaultAircraftClass: 'prop',
       autoRouteNewPlan: true,
       maxCruiseAltitudeFt: null,
       alternateMaxNm: 150,
@@ -876,7 +877,40 @@ describe('planner settings at v48', () => {
       approachPreference: 'rnav',
       restrictedAirspace: 'avoid',
     };
-    expect(migrateSettings({ planner }, 49).planner).toEqual(planner);
+    const { defaultAircraftClass: _dropped, ...kept } = planner;
+    expect(migrateSettings({ planner }, 49).planner).toEqual({
+      ...kept,
+      taxiMinutes: 10,
+      windsAloft: true,
+    });
+  });
+
+  it('adds the taxi time at v51 and keeps the rest of the planner settings', () => {
+    const planner = { reserveMinutes: 30, contingencyPercent: 3 };
+    expect(migrateSettings({ planner }, 50).planner).toMatchObject({
+      reserveMinutes: 30,
+      contingencyPercent: 3,
+      taxiMinutes: 10,
+    });
+    const set = { ...planner, taxiMinutes: 20 };
+    expect(migrateSettings({ planner: set }, 50).planner.taxiMinutes).toBe(20);
+  });
+
+  it('turns winds aloft on at v52 and keeps the rest', () => {
+    const planner = { taxiMinutes: 20 };
+    expect(migrateSettings({ planner }, 51).planner).toMatchObject({
+      taxiMinutes: 20,
+      windsAloft: true,
+    });
+    const off = { ...planner, windsAloft: false };
+    expect(migrateSettings({ planner: off }, 51).planner.windsAloft).toBe(false);
+  });
+
+  it('drops the default aircraft class at v51', () => {
+    const planner = { defaultAircraftClass: 'prop', reserveMinutes: 30 };
+    const migrated = migrateSettings({ planner }, 50).planner;
+    expect(migrated).not.toHaveProperty('defaultAircraftClass');
+    expect(migrated.reserveMinutes).toBe(30);
   });
 
   it('migrates a v47 store through every planner step without losing the rest of the state', () => {

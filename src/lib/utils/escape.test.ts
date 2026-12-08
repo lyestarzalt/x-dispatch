@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { escapeHtml } from './escape';
+import { escapeHtml, unescapeXml } from './escape';
 
 describe('escapeHtml', () => {
   it('escapes the five markup characters', () => {
@@ -14,5 +14,12 @@ describe('escapeHtml', () => {
 
   it('leaves plain text alone', () => {
     expect(escapeHtml('NAT A 350-390')).toBe('NAT A 350-390');
+  });
+});
+
+describe('unescapeXml', () => {
+  it('resolves the named and numeric references escapeHtml writes', () => {
+    expect(unescapeXml(escapeHtml('a & b < c > "d" \'e\''))).toBe('a & b < c > "d" \'e\'');
+    expect(unescapeXml('&#x41;&#66;&apos;&unknown;')).toBe("AB'&unknown;");
   });
 });

@@ -316,7 +316,73 @@
       "nameHint": "大写字母、数字、连字符和下划线；CDU 输入时不带扩展名。",
       "format": "格式"
     },
-    "saveTo": "保存给 {{target}}"
+    "saveTo": "保存给 {{target}}",
+    "aircraftAuto": "跟随 X-Plane",
+    "aircraftFrom": {
+      "sim": "X-Plane",
+      "setup": "飞行设置"
+    },
+    "aircraftPick": "选择机型",
+    "aircraftSearch": "型号或名称",
+    "aircraftInstalled": "已安装",
+    "aircraftProfiles": "其他性能数据",
+    "aircraftNone": "未找到机型",
+    "fuelPlan": {
+      "title": "燃油计划",
+      "climb": "爬升",
+      "cruise": "巡航",
+      "descent": "下降",
+      "trip": "航程",
+      "contingency": "应急 {{percent}}%",
+      "alternate": "备降 {{icao}}",
+      "reserve": "最后储备",
+      "extra": "额外",
+      "taxi": "滑行",
+      "block": "总油量",
+      "overTanks": "超出油箱容量。",
+      "noAircraft": "选择机型以计算燃油。",
+      "source": "数据来自 {{source}}。",
+      "sourceAt": "数据来自 {{source}}，按 {{level}} 计算。",
+      "addProfile": "添加性能数据",
+      "addProfileHint": "从手册填写 {{type}} 的数据，或导入 .lnmperf 文件，即可计算燃油。",
+      "editProfile": "编辑性能数据",
+      "sourcePilot": "您自己的数据。",
+      "windTail": "预报风：平均顺风 {{value}} kt。",
+      "windHead": "预报风：平均逆风 {{value}} kt。",
+      "payload": "业载",
+      "zeroFuel": "零油重量",
+      "takeoff": "起飞",
+      "landing": "着陆",
+      "max": "最大 {{value}}",
+      "otherSetup": "飞行设置中是 {{name}}；请在那里选择 {{type}} 以计算重量并加油。",
+      "navLog": "导航日志",
+      "loadFuel": "加载到飞行设置",
+      "loaded": "已加载",
+      "wind": {
+        "off": "静风：设置中已关闭高空风。",
+        "loading": "正在获取预报风…",
+        "failed": "无法获取预报风；按静风计算。",
+        "forecast": "预报风。"
+      }
+    },
+    "navLog": {
+      "title": "导航日志",
+      "subtitle": "{{departure}} → {{arrival}} · {{type}}",
+      "fix": "航路点",
+      "via": "经由",
+      "altitude": "高度",
+      "leg": "航段",
+      "total": "累计",
+      "wind": "风",
+      "windValue": "{{value}} kt",
+      "groundSpeed": "地速",
+      "time": "时间",
+      "elapsed": "累计时间",
+      "fuelLeft": "剩余燃油",
+      "stillAir": "静风：时间和燃油未计入风。",
+      "windNote": "风为预报的顺风（+）或逆风（−）分量。",
+      "print": "打印"
+    }
   },
   "toolbar": {
     "clock": {
@@ -1139,20 +1205,21 @@
       "fuel": "燃油估算",
       "reserve": "最终备份油",
       "reserveDesc": "计入总油量估算的等待分钟数。",
-      "reserveInvalid": "请输入 0 到 180 分钟。",
       "contingency": "应急油",
       "contingencyDesc": "计入总油量估算的航程油比例。",
+      "taxi": "滑行时间",
+      "taxiDesc": "计入总油量估算的地面慢车分钟数。",
+      "windsAloft": "高空风",
+      "windsAloftDesc": "按预报高空风计算计划。",
       "reset": "重置",
-      "class": "机型类别",
-      "classDesc": "新计划采用的速度和油耗基准。",
-      "classAircraft": "来自飞行设置",
       "suggestProcedures": "建议程序",
       "suggestProceduresDesc": "按跑道填入空缺的 SID、STAR 和进近。",
       "suggestAlternate": "建议备降场",
       "suggestAlternateDesc": "设定目的地后选择附近的备降场。",
       "windRunwayHint": "逆风跑道提示",
       "windRunwayHintDesc": "在跑道选择下方提示迎 METAR 风向的跑道。",
-      "suggestions": "建议",
+      "procedures": "程序",
+      "alternate": "备降场",
       "autoRouteNewPlan": "新计划自动寻路",
       "autoRouteNewPlanDesc": "设定两个机场后立即生成航路路线。",
       "restricted": "限制区",
@@ -1167,7 +1234,18 @@
       "approachPrecision": "优先 ILS",
       "approachRnav": "优先 RNAV",
       "alternateRange": "备降场范围",
-      "alternateRangeDesc": "备降场距目的地的最大距离。"
+      "alternateRangeDesc": "备降场距目的地的最大距离。",
+      "profiles": {
+        "heading": "机型性能",
+        "description": "您为某机型填写的数据会替代内置数据。",
+        "add": "添加性能数据",
+        "edited": "已编辑",
+        "cruiseSpeed": "巡航真空速 ({{unit}})",
+        "cruiseFlow": "巡航油耗 ({{unit}}/h)",
+        "deleteTitle": "删除这份性能数据？",
+        "deleteBackToBuiltin": "{{type}} 将恢复使用内置数据。",
+        "deleteGone": "在重新添加之前，{{type}} 将没有燃油数据。"
+      }
     }
   },
   "sidebar": {
@@ -2843,5 +2921,37 @@
     "play": "播放识别码",
     "stop": "停止",
     "pattern": "{{ident}} 的摩尔斯电码：{{pattern}}"
+  },
+  "profileEditor": {
+    "titleNew": "新的性能数据",
+    "titleEdit": "性能数据",
+    "description": "各阶段的真空速、垂直速度和燃油流量，取自机型手册。",
+    "type": "型号",
+    "name": "名称",
+    "fuelType": "燃油",
+    "jet": "Jet A",
+    "avgas": "Avgas",
+    "usableFuel": "可用燃油",
+    "taxiFuel": "滑行燃油",
+    "speed": "真空速（{{unit}}）",
+    "verticalSpeed": "垂直速度（{{unit}}）",
+    "fuelFlow": "燃油流量（{{unit}}/h）",
+    "import": "导入文件",
+    "export": "导出",
+    "useBuiltin": "改用内置数据",
+    "delete": "删除",
+    "imported": "已从 {{file}} 读取，保存后生效。",
+    "exported": "已保存到 {{path}}。",
+    "errors": {
+      "type": "型号须为 ICAO 代码，例如 C172。",
+      "figures": "请填写每个速度、垂直速度和燃油流量。"
+    },
+    "importErrors": {
+      "notLnmperf": "这不是性能数据文件。",
+      "missingField": "文件缺少 {{field}}。",
+      "badNumber": "文件中的 {{field}} 不是数字。",
+      "tooLarge": "文件太大，不是性能数据文件。",
+      "readFailed": "无法读取文件。"
+    }
   }
 }

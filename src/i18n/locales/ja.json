@@ -316,7 +316,73 @@
       "nameHint": "大文字、数字、ハイフン、アンダースコアのみ。CDU では拡張子なしで入力します。",
       "format": "形式"
     },
-    "saveTo": "{{target}} 用に保存"
+    "saveTo": "{{target}} 用に保存",
+    "aircraftAuto": "X-Plane に合わせる",
+    "aircraftFrom": {
+      "sim": "X-Plane",
+      "setup": "フライト設定"
+    },
+    "aircraftPick": "機体を選択",
+    "aircraftSearch": "型式または名前",
+    "aircraftInstalled": "インストール済み",
+    "aircraftProfiles": "その他のプロファイル",
+    "aircraftNone": "機体が見つかりません",
+    "fuelPlan": {
+      "title": "燃料計画",
+      "climb": "上昇",
+      "cruise": "巡航",
+      "descent": "降下",
+      "trip": "区間",
+      "contingency": "予備 {{percent}}%",
+      "alternate": "代替 {{icao}}",
+      "reserve": "最終予備",
+      "extra": "追加",
+      "taxi": "タキシング",
+      "block": "ブロック",
+      "overTanks": "タンク容量を超えています。",
+      "noAircraft": "燃料を計画するには機体を選択してください。",
+      "source": "{{source}} の値。",
+      "sourceAt": "{{source}} の値（{{level}} で計算）。",
+      "addProfile": "プロファイルを追加",
+      "addProfileHint": "{{type}} のマニュアルの数値を入力するか .lnmperf ファイルを読み込むと、燃料を計算します。",
+      "editProfile": "プロファイルを編集",
+      "sourcePilot": "あなたの数値。",
+      "windTail": "予報風：平均 {{value}} kt の追い風。",
+      "windHead": "予報風：平均 {{value}} kt の向かい風。",
+      "payload": "ペイロード",
+      "zeroFuel": "無燃料重量",
+      "takeoff": "離陸",
+      "landing": "着陸",
+      "max": "最大 {{value}}",
+      "otherSetup": "フライト設定は {{name}} です。重量計算と給油には {{type}} を選んでください。",
+      "navLog": "ナビログ",
+      "loadFuel": "フライト設定に給油",
+      "loaded": "給油済み",
+      "wind": {
+        "off": "無風：設定で上層風がオフです。",
+        "loading": "予報風を取得中…",
+        "failed": "予報風を取得できません。無風で計算。",
+        "forecast": "予報風。"
+      }
+    },
+    "navLog": {
+      "title": "ナビログ",
+      "subtitle": "{{departure}} → {{arrival}} · {{type}}",
+      "fix": "フィックス",
+      "via": "経由",
+      "altitude": "高度",
+      "leg": "区間",
+      "total": "累計",
+      "wind": "風",
+      "windValue": "{{value}} kt",
+      "groundSpeed": "対地速度",
+      "time": "時間",
+      "elapsed": "経過",
+      "fuelLeft": "残燃料",
+      "stillAir": "無風：時間と燃料に風は含まれません。",
+      "windNote": "風は予報の追い風（+）または向かい風（−）成分です。",
+      "print": "印刷"
+    }
   },
   "toolbar": {
     "clock": {
@@ -1139,20 +1205,21 @@
       "fuel": "燃料見積もり",
       "reserve": "最終予備燃料",
       "reserveDesc": "ブロック見積もりに加える待機時間（分）。",
-      "reserveInvalid": "0〜180分で入力してください。",
       "contingency": "不測燃料",
       "contingencyDesc": "ブロック見積もりに加える区間燃料の割合。",
+      "taxi": "タキシング時間",
+      "taxiDesc": "ブロック見積もりに加える地上アイドル時間（分）。",
+      "windsAloft": "上層風",
+      "windsAloftDesc": "予報の上層風で計画を計算します。",
       "reset": "リセット",
-      "class": "機体クラス",
-      "classDesc": "新しいプランが使う速度と燃費の基準。",
-      "classAircraft": "フライト設定から",
       "suggestProcedures": "方式を提案",
       "suggestProceduresDesc": "滑走路に合わせて空のSID・STAR・進入を埋めます。",
       "suggestAlternate": "代替空港を提案",
       "suggestAlternateDesc": "到着地を決めると近くの代替空港を選びます。",
       "windRunwayHint": "向かい風滑走路のヒント",
       "windRunwayHintDesc": "METARの風に向いた滑走路を選択欄の下に示します。",
-      "suggestions": "提案",
+      "procedures": "飛行方式",
+      "alternate": "代替空港",
       "autoRouteNewPlan": "新しいプランを自動ルート",
       "autoRouteNewPlanDesc": "両空港を設定したらすぐに航空路のルートを作ります。",
       "restricted": "制限空域",
@@ -1167,7 +1234,18 @@
       "approachPrecision": "ILS優先",
       "approachRnav": "RNAV優先",
       "alternateRange": "代替空港の範囲",
-      "alternateRangeDesc": "到着地から代替空港までの最大距離。"
+      "alternateRangeDesc": "到着地から代替空港までの最大距離。",
+      "profiles": {
+        "heading": "機体性能",
+        "description": "型式ごとの自分の数値が内蔵の値より優先されます。",
+        "add": "プロファイルを追加",
+        "edited": "編集済み",
+        "cruiseSpeed": "巡航TAS ({{unit}})",
+        "cruiseFlow": "巡航燃費 ({{unit}}/h)",
+        "deleteTitle": "このプロファイルを削除しますか？",
+        "deleteBackToBuiltin": "{{type}} は内蔵の数値に戻ります。",
+        "deleteGone": "{{type}} はプロファイルを再追加するまで燃料を計算できません。"
+      }
     }
   },
   "sidebar": {
@@ -2843,5 +2921,37 @@
     "play": "識別符号を再生",
     "stop": "停止",
     "pattern": "{{ident}} のモールス符号: {{pattern}}"
+  },
+  "profileEditor": {
+    "titleNew": "新しい性能プロファイル",
+    "titleEdit": "性能プロファイル",
+    "description": "各段階の真対気速度、昇降率、燃料流量（機体のマニュアルから）。",
+    "type": "型式",
+    "name": "名前",
+    "fuelType": "燃料",
+    "jet": "Jet A",
+    "avgas": "Avgas",
+    "usableFuel": "使用可能燃料",
+    "taxiFuel": "タキシング燃料",
+    "speed": "TAS（{{unit}}）",
+    "verticalSpeed": "昇降率（{{unit}}）",
+    "fuelFlow": "燃料流量（{{unit}}/h）",
+    "import": "ファイルを読み込む",
+    "export": "書き出す",
+    "useBuiltin": "内蔵の値に戻す",
+    "delete": "削除",
+    "imported": "{{file}} から読み込みました。保存すると使われます。",
+    "exported": "{{path}} に保存しました。",
+    "errors": {
+      "type": "型式は C172 のような ICAO 略号にしてください。",
+      "figures": "すべての速度、昇降率、燃料流量を入力してください。"
+    },
+    "importErrors": {
+      "notLnmperf": "これは性能ファイルではありません。",
+      "missingField": "ファイルに {{field}} がありません。",
+      "badNumber": "ファイルの {{field}} が数値ではありません。",
+      "tooLarge": "性能ファイルにしては大きすぎます。",
+      "readFailed": "ファイルを読み込めませんでした。"
+    }
   }
 }

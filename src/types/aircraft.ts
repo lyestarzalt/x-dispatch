@@ -29,6 +29,12 @@ export interface Aircraft {
   tankIndices: number[];
   payloadStations: { name: string; maxWeight: number }[];
   isHelicopter: boolean;
+  /**
+   * The first engine's type as Plane Maker writes it: `RCP_CRB`/`RCP_INJ` piston,
+   * `TRB_FRE`/`TRB_FIX` turbine, `JET_*` jet, `ELE`/`ELEC` electric. Empty when the file has
+   * none; absent on an aircraft saved before the field existed.
+   */
+  engineType?: string;
   engineCount: number;
   propCount: number;
   vneKts: Knots;

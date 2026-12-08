@@ -1,6 +1,4 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -9,6 +7,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useUnits } from '@/hooks/useUnits';
+import { formatDuration } from '@/lib/flightRecorder/format';
 import { formatLevel } from '@/lib/flightplan/builder/formatLevel';
 import type {
   AirwayPreference,
@@ -17,7 +16,7 @@ import type {
 } from '@/lib/flightplan/builder/types';
 import { PLAN_EXPORT_FORMATS, type PlanExportFormatId } from '@/lib/flightplan/export/formats';
 import { cn } from '@/lib/utils/helpers';
-import { type PlannerSettings, useSettingsStore } from '@/stores/settingsStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import type { Feet, Minutes, NauticalMiles } from '@/types/units';
 import {
   SettingsChoiceRow,
@@ -28,18 +27,12 @@ import {
   SettingsToggleRow,
 } from '../primitives';
 import type { SettingsSectionProps } from '../types';
+import { AircraftProfiles } from './PlannerSection/AircraftProfiles';
 
 const AIRWAY_OPTIONS: { value: AirwayPreference; labelKey: string }[] = [
   { value: 'cruise', labelKey: 'settings.planner.airwaysCruise' },
   { value: 'high', labelKey: 'settings.planner.airwaysHigh' },
   { value: 'low', labelKey: 'settings.planner.airwaysLow' },
-];
-
-const CLASS_OPTIONS: { value: PlannerSettings['defaultAircraftClass']; labelKey: string }[] = [
-  { value: 'aircraft', labelKey: 'settings.planner.classAircraft' },
-  { value: 'jet', labelKey: 'planBuilder.class.jet' },
-  { value: 'turboprop', labelKey: 'planBuilder.class.turboprop' },
-  { value: 'prop', labelKey: 'planBuilder.class.prop' },
 ];
 
 const RESTRICTED_OPTIONS: { value: RestrictedAirspacePolicy; labelKey: string }[] = [
@@ -72,27 +65,14 @@ const NO_CEILING = 'none';
 
 const ALTERNATE_RANGE_OPTIONS: NauticalMiles[] = [50, 100, 150, 250];
 
-const RESERVE_MIN = 0;
-const RESERVE_MAX = 180;
+const RESERVE_MAX: Minutes = 120;
+const formatMinutes = (minutes: number) => formatDuration(minutes * 60);
 
 export function PlannerSection({ className }: SettingsSectionProps) {
   const { t } = useTranslation();
   const units = useUnits();
   const planner = useSettingsStore((s) => s.planner);
   const updatePlanner = useSettingsStore((s) => s.updatePlannerSettings);
-  const [reserveDraft, setReserveDraft] = useState<string | null>(null);
-
-  const reserveText = reserveDraft ?? String(planner.reserveMinutes);
-  const reserveParsed = Number.parseInt(reserveText, 10);
-  const reserveInvalid =
-    reserveDraft !== null &&
-    (!Number.isFinite(reserveParsed) || reserveParsed < RESERVE_MIN || reserveParsed > RESERVE_MAX);
-  const applyReserve = () => {
-    if (!reserveInvalid && reserveDraft !== null) {
-      updatePlanner({ reserveMinutes: reserveParsed as Minutes });
-    }
-    setReserveDraft(null);
-  };
 
   return (
     <div className={cn('space-y-6', className)}>
@@ -124,49 +104,6 @@ export function PlannerSection({ className }: SettingsSectionProps) {
           value={planner.restrictedAirspace}
           options={RESTRICTED_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
           onChange={(restrictedAirspace) => updatePlanner({ restrictedAirspace })}
-        />
-      </SettingsSectionBlock>
-
-      <SettingsSectionBlock title={t('settings.planner.fuel')}>
-        <SettingsRow
-          title={t('settings.planner.reserve')}
-          description={t('settings.planner.reserveDesc')}
-          htmlFor="planner-reserve-minutes"
-          error={reserveInvalid ? t('settings.planner.reserveInvalid') : undefined}
-        >
-          <Input
-            id="planner-reserve-minutes"
-            inputMode="numeric"
-            value={reserveText}
-            aria-invalid={reserveInvalid}
-            onChange={(e) => setReserveDraft(e.target.value)}
-            onBlur={applyReserve}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-            }}
-            className="w-28 font-mono text-sm"
-          />
-        </SettingsRow>
-        <SettingsSliderRow
-          title={t('settings.planner.contingency')}
-          description={t('settings.planner.contingencyDesc')}
-          value={planner.contingencyPercent}
-          defaultValue={5}
-          min={0}
-          max={15}
-          step={1}
-          onCommit={(contingencyPercent) => updatePlanner({ contingencyPercent })}
-          resetLabel={t('settings.planner.reset')}
-        />
-      </SettingsSectionBlock>
-
-      <SettingsSectionBlock title={t('settings.planner.suggestions')}>
-        <SettingsChoiceRow
-          title={t('settings.planner.class')}
-          description={t('settings.planner.classDesc')}
-          value={planner.defaultAircraftClass}
-          options={CLASS_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
-          onChange={(defaultAircraftClass) => updatePlanner({ defaultAircraftClass })}
         />
         <SettingsRow
           title={t('settings.planner.maxCruise')}
@@ -201,6 +138,9 @@ export function PlannerSection({ className }: SettingsSectionProps) {
             </SelectContent>
           </Select>
         </SettingsRow>
+      </SettingsSectionBlock>
+
+      <SettingsSectionBlock title={t('settings.planner.procedures')}>
         <SettingsToggleRow
           title={t('settings.planner.suggestProcedures')}
           description={t('settings.planner.suggestProceduresDesc')}
@@ -213,7 +153,17 @@ export function PlannerSection({ className }: SettingsSectionProps) {
           value={planner.approachPreference}
           options={APPROACH_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
           onChange={(approachPreference) => updatePlanner({ approachPreference })}
+          disabled={!planner.suggestProcedures}
         />
+        <SettingsToggleRow
+          title={t('settings.planner.windRunwayHint')}
+          description={t('settings.planner.windRunwayHintDesc')}
+          checked={planner.windRunwayHint}
+          onCheckedChange={(windRunwayHint) => updatePlanner({ windRunwayHint })}
+        />
+      </SettingsSectionBlock>
+
+      <SettingsSectionBlock title={t('settings.planner.alternate')}>
         <SettingsToggleRow
           title={t('settings.planner.suggestAlternate')}
           description={t('settings.planner.suggestAlternateDesc')}
@@ -229,14 +179,57 @@ export function PlannerSection({ className }: SettingsSectionProps) {
             label: units.distance(nm, 0),
           }))}
           onChange={(value) => updatePlanner({ alternateMaxNm: Number(value) as NauticalMiles })}
-        />
-        <SettingsToggleRow
-          title={t('settings.planner.windRunwayHint')}
-          description={t('settings.planner.windRunwayHintDesc')}
-          checked={planner.windRunwayHint}
-          onCheckedChange={(windRunwayHint) => updatePlanner({ windRunwayHint })}
+          disabled={!planner.suggestAlternate}
         />
       </SettingsSectionBlock>
+
+      <SettingsSectionBlock title={t('settings.planner.fuel')}>
+        <SettingsSliderRow
+          title={t('settings.planner.reserve')}
+          description={t('settings.planner.reserveDesc')}
+          value={planner.reserveMinutes}
+          defaultValue={45}
+          min={0}
+          max={Math.max(RESERVE_MAX, planner.reserveMinutes)}
+          step={5}
+          formatValue={formatMinutes}
+          onCommit={(reserveMinutes) =>
+            updatePlanner({ reserveMinutes: reserveMinutes as Minutes })
+          }
+          resetLabel={t('settings.planner.reset')}
+        />
+        <SettingsSliderRow
+          title={t('settings.planner.contingency')}
+          description={t('settings.planner.contingencyDesc')}
+          value={planner.contingencyPercent}
+          defaultValue={5}
+          min={0}
+          max={15}
+          step={1}
+          onCommit={(contingencyPercent) => updatePlanner({ contingencyPercent })}
+          resetLabel={t('settings.planner.reset')}
+        />
+        <SettingsSliderRow
+          title={t('settings.planner.taxi')}
+          description={t('settings.planner.taxiDesc')}
+          value={planner.taxiMinutes}
+          defaultValue={10}
+          min={0}
+          max={30}
+          step={1}
+          formatValue={formatMinutes}
+          onCommit={(taxiMinutes) => updatePlanner({ taxiMinutes: taxiMinutes as Minutes })}
+          resetLabel={t('settings.planner.reset')}
+        />
+        <SettingsToggleRow
+          title={t('settings.planner.windsAloft')}
+          description={t('settings.planner.windsAloftDesc')}
+          checked={planner.windsAloft}
+          onCheckedChange={(windsAloft) => updatePlanner({ windsAloft })}
+        />
+      </SettingsSectionBlock>
+
+      <AircraftProfiles />
 
       <SettingsSectionBlock title={t('settings.planner.saving')}>
         <SettingsRow
