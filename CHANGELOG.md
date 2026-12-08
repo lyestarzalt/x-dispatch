@@ -14,11 +14,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Nav log.** Each leg with its ground speed, wind, time and the fuel left, ready to print.
 - **Weights and fuel loading.** The fuel breakdown weighs the Flight setup payload against the aircraft's limits, and one click puts the block fuel in its tanks.
 - **Your own aircraft performance.** Add or edit the figures for any type from the planner or Settings → Flight planner, and import or export `.lnmperf` files.
+- **Navaid idents in Morse.** Each VOR, NDB and DME label on the map carries the ident's dots and dashes under the frequency, as a chart does; the navaid card and each ILS in the airport panel show it too, with a button that keys it on the station's tone, 1020 Hz for a VOR or ILS and 400 Hz for an NDB.
 
 ### Changed
 
 - **The planner asks for the aircraft, not a class.** It follows the one loaded in X-Plane or chosen in Flight setup until you pick another; a type without a profile offers to add one instead of guessing the fuel. Turboprops are now told apart from pistons, and the fixed aircraft class setting is gone.
 - **Flight planner settings regrouped.** Procedures, alternate and fuel each get their own block, and every aircraft profile is listed with its cruise speed and burn.
+- **Procedure pickers in two steps.** The SID, STAR and approach lists name each procedure once; its transitions come in a second list under it, only when it has any. Hovering a picker shows the full name.
+
+### Fixed
+
+- **Launch through Steam on Linux.** A Steam copy is started by Steam, so X-Plane no longer stops with the notice that it was started outside Steam's client runtime.
 
 ## [2.23.0] - 2026-12-05
 

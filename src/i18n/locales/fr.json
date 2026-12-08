@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Approche",
     "noProcedure": "Aucune",
+    "transition": "Transition",
+    "noTransition": "Sans transition",
     "routeHint": "Voies aériennes et points tels que déposés. La route auto trouve le chemin le plus court par voies aériennes.",
     "removeToken": "Retirer {{token}}",
     "departure": "Départ",
@@ -559,7 +561,7 @@
       "webApiPortRestart": "Redémarrez X-Plane après avoir changé le port. Un X-Plane lancé à la main doit l’être avec --web_server_port={{port}}.",
       "behavior": "Comportement au lancement",
       "env": "Variables d’environnement",
-      "envDescription": "Transmises à X-Plane à chaque démarrage à froid, sauf via Steam sur macOS.",
+      "envDescription": "Transmises à X-Plane à chaque démarrage à froid, sauf via Steam sur macOS et Linux.",
       "envNamePlaceholder": "NOM",
       "envValuePlaceholder": "valeur",
       "envInvalidName": "Un nom se compose de lettres, de chiffres et de tirets bas, et ne commence pas par un chiffre."
@@ -2694,7 +2696,8 @@
     "bearing": "Relèvement",
     "radial": "Radial",
     "distance": "Distance",
-    "noPlane": "Position avion inconnue"
+    "noPlane": "Position avion inconnue",
+    "ident": "Indicatif"
   },
   "networkPopup": {
     "altitude": "Altitude",
@@ -2913,6 +2916,11 @@
       "debugPanels": "Panneaux de débogage",
       "closeDialog": "Fermer la boîte de dialogue ou le menu"
     }
+  },
+  "morse": {
+    "play": "Écouter l'indicatif",
+    "stop": "Arrêter",
+    "pattern": "{{ident}} en morse : {{pattern}}"
   },
   "profileEditor": {
     "titleNew": "Nouveau profil de performances",

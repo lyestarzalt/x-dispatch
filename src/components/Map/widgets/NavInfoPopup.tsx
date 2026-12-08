@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
+import { MorseIdent } from '@/components/MorseIdent';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useRouteProfile } from '@/hooks/useRouteProfile';
@@ -100,6 +101,14 @@ function NavInfoCard({ info, airports, onClose }: NavInfoCardProps) {
 
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         {info.frequency && <Row label={t('navInfo.frequency')} value={info.frequency} />}
+        {isNavaid && (
+          <>
+            <dt className="text-muted-foreground self-center">{t('navInfo.ident')}</dt>
+            <dd className="-my-0.5">
+              <MorseIdent ident={info.id} kind={info.kind} />
+            </dd>
+          </>
+        )}
         {info.runway && <Row label={t('navInfo.runway')} value={info.runway} />}
         {info.courseTrue !== undefined && (
           <Row

@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Avvicinamento",
     "noProcedure": "Nessuna",
+    "transition": "Transizione",
+    "noTransition": "Nessuna transizione",
     "routeHint": "Aerovie e punti come depositati. La rotta automatica trova il percorso più breve sulle aerovie.",
     "removeToken": "Rimuovi {{token}}",
     "departure": "Partenza",
@@ -559,7 +561,7 @@
       "webApiPortRestart": "Riavvia X-Plane dopo aver cambiato la porta. Un X-Plane avviato a mano deve essere lanciato con --web_server_port={{port}}.",
       "behavior": "Comportamento all’avvio",
       "env": "Variabili d’ambiente",
-      "envDescription": "Passate a X-Plane a ogni avvio a freddo, tranne via Steam su macOS.",
+      "envDescription": "Passate a X-Plane a ogni avvio a freddo, tranne via Steam su macOS e Linux.",
       "envNamePlaceholder": "NOME",
       "envValuePlaceholder": "valore",
       "envInvalidName": "Un nome è fatto di lettere, cifre e trattini bassi e non inizia con una cifra."
@@ -2694,7 +2696,8 @@
     "bearing": "Rilevamento",
     "radial": "Radiale",
     "distance": "Distanza",
-    "noPlane": "Posizione aereo non disponibile"
+    "noPlane": "Posizione aereo non disponibile",
+    "ident": "Identificativo"
   },
   "networkPopup": {
     "altitude": "Altitudine",
@@ -2913,6 +2916,11 @@
       "debugPanels": "Pannelli di debug",
       "closeDialog": "Chiudi finestra di dialogo o menu"
     }
+  },
+  "morse": {
+    "play": "Riproduci identificativo",
+    "stop": "Ferma",
+    "pattern": "{{ident}} in morse: {{pattern}}"
   },
   "profileEditor": {
     "titleNew": "Nuovo profilo prestazioni",

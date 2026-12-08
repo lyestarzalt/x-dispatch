@@ -94,6 +94,12 @@ const STEAM_APP_IDS = {
   'X-Plane 11': '269950',
 } as const;
 
+/** The command that hands a `steam://` URL to the Steam client, per platform that needs it. */
+const STEAM_URL_OPENERS: Partial<Record<NodeJS.Platform, string>> = {
+  darwin: 'open',
+  linux: 'xdg-open',
+};
+
 // TODO: Check for a better way to detect if Steam version
 /**
  * Get Steam App ID based on X-Plane version in path
@@ -198,17 +204,20 @@ class XPlaneLauncher {
         logger.launcher.info(`Appending ${cliXpArgs.length} CLI session args`);
       }
 
-      // macOS + Steam installation: launch via Steam URL protocol
-      if (process.platform === 'darwin' && isSteamInstallation(this.xplanePath)) {
+      // A Steam copy on macOS or Linux starts through Steam's URL handler. Run directly,
+      // the binary is outside Steam's client runtime and X-Plane stops with a DRM notice
+      // (reported on Linux, 2026-12-06). Windows does not need it.
+      const steamOpener = STEAM_URL_OPENERS[process.platform];
+      if (steamOpener && isSteamInstallation(this.xplanePath)) {
         const appId = getSteamAppId(this.xplanePath);
 
         // Format: steam://rungameid/<appid>//<args>/
         // Args separated by %20, entire args section URL-encoded
         const argsEncoded = xplaneArgs.map((arg) => encodeURIComponent(arg)).join('%20');
         const steamUrl = `steam://rungameid/${appId}//${argsEncoded}/`;
-        const execCmd = `open "${steamUrl}"`;
+        const execCmd = `${steamOpener} "${steamUrl}"`;
 
-        logger.launcher.info(`Launch method: Steam URL (macOS)`);
+        logger.launcher.info(`Launch method: Steam URL (${process.platform})`);
         if (Object.keys(env).length > 0) {
           // Steam starts the process, so our environment never reaches it.
           logger.launcher.warn('Launch environment variables are not applied through Steam');
@@ -226,7 +235,7 @@ class XPlaneLauncher {
         return { success: true, method: 'steam_url' };
       }
 
-      // Direct launch for non-Steam or Windows/Linux
+      // Direct launch for non-Steam copies and for Windows
       const executable = getXPlaneExecutable(this.xplanePath);
       if (!executable) {
         logger.launcher.warn(`X-Plane executable not found in: ${this.xplanePath}`);

@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Заход",
     "noProcedure": "Нет",
+    "transition": "Переход",
+    "noTransition": "Без перехода",
     "routeHint": "Трассы и точки как в плане. Авто-маршрут находит кратчайший путь по трассам.",
     "removeToken": "Убрать {{token}}",
     "departure": "Вылет",
@@ -559,7 +561,7 @@
       "webApiPortRestart": "После смены порта перезапустите X-Plane. X-Plane, запущенный вручную, должен стартовать с --web_server_port={{port}}.",
       "behavior": "Поведение при запуске",
       "env": "Переменные окружения",
-      "envDescription": "Передаются X-Plane при каждом холодном старте, кроме Steam на macOS.",
+      "envDescription": "Передаются X-Plane при каждом холодном старте, кроме Steam на macOS и Linux.",
       "envNamePlaceholder": "ИМЯ",
       "envValuePlaceholder": "значение",
       "envInvalidName": "Имя состоит из букв, цифр и подчёркиваний и не начинается с цифры."
@@ -2694,7 +2696,8 @@
     "bearing": "Пеленг",
     "radial": "Радиал",
     "distance": "Расстояние",
-    "noPlane": "Нет позиции самолёта"
+    "noPlane": "Нет позиции самолёта",
+    "ident": "Позывной"
   },
   "networkPopup": {
     "altitude": "Высота",
@@ -2913,6 +2916,11 @@
       "debugPanels": "Панели отладки",
       "closeDialog": "Закрыть диалог или меню"
     }
+  },
+  "morse": {
+    "play": "Воспроизвести позывной",
+    "stop": "Стоп",
+    "pattern": "{{ident}} азбукой Морзе: {{pattern}}"
   },
   "profileEditor": {
     "titleNew": "Новый профиль характеристик",

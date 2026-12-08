@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Anflug",
     "noProcedure": "Keine",
+    "transition": "Transition",
+    "noTransition": "Keine Transition",
     "routeHint": "Luftstraßen und Wegpunkte wie aufgegeben. Auto-Route findet den kürzesten Weg über Luftstraßen.",
     "removeToken": "{{token}} entfernen",
     "departure": "Abflug",
@@ -559,7 +561,7 @@
       "webApiPortRestart": "Starten Sie X-Plane nach dem Ändern des Ports neu. Ein von Hand gestartetes X-Plane muss mit --web_server_port={{port}} gestartet werden.",
       "behavior": "Startverhalten",
       "env": "Umgebungsvariablen",
-      "envDescription": "Bei jedem Kaltstart an X-Plane übergeben, außer über Steam auf macOS.",
+      "envDescription": "Bei jedem Kaltstart an X-Plane übergeben, außer über Steam auf macOS und Linux.",
       "envNamePlaceholder": "NAME",
       "envValuePlaceholder": "Wert",
       "envInvalidName": "Ein Name besteht aus Buchstaben, Ziffern und Unterstrichen und beginnt nicht mit einer Ziffer."
@@ -2694,7 +2696,8 @@
     "bearing": "Peilung",
     "radial": "Radial",
     "distance": "Entfernung",
-    "noPlane": "Keine Flugzeugposition"
+    "noPlane": "Keine Flugzeugposition",
+    "ident": "Kennung"
   },
   "networkPopup": {
     "altitude": "Höhe",
@@ -2913,6 +2916,11 @@
       "debugPanels": "Debug-Panels",
       "closeDialog": "Dialog oder Menü schließen"
     }
+  },
+  "morse": {
+    "play": "Kennung abspielen",
+    "stop": "Stopp",
+    "pattern": "{{ident}} in Morse: {{pattern}}"
   },
   "profileEditor": {
     "titleNew": "Neues Leistungsprofil",

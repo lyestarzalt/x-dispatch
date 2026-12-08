@@ -46,3 +46,6 @@ export type PoundsPerHour = Brand<number, 'poundsPerHour'>;
 /** A duration, not a clock time. */
 export type Minutes = Brand<number, 'minutes'>;
 export type Seconds = Brand<number, 'seconds'>;
+export type Milliseconds = Brand<number, 'milliseconds'>;
+/** A tone or carrier frequency in hertz (a navaid's channel is in MHz or kHz, see `formatFrequency`). */
+export type Hertz = Brand<number, 'hertz'>;

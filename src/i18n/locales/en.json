@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Approach",
     "noProcedure": "None",
+    "transition": "Transition",
+    "noTransition": "No transition",
     "routeHint": "Airways and fixes as filed. Auto route finds the shortest airway path.",
     "removeToken": "Remove {{token}}",
     "departure": "Departure",
@@ -559,7 +561,7 @@
       "webApiPortRestart": "Restart X-Plane after changing the port. An X-Plane you start by hand must be launched with --web_server_port={{port}}.",
       "behavior": "Launch behaviour",
       "env": "Environment variables",
-      "envDescription": "Passed to X-Plane on every cold start, except via Steam on macOS.",
+      "envDescription": "Passed to X-Plane on every cold start, except via Steam on macOS and Linux.",
       "envNamePlaceholder": "NAME",
       "envValuePlaceholder": "value",
       "envInvalidName": "A name is letters, digits and underscores, and does not start with a digit."
@@ -2694,7 +2696,8 @@
     "bearing": "Bearing",
     "radial": "Radial",
     "distance": "Distance",
-    "noPlane": "No aircraft position"
+    "noPlane": "No aircraft position",
+    "ident": "Ident"
   },
   "networkPopup": {
     "altitude": "Altitude",
@@ -2913,6 +2916,11 @@
       "debugPanels": "Debug panels",
       "closeDialog": "Close dialog or menu"
     }
+  },
+  "morse": {
+    "play": "Play ident",
+    "stop": "Stop",
+    "pattern": "{{ident}} in Morse: {{pattern}}"
   },
   "profileEditor": {
     "titleNew": "New performance profile",

@@ -36,6 +36,46 @@ export function proceduresForRunway(
   return list.filter((p) => runwayMatches(p.runway, runway));
 }
 
+/** One procedure name of the picker, with the transitions published under it. */
+export interface ProcedureChoiceGroup {
+  name: string;
+  /** A variant with no transition is published (the procedure can be flown as is). */
+  plain: boolean;
+  /** Sorted, each once. */
+  transitions: string[];
+}
+
+/**
+ * The picker's two steps: names first, transitions under the chosen name, as an FMS asks.
+ * Runway variants of one name fold into one entry; with no runway chosen every name is offered.
+ */
+export function groupProcedureChoices(
+  list: ResolvedProcedure[],
+  runway: string | undefined
+): ProcedureChoiceGroup[] {
+  const groups = new Map<string, ProcedureChoiceGroup>();
+  for (const p of proceduresForRunway(list, runway)) {
+    let group = groups.get(p.name);
+    if (!group) {
+      group = { name: p.name, plain: false, transitions: [] };
+      groups.set(p.name, group);
+    }
+    if (p.transition) {
+      if (!group.transitions.includes(p.transition)) group.transitions.push(p.transition);
+    } else {
+      group.plain = true;
+    }
+  }
+  return [...groups.values()]
+    .map((g) => ({ ...g, transitions: [...g.transitions].sort((a, b) => a.localeCompare(b)) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** What picking a name selects before a transition is chosen: the plain variant when published. */
+export function defaultProcedureChoice(group: ProcedureChoiceGroup): ProcedureChoice {
+  return { name: group.name, transition: group.plain ? null : (group.transitions[0] ?? null) };
+}
+
 export function choiceKey(choice: ProcedureChoice | undefined): string {
   return choice ? `${choice.name}|${choice.transition ?? ''}` : '';
 }
