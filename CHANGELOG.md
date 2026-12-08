@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.24.0] - 2026-12-08
+
 ### Added
 
 - **Fuel planning for 16 airliners.** Pick the aircraft in the planner and the block fuel, time, climb and descent come from its own performance profile; click the fuel for trip, contingency, alternate, reserve and taxi.
@@ -1259,7 +1261,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.23.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.24.0...HEAD
+[2.24.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.22.0...v2.23.0
 [2.22.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.21.0...v2.22.0
 [2.21.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.20.0...v2.21.0
