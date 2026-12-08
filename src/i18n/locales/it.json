@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Avvicinamento",
     "noProcedure": "Nessuna",
+    "transition": "Transizione",
+    "noTransition": "Nessuna transizione",
     "routeHint": "Aerovie e punti come depositati. La rotta automatica trova il percorso più breve sulle aerovie.",
     "removeToken": "Rimuovi {{token}}",
     "departure": "Partenza",

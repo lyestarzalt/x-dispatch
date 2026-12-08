@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "アプローチ",
     "noProcedure": "なし",
+    "transition": "トランジション",
+    "noTransition": "トランジションなし",
     "routeHint": "申請どおりの航空路とフィックス。自動ルートは航空路上の最短経路を探します。",
     "removeToken": "{{token}} を削除",
     "departure": "出発",

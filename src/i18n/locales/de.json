@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Anflug",
     "noProcedure": "Keine",
+    "transition": "Transition",
+    "noTransition": "Keine Transition",
     "routeHint": "Luftstraßen und Wegpunkte wie aufgegeben. Auto-Route findet den kürzesten Weg über Luftstraßen.",
     "removeToken": "{{token}} entfernen",
     "departure": "Abflug",

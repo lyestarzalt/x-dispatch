@@ -7,8 +7,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { choiceKey, proceduresForRunway } from '@/lib/flightplan/builder/procedures';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { defaultProcedureChoice, groupProcedureChoices } from '@/lib/flightplan/builder/procedures';
 import type { ProcedureChoice } from '@/lib/flightplan/builder/types';
+import { cn } from '@/lib/utils/helpers';
 import type { ResolvedProcedure } from '@/types/navigation';
 
 const NONE = '__none__';
@@ -25,13 +27,14 @@ interface ProcedureSelectProps {
 }
 
 /**
- * One entry per procedure name and transition, filtered to the chosen runway.
+ * Two steps, as an FMS asks: the procedure names, then the transitions of the chosen one
+ * in a second select that appears only when it has any (GitHub #485). Picking a name takes
+ * its plain variant, else its first transition, so the plan is whole at once. The trigger
+ * truncates long names, so a tooltip carries the full one (#486).
  *
- * A large airport has about a hundred entries, and the planner re-renders often
- * while it is open. Radix keeps every item mounted (the closed trigger shows the
- * chosen item's text, and typing a letter searches them), so the component is
- * memoised and every call site passes stable props; the items then render only
- * when the procedures, the runway or the choice change.
+ * Radix keeps every item mounted (the closed trigger shows the chosen item's text, and
+ * typing a letter searches them), so the component is memoised and every call site passes
+ * stable props; the items then render only when the procedures, the runway or the choice change.
  */
 export const ProcedureSelect = memo(function ProcedureSelect({
   procedures,
@@ -43,40 +46,76 @@ export const ProcedureSelect = memo(function ProcedureSelect({
   labelFor,
 }: ProcedureSelectProps) {
   const { t } = useTranslation();
-  const options = useMemo(() => {
-    const seen = new Map<string, ProcedureChoice & { label: string }>();
-    for (const p of proceduresForRunway(procedures, runway)) {
-      const choice = {
-        name: p.name,
-        transition: p.transition ?? null,
-        label: labelFor?.(p) ?? p.name,
-      };
-      seen.set(choiceKey(choice), choice);
+  const groups = useMemo(() => groupProcedureChoices(procedures, runway), [procedures, runway]);
+  const labels = useMemo(() => {
+    const byName = new Map<string, string>();
+    for (const p of procedures) {
+      if (!byName.has(p.name)) byName.set(p.name, labelFor?.(p) ?? p.name);
     }
-    return [...seen.values()].sort(
-      (a, b) =>
-        a.name.localeCompare(b.name) || (a.transition ?? '').localeCompare(b.transition ?? '')
-    );
-  }, [procedures, runway, labelFor]);
+    return byName;
+  }, [procedures, labelFor]);
+
+  const chosen = value ? groups.find((g) => g.name === value.name) : undefined;
+  const chosenLabel = value ? (labels.get(value.name) ?? value.name) : undefined;
+  const fieldClass = className ?? 'h-9 font-mono text-xs';
 
   return (
-    <Select
-      value={value ? choiceKey(value) : NONE}
-      onValueChange={(v) => onChange(options.find((o) => choiceKey(o) === v))}
-      disabled={options.length === 0}
-    >
-      <SelectTrigger className={className ?? 'h-9 font-mono text-xs'}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={NONE}>{t('planBuilder.noProcedure')}</SelectItem>
-        {options.map((o) => (
-          <SelectItem key={choiceKey(o)} value={choiceKey(o)} className="font-mono text-xs">
-            {o.label}
-            {o.transition && <span className="text-muted-foreground ml-2">{o.transition}</span>}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <div className="min-w-0 space-y-1.5">
+      <Select
+        value={value?.name ?? NONE}
+        onValueChange={(name) => {
+          const group = groups.find((g) => g.name === name);
+          onChange(group ? defaultProcedureChoice(group) : undefined);
+        }}
+        disabled={groups.length === 0}
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <SelectTrigger className={fieldClass}>
+              <SelectValue placeholder={placeholder} />
+            </SelectTrigger>
+          </TooltipTrigger>
+          {chosenLabel && (
+            <TooltipContent side="top" className="font-mono text-xs">
+              {chosenLabel}
+              {value?.transition && (
+                <span className="text-muted-foreground ml-2">{value.transition}</span>
+              )}
+            </TooltipContent>
+          )}
+        </Tooltip>
+        <SelectContent>
+          <SelectItem value={NONE}>{t('planBuilder.noProcedure')}</SelectItem>
+          {groups.map((g) => (
+            <SelectItem key={g.name} value={g.name} className="font-mono text-xs">
+              {labels.get(g.name) ?? g.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {value && chosen && chosen.transitions.length > 0 && (
+        <Select
+          value={value.transition ?? NONE}
+          onValueChange={(transition) =>
+            onChange({ name: value.name, transition: transition === NONE ? null : transition })
+          }
+        >
+          <SelectTrigger
+            className={cn(fieldClass, 'text-muted-foreground')}
+            aria-label={t('planBuilder.transition')}
+          >
+            <SelectValue placeholder={t('planBuilder.transition')} />
+          </SelectTrigger>
+          <SelectContent>
+            {chosen.plain && <SelectItem value={NONE}>{t('planBuilder.noTransition')}</SelectItem>}
+            {chosen.transitions.map((transition) => (
+              <SelectItem key={transition} value={transition} className="font-mono text-xs">
+                {transition}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+    </div>
   );
 });

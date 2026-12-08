@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Approche",
     "noProcedure": "Aucune",
+    "transition": "Transition",
+    "noTransition": "Sans transition",
     "routeHint": "Voies aériennes et points tels que déposés. La route auto trouve le chemin le plus court par voies aériennes.",
     "removeToken": "Retirer {{token}}",
     "departure": "Départ",

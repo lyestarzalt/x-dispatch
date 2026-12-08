@@ -11,6 +11,7 @@ import { type Root, createRoot } from 'react-dom/client';
 import { initReactI18next } from 'react-i18next';
 import i18next from 'i18next';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import type { ResolvedProcedure } from '@/types/navigation';
 import { ProcedureSelect } from './ProcedureSelect';
 
@@ -46,30 +47,77 @@ describe('ProcedureSelect', () => {
   it('shows the chosen procedure and transition on the trigger while closed', () => {
     act(() => {
       root.render(
-        <ProcedureSelect
-          procedures={procedures}
-          runway="04L"
-          value={chosen}
-          placeholder="Choose"
-          onChange={noop}
-        />
+        <TooltipProvider>
+          <ProcedureSelect
+            procedures={procedures}
+            runway="04L"
+            value={chosen}
+            placeholder="Choose"
+            onChange={noop}
+          />
+        </TooltipProvider>
       );
     });
-    const trigger = container.querySelector('button[role="combobox"]');
-    expect(trigger?.textContent).toContain('SID004');
-    expect(trigger?.textContent).toContain('TR4');
+    const triggers = container.querySelectorAll('button[role="combobox"]');
+    expect(triggers[0]?.textContent).toContain('SID004');
+    // The transition sits in its own select under the name.
+    expect(triggers[0]?.textContent).not.toContain('TR4');
+    expect(triggers[1]?.textContent).toContain('TR4');
+  });
+
+  it('offers no transition select for a procedure that has none', () => {
+    act(() => {
+      root.render(
+        <TooltipProvider>
+          <ProcedureSelect
+            procedures={procedures}
+            runway="04L"
+            value={{ name: 'SID001', transition: null }}
+            placeholder="Choose"
+            onChange={noop}
+          />
+        </TooltipProvider>
+      );
+    });
+    expect(container.querySelectorAll('button[role="combobox"]')).toHaveLength(1);
+  });
+
+  it('picks the first transition when a name with only transitions is chosen', () => {
+    const onChange = vi.fn();
+    act(() => {
+      root.render(
+        <TooltipProvider>
+          <ProcedureSelect
+            procedures={procedures}
+            runway="04L"
+            value={undefined}
+            placeholder="Choose"
+            onChange={onChange}
+          />
+        </TooltipProvider>
+      );
+    });
+    const trigger = container.querySelector<HTMLButtonElement>('button[role="combobox"]');
+    if (!trigger) throw new Error('no trigger');
+    act(() => trigger.focus());
+    act(() => {
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', bubbles: true }));
+    });
+    expect(onChange).toHaveBeenCalledWith({ name: 'SID000', transition: 'TR0' });
   });
 
   it('shows the no-procedure label while nothing is chosen', () => {
     act(() => {
       root.render(
-        <ProcedureSelect
-          procedures={procedures}
-          runway="04L"
-          value={undefined}
-          placeholder="Choose"
-          onChange={noop}
-        />
+        <TooltipProvider>
+          <ProcedureSelect
+            procedures={procedures}
+            runway="04L"
+            value={undefined}
+            placeholder="Choose"
+            onChange={noop}
+          />
+        </TooltipProvider>
       );
     });
     const trigger = container.querySelector('button[role="combobox"]');
@@ -80,13 +128,15 @@ describe('ProcedureSelect', () => {
     const onChange = vi.fn();
     act(() => {
       root.render(
-        <ProcedureSelect
-          procedures={procedures}
-          runway="04L"
-          value={undefined}
-          placeholder="Choose"
-          onChange={onChange}
-        />
+        <TooltipProvider>
+          <ProcedureSelect
+            procedures={procedures}
+            runway="04L"
+            value={undefined}
+            placeholder="Choose"
+            onChange={onChange}
+          />
+        </TooltipProvider>
       );
     });
     const trigger = container.querySelector<HTMLButtonElement>('button[role="combobox"]');

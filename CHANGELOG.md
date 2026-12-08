@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Navaid idents in Morse.** Each VOR, NDB and DME label on the map carries the ident's dots and dashes under the frequency, as a chart does; the navaid card and each ILS in the airport panel show it too, with a button that keys it on the station's tone, 1020 Hz for a VOR or ILS and 400 Hz for an NDB.
 
+### Changed
+
+- **Procedure pickers in two steps.** The SID, STAR and approach lists name each procedure once; its transitions come in a second list under it, only when it has any. Hovering a picker shows the full name.
+
 ### Fixed
 
 - **Launch through Steam on Linux.** A Steam copy is started by Steam, so X-Plane no longer stops with the notice that it was started outside Steam's client runtime.

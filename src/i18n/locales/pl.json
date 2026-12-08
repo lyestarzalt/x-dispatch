@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Podejście",
     "noProcedure": "Brak",
+    "transition": "Tranzycja",
+    "noTransition": "Bez tranzycji",
     "routeHint": "Drogi lotnicze i punkty jak w planie. Trasa automatyczna znajduje najkrótszą drogę po drogach lotniczych.",
     "removeToken": "Usuń {{token}}",
     "departure": "Odlot",

@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Заход",
     "noProcedure": "Нет",
+    "transition": "Переход",
+    "noTransition": "Без перехода",
     "routeHint": "Трассы и точки как в плане. Авто-маршрут находит кратчайший путь по трассам.",
     "removeToken": "Убрать {{token}}",
     "departure": "Вылет",

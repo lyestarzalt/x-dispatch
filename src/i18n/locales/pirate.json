@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Approach",
     "noProcedure": "None",
+    "transition": "Transition",
+    "noTransition": "No transition",
     "routeHint": "Sea lanes an' marks as filed. Chart it fer me finds the shortest lane.",
     "removeToken": "Toss {{token}} overboard",
     "departure": "Settin' Sail",

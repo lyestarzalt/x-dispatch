@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "Approach",
     "noProcedure": "None",
+    "transition": "Transition",
+    "noTransition": "No transition",
     "routeHint": "Airways and fixes as filed. Auto route finds the shortest airway path.",
     "removeToken": "Remove {{token}}",
     "departure": "Departure",

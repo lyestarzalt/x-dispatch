@@ -160,6 +160,8 @@
     "star": "STAR",
     "approach": "进近",
     "noProcedure": "无",
+    "transition": "过渡",
+    "noTransition": "无过渡",
     "routeHint": "按申报格式输入航路和航路点。自动航路会寻找最短的航路路径。",
     "removeToken": "移除 {{token}}",
     "departure": "出发",
