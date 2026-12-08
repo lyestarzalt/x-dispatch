@@ -252,3 +252,25 @@
 .maplibregl-ctrl-icon {
   filter: invert(1);
 }
+
+/* Printing a briefing (the nav log): only the element marked xp-print-area goes on paper,
+   dark on white whatever the theme. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .xp-print-area,
+  .xp-print-area * {
+    visibility: visible;
+    color: black !important;
+    background: white !important;
+    border-color: black !important;
+  }
+  .xp-print-area {
+    position: absolute;
+    inset: 0;
+    max-height: none;
+    overflow: visible;
+    transform: none;
+  }
+}

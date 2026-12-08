@@ -85,12 +85,17 @@ async function parseAcfFile(acfPath: string, xplanePath: string): Promise<Aircra
     const props: Record<string, string> = {};
 
     // Walk the file line by line without materializing a lines array — .acf
-    // files run to several MB and only the `P acf/`/`P _cgpt/` lines matter.
+    // files run to several MB and only the `P acf/`/`P _cgpt/` lines and the first engine's
+    // type matter.
     let lineStart = 0;
     while (lineStart < content.length) {
       let lineEnd = content.indexOf('\n', lineStart);
       if (lineEnd === -1) lineEnd = content.length;
-      if (content.startsWith('P acf/', lineStart) || content.startsWith('P _cgpt/', lineStart)) {
+      if (
+        content.startsWith('P acf/', lineStart) ||
+        content.startsWith('P _cgpt/', lineStart) ||
+        content.startsWith('P _engn/0/_type ', lineStart)
+      ) {
         const line = content.slice(lineStart, lineEnd).trimEnd(); // Handle CRLF line endings
         const match = line.match(/^P ([^\s]+)\s+(.*)$/);
         if (match) {
@@ -226,6 +231,7 @@ async function parseAcfFile(acfPath: string, xplanePath: string): Promise<Aircra
       // Aircraft type
       isHelicopter: props['acf/_is_helicopter'] === '1',
       engineCount: intProp(props, 'acf/_num_engn'),
+      engineType: strProp(props, '_engn/0/_type', ''),
       propCount: intProp(props, 'acf/_num_prop'),
       // Speeds (knots)
       vneKts: numProp(props, 'acf/_Vne_kts'),

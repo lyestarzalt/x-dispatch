@@ -160,3 +160,17 @@ describe('X-Plane version the .acf was saved for', () => {
     expect(aircraft?.xplaneVersion).toBeNull();
   });
 });
+
+describe('engine type', () => {
+  it('reads the first engine type Plane Maker writes', async () => {
+    makeAircraft('KingAir', [
+      'P acf/_name King Air',
+      'P _engn/0/_type TRB_FRE',
+      'P _engn/1/_type TRB_FRE',
+    ]);
+    makeAircraft('Glider', ['P acf/_name Glider']);
+    const list = await scanAircraftDirectory(TEMP_ROOT);
+    expect(list.find((a) => a.name === 'King Air')?.engineType).toBe('TRB_FRE');
+    expect(list.find((a) => a.name === 'Glider')?.engineType).toBe('');
+  });
+});

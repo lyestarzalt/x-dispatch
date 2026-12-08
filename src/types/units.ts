@@ -41,6 +41,8 @@ export type MetersPerSecond = Brand<number, 'metersPerSecond'>;
 /** Canonical weight unit (X-Plane's own). */
 export type Pounds = Brand<number, 'pounds'>;
 export type Kilograms = Brand<number, 'kilograms'>;
+/** A fuel flow in pounds per hour. */
+export type PoundsPerHour = Brand<number, 'poundsPerHour'>;
 /** A duration, not a clock time. */
 export type Minutes = Brand<number, 'minutes'>;
 export type Seconds = Brand<number, 'seconds'>;

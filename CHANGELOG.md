@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Fuel planning for 16 airliners.** Pick the aircraft in the planner and the block fuel, time, climb and descent come from its own performance profile; click the fuel for trip, contingency, alternate, reserve and taxi.
+- **Winds aloft.** Planned times and fuel fly the forecast upper winds along the route; turn it off in Settings → Flight planner.
+- **Nav log.** Each leg with its ground speed, wind, time and the fuel left, ready to print.
+- **Weights and fuel loading.** The fuel breakdown weighs the Flight setup payload against the aircraft's limits, and one click puts the block fuel in its tanks.
+- **Your own aircraft performance.** Add or edit the figures for any type from the planner or Settings → Flight planner, and import or export `.lnmperf` files.
+
+### Changed
+
+- **The planner asks for the aircraft, not a class.** It follows the one loaded in X-Plane or chosen in Flight setup until you pick another; a type without a profile offers to add one instead of guessing the fuel. Turboprops are now told apart from pistons, and the fixed aircraft class setting is gone.
+- **Flight planner settings regrouped.** Procedures, alternate and fuel each get their own block, and every aircraft profile is listed with its cruise speed and burn.
+
 ## [2.23.0] - 2026-12-05
 
 ### Added

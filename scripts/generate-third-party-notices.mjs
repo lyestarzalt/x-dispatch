@@ -79,6 +79,17 @@ function manualEntries() {
         'compatible licences). The full list of sources and their attribution is published at ' +
         'https://mapterhorn.com/attribution/ and https://download.mapterhorn.com/attribution.json.',
     },
+    {
+      name: 'OpenAP',
+      version: '2.4',
+      license: 'LGPL-3.0',
+      repository: 'https://github.com/TUDelft-CNS-ATM/openap',
+      text:
+        'The built-in airliner performance profiles in src/lib/performance/data/ are computed ' +
+        'with OpenAP (Sun, Hoekstra and Ellerbroek, TU Delft) from its default trajectory and fuel ' +
+        'models. No OpenAP code is shipped; the figures carry this notice.\n\n' +
+        read(path.join(root, 'scripts', 'notices', 'OpenAP.txt')),
+    },
   ];
 }
 

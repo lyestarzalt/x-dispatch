@@ -314,7 +314,73 @@
       "nameHint": "Capitals, digits, dash and underscore; the CDU keys the name without the extension.",
       "format": "Format"
     },
-    "saveTo": "Save for {{target}}"
+    "saveTo": "Save for {{target}}",
+    "aircraftAuto": "Follow X-Plane",
+    "aircraftFrom": {
+      "sim": "X-Plane",
+      "setup": "Flight setup"
+    },
+    "aircraftPick": "Pick an aircraft",
+    "aircraftSearch": "Type or name",
+    "aircraftInstalled": "Installed",
+    "aircraftProfiles": "Other profiles",
+    "aircraftNone": "No aircraft found",
+    "fuelPlan": {
+      "title": "Fuel plan",
+      "climb": "Climb",
+      "cruise": "Cruise",
+      "descent": "Descent",
+      "trip": "Trip",
+      "contingency": "Contingency {{percent}}%",
+      "alternate": "Alternate {{icao}}",
+      "reserve": "Final reserve",
+      "extra": "Extra",
+      "taxi": "Taxi",
+      "block": "Block",
+      "overTanks": "More than the tanks hold.",
+      "noAircraft": "Pick an aircraft to plan the fuel.",
+      "source": "Figures from {{source}}.",
+      "sourceAt": "Figures from {{source}}, computed at {{level}}.",
+      "addProfile": "Add profile",
+      "addProfileHint": "Enter the figures for {{type}} from its manual, or import a .lnmperf file, and the planner works out the fuel.",
+      "editProfile": "Edit profile",
+      "sourcePilot": "Your own figures.",
+      "windTail": "Forecast wind: {{value}} kt tailwind on average.",
+      "windHead": "Forecast wind: {{value}} kt headwind on average.",
+      "payload": "Payload",
+      "zeroFuel": "Zero fuel",
+      "takeoff": "Takeoff",
+      "landing": "Landing",
+      "max": "max {{value}}",
+      "otherSetup": "Flight setup has the {{name}}; choose a {{type}} there to weigh it and load the fuel.",
+      "navLog": "Nav log",
+      "loadFuel": "Load in Flight setup",
+      "loaded": "Loaded",
+      "wind": {
+        "off": "Still air: winds aloft are off in Settings.",
+        "loading": "Fetching the forecast winds…",
+        "failed": "Forecast winds unavailable; still air.",
+        "forecast": "Forecast winds."
+      }
+    },
+    "navLog": {
+      "title": "Nav log",
+      "subtitle": "{{departure}} → {{arrival}} · {{type}}",
+      "fix": "Fix",
+      "via": "Via",
+      "altitude": "Alt",
+      "leg": "Leg",
+      "total": "Total",
+      "wind": "Wind",
+      "windValue": "{{value}} kt",
+      "groundSpeed": "GS",
+      "time": "Time",
+      "elapsed": "ETE",
+      "fuelLeft": "Fuel left",
+      "stillAir": "Still air: no wind in the times and fuel.",
+      "windNote": "Wind is the forecast tail (+) or head (−) component.",
+      "print": "Print"
+    }
   },
   "toolbar": {
     "clock": {
@@ -1136,21 +1202,22 @@
       "directLegsDesc": "Cut a long airway detour with direct legs between fixes.",
       "fuel": "Fuel estimate",
       "reserve": "Final reserve",
-      "reserveDesc": "Minutes of holding fuel added to the block estimate.",
-      "reserveInvalid": "0 to 180 minutes.",
+      "reserveDesc": "Minutes of holding fuel added to the block.",
       "contingency": "Contingency",
       "contingencyDesc": "Share of the trip fuel added to the block estimate.",
+      "taxi": "Taxi time",
+      "taxiDesc": "Minutes at ground idle added to the block estimate.",
+      "windsAloft": "Winds aloft",
+      "windsAloftDesc": "Fly the plan in the forecast upper winds.",
       "reset": "Reset",
-      "class": "Aircraft class",
-      "classDesc": "Speed and fuel figures a new plan starts with.",
-      "classAircraft": "From Flight setup",
       "suggestProcedures": "Suggest procedures",
       "suggestProceduresDesc": "Fill empty SID, STAR and approach slots for the runways.",
       "suggestAlternate": "Suggest an alternate",
       "suggestAlternateDesc": "Pick a nearby alternate when the arrival is set.",
       "windRunwayHint": "Into-wind runway hint",
       "windRunwayHintDesc": "Offer the runway facing the METAR wind under the picker.",
-      "suggestions": "Suggestions",
+      "procedures": "Procedures",
+      "alternate": "Alternate",
       "autoRouteNewPlan": "Auto route a new plan",
       "autoRouteNewPlanDesc": "Build an airway route as soon as both airports are set.",
       "restricted": "Restricted areas",
@@ -1165,7 +1232,18 @@
       "approachPrecision": "ILS first",
       "approachRnav": "RNAV first",
       "alternateRange": "Alternate range",
-      "alternateRangeDesc": "How far from the arrival the alternate may be."
+      "alternateRangeDesc": "How far from the arrival the alternate may be.",
+      "profiles": {
+        "heading": "Aircraft performance",
+        "description": "Your figures for a type replace the built-in ones.",
+        "add": "Add profile",
+        "edited": "Edited",
+        "cruiseSpeed": "Cruise TAS ({{unit}})",
+        "cruiseFlow": "Cruise burn ({{unit}}/h)",
+        "deleteTitle": "Delete this profile?",
+        "deleteBackToBuiltin": "{{type}} goes back to the built-in figures.",
+        "deleteGone": "{{type}} will have no fuel figures until you add a profile again."
+      }
     }
   },
   "sidebar": {
@@ -2834,6 +2912,38 @@
       "title": "In the app",
       "debugPanels": "Debug panels",
       "closeDialog": "Close dialog or menu"
+    }
+  },
+  "profileEditor": {
+    "titleNew": "New performance profile",
+    "titleEdit": "Performance profile",
+    "description": "True airspeed, vertical speed and fuel flow for each stage, from the aircraft's manual.",
+    "type": "Type",
+    "name": "Name",
+    "fuelType": "Fuel",
+    "jet": "Jet A",
+    "avgas": "Avgas",
+    "usableFuel": "Usable fuel",
+    "taxiFuel": "Taxi fuel",
+    "speed": "TAS ({{unit}})",
+    "verticalSpeed": "Vertical speed ({{unit}})",
+    "fuelFlow": "Fuel flow ({{unit}}/h)",
+    "import": "Import file",
+    "export": "Export",
+    "useBuiltin": "Use built-in",
+    "delete": "Delete",
+    "imported": "Read from {{file}}. Save to use it.",
+    "exported": "Saved to {{path}}.",
+    "errors": {
+      "type": "Type must be an ICAO designator, like C172.",
+      "figures": "Fill in every speed, vertical speed and fuel flow."
+    },
+    "importErrors": {
+      "notLnmperf": "This is not a performance file.",
+      "missingField": "The file has no {{field}}.",
+      "badNumber": "{{field}} in the file is not a number.",
+      "tooLarge": "The file is too large to be a performance file.",
+      "readFailed": "The file could not be read."
     }
   }
 }

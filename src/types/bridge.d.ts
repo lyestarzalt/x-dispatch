@@ -349,6 +349,15 @@ declare global {
         callback: (doc: import('@/lib/flightplan/sharedPlan').SharedPlanDoc) => void
       ) => () => void;
       openFile: () => Promise<{ content: string; fileName: string } | null>;
+      /** Picks an aircraft performance file (.lnmperf, 1 MB cap); null when cancelled. */
+      fetchWindsAloft: (points: { latitude: number; longitude: number }[]) => Promise<ApiResponse>;
+      openPerformanceFile: () => Promise<
+        | { content: string; fileName: string; error: null }
+        | { content: null; fileName: string | null; error: 'too_large' | 'read_failed' }
+        | null
+      >;
+      /** Saves a performance file where the pilot picks; the path, or null when cancelled. */
+      savePerformanceFile: (args: { fileName: string; content: string }) => Promise<string | null>;
       /** Reads a .fms the OS handed to main (double-click, Open With); other paths are refused. */
       readFile: (
         path: string

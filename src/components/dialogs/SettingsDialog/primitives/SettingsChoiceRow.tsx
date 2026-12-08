@@ -16,6 +16,8 @@ interface SettingsChoiceRowProps<TValue extends string> {
    * it, each button as wide as its label.
    */
   layout?: 'inline' | 'stacked';
+  /** Greys the options out while another setting makes this one moot. */
+  disabled?: boolean;
   className?: string;
 }
 
@@ -30,6 +32,7 @@ export function SettingsChoiceRow<TValue extends string>({
   options,
   onChange,
   layout = 'inline',
+  disabled,
   className,
 }: SettingsChoiceRowProps<TValue>) {
   const titleId = useId();
@@ -49,6 +52,7 @@ export function SettingsChoiceRow<TValue extends string>({
             variant={selected ? 'default' : 'outline'}
             size="sm"
             className={cn('min-w-14 px-4 whitespace-nowrap', selected && 'pointer-events-none')}
+            disabled={disabled}
             onClick={() => onChange(opt.value)}
           >
             {opt.label}

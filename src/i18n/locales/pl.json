@@ -314,7 +314,73 @@
       "nameHint": "Wielkie litery, cyfry, myślnik i podkreślenie; w CDU wpisuje się nazwę bez rozszerzenia.",
       "format": "Format"
     },
-    "saveTo": "Zapisz dla {{target}}"
+    "saveTo": "Zapisz dla {{target}}",
+    "aircraftAuto": "Według X-Plane",
+    "aircraftFrom": {
+      "sim": "X-Plane",
+      "setup": "Przygotowanie lotu"
+    },
+    "aircraftPick": "Wybierz samolot",
+    "aircraftSearch": "Typ lub nazwa",
+    "aircraftInstalled": "Zainstalowane",
+    "aircraftProfiles": "Inne profile",
+    "aircraftNone": "Nie znaleziono samolotu",
+    "fuelPlan": {
+      "title": "Plan paliwa",
+      "climb": "Wznoszenie",
+      "cruise": "Przelot",
+      "descent": "Zniżanie",
+      "trip": "Trasa",
+      "contingency": "Nieprzewidziane {{percent}}%",
+      "alternate": "Zapasowe {{icao}}",
+      "reserve": "Rezerwa końcowa",
+      "extra": "Dodatkowe",
+      "taxi": "Kołowanie",
+      "block": "Blok",
+      "overTanks": "Więcej, niż mieszczą zbiorniki.",
+      "noAircraft": "Wybierz samolot, aby zaplanować paliwo.",
+      "source": "Wartości z {{source}}.",
+      "sourceAt": "Wartości z {{source}}, liczone na {{level}}.",
+      "addProfile": "Dodaj profil",
+      "addProfileHint": "Wpisz wartości dla {{type}} z jego instrukcji lub zaimportuj plik .lnmperf, a planer policzy paliwo.",
+      "editProfile": "Edytuj profil",
+      "sourcePilot": "Twoje własne wartości.",
+      "windTail": "Prognozowany wiatr: średnio {{value}} kt w ogon.",
+      "windHead": "Prognozowany wiatr: średnio {{value}} kt czołowy.",
+      "payload": "Ładunek",
+      "zeroFuel": "Bez paliwa",
+      "takeoff": "Start",
+      "landing": "Lądowanie",
+      "max": "maks. {{value}}",
+      "otherSetup": "W ustawieniach lotu jest {{name}}; wybierz tam {{type}}, by go zważyć i zatankować.",
+      "navLog": "Log nawigacyjny",
+      "loadFuel": "Zatankuj w ustawieniach",
+      "loaded": "Zatankowano",
+      "wind": {
+        "off": "Bez wiatru: wiatry na wysokości są wyłączone w ustawieniach.",
+        "loading": "Pobieranie prognozy wiatru…",
+        "failed": "Prognoza wiatru niedostępna; bez wiatru.",
+        "forecast": "Prognozowany wiatr."
+      }
+    },
+    "navLog": {
+      "title": "Log nawigacyjny",
+      "subtitle": "{{departure}} → {{arrival}} · {{type}}",
+      "fix": "Punkt",
+      "via": "Przez",
+      "altitude": "Wys.",
+      "leg": "Odcinek",
+      "total": "Razem",
+      "wind": "Wiatr",
+      "windValue": "{{value}} kt",
+      "groundSpeed": "GS",
+      "time": "Czas",
+      "elapsed": "ETE",
+      "fuelLeft": "Pozostałe paliwo",
+      "stillAir": "Bez wiatru: czasy i paliwo bez wiatru.",
+      "windNote": "Wiatr to prognozowana składowa w ogon (+) lub czołowa (−).",
+      "print": "Drukuj"
+    }
   },
   "toolbar": {
     "clock": {
@@ -1136,21 +1202,22 @@
       "directLegsDesc": "Skracaj długie objazdy odcinkami bezpośrednimi między punktami.",
       "fuel": "Szacunek paliwa",
       "reserve": "Rezerwa końcowa",
-      "reserveDesc": "Minuty oczekiwania doliczane do szacunku blokowego.",
-      "reserveInvalid": "Od 0 do 180 minut.",
+      "reserveDesc": "Minuty oczekiwania doliczane do bloku.",
       "contingency": "Rezerwa na nieprzewidziane",
       "contingencyDesc": "Część paliwa trasowego doliczana do bloku.",
+      "taxi": "Czas kołowania",
+      "taxiDesc": "Minuty na biegu jałowym doliczane do bloku.",
+      "windsAloft": "Wiatry na wysokości",
+      "windsAloftDesc": "Plan z prognozowanym wiatrem.",
       "reset": "Przywróć",
-      "class": "Klasa statku powietrznego",
-      "classDesc": "Prędkość i zużycie, od których zaczyna nowy plan.",
-      "classAircraft": "Z przygotowania lotu",
       "suggestProcedures": "Podpowiadaj procedury",
       "suggestProceduresDesc": "Uzupełniaj puste SID, STAR i podejście dla pasów.",
       "suggestAlternate": "Podpowiadaj zapasowe",
       "suggestAlternateDesc": "Wybierz pobliskie lotnisko zapasowe po ustawieniu celu.",
       "windRunwayHint": "Podpowiedź pasa pod wiatr",
       "windRunwayHintDesc": "Pokaż pas pod wiatr z METAR pod wyborem pasa.",
-      "suggestions": "Podpowiedzi",
+      "procedures": "Procedury",
+      "alternate": "Lotnisko zapasowe",
       "autoRouteNewPlan": "Trasa automatyczna nowego planu",
       "autoRouteNewPlanDesc": "Buduj trasę po drogach lotniczych po ustawieniu obu lotnisk.",
       "restricted": "Strefy ograniczone",
@@ -1165,7 +1232,18 @@
       "approachPrecision": "Najpierw ILS",
       "approachRnav": "Najpierw RNAV",
       "alternateRange": "Zasięg zapasowego",
-      "alternateRangeDesc": "Jak daleko od celu może leżeć lotnisko zapasowe."
+      "alternateRangeDesc": "Jak daleko od celu może leżeć lotnisko zapasowe.",
+      "profiles": {
+        "heading": "Osiągi samolotów",
+        "description": "Twoje wartości dla typu zastępują wbudowane.",
+        "add": "Dodaj profil",
+        "edited": "Zmieniony",
+        "cruiseSpeed": "TAS przelotowa ({{unit}})",
+        "cruiseFlow": "Spalanie przelotowe ({{unit}}/h)",
+        "deleteTitle": "Usunąć ten profil?",
+        "deleteBackToBuiltin": "{{type}} wraca do wbudowanych wartości.",
+        "deleteGone": "{{type}} nie będzie mieć wartości paliwa, dopóki znów nie dodasz profilu."
+      }
     }
   },
   "sidebar": {
@@ -2834,6 +2912,38 @@
       "title": "W aplikacji",
       "debugPanels": "Panele debugowania",
       "closeDialog": "Zamknij okno dialogowe lub menu"
+    }
+  },
+  "profileEditor": {
+    "titleNew": "Nowy profil osiągów",
+    "titleEdit": "Profil osiągów",
+    "description": "Prędkość rzeczywista, prędkość pionowa i przepływ paliwa dla każdej fazy, z instrukcji samolotu.",
+    "type": "Typ",
+    "name": "Nazwa",
+    "fuelType": "Paliwo",
+    "jet": "Jet A",
+    "avgas": "Avgas",
+    "usableFuel": "Paliwo użyteczne",
+    "taxiFuel": "Paliwo na kołowanie",
+    "speed": "TAS ({{unit}})",
+    "verticalSpeed": "Pionowa ({{unit}})",
+    "fuelFlow": "Przepływ ({{unit}}/h)",
+    "import": "Importuj plik",
+    "export": "Eksportuj",
+    "useBuiltin": "Użyj wbudowanego",
+    "delete": "Usuń",
+    "imported": "Wczytano z {{file}}. Zapisz, aby użyć.",
+    "exported": "Zapisano w {{path}}.",
+    "errors": {
+      "type": "Typ musi być oznaczeniem ICAO, np. C172.",
+      "figures": "Wypełnij każdą prędkość, prędkość pionową i przepływ."
+    },
+    "importErrors": {
+      "notLnmperf": "To nie jest plik osiągów.",
+      "missingField": "W pliku brak {{field}}.",
+      "badNumber": "{{field}} w pliku nie jest liczbą.",
+      "tooLarge": "Plik jest za duży jak na plik osiągów.",
+      "readFailed": "Nie udało się odczytać pliku."
     }
   }
 }

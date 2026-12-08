@@ -35,6 +35,7 @@ import type {
 } from '@/lib/flightplan/builder/types';
 import { buildExportFile } from '@/lib/flightplan/export/exportFile';
 import type { PlanExportFormatId } from '@/lib/flightplan/export/formats';
+import type { PlanAircraft } from '@/lib/performance/planAircraft';
 import logger from '@/lib/utils/loggerRenderer';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { EnrichedFlightPlan, FMSFlightPlan, RunwayEnd } from '@/types/fms';
@@ -189,6 +190,12 @@ interface PlanBuilderState extends PlanDraft {
   /** Planning class chosen by hand; null follows the aircraft loaded in X-Plane. */
   aircraftClass: RangeRingCategory | null;
   setAircraftClass: (cls: RangeRingCategory | null) => void;
+  /**
+   * The aircraft picked in the planner, kept across plans; null follows X-Plane, then Flight
+   * setup. Picking one also sets its class.
+   */
+  planAircraft: PlanAircraft | null;
+  setPlanAircraft: (aircraft: PlanAircraft | null) => void;
   /** Explore lists show only airports whose widest stand takes this: a code letter, the connected aircraft, or any. */
   exploreMinStand: ExploreStandFilter;
   setExploreMinStand: (filter: ExploreStandFilter) => void;
@@ -259,6 +266,11 @@ export function migratePlanBuilderState(persisted: unknown, version: number): un
   }
   if (version < 4) {
     state.previousPlans = [];
+  }
+  if (version < 5) {
+    state.planAircraft = null;
+    // The class toggle is gone; the class now comes from the aircraft.
+    state.aircraftClass = null;
   }
   return state;
 }
@@ -370,6 +382,13 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       // The cruise cap differs per class, so the suggestion is redone.
       setExploreMinStand: (filter) => set({ exploreMinStand: filter }),
       setAircraftClass: (cls) => set({ aircraftClass: cls, cruiseAltitudeFt: null }),
+      planAircraft: null,
+      setPlanAircraft: (aircraft) =>
+        set({
+          planAircraft: aircraft,
+          aircraftClass: aircraft?.cls ?? null,
+          cruiseAltitudeFt: null,
+        }),
       setRunway: (end, runway, runwayEnd) =>
         set((state) => {
           const endpoint = state[end];
@@ -654,7 +673,8 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       // ends simply lack it until the runway is picked again).
       // v3: `exploreMinStand`, the Explore lists' stand size filter.
       // v4: `previousPlans`, the last plans the planner put away.
-      version: 4,
+      // v5: `planAircraft`, the aircraft picked in the planner; the old class pick is dropped.
+      version: 5,
       migrate: migratePlanBuilderState,
       partialize: (state) => ({
         departure: state.departure,
@@ -665,6 +685,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
         cruiseAltitudeFt: state.cruiseAltitudeFt,
         exploreMinStand: state.exploreMinStand,
         previousPlans: state.previousPlans,
+        planAircraft: state.planAircraft,
       }),
     }
   )

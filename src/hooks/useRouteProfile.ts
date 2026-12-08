@@ -9,10 +9,8 @@ import mlcontour from 'maplibre-contour';
 import { TERRAIN_TILES_URL, getContourDemSource } from '@/components/Map/utils/globeUtils';
 import type { LatLon } from '@/lib/flightplan/builder/geometry';
 import { greatCircleNm } from '@/lib/flightplan/builder/geometry';
-import { planningClass } from '@/lib/flightplan/builder/planningClass';
 import { type ProfileChartRow, buildProfileRows } from '@/lib/flightplan/profile/profileRows';
 import {
-  CLASS_PERFORMANCE,
   type ProfileWaypointInput,
   type RouteProfile,
   computeRouteProfile,
@@ -26,10 +24,9 @@ import {
 } from '@/lib/flightplan/profile/terrainSampler';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { useFlightPlanStore } from '@/stores/flightPlanStore';
-import { usePlanBuilderStore } from '@/stores/planBuilderStore';
-import { usePlaneStore } from '@/stores/planeStore';
 import type { EnrichedFlightPlan } from '@/types/fms';
 import type { Feet, NauticalMiles } from '@/types/units';
+import { usePlanPerformance } from './usePlanPerformance';
 
 /** Sampling step along the route, NM; widened automatically on very long routes. */
 const TERRAIN_STEP_NM = 0.25;
@@ -199,12 +196,10 @@ export interface RouteProfileView {
 export function useRouteProfile(airports: Airport[]): RouteProfileView {
   const fmsData = useFlightPlanStore((s) => s.fmsData);
   const storedCruise = useFlightPlanStore((s) => s.cruiseAltitude);
-  const aircraftClass = usePlanBuilderStore((s) => s.aircraftClass);
-  const aircraftCategory = usePlaneStore((s) => s.state?.aircraftCategory);
+  const { profilePerf: perf } = usePlanPerformance();
   const { terrain, isLoading, progress } = useRouteTerrain();
 
   const cruiseFt = fmsData ? cruiseAltitudeFor(fmsData, storedCruise) : null;
-  const perf = CLASS_PERFORMANCE[aircraftClass ?? planningClass(aircraftCategory)];
 
   const inputs = useMemo(
     () => (fmsData ? profileInputs(fmsData, airports) : []),

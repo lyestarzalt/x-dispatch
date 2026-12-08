@@ -314,7 +314,73 @@
       "nameHint": "Großbuchstaben, Ziffern, Bindestrich und Unterstrich; im CDU wird der Name ohne Endung eingegeben.",
       "format": "Format"
     },
-    "saveTo": "Für {{target}} speichern"
+    "saveTo": "Für {{target}} speichern",
+    "aircraftAuto": "X-Plane folgen",
+    "aircraftFrom": {
+      "sim": "X-Plane",
+      "setup": "Flugvorbereitung"
+    },
+    "aircraftPick": "Flugzeug wählen",
+    "aircraftSearch": "Typ oder Name",
+    "aircraftInstalled": "Installiert",
+    "aircraftProfiles": "Weitere Profile",
+    "aircraftNone": "Kein Flugzeug gefunden",
+    "fuelPlan": {
+      "title": "Kraftstoffplan",
+      "climb": "Steigflug",
+      "cruise": "Reiseflug",
+      "descent": "Sinkflug",
+      "trip": "Strecke",
+      "contingency": "Reserve {{percent}} %",
+      "alternate": "Ausweich {{icao}}",
+      "reserve": "Endreserve",
+      "extra": "Zusatz",
+      "taxi": "Rollen",
+      "block": "Block",
+      "overTanks": "Mehr, als die Tanks fassen.",
+      "noAircraft": "Wähle ein Flugzeug für die Kraftstoffplanung.",
+      "source": "Werte aus {{source}}.",
+      "sourceAt": "Werte aus {{source}}, berechnet auf {{level}}.",
+      "addProfile": "Profil anlegen",
+      "addProfileHint": "Trage die Werte für {{type}} aus dem Handbuch ein oder importiere eine .lnmperf-Datei, dann rechnet der Planer den Kraftstoff.",
+      "editProfile": "Profil bearbeiten",
+      "sourcePilot": "Deine eigenen Werte.",
+      "windTail": "Vorhergesagter Wind: im Mittel {{value}} kt Rückenwind.",
+      "windHead": "Vorhergesagter Wind: im Mittel {{value}} kt Gegenwind.",
+      "payload": "Zuladung",
+      "zeroFuel": "Leertank",
+      "takeoff": "Start",
+      "landing": "Landung",
+      "max": "max. {{value}}",
+      "otherSetup": "Im Flug-Setup ist die {{name}}; wähle dort eine {{type}}, um sie zu wiegen und zu betanken.",
+      "navLog": "Flugdurchführungsplan",
+      "loadFuel": "Im Flug-Setup tanken",
+      "loaded": "Getankt",
+      "wind": {
+        "off": "Windstille: Höhenwinde sind in den Einstellungen aus.",
+        "loading": "Lade die vorhergesagten Winde…",
+        "failed": "Windvorhersage nicht verfügbar; Windstille.",
+        "forecast": "Vorhergesagte Winde."
+      }
+    },
+    "navLog": {
+      "title": "Flugdurchführungsplan",
+      "subtitle": "{{departure}} → {{arrival}} · {{type}}",
+      "fix": "Punkt",
+      "via": "Über",
+      "altitude": "Höhe",
+      "leg": "Teilstrecke",
+      "total": "Gesamt",
+      "wind": "Wind",
+      "windValue": "{{value}} kt",
+      "groundSpeed": "GS",
+      "time": "Zeit",
+      "elapsed": "ETE",
+      "fuelLeft": "Restkraftstoff",
+      "stillAir": "Windstille: kein Wind in Zeiten und Kraftstoff.",
+      "windNote": "Wind ist die vorhergesagte Rücken- (+) oder Gegenwindkomponente (−).",
+      "print": "Drucken"
+    }
   },
   "toolbar": {
     "clock": {
@@ -1136,21 +1202,22 @@
       "directLegsDesc": "Lange Umwege mit Direktstrecken zwischen Fixes abkürzen.",
       "fuel": "Kraftstoffschätzung",
       "reserve": "Endreserve",
-      "reserveDesc": "Minuten Holding-Kraftstoff in der Blockschätzung.",
-      "reserveInvalid": "0 bis 180 Minuten.",
+      "reserveDesc": "Minuten Holding-Kraftstoff im Block.",
       "contingency": "Contingency",
       "contingencyDesc": "Anteil des Streckenkraftstoffs in der Schätzung.",
+      "taxi": "Rollzeit",
+      "taxiDesc": "Minuten Leerlauf am Boden in der Blockschätzung.",
+      "windsAloft": "Höhenwinde",
+      "windsAloftDesc": "Plan mit vorhergesagten Höhenwinden.",
       "reset": "Zurücksetzen",
-      "class": "Flugzeugklasse",
-      "classDesc": "Geschwindigkeit und Verbrauch eines neuen Plans.",
-      "classAircraft": "Aus dem Flug-Setup",
       "suggestProcedures": "Verfahren vorschlagen",
       "suggestProceduresDesc": "Leere SID-, STAR- und Anflugfelder für die Pisten füllen.",
       "suggestAlternate": "Ausweichplatz vorschlagen",
       "suggestAlternateDesc": "Nahen Ausweichplatz wählen, sobald das Ziel steht.",
       "windRunwayHint": "Hinweis auf Gegenwindpiste",
       "windRunwayHintDesc": "Die Piste gegen den METAR-Wind unter der Auswahl anbieten.",
-      "suggestions": "Vorschläge",
+      "procedures": "Verfahren",
+      "alternate": "Ausweichflughafen",
       "autoRouteNewPlan": "Neuen Plan automatisch routen",
       "autoRouteNewPlanDesc": "Luftstraßenroute bauen, sobald beide Flughäfen gesetzt sind.",
       "restricted": "Sperrgebiete",
@@ -1165,7 +1232,18 @@
       "approachPrecision": "ILS zuerst",
       "approachRnav": "RNAV zuerst",
       "alternateRange": "Ausweich-Reichweite",
-      "alternateRangeDesc": "Wie weit der Ausweichplatz vom Ziel liegen darf."
+      "alternateRangeDesc": "Wie weit der Ausweichplatz vom Ziel liegen darf.",
+      "profiles": {
+        "heading": "Flugzeugleistung",
+        "description": "Deine Werte für einen Typ ersetzen die eingebauten.",
+        "add": "Profil anlegen",
+        "edited": "Bearbeitet",
+        "cruiseSpeed": "Reise-TAS ({{unit}})",
+        "cruiseFlow": "Reiseverbrauch ({{unit}}/h)",
+        "deleteTitle": "Dieses Profil löschen?",
+        "deleteBackToBuiltin": "{{type}} nutzt wieder die eingebauten Werte.",
+        "deleteGone": "{{type}} hat keine Kraftstoffwerte, bis du wieder ein Profil anlegst."
+      }
     }
   },
   "sidebar": {
@@ -2834,6 +2912,38 @@
       "title": "In der App",
       "debugPanels": "Debug-Panels",
       "closeDialog": "Dialog oder Menü schließen"
+    }
+  },
+  "profileEditor": {
+    "titleNew": "Neues Leistungsprofil",
+    "titleEdit": "Leistungsprofil",
+    "description": "Wahre Fluggeschwindigkeit, Vertikalgeschwindigkeit und Kraftstofffluss je Phase, aus dem Handbuch.",
+    "type": "Typ",
+    "name": "Name",
+    "fuelType": "Kraftstoff",
+    "jet": "Jet A",
+    "avgas": "Avgas",
+    "usableFuel": "Nutzbarer Kraftstoff",
+    "taxiFuel": "Rollkraftstoff",
+    "speed": "TAS ({{unit}})",
+    "verticalSpeed": "Vertikal ({{unit}})",
+    "fuelFlow": "Fluss ({{unit}}/h)",
+    "import": "Datei importieren",
+    "export": "Exportieren",
+    "useBuiltin": "Eingebautes nutzen",
+    "delete": "Löschen",
+    "imported": "Aus {{file}} gelesen. Speichern, um es zu nutzen.",
+    "exported": "Gespeichert unter {{path}}.",
+    "errors": {
+      "type": "Der Typ muss ein ICAO-Kürzel sein, etwa C172.",
+      "figures": "Fülle jede Geschwindigkeit, Vertikalgeschwindigkeit und jeden Fluss aus."
+    },
+    "importErrors": {
+      "notLnmperf": "Das ist keine Leistungsdatei.",
+      "missingField": "Der Datei fehlt {{field}}.",
+      "badNumber": "{{field}} in der Datei ist keine Zahl.",
+      "tooLarge": "Die Datei ist zu groß für eine Leistungsdatei.",
+      "readFailed": "Die Datei konnte nicht gelesen werden."
     }
   }
 }
