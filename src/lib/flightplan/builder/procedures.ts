@@ -5,6 +5,7 @@
 import type { EnrichedFlightPlan, FMSFlightPlan, FMSWaypoint, FMSWaypointType } from '@/types/fms';
 import type {
   PathTerminator,
+  Procedure,
   ResolvedProcedure,
   ResolvedProcedureWaypoint,
 } from '@/types/navigation';
@@ -28,12 +29,24 @@ export function runwayMatches(procedureRunway: string | null, runway: string | u
   return bare === runway.toUpperCase();
 }
 
+/**
+ * The runway a procedure is published for. CIFP leaves an approach's runway field blank and
+ * names the runway in its ident ("I08L"), so that is read instead; a circling approach
+ * ("VDM-A") or a helicopter one names none and stays open to every runway.
+ */
+export function publishedRunway(
+  p: Pick<Procedure, 'type' | 'name' | 'runway' | 'helicopter'>
+): string | null {
+  if (p.runway || p.type !== 'APPROACH' || p.helicopter) return p.runway;
+  return approachRunway(p.name) ?? null;
+}
+
 /** Procedures usable from a runway; with no runway chosen every one is offered. */
-export function proceduresForRunway(
-  list: ResolvedProcedure[],
+export function proceduresForRunway<T extends Procedure | ResolvedProcedure>(
+  list: T[],
   runway: string | undefined
-): ResolvedProcedure[] {
-  return list.filter((p) => runwayMatches(p.runway, runway));
+): T[] {
+  return list.filter((p) => runwayMatches(publishedRunway(p), runway));
 }
 
 /** One procedure name of the picker, with the transitions published under it. */
@@ -111,15 +124,13 @@ export function matchProcedure(
   runway: string | undefined
 ): ResolvedProcedure | undefined {
   if (!choice) return undefined;
-  const candidates = list.filter(
-    (p) => p.name === choice.name && (p.transition ?? null) === choice.transition
+  const fitting = proceduresForRunway(
+    list.filter((p) => p.name === choice.name && (p.transition ?? null) === choice.transition),
+    runway
   );
-  // Prefer the variant published for the chosen runway, then a runway-agnostic one.
-  return (
-    candidates.find((p) => p.runway && runwayMatches(p.runway, runway)) ??
-    candidates.find((p) => !p.runway) ??
-    candidates[0]
-  );
+  // Prefer the variant published for the chosen runway, then a runway-agnostic one. A choice
+  // with no variant for the runway is not resolved: an ILS 08L never flies to runway 27R.
+  return fitting.find((p) => publishedRunway(p)) ?? fitting[0];
 }
 
 function fmsType(wp: ResolvedProcedureWaypoint): FMSWaypointType {

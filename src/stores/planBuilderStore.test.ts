@@ -466,6 +466,39 @@ describe('previous plans', () => {
     expect(usePlanBuilderStore.getState().previousPlans).toEqual([]);
   });
 
+  it('v6 drops an approach saved for another runway, in the draft and the previous plans', () => {
+    // The draft a pilot was left with: LFPG runway 27R, STAR DJL9X, approach ILS 08L.
+    const lfpg = (runway: string, approach: string) => ({
+      icao: 'LFPG',
+      runway,
+      star: { name: 'DJL9X', transition: null },
+      approach: { name: approach, transition: 'OKI1E' },
+    });
+    const migrated = migratePlanBuilderState(
+      {
+        arrival: lfpg('27R', 'I08L'),
+        previousPlans: [{ arrival: lfpg('27R', 'I08L') }, { arrival: lfpg('08L', 'I08L') }],
+      },
+      5
+    ) as {
+      arrival: Record<string, unknown>;
+      previousPlans: { arrival: Record<string, unknown> }[];
+    };
+    expect(migrated.arrival.approach).toBeUndefined();
+    expect(migrated.arrival.star).toEqual({ name: 'DJL9X', transition: null });
+    expect(migrated.previousPlans[0]!.arrival.approach).toBeUndefined();
+    expect(migrated.previousPlans[1]!.arrival.approach).toEqual({
+      name: 'I08L',
+      transition: 'OKI1E',
+    });
+    // A circling approach names no runway and stays.
+    const circling = migratePlanBuilderState(
+      { arrival: { icao: 'LFPG', runway: '27R', approach: { name: 'VDM-A', transition: null } } },
+      5
+    ) as { arrival: Record<string, unknown> };
+    expect(circling.arrival.approach).toEqual({ name: 'VDM-A', transition: null });
+  });
+
   it('starts a v3 save with an empty list and leaves the draft alone', () => {
     const migrated = migratePlanBuilderState({ routeText: 'SUGOL' }, 3) as Record<string, unknown>;
     expect(migrated.previousPlans).toEqual([]);

@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Approaches match the arrival runway.** The approach list offered every approach at the airport, so a plan could land on 27R with the ILS for 08L; plans saved that way get a fitting approach again.
 - **Launch through Steam on Linux.** A Steam copy is started by Steam, so X-Plane no longer stops with the notice that it was started outside Steam's client runtime.
 
 ## [2.23.0] - 2026-12-05
