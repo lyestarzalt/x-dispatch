@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parseCIFP } from '@/lib/parsers/nav/cifpParser';
 import type { FMSFlightPlan } from '@/types/fms';
 import type { ResolvedProcedure } from '@/types/navigation';
 import {
@@ -10,6 +13,7 @@ import {
   planForFile,
   planForRoute,
   proceduresForRunway,
+  publishedRunway,
   sidFirstTurn,
   sidInitialClimbNm,
   suggestProcedures,
@@ -535,5 +539,53 @@ describe('groupProcedureChoices', () => {
     const groups = groupProcedureChoices(published, undefined);
     expect(defaultProcedureChoice(groups[1]!)).toEqual({ name: 'ROCKT3', transition: null });
     expect(defaultProcedureChoice(groups[2]!)).toEqual({ name: 'VIICE2', transition: 'HOBEE' });
+  });
+});
+
+// LFPG in X-Plane's CIFP (AIRAC 2610): the I08L and I27R approaches and the DJL9X STAR, which
+// serves every runway. An approach names its runway only in its ident, never in the runway field.
+describe('approaches follow the runway in their ident (LFPG)', () => {
+  const lfpg = parseCIFP(
+    readFileSync(resolve(__dirname, '__fixtures__/lfpg-i08l-i27r-djl9x.cifp.txt'), 'utf8'),
+    'LFPG'
+  );
+  const approaches = lfpg.approaches as unknown as ResolvedProcedure[];
+  const stars = lfpg.stars as unknown as ResolvedProcedure[];
+
+  it('reads the runway from the ident when the record leaves it blank', () => {
+    expect(approaches.every((p) => p.runway === null)).toBe(true);
+    expect(publishedRunway(approaches.find((p) => p.name === 'I08L')!)).toBe('08L');
+    expect(publishedRunway(stars[0]!)).toBeNull();
+  });
+
+  it('offers only the approaches for the chosen runway', () => {
+    expect(groupProcedureChoices(approaches, '27R').map((g) => g.name)).toEqual(['I27R']);
+    expect(groupProcedureChoices(approaches, '08L').map((g) => g.name)).toEqual(['I08L']);
+    expect(groupProcedureChoices(approaches, undefined).map((g) => g.name)).toEqual([
+      'I08L',
+      'I27R',
+    ]);
+    expect(groupProcedureChoices(stars, '27R').map((g) => g.name)).toEqual(['DJL9X']);
+  });
+
+  it('does not resolve an approach saved for another runway', () => {
+    const i08l = { name: 'I08L', transition: 'OKI1E' };
+    expect(matchProcedure(approaches, i08l, '27R')).toBeUndefined();
+    expect(matchProcedure(approaches, i08l, '08L')?.transition).toBe('OKI1E');
+    expect(matchProcedure(approaches, i08l, undefined)?.name).toBe('I08L');
+    expect(matchProcedure(stars, { name: 'DJL9X', transition: null }, '27R')?.name).toBe('DJL9X');
+  });
+
+  it('leaves a circling or helicopter approach open to every runway', () => {
+    const circling = { type: 'APPROACH', name: 'VDM-A', runway: null } as ResolvedProcedure;
+    const copter = {
+      type: 'APPROACH',
+      name: 'H180',
+      runway: null,
+      helicopter: true,
+    } as ResolvedProcedure;
+    expect(publishedRunway(circling)).toBeNull();
+    expect(publishedRunway(copter)).toBeNull();
+    expect(proceduresForRunway([circling, copter], '27R')).toHaveLength(2);
   });
 });
