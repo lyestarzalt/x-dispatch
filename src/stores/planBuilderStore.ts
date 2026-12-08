@@ -16,6 +16,7 @@ import type { FiledProcedures, FmsDraft } from '@/lib/flightplan/builder/fmsDraf
 import { builtProcedurePaths } from '@/lib/flightplan/builder/legGeometry';
 import {
   type ProcedureParts,
+  approachRunway,
   choiceKey,
   composePlan,
   enrichedFromPlan,
@@ -37,6 +38,7 @@ import { buildExportFile } from '@/lib/flightplan/export/exportFile';
 import type { PlanExportFormatId } from '@/lib/flightplan/export/formats';
 import type { PlanAircraft } from '@/lib/performance/planAircraft';
 import logger from '@/lib/utils/loggerRenderer';
+import { isRecord } from '@/lib/utils/typeGuards';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { EnrichedFlightPlan, FMSFlightPlan, RunwayEnd } from '@/types/fms';
 import type { RangeRingCategory } from '@/types/layers';
@@ -272,7 +274,28 @@ export function migratePlanBuilderState(persisted: unknown, version: number): un
     // The class toggle is gone; the class now comes from the aircraft.
     state.aircraftClass = null;
   }
+  if (version < 6) {
+    // Older versions let an approach be picked for another runway (an ILS 08L on runway 27R):
+    // the approach list did not filter by runway. Such an approach is dropped, and the planner
+    // suggests one for the runway again.
+    dropOffRunwayApproach(state.arrival);
+    if (Array.isArray(state.previousPlans)) {
+      for (const plan of state.previousPlans as { arrival?: unknown }[]) {
+        dropOffRunwayApproach(plan?.arrival);
+      }
+    }
+  }
   return state;
+}
+
+/** Removes an arrival's approach whose ident names a runway other than the arrival runway. */
+function dropOffRunwayApproach(arrival: unknown): void {
+  if (!isRecord(arrival) || !isRecord(arrival.approach)) return;
+  const { runway } = arrival;
+  const name = arrival.approach.name;
+  if (typeof runway !== 'string' || typeof name !== 'string') return;
+  const approachFor = approachRunway(name);
+  if (approachFor && approachFor !== runway.toUpperCase()) delete arrival.approach;
 }
 
 export const usePlanBuilderStore = create<PlanBuilderState>()(
@@ -674,7 +697,8 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       // v3: `exploreMinStand`, the Explore lists' stand size filter.
       // v4: `previousPlans`, the last plans the planner put away.
       // v5: `planAircraft`, the aircraft picked in the planner; the old class pick is dropped.
-      version: 5,
+      // v6: an approach saved for another runway than the arrival's is dropped.
+      version: 6,
       migrate: migratePlanBuilderState,
       partialize: (state) => ({
         departure: state.departure,

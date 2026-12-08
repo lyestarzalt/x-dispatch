@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { runwayMatches } from '@/lib/flightplan/builder/procedures';
+import { proceduresForRunway } from '@/lib/flightplan/builder/procedures';
 import { formatApproachName } from '@/lib/parsers/nav/approachName';
 import { chartTitleTags, findApproachChart } from '@/lib/parsers/nav/faaChartIndex';
 import { cn } from '@/lib/utils/helpers';
@@ -85,8 +85,7 @@ export default function RouteTab() {
   const filterRunway = onlyStartRunway ? startRunway : undefined;
 
   const lists = useMemo(() => {
-    const keep = (list: Procedure[]) =>
-      filterRunway ? list.filter((p) => runwayMatches(p.runway, filterRunway)) : list;
+    const keep = (list: Procedure[]) => proceduresForRunway(list, filterRunway);
     return {
       SID: keep(procedures?.sids ?? []),
       STAR: keep(procedures?.stars ?? []),
