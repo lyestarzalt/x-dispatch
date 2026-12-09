@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Companion apps start on Mac.** An app picked from Applications was reported as missing and never opened.
+
 ## [2.24.0] - 2026-12-08
 
 ### Added
