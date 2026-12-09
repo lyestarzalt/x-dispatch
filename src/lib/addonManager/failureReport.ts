@@ -53,8 +53,13 @@ const USER_SIDE_CODES = new Set([
   'EBUSY',
 ]);
 
-/** A file that is not an archive was dropped: it says nothing about the app, so it is only logged. */
-const LOG_ONLY_CODES = new Set(['NOT_ARCHIVE']);
+/**
+ * Only logged, never filed: they say nothing about the app, and the free Sentry plan
+ * counts every one. A dropped file that is not an archive; a file X-Plane or a
+ * viewer holds open (the user is told which to close); a scenery_packs.ini X-Plane
+ * has not written yet.
+ */
+const LOG_ONLY_CODES = new Set(['NOT_ARCHIVE', 'FILE_IN_USE', 'EBUSY', 'INI_NOT_FOUND']);
 
 const PERMISSION_PATTERN = /\b(EPERM|EACCES)\b/;
 

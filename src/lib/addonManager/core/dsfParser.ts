@@ -1,6 +1,7 @@
 // src/lib/addonManager/core/dsfParser.ts
 import { spawn } from 'child_process';
 import * as fs from 'fs';
+import { get7zipPath } from '../installer/extraction/sevenZipExtractor';
 import { type DsfInfo } from './types';
 
 const DSF_MAGIC = 'XPLNEDSF';
@@ -268,12 +269,13 @@ async function readLeadingBytes(filePath: string, maxBytes: number): Promise<Buf
  * tables are in hand: a 200 MB mesh tile costs a few hundred kilobytes.
  */
 async function readCompressedDefinitions(filePath: string): Promise<DsfDefinitions | null> {
-  const { path7za } = await import('7zip-bin');
+  // From app.asar.unpacked in the packaged app: inside app.asar it cannot run.
+  const sevenZip = await get7zipPath();
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     let total = 0;
     let done = false;
-    const child = spawn(path7za, ['x', '-so', '-y', filePath], {
+    const child = spawn(sevenZip, ['x', '-so', '-y', filePath], {
       stdio: ['ignore', 'pipe', 'ignore'],
       windowsHide: true,
     });

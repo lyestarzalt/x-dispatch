@@ -95,8 +95,6 @@ const config: ForgeConfig = {
       const requiredPackages = [
         'electron-squirrel-startup',
         'ws',
-        'bufferutil',
-        'utf-8-validate',
         '7zip-bin',
         'node-7z',
         'node-unrar-js',

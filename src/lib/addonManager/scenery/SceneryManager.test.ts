@@ -281,6 +281,27 @@ describe('SceneryManager — delete', () => {
     if (!result.ok) expect(result.error.code).toBe('DELETE_FAILED');
   });
 
+  // X-DISPATCH-AF: the pack was removed in Finder while the list was open; every
+  // delete of it then failed as "folder not found" and the pack stayed listed.
+  it('treats a pack already gone from disk as deleted and drops its line', async () => {
+    twoPacks();
+    fs.rmSync(path.join(customScenery, 'Alpha'), { recursive: true });
+
+    const result = await new SceneryManager(xpRoot).deleteScenery('Alpha');
+
+    expect(result).toEqual({ ok: true, value: { wasSymlink: false } });
+    const written = fs.readFileSync(ini(), 'utf-8');
+    expect(written).not.toContain('Custom Scenery/Alpha/');
+    expect(written).toContain('Custom Scenery/Bravo/');
+  });
+
+  it('still refuses the default airports line', async () => {
+    twoPacks();
+    const result = await new SceneryManager(xpRoot).deleteScenery('*GLOBAL_AIRPORTS*');
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe('FOLDER_NOT_FOUND');
+  });
+
   it('reports a list that could not be written after the folder went', async () => {
     twoPacks();
     fs.chmodSync(ini(), 0o444);

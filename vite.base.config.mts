@@ -3,10 +3,8 @@
 // @electron-forge/plugin-vite, which also supplies the base build config,
 // the renderer defines and hot restart, then merges each config here on top.
 export const external = [
-  // ws, bufferutil, utf-8-validate: WebSocket with native C++ bindings
+  // ws without bufferutil/utf-8-validate: their native builds are CPU-specific
   'ws',
-  'bufferutil',
-  'utf-8-validate',
   'electron-squirrel-startup',
   '7zip-bin',
   'node-7z',

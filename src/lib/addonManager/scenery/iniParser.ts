@@ -13,7 +13,7 @@ import {
 
 const SCENERY_PACK_PREFIX = 'SCENERY_PACK ';
 const SCENERY_PACK_DISABLED_PREFIX = 'SCENERY_PACK_DISABLED ';
-const GLOBAL_AIRPORTS_MARKER = '*GLOBAL_AIRPORTS*';
+export const GLOBAL_AIRPORTS_MARKER = '*GLOBAL_AIRPORTS*';
 
 /**
  * Parse scenery_packs.ini file into entries.

@@ -159,8 +159,11 @@ function getAddonRootWithin(markerPath: string, markerType: AddonType): string |
     }
 
     case 'LuaScript': {
+      // FlyWithLua runs the scripts at the top of Scripts/ only, so the folder that
+      // holds the .lua is what goes there, with the files beside it; folders above
+      // it (`P_Profile_v3.14/FlyWithLua/Scripts/`) are packaging.
       const parent = path.dirname(markerPath);
-      return parent === '.' || parts.length === 0 ? null : parts[0] + '/';
+      return parent === '.' || parts.length === 0 ? null : parent + '/';
     }
 
     default:
