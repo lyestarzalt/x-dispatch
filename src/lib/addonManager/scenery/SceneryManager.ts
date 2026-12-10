@@ -19,7 +19,12 @@ import {
 import { classifyScenery } from './classifier';
 import { findSceneryConflicts } from './conflicts';
 import { scanSceneryFolder } from './folderScanner';
-import { backupSceneryPacksIni, parseSceneryPacksIni, writeSceneryPacksIni } from './iniParser';
+import {
+  GLOBAL_AIRPORTS_MARKER,
+  backupSceneryPacksIni,
+  parseSceneryPacksIni,
+  writeSceneryPacksIni,
+} from './iniParser';
 import type { LibraryIndex } from './missingLibraries';
 import { buildLibraryIndex, missingLibrariesFor, ownFileChecker } from './missingLibraries';
 
@@ -98,7 +103,7 @@ export class SceneryManager {
       // Include *GLOBAL_AIRPORTS* as a special entry
       if (iniEntry.isGlobalAirports) {
         slots.push({
-          folderName: '*GLOBAL_AIRPORTS*',
+          folderName: GLOBAL_AIRPORTS_MARKER,
           fullPath: '',
           enabled: iniEntry.enabled,
           priority: SceneryPriority.DefaultAirport,
@@ -413,6 +418,19 @@ export class SceneryManager {
     const entries = analyzeResult.value;
     const entry = entries.find((e) => e.folderName === folderName);
 
+    if (!entry && folderName !== GLOBAL_AIRPORTS_MARKER) {
+      // Removed outside the app since the list was read: the delete's work is done,
+      // only the pack's line is left to drop (analyze already left it out).
+      const gone = await fs.promises.lstat(path.join(this.customSceneryPath, folderName)).then(
+        () => false,
+        () => true
+      );
+      if (gone) {
+        const saved = await this.save(entries);
+        if (!saved.ok) return saved;
+        return ok({ wasSymlink: false });
+      }
+    }
     if (!entry || entry.isGlobalAirports) {
       return err({ code: 'FOLDER_NOT_FOUND', folderName });
     }

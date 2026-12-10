@@ -528,6 +528,26 @@ describe('InstallerManager.analyze', () => {
     });
   });
 
+  // X-DISPATCH-9G: P_Profile_v3.14.zip was detected as a script, then refused as
+  // "noLua" because the root was the archive's top folder, two above the script.
+  it('installs a script from the folder that holds it, with its own files', async () => {
+    fs.mkdirSync(path.join(xplane, 'Resources', 'plugins', 'FlyWithLua', 'Scripts'), {
+      recursive: true,
+    });
+    const zip = await archive('P_Profile_v3.14.zip', {
+      'P_Profile_v3.14/FlyWithLua/Scripts/p_profile.lua': 'lua',
+      'P_Profile_v3.14/FlyWithLua/Scripts/p_profile/sounds/beep.wav': 'wav',
+      'P_Profile_v3.14/README.txt': 'readme',
+    });
+    const { item, result } = await installFirst(new InstallerManager(xplane), zip);
+    expect(item.addonType).toBe('LuaScript');
+    expect(result?.success).toBe(true);
+    expect(readTree(path.join(xplane, 'Resources', 'plugins', 'FlyWithLua', 'Scripts'))).toEqual({
+      'p_profile.lua': 'lua',
+      'p_profile/sounds/beep.wav': 'wav',
+    });
+  });
+
   it('analyzes several dropped files as one drop', async () => {
     const a = await archive('A.zip', { 'A/a.acf': 'acf' });
     const b = await archive('B.7z', { 'B/64/b.xpl': 'xpl' });

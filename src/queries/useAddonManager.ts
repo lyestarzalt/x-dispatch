@@ -46,6 +46,9 @@ export function useSceneryList(enabled = true) {
     },
     enabled,
     staleTime: 0,
+    // Packs get added and removed in Explorer or Finder while the list is open;
+    // coming back to the window reads the folder again.
+    refetchOnWindowFocus: true,
     // A missing scenery_packs.ini or an unreadable folder is the same on every try;
     // retrying only files the failure several times.
     retry: false,
@@ -153,8 +156,9 @@ export function useSceneryDelete() {
       }
       return result.value;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: addonKeys.sceneryList });
+    // A failed delete can mean the list no longer matches the disk: read it again.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: addonKeys.sceneryList });
     },
   });
 }

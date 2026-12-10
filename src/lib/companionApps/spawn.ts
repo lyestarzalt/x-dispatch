@@ -57,6 +57,7 @@ export async function launchCompanionApp(
   input: SpawnInput,
   deps: LaunchDeps = {}
 ): Promise<SpawnResult> {
+  if (isMacAppBundle(input.exePath)) return startMacAppBundle(input);
   if (!isFile(input.exePath)) {
     logger.main.warn(`companionApps refused launch: no file at ${input.exePath}`);
     return { success: false, code: 'FILE_MISSING', error: `No file at ${input.exePath}` };
@@ -81,6 +82,28 @@ function isFile(filePath: string): boolean {
     return false;
   }
 }
+
+/** A macOS `.app` is a folder, so it fails `isFile` and cannot be spawned itself. */
+function isMacAppBundle(filePath: string): boolean {
+  if (process.platform !== 'darwin' || !/\.app\/?$/i.test(filePath)) return false;
+  try {
+    return fs.statSync(filePath).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Starts an app bundle the way Finder and the Dock do: `open -a App.app`,
+ * with the user's arguments after `--args`. `open` ignores a working folder.
+ */
+function startMacAppBundle(input: SpawnInput): Promise<SpawnResult> {
+  const args = splitArguments(input.args);
+  const argv = ['-a', input.exePath, ...(args.length > 0 ? ['--args', ...args] : [])];
+  return spawnArgv(MAC_OPEN, argv, undefined, input.exePath);
+}
+
+const MAC_OPEN = '/usr/bin/open';
 
 /** Runs the `Start-Process` script and reads its exit code and stderr. */
 function startProcess(
@@ -148,12 +171,22 @@ function startProcess(
  * a refusal only ever arrives as the async `error`, never as a throw.
  */
 export function spawnDetached(input: SpawnInput): Promise<SpawnResult> {
+  return spawnArgv(input.exePath, splitArguments(input.args), input.cwd, input.exePath);
+}
+
+/** Spawns `command` detached; `label` names the app in the log. */
+function spawnArgv(
+  command: string,
+  argv: string[],
+  cwd: string | undefined,
+  label: string
+): Promise<SpawnResult> {
   let child: ChildProcess;
   try {
-    child = spawn(input.exePath, splitArguments(input.args), {
+    child = spawn(command, argv, {
       detached: true,
       stdio: 'ignore',
-      cwd: input.cwd,
+      cwd,
     });
   } catch (err) {
     const msg = errorMessage(err);
@@ -164,7 +197,7 @@ export function spawnDetached(input: SpawnInput): Promise<SpawnResult> {
   return new Promise<SpawnResult>((resolve) => {
     child.once('spawn', () => {
       child.unref();
-      logger.main.info(`companionApps spawned: ${input.exePath}`);
+      logger.main.info(`companionApps spawned: ${label}`);
       resolve({ success: true });
     });
     child.once('error', (err: NodeJS.ErrnoException) => {

@@ -147,6 +147,53 @@ describe('launchCompanionApp on macOS and Linux', () => {
   });
 });
 
+describe('launchCompanionApp with a macOS app bundle', () => {
+  let bundle: string;
+
+  beforeAll(() => {
+    // An .app is a folder; X-Plane Map Enhancement's suggested path is one.
+    bundle = path.join(TMP_ROOT, 'X-Plane Map Enhancement.app');
+    fs.mkdirSync(path.join(bundle, 'Contents', 'MacOS'), { recursive: true });
+  });
+
+  beforeEach(() => {
+    vi.mocked(spawn).mockImplementation(() => fakeChild() as never);
+  });
+
+  it('starts the bundle the way Finder does, through open -a', async () => {
+    const result = await onPlatform('darwin', () => launchCompanionApp({ exePath: bundle }));
+    expect(result).toEqual({ success: true });
+    expect(spawn).toHaveBeenCalledWith(
+      '/usr/bin/open',
+      ['-a', bundle],
+      expect.objectContaining({ detached: true, stdio: 'ignore' })
+    );
+  });
+
+  it('passes the arguments to the app after --args', async () => {
+    await onPlatform('darwin', () => launchCompanionApp({ exePath: bundle, args: '--port 8086' }));
+    expect(spawn).toHaveBeenCalledWith(
+      '/usr/bin/open',
+      ['-a', bundle, '--args', '--port', '8086'],
+      expect.any(Object)
+    );
+  });
+
+  it('still refuses a bundle that is not installed', async () => {
+    const result = await onPlatform('darwin', () =>
+      launchCompanionApp({ exePath: '/Applications/Not Installed.app' })
+    );
+    expect(result).toMatchObject({ success: false, code: 'FILE_MISSING' });
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it('treats a folder named .app as a folder on Linux', async () => {
+    const result = await onPlatform('linux', () => launchCompanionApp({ exePath: bundle }));
+    expect(result).toMatchObject({ success: false, code: 'FILE_MISSING' });
+    expect(spawn).not.toHaveBeenCalled();
+  });
+});
+
 describe('launchCompanionApp on Windows', () => {
   const powershell = path.join(TMP_ROOT, 'powershell.exe');
 

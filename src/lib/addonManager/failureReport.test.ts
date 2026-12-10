@@ -47,6 +47,15 @@ describe('reportAddonFailure', () => {
     expect(sentry.captureMessage).not.toHaveBeenCalled();
   });
 
+  // X-DISPATCH-A2/AS/AH/6W: a file X-Plane holds open, and a scenery_packs.ini X-Plane
+  // has not written yet. The user is told what to do; Sentry learns nothing new.
+  it.each(['FILE_IN_USE', 'EBUSY', 'INI_NOT_FOUND'])('logs %s without filing it', (code) => {
+    reportAddonFailure({ action: 'browser.togglePlugin', code }, env);
+
+    expect(log.warn).toHaveBeenCalledWith(`Add-on browser.togglePlugin failed: ${code}`);
+    expect(sentry.captureMessage).not.toHaveBeenCalled();
+  });
+
   it('files one issue per action and code, tagged with what the add-on was', () => {
     const failure: AddonFailure = {
       action: 'installer.install',

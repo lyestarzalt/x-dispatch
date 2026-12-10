@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Companion apps start on Mac.** An app picked from Applications was reported as missing and never opened.
+- **No crash on connecting to X-Plane on older processors.** 2.24.0 closed as soon as X-Plane sent data on some older CPUs.
+- **Custom Scenery follows changes made outside the app.** A pack removed in Explorer or Finder disappears from the list when you come back, and deleting one that is already gone no longer fails.
+- **FlyWithLua scripts packed in extra folders install.** The script and its files go straight into Scripts instead of being refused.
+- **Missing scenery libraries found in compressed tiles.** The check now reads compressed scenery too, which is most of it.
+
 ## [2.24.0] - 2026-12-08
 
 ### Added

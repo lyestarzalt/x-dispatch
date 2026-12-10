@@ -29,6 +29,26 @@ describe('externals shipped with the packaged app', () => {
     }
   });
 
+  // bufferutil 4.2.0's prebuilt binary killed 2.24.0 with SIGILL on a CPU without
+  // the instructions it was built for (X-DISPATCH-AV), the moment X-Plane's
+  // WebSocket sent data. ws masks frames in JavaScript and checks UTF-8 with
+  // Node's own buffer.isUtf8 when these are absent; on a localhost socket the
+  // native speed-up is worth nothing.
+  it('ships no native WebSocket add-on', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, string>;
+      optionalDependencies?: Record<string, string>;
+    };
+    const declared = { ...pkg.dependencies, ...pkg.optionalDependencies };
+    const external = quotedNames(vite, 'export const external = [');
+    const copied = quotedNames(forge, 'const requiredPackages = [');
+    for (const name of ['bufferutil', 'utf-8-validate']) {
+      expect(declared, `${name} in package.json`).not.toHaveProperty(name);
+      expect(external, `${name} in vite externals`).not.toContain(name);
+      expect(copied, `${name} copied by forge.config.ts`).not.toContain(name);
+    }
+  });
+
   it('keeps the archive engines external', () => {
     const external = quotedNames(vite, 'export const external = [');
     expect(external).toEqual(expect.arrayContaining(['7zip-bin', 'node-7z', 'node-unrar-js']));
