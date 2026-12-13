@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Landing report folds to a small pill instead of disappearing.** Click the pill to open the report again; it stays until closed or the next flight starts.
 - **Landing report compares with your logbook.** It shows your best touchdown at that airport and the average of your last flights.
 - **Fly again from the landing report.** Sets up final approach to the same runway and opens Launch.
+- **Discord shows you are using X-Dispatch.** Route and aircraft type can be added, and all of it turned off, in Settings → Support.
 
 ### Changed
 

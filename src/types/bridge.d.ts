@@ -199,6 +199,10 @@ declare global {
       noteAirportOpened: (icao: string, name: string) => void;
       /** Window behaviour from Settings; main applies it. */
       setDesktopPrefs: (prefs: import('@/lib/nativeShell/desktopPrefs').DesktopPrefs) => void;
+      /** What to show on the pilot's Discord profile; main keeps the connection. */
+      setDiscordPresence: (
+        request: import('@/lib/discordPresence/activity').PresenceRequest
+      ) => void;
       /** Bounce the Dock icon or flash the taskbar if the window is in the background. */
       requestAttention: () => void;
       getWindowState: () => Promise<{ focused: boolean; fullScreen: boolean }>;

@@ -187,6 +187,7 @@ export const DESKTOP_ONLY_CHANNELS: readonly string[] = [
   'app:titleBarDoubleClick',
   'app:requestAttention',
   'app:setDesktopPrefs',
+  'app:setDiscordPresence',
   'app:setNativeLabels',
   'app:setSendCrashReports',
   'app:takePendingActions',

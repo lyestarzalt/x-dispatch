@@ -6,6 +6,7 @@
  */
 import type { AssistantCommand, AssistantToolOutcome } from '@/lib/assistant/tools';
 import type { AssistantAccessStatus } from '@/lib/assistant/types';
+import type { PresenceRequest } from '@/lib/discordPresence/activity';
 import type { FlightEditInput } from '@/lib/flightRecorder/flightEdit';
 import type { StripDragPhase } from '@/lib/flightStrip/windowDrag';
 import type {
@@ -184,6 +185,7 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       setNativeLabels: (labels: NativeLabels) => t.send('app:setNativeLabels', labels),
       noteAirportOpened: (icao: string, name: string) => t.send('app:airportOpened', icao, name),
       setDesktopPrefs: (prefs: DesktopPrefs) => t.send('app:setDesktopPrefs', prefs),
+      setDiscordPresence: (request: PresenceRequest) => t.send('app:setDiscordPresence', request),
       requestAttention: () => t.send('app:requestAttention'),
       getWindowState: () =>
         t.invoke('app:getWindowState') as Promise<{ focused: boolean; fullScreen: boolean }>,

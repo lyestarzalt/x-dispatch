@@ -20,6 +20,7 @@ import { FullScreenSpinner } from './components/ui/spinner';
 import { TooltipProvider } from './components/ui/tooltip';
 import { useAppActions } from './hooks/useAppActions';
 import { useAssistantCommands } from './hooks/useAssistantCommands';
+import { useDiscordPresenceSync } from './hooks/useDiscordPresenceSync';
 import { useFlightStripWindowSync } from './hooks/useFlightStripWindowSync';
 import { useNativeShell } from './hooks/useNativeShell';
 import { useSettingsStorageSync } from './hooks/useSettingsStorageSync';
@@ -45,6 +46,7 @@ function AppContent() {
   // The flight strip window saves settings too, from its own panel; follow them.
   useSettingsStorageSync();
   useXPlanePortSync();
+  useDiscordPresenceSync();
   useTaxiGuidancePublisher();
   useSharedPlanSync();
   useNativeShell();
