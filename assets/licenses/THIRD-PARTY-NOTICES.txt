@@ -1944,7 +1944,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-@fontsource/b612 5.3.0
+@fontsource/b612 5.3.1
 License: OFL-1.1
 Source: https://github.com/fontsource/font-files
 
@@ -2043,7 +2043,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ------------------------------------------------------------------------------
-@fontsource/roboto 5.3.0
+@fontsource/roboto 5.3.1
 License: OFL-1.1
 Source: https://github.com/fontsource/font-files
 
@@ -2142,7 +2142,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ------------------------------------------------------------------------------
-@geoql/maplibre-gl-starfield 0.1.4
+@geoql/maplibre-gl-starfield 0.1.5
 License: MIT
 Source: https://github.com/geoql/maplibre-gl-starfield
 
@@ -4178,7 +4178,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@posthog/core 1.64.1
+@posthog/core 1.73.1
 License: MIT
 Source: https://github.com/PostHog/posthog-js
 
@@ -4601,7 +4601,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@posthog/types 1.421.1
+@posthog/types 1.428.2
 License: MIT
 Source: https://github.com/PostHog/posthog-js
 
@@ -5099,7 +5099,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/number 1.1.3
+@radix-ui/react-accordion 1.3.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5126,7 +5126,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/primitive 1.2.0
+@radix-ui/react-alert-dialog 1.2.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5153,7 +5153,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-accordion 1.3.1
+@radix-ui/react-arrow 1.1.20
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5180,7 +5180,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-alert-dialog 1.2.1
+@radix-ui/react-checkbox 1.4.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5207,7 +5207,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-arrow 1.1.17
+@radix-ui/react-collapsible 1.2.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5234,7 +5234,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-checkbox 1.4.1
+@radix-ui/react-collection 1.2.3
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5261,7 +5261,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-collapsible 1.2.1
+@radix-ui/react-compose-refs 1.1.7
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5288,7 +5288,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-collection 1.2.0
+@radix-ui/react-context 1.3.2
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5315,7 +5315,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-compose-refs 1.1.5
+@radix-ui/react-context-menu 2.4.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5342,7 +5342,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-context 1.3.0
+@radix-ui/react-dialog 1.3.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5369,7 +5369,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-context-menu 2.4.1
+@radix-ui/react-direction 1.2.2
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5396,7 +5396,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-dialog 1.3.1
+@radix-ui/react-dismissable-layer 1.2.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5423,7 +5423,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-direction 1.2.0
+@radix-ui/react-dropdown-menu 2.2.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5450,7 +5450,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-dismissable-layer 1.2.1
+@radix-ui/react-focus-guards 1.2.2
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5477,7 +5477,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-dropdown-menu 2.2.1
+@radix-ui/react-focus-scope 1.3.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5504,7 +5504,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-focus-guards 1.2.0
+@radix-ui/react-id 1.1.6
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5531,7 +5531,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-focus-scope 1.3.1
+@radix-ui/react-label 2.1.20
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5558,7 +5558,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-id 1.1.4
+@radix-ui/react-menu 2.2.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5585,7 +5585,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-label 2.1.17
+@radix-ui/react-popover 1.3.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5612,7 +5612,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-menu 2.2.1
+@radix-ui/react-popper 1.4.3
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5639,7 +5639,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-popover 1.3.1
+@radix-ui/react-portal 1.2.3
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5666,7 +5666,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-popper 1.4.0
+@radix-ui/react-presence 1.1.13
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5693,7 +5693,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-portal 1.2.0
+@radix-ui/react-primitive 2.2.3
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5720,7 +5720,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-presence 1.1.11
+@radix-ui/react-progress 1.2.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5747,7 +5747,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-primitive 2.2.0
+@radix-ui/react-radio-group 1.5.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5774,7 +5774,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-progress 1.2.1
+@radix-ui/react-roving-focus 1.2.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5801,7 +5801,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-radio-group 1.5.1
+@radix-ui/react-scroll-area 1.4.3
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5828,7 +5828,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-roving-focus 1.2.1
+@radix-ui/react-select 2.4.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5855,7 +5855,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-scroll-area 1.4.0
+@radix-ui/react-separator 1.2.3
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5882,7 +5882,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-select 2.4.1
+@radix-ui/react-slider 1.6.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5909,7 +5909,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-separator 1.2.0
+@radix-ui/react-slot 1.5.3
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5936,7 +5936,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-slider 1.6.1
+@radix-ui/react-switch 1.4.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5963,7 +5963,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-slot 1.5.0
+@radix-ui/react-tabs 1.2.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -5990,7 +5990,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-switch 1.4.1
+@radix-ui/react-toggle 1.2.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -6017,7 +6017,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-tabs 1.2.1
+@radix-ui/react-toggle-group 1.2.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -6044,7 +6044,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-toggle 1.2.1
+@radix-ui/react-tooltip 1.4.4
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -6071,7 +6071,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-toggle-group 1.2.1
+@radix-ui/react-use-callback-ref 1.1.7
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -6098,7 +6098,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-tooltip 1.4.1
+@radix-ui/react-use-controllable-state 1.3.3
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -6125,7 +6125,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-use-callback-ref 1.1.5
+@radix-ui/react-use-effect-event 0.0.7
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -6152,7 +6152,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-use-controllable-state 1.3.0
+@radix-ui/react-use-is-hydrated 0.1.5
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -6179,7 +6179,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-use-effect-event 0.0.5
+@radix-ui/react-use-layout-effect 1.1.6
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -6206,7 +6206,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-use-is-hydrated 0.1.3
+@radix-ui/react-use-size 1.1.7
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -6233,7 +6233,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-use-layout-effect 1.1.4
+@radix-ui/react-visually-hidden 1.2.16
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -6260,88 +6260,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@radix-ui/react-use-rect 1.1.4
-License: MIT
-Source: https://github.com/radix-ui/primitives
-
-MIT License
-
-Copyright (c) 2022 WorkOS
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-------------------------------------------------------------------------------
-@radix-ui/react-use-size 1.1.5
-License: MIT
-Source: https://github.com/radix-ui/primitives
-
-MIT License
-
-Copyright (c) 2022 WorkOS
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-------------------------------------------------------------------------------
-@radix-ui/react-visually-hidden 1.2.13
-License: MIT
-Source: https://github.com/radix-ui/primitives
-
-MIT License
-
-Copyright (c) 2022 WorkOS
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-------------------------------------------------------------------------------
-@radix-ui/rect 1.1.3
+@radix-ui/utils 0.0.5
 License: MIT
 Source: https://github.com/radix-ui/primitives
 
@@ -6506,7 +6425,7 @@ Functional Source License, Version 1.1, Apache 2.0 Future License
 (FSL-1.1-Apache-2.0): https://github.com/getsentry/cli/blob/main/LICENSE.md
 
 ------------------------------------------------------------------------------
-@sentry/bundler-plugins 11.22.0
+@sentry/bundler-plugins 11.27.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -6569,7 +6488,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/conventions 0.37.0
+@sentry/conventions 0.38.0
 License: MIT
 Source: https://github.com/getsentry/sentry-conventions
 
@@ -6623,7 +6542,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@sentry/core 11.22.0
+@sentry/core 11.27.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -6923,7 +6842,7 @@ above. It is licensed under the Functional Source License, Version 1.1, Apache
 https://github.com/getsentry/cli/blob/main/LICENSE.md
 
 ------------------------------------------------------------------------------
-@sentry/vite-plugin 11.22.0
+@sentry/vite-plugin 11.27.0
 License: MIT
 Source: https://github.com/getsentry/sentry-javascript
 
@@ -7012,7 +6931,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/query-core 5.108.4
+@tanstack/query-core 5.108.7
 License: MIT
 Source: https://github.com/TanStack/query
 
@@ -7039,7 +6958,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/react-query 5.108.4
+@tanstack/react-query 5.108.7
 License: MIT
 Source: https://github.com/TanStack/query
 
@@ -7066,7 +6985,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/react-virtual 3.14.31
+@tanstack/react-virtual 3.14.34
 License: MIT
 Source: https://github.com/TanStack/virtual
 
@@ -7093,7 +7012,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tanstack/virtual-core 3.19.16
+@tanstack/virtual-core 3.20.0
 License: MIT
 Source: https://github.com/TanStack/virtual
 
@@ -7953,33 +7872,6 @@ Apache License
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
-
-------------------------------------------------------------------------------
-aria-hidden 1.2.6
-License: MIT
-Source: https://github.com/theKashey/aria-hidden
-
-MIT License
-
-Copyright (c) 2017 Anton Korzunov
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 ------------------------------------------------------------------------------
 balanced-match 4.0.4
@@ -10218,7 +10110,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-framer-motion 14.14.0
+framer-motion 15.0.2
 License: MIT
 Source: https://github.com/motiondivision/motion
 
@@ -10486,6 +10378,75 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 
 ------------------------------------------------------------------------------
+glob 14.0.9
+License: BlueOak-1.0.0
+Source: https://github.com/isaacs/node-glob
+
+All packages under `src/` are licensed according to the terms in
+their respective `LICENSE` or `LICENSE.md` files.
+
+The remainder of this project is licensed under the Blue Oak
+Model License, as follows:
+
+-----
+
+# Blue Oak Model License
+
+Version 1.0.0
+
+## Purpose
+
+This license gives everyone as much permission to work with
+this software as possible, while protecting contributors
+from liability.
+
+## Acceptance
+
+In order to receive this license, you must agree to its
+rules.  The rules of this license are both obligations
+under that agreement and conditions to your license.
+You must not do anything with this software that triggers
+a rule that you cannot or will not follow.
+
+## Copyright
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe that contributor's
+copyright in it.
+
+## Notices
+
+You must ensure that everyone who gets a copy of
+any part of this software from you, with or without
+changes, also gets the text of this license or a link to
+<https://blueoakcouncil.org/license/1.0.0>.
+
+## Excuse
+
+If anyone notifies you in writing that you have not
+complied with [Notices](#notices), you can keep your
+license by taking all practical steps to comply within 30
+days after the notice.  If you do not do so, your license
+ends immediately.
+
+## Patent
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe any patent claims
+they can license or become able to license.
+
+## Reliability
+
+No contributor can revoke this license.
+
+## No Liability
+
+***As far as the law allows, this software comes as is,
+without any warranty or condition, and no contributor
+will be liable to anyone for any damages related to this
+software or this license, under any kind of legal claim.***
+
+------------------------------------------------------------------------------
 gopd 1.2.0
 License: MIT
 Source: https://github.com/ljharb/gopd
@@ -10650,7 +10611,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-i18next 27.2.10
+i18next 27.2.12
 License: MIT
 Source: https://github.com/i18next/i18next
 
@@ -11435,7 +11396,68 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
 
 ------------------------------------------------------------------------------
-lucide-react 1.86.0
+lru-cache 11.6.0
+License: BlueOak-1.0.0
+Source: https://github.com/isaacs/node-lru-cache
+
+# Blue Oak Model License
+
+Version 1.0.0
+
+## Purpose
+
+This license gives everyone as much permission to work with
+this software as possible, while protecting contributors
+from liability.
+
+## Acceptance
+
+In order to receive this license, you must agree to its
+rules.  The rules of this license are both obligations
+under that agreement and conditions to your license.
+You must not do anything with this software that triggers
+a rule that you cannot or will not follow.
+
+## Copyright
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe that contributor's
+copyright in it.
+
+## Notices
+
+You must ensure that everyone who gets a copy of
+any part of this software from you, with or without
+changes, also gets the text of this license or a link to
+<https://blueoakcouncil.org/license/1.0.0>.
+
+## Excuse
+
+If anyone notifies you in writing that you have not
+complied with [Notices](#notices), you can keep your
+license by taking all practical steps to comply within 30
+days after the notice.  If you do not do so, your license
+ends immediately.
+
+## Patent
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe any patent claims
+they can license or become able to license.
+
+## Reliability
+
+No contributor can revoke this license.
+
+## No Liability
+
+***As far as the law allows, this software comes as is,
+without any warranty or condition, and no contributor
+will be liable to anyone for any damages related to this
+software or this license, under any kind of legal claim.***
+
+------------------------------------------------------------------------------
+lucide-react 1.91.0
 License: ISC
 Source: https://github.com/lucide-icons/lucide
 
@@ -11629,7 +11651,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-maplibre-gl 6.21.0
+maplibre-gl 6.22.0
 License: BSD-3-Clause
 Source: https://github.com/maplibre/maplibre-gl-js
 
@@ -11970,6 +11992,67 @@ will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim._**
 
 ------------------------------------------------------------------------------
+minimatch 11.0.13
+License: BlueOak-1.0.0
+Source: https://github.com/isaacs/minimatch
+
+# Blue Oak Model License
+
+Version 1.0.0
+
+## Purpose
+
+This license gives everyone as much permission to work with
+this software as possible, while protecting contributors
+from liability.
+
+## Acceptance
+
+In order to receive this license, you must agree to its
+rules. The rules of this license are both obligations
+under that agreement and conditions to your license.
+You must not do anything with this software that triggers
+a rule that you cannot or will not follow.
+
+## Copyright
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe that contributor's
+copyright in it.
+
+## Notices
+
+You must ensure that everyone who gets a copy of
+any part of this software from you, with or without
+changes, also gets the text of this license or a link to
+<https://blueoakcouncil.org/license/1.0.0>.
+
+## Excuse
+
+If anyone notifies you in writing that you have not
+complied with [Notices](#notices), you can keep your
+license by taking all practical steps to comply within 30
+days after the notice. If you do not do so, your license
+ends immediately.
+
+## Patent
+
+Each contributor licenses you to do everything with this
+software that would otherwise infringe any patent claims
+they can license or become able to license.
+
+## Reliability
+
+No contributor can revoke this license.
+
+## No Liability
+
+**_As far as the law allows, this software comes as is,
+without any warranty or condition, and no contributor
+will be liable to anyone for any damages related to this
+software or this license, under any kind of legal claim._**
+
+------------------------------------------------------------------------------
 minimist 1.2.8
 License: MIT
 Source: https://github.com/minimistjs/minimist
@@ -12109,7 +12192,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-motion 14.14.0
+motion 15.0.2
 License: MIT
 Source: https://github.com/motiondivision/motion
 
@@ -12136,7 +12219,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-motion-dom 14.14.0
+motion-dom 15.0.2
 License: MIT
 Source: https://github.com/motiondivision/motion
 
@@ -12163,7 +12246,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-motion-utils 14.7.0
+motion-utils 15.0.0
 License: MIT
 Source: https://github.com/motiondivision/motion
 
@@ -12974,7 +13057,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-posthog-node 5.63.1
+posthog-node 6.9.0
 License: MIT
 Source: https://github.com/PostHog/posthog-js
 
@@ -15129,7 +15212,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-velopack 1.2.161
+velopack 1.3.39-g8d2844f
 License: MIT
 Source: https://github.com/velopack/velopack
 
@@ -15575,7 +15658,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ------------------------------------------------------------------------------
-ws 8.23.1
+ws 8.23.2
 License: MIT
 Source: https://github.com/websockets/ws
 
