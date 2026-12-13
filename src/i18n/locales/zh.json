@@ -363,7 +363,13 @@
         "loading": "正在获取预报风…",
         "failed": "无法获取预报风；按静风计算。",
         "forecast": "预报风。"
-      }
+      },
+      "sourceMeasured": "在您的飞行中测得，共 {{time}}。",
+      "measuredNeeds": "还缺{{stages}}",
+      "measuredNeedsHint": "您驾驶 {{type}} 的飞行已测得其余阶段。请飞行这些阶段，或自行填写。",
+      "measuredNotice": "{{aircraft}} 现在可以计划燃油",
+      "measuredNoticeHint": "其速度和燃油流量已在您的飞行中测得。",
+      "measuredReview": "查看"
     },
     "navLog": {
       "title": "导航日志",
@@ -381,7 +387,29 @@
       "fuelLeft": "剩余燃油",
       "stillAir": "静风：时间和燃油未计入风。",
       "windNote": "风为预报的顺风（+）或逆风（−）分量。",
-      "print": "打印"
+      "print": "打印",
+      "eta": "ETA"
+    },
+    "takeoff": {
+      "label": "起飞",
+      "landing": "落地",
+      "utc": "UTC",
+      "hint": "起飞时间（UTC）。高空风和日照按此时间计划。",
+      "local": "当地 {{time}}"
+    },
+    "steps": {
+      "title": "阶梯爬升",
+      "add": "添加阶梯",
+      "fix": "航路点",
+      "level": "高度 ft",
+      "hint": "从某航路点起改变巡航高度。按 ICAO 格式写入航路：SFD/N0450F360。",
+      "cannotFile": "此航路中该航路点无法设置阶梯。",
+      "remove": "删除 {{fix}} 处的阶梯",
+      "status": {
+        "flown": "自 {{fix}} 起 {{level}}",
+        "notOnRoute": "{{fix}} 不在航路上，因此不执行此阶梯。",
+        "notFlown": "不执行：阶梯在爬升顶点之前开始，或在下降前没有改平的余量。"
+      }
     }
   },
   "toolbar": {
@@ -1256,7 +1284,11 @@
         "cruiseFlow": "巡航油耗 ({{unit}}/h)",
         "deleteTitle": "删除这份性能数据？",
         "deleteBackToBuiltin": "{{type}} 将恢复使用内置数据。",
-        "deleteGone": "在重新添加之前，{{type}} 将没有燃油数据。"
+        "deleteGone": "在重新添加之前，{{type}} 将没有燃油数据。",
+        "flownNote": "您飞过的机型会加入这里，各阶段都测得后即用于计划。",
+        "measuredOver": "已测量 {{time}}",
+        "measuredNeeds": "已测量，还缺{{stages}}",
+        "openFlight": "在飞行日志中打开最近一次飞行"
       }
     }
   },
@@ -2649,6 +2681,14 @@
       "editHint": "航迹和着陆报告保持记录时的状态。",
       "pickAircraft": "选择飞机",
       "defaultLivery": "默认涂装"
+    },
+    "performance": {
+      "title": "飞机性能",
+      "hint": "本次飞行测得的真空速、垂直速度和燃油流量。",
+      "use": "用于计划",
+      "time": "时间",
+      "notFlown": "未飞行",
+      "cruiseAt": "{{altitude}}"
     }
   },
   "landing": {
@@ -2945,7 +2985,7 @@
   "profileEditor": {
     "titleNew": "新的性能数据",
     "titleEdit": "性能数据",
-    "description": "各阶段的真空速、垂直速度和燃油流量，取自机型手册。",
+    "description": "各阶段的真空速、垂直速度和燃油流量。",
     "type": "型号",
     "name": "名称",
     "fuelType": "燃油",
@@ -2972,6 +3012,9 @@
       "badNumber": "文件中的 {{field}} 不是数字。",
       "tooLarge": "文件太大，不是性能数据文件。",
       "readFailed": "无法读取文件。"
-    }
+    },
+    "recordedAll": "已根据您的飞行填入。请检查数值并保存。",
+    "recordedSome": "已根据您的飞行填入{{stages}}。其余阶段未飞行。",
+    "fromFlight": "取自您的飞行"
   }
 }

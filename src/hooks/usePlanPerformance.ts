@@ -9,11 +9,14 @@ import { type BuiltinProfile, builtinProfile } from '@/lib/performance/builtin';
 import { profilePerformanceOf } from '@/lib/performance/fuelPlan';
 import {
   type ResolvedAircraft,
+  fuelTypeOfClass,
   planningClassOf,
   resolvePlanAircraft,
   withPlanningPolicy,
 } from '@/lib/performance/planAircraft';
+import { type MeasuredType, measuredProfile, measuredType } from '@/lib/performance/recorded';
 import type { AircraftPerformance } from '@/lib/performance/types';
+import { useFlightsQuery } from '@/queries/useFlightsQuery';
 import { useLaunchStore } from '@/stores/launchStore';
 import { type PilotProfile, usePerformanceStore } from '@/stores/performanceStore';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
@@ -26,6 +29,11 @@ export interface PlanPerformance {
   builtin: BuiltinProfile | undefined;
   /** The pilot's own profile for the type; it wins over the built-in one. */
   pilotProfile: PilotProfile | undefined;
+  /**
+   * What the pilot's flights measured of the type. The planner flies it when the type has
+   * no profile of either kind and every stage is measured (`missing` is empty).
+   */
+  measured: MeasuredType | null;
   /** The profile with the pilot's fuel policy; undefined when the type has none. */
   perf: AircraftPerformance | undefined;
   /** The aircraft's gradients and speeds, else those of its class. */
@@ -51,6 +59,15 @@ export function usePlanPerformance(): PlanPerformance {
   const pilotProfile = usePerformanceStore((s) =>
     aircraft ? s.profiles[aircraft.icao] : undefined
   );
+  // A pick sets the class; otherwise it is that of the aircraft followed.
+  const cls: RangeRingCategory = aircraftClass ?? planningClassOf(aircraft, setup, category);
+  // The logbook is only read for a type with no profile of its own.
+  const needsFlights = aircraft !== null && !pilotProfile && !builtin;
+  const { data: flights } = useFlightsQuery(needsFlights);
+  const measured = useMemo(
+    () => (needsFlights && flights ? measuredType(flights, aircraft.icao) : null),
+    [needsFlights, flights, aircraft]
+  );
   const perf = useMemo(() => {
     const policy = { reserveMinutes, contingencyPercent, taxiMinutes };
     const usable = aircraft?.usableFuelLbs ?? null;
@@ -61,21 +78,30 @@ export function usePlanPerformance(): PlanPerformance {
     }
     if (builtin)
       return withPlanningPolicy(builtin.profile, builtin.idleFuelFlowLbsPerHour, policy, usable);
+    // Measured on the pilot's flights, taxi fuel included.
+    if (measured && measured.missing.length === 0) {
+      return withPlanningPolicy(
+        measuredProfile(measured, fuelTypeOfClass(cls)),
+        null,
+        policy,
+        usable
+      );
+    }
     return undefined;
   }, [
     pilotProfile,
     builtin,
+    measured,
+    cls,
     reserveMinutes,
     contingencyPercent,
     taxiMinutes,
     aircraft?.usableFuelLbs,
   ]);
-  // A pick sets the class; otherwise it is that of the aircraft followed.
-  const cls: RangeRingCategory = aircraftClass ?? planningClassOf(aircraft, setup, category);
   const profilePerf = useMemo(
     () => (perf ? profilePerformanceOf(perf) : CLASS_PERFORMANCE[cls]),
     [perf, cls]
   );
 
-  return { aircraft, builtin, pilotProfile, perf, profilePerf, cls };
+  return { aircraft, builtin, pilotProfile, measured, perf, profilePerf, cls };
 }

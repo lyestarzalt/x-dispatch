@@ -26,6 +26,7 @@ import {
   sidInitialClimbNm,
 } from '@/lib/flightplan/builder/procedures';
 import { tokenizeRoute } from '@/lib/flightplan/builder/routeTokens';
+import { locateRouteSteps, routeSteps } from '@/lib/flightplan/builder/stepClimbs';
 import type {
   PlanDraft,
   PlanEndpoint,
@@ -43,6 +44,7 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import type { EnrichedFlightPlan, FMSFlightPlan, RunwayEnd } from '@/types/fms';
 import type { RangeRingCategory } from '@/types/layers';
 import type { NetworkId } from '@/types/networkTraffic';
+import type { Milliseconds } from '@/types/units';
 import { useAppStore } from './appStore';
 import { addStationData, useFlightPlanStore } from './flightPlanStore';
 
@@ -170,6 +172,17 @@ interface PlanBuilderState extends PlanDraft {
   setResolvedProcedures: (parts: ProcedureParts) => void;
   swapEndpoints: () => void;
   setRouteText: (text: string) => void;
+  /**
+   * Replaces the route with the same route carrying other step climbs. A route the router
+   * wrote stays the router's: only its level changes moved.
+   */
+  setRouteSteps: (text: string) => void;
+  /**
+   * The planned takeoff, epoch milliseconds; null takes off now. Kept across restarts, and
+   * read through `upcomingTakeoff` so a time that has passed counts as none.
+   */
+  takeoffTimeMs: Milliseconds | null;
+  setTakeoffTime: (ms: Milliseconds | null) => void;
   removeRouteToken: (index: number) => void;
   setCruiseAltitude: (feet: number | null) => void;
   /** Moves the cruise onto the nearest level the airways, procedures and direction allow. */
@@ -284,6 +297,9 @@ export function migratePlanBuilderState(persisted: unknown, version: number): un
         dropOffRunwayApproach(plan?.arrival);
       }
     }
+  }
+  if (version < 7) {
+    state.takeoffTimeMs = null;
   }
   return state;
 }
@@ -469,6 +485,14 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           routeSource: null,
           linkAirac: null,
         }),
+      setRouteSteps: (text) =>
+        set((state) => ({
+          routeText: text,
+          autoRoutedText: routerOwnsRoute(state) ? text : state.autoRoutedText,
+          savedPath: null,
+        })),
+      takeoffTimeMs: null,
+      setTakeoffTime: (ms) => set({ takeoffTimeMs: ms }),
       removeRouteToken: (index) =>
         set((state) => {
           const tokens = tokenizeRoute(state.routeText);
@@ -556,7 +580,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       },
 
       composed: () => {
-        const { result, procedures, departure, arrival, alternate } = get();
+        const { result, procedures, departure, arrival, alternate, routeText } = get();
         if (!result) return null;
         const plan = composePlan(result.plan, procedures);
         const runwayEnds = { departure: departure?.runwayEnd, arrival: arrival?.runwayEnd };
@@ -565,13 +589,19 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           : undefined;
         return {
           plan,
-          enriched: enrichedFromPlan(plan, {
-            runwayEnds,
-            firstTurn: sidFirstTurn(procedures.sid),
-            initialClimbNm: sidInitialClimbNm(procedures.sid, departure?.runwayEnd?.lengthNm),
-            procedurePaths: builtProcedurePaths(procedures, departure?.runwayEnd),
-            alternate: alt,
-          }),
+          enriched: {
+            ...enrichedFromPlan(plan, {
+              runwayEnds,
+              firstTurn: sidFirstTurn(procedures.sid),
+              initialClimbNm: sidInitialClimbNm(procedures.sid, departure?.runwayEnd?.lengthNm),
+              procedurePaths: builtProcedurePaths(procedures, departure?.runwayEnd),
+              alternate: alt,
+            }),
+            stepClimbs: locateRouteSteps(
+              plan.waypoints.map((w) => w.id),
+              routeSteps(routeText)
+            ),
+          },
         };
       },
 
@@ -698,7 +728,8 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       // v4: `previousPlans`, the last plans the planner put away.
       // v5: `planAircraft`, the aircraft picked in the planner; the old class pick is dropped.
       // v6: an approach saved for another runway than the arrival's is dropped.
-      version: 6,
+      // v7: `takeoffTimeMs`, the planned takeoff time.
+      version: 7,
       migrate: migratePlanBuilderState,
       partialize: (state) => ({
         departure: state.departure,
@@ -710,6 +741,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
         exploreMinStand: state.exploreMinStand,
         previousPlans: state.previousPlans,
         planAircraft: state.planAircraft,
+        takeoffTimeMs: state.takeoffTimeMs,
       }),
     }
   )

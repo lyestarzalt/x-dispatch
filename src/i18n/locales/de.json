@@ -363,7 +363,13 @@
         "loading": "Lade die vorhergesagten Winde…",
         "failed": "Windvorhersage nicht verfügbar; Windstille.",
         "forecast": "Vorhergesagte Winde."
-      }
+      },
+      "sourceMeasured": "Auf Ihren Flügen gemessen, über {{time}}.",
+      "measuredNeeds": "Fehlt: {{stages}}",
+      "measuredNeedsHint": "Ihre Flüge mit der {{type}} haben den Rest gemessen. Fliegen Sie diese Phasen oder tragen Sie sie selbst ein.",
+      "measuredNotice": "{{aircraft}} hat jetzt Treibstoffplanung",
+      "measuredNoticeHint": "Geschwindigkeiten und Verbrauch wurden auf Ihren Flügen gemessen.",
+      "measuredReview": "Ansehen"
     },
     "navLog": {
       "title": "Flugdurchführungsplan",
@@ -381,7 +387,29 @@
       "fuelLeft": "Restkraftstoff",
       "stillAir": "Windstille: kein Wind in Zeiten und Kraftstoff.",
       "windNote": "Wind ist die vorhergesagte Rücken- (+) oder Gegenwindkomponente (−).",
-      "print": "Drucken"
+      "print": "Drucken",
+      "eta": "ETA"
+    },
+    "takeoff": {
+      "label": "Start",
+      "landing": "Landung",
+      "utc": "UTC",
+      "hint": "Startzeit in UTC. Höhenwinde und Tageslicht werden dafür geplant.",
+      "local": "{{time}} Ortszeit"
+    },
+    "steps": {
+      "title": "Stufensteigflüge",
+      "add": "Stufe hinzufügen",
+      "fix": "Fix",
+      "level": "Höhe, ft",
+      "hint": "Ändert die Reiseflughöhe ab einem Fix. Steht in der Route in ICAO-Schreibweise: SFD/N0450F360.",
+      "cannotFile": "Dieser Fix kann in dieser Route keine Stufe tragen.",
+      "remove": "Stufe bei {{fix}} entfernen",
+      "status": {
+        "flown": "{{level}} ab {{fix}}",
+        "notOnRoute": "{{fix}} liegt nicht auf der Route, die Stufe wird nicht geflogen.",
+        "notFlown": "Nicht geflogen: Die Stufe beginnt vor dem Ende des Steigflugs oder lässt vor dem Sinkflug keinen Platz zum Ausleveln."
+      }
     }
   },
   "toolbar": {
@@ -1256,7 +1284,11 @@
         "cruiseFlow": "Reiseverbrauch ({{unit}}/h)",
         "deleteTitle": "Dieses Profil löschen?",
         "deleteBackToBuiltin": "{{type}} nutzt wieder die eingebauten Werte.",
-        "deleteGone": "{{type}} hat keine Kraftstoffwerte, bis du wieder ein Profil anlegst."
+        "deleteGone": "{{type}} hat keine Kraftstoffwerte, bis du wieder ein Profil anlegst.",
+        "flownNote": "Ein geflogener Typ erscheint hier und wird geplant, sobald jede Phase gemessen ist.",
+        "measuredOver": "Gemessen über {{time}}",
+        "measuredNeeds": "Gemessen, fehlt: {{stages}}",
+        "openFlight": "Letzten Flug im Flugbuch öffnen"
       }
     }
   },
@@ -2649,6 +2681,14 @@
       "editHint": "Spur und Landebericht bleiben wie aufgezeichnet.",
       "pickAircraft": "Flugzeug wählen",
       "defaultLivery": "Standard-Bemalung"
+    },
+    "performance": {
+      "title": "Flugzeugleistung",
+      "hint": "Wahre Fluggeschwindigkeit, Steigrate und Verbrauch, auf diesem Flug gemessen.",
+      "use": "Für die Planung verwenden",
+      "time": "Dauer",
+      "notFlown": "Nicht geflogen",
+      "cruiseAt": "in {{altitude}}"
     }
   },
   "landing": {
@@ -2945,7 +2985,7 @@
   "profileEditor": {
     "titleNew": "Neues Leistungsprofil",
     "titleEdit": "Leistungsprofil",
-    "description": "Wahre Fluggeschwindigkeit, Vertikalgeschwindigkeit und Kraftstofffluss je Phase, aus dem Handbuch.",
+    "description": "Wahre Fluggeschwindigkeit, Steigrate und Verbrauch für jede Phase.",
     "type": "Typ",
     "name": "Name",
     "fuelType": "Kraftstoff",
@@ -2972,6 +3012,9 @@
       "badNumber": "{{field}} in der Datei ist keine Zahl.",
       "tooLarge": "Die Datei ist zu groß für eine Leistungsdatei.",
       "readFailed": "Die Datei konnte nicht gelesen werden."
-    }
+    },
+    "recordedAll": "Aus Ihren Flügen übernommen. Werte prüfen und speichern.",
+    "recordedSome": "{{stages}} aus Ihren Flügen übernommen. Der Rest wurde nicht geflogen.",
+    "fromFlight": "Aus Ihren Flügen"
   }
 }

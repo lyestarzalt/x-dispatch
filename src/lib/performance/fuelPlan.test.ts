@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { RouteProfile } from '@/lib/flightplan/profile/routeProfile';
+import {
+  type ProfileWaypointInput,
+  type RouteProfile,
+  computeRouteProfile,
+} from '@/lib/flightplan/profile/routeProfile';
 import type { Feet, Knots, NauticalMiles } from '@/types/units';
 import { planFuel, profilePerformanceOf } from './fuelPlan';
 import type { AircraftPerformance } from './types';
@@ -33,6 +37,9 @@ function route(totalNm: number, tocNm: number | null, todNm: number | null): Rou
     todDistanceNm: todNm as NauticalMiles | null,
     totalDistanceNm: totalNm as NauticalMiles,
     cruiseReached: tocNm !== null && todNm !== null && tocNm < todNm,
+    stepRamps: [],
+    finalCruiseFt: 0,
+    ignoredSteps: [],
     errors: [],
   };
 }
@@ -177,5 +184,44 @@ describe('planFuel leg by leg', () => {
     const plan = planFuel(JET, pointRoute(), null, () => -1000 as Knots);
     expect(Number.isFinite(plan.tripMinutes)).toBe(true);
     expect(plan.legs.slice(1).every((l) => l.groundSpeedKt > 0)).toBe(true);
+  });
+});
+
+describe('planFuel with a step climb', () => {
+  // 900 NM along the equator, a fix every 100 NM, a step from FL300 to FL340 at the fourth.
+  const ids = ['EGLL', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'LEMD'];
+  const wps = ids.map((id, i): ProfileWaypointInput => ({
+    id,
+    latitude: 0,
+    longitude: (i * 100) / 60,
+    via: i === 0 ? 'ADEP' : i === ids.length - 1 ? 'ADES' : 'DRCT',
+  }));
+  const perf = profilePerformanceOf(JET);
+  const stepped = computeRouteProfile(wps, 30000 as Feet, perf, [
+    { waypointIndex: 3, altitudeFt: 34000 as Feet },
+  ]);
+
+  it('flies the step at the climb figures and lists where it levels off', () => {
+    const plan = planFuel(JET, stepped);
+    const levelOff = plan.legs.find((l) => l.isLevelOff)!;
+    expect(levelOff.ident).toBe('FL340');
+    expect(levelOff.stage).toBe('CLB');
+    expect(levelOff.groundSpeedKt).toBe(JET.climb.speedKt);
+    // 4000 ft at 2000 fpm is two minutes of climb.
+    expect(levelOff.minutes).toBeCloseTo(2, 1);
+    expect(levelOff.fuelLbs).toBeCloseTo((2 / 60) * JET.climb.fuelFlowLbsPerHour, 0);
+    const after = plan.legs[plan.legs.indexOf(levelOff) + 1]!;
+    expect(after.stage).toBe('CRZ');
+    expect(after.altitudeFt).toBe(34000);
+  });
+
+  it('counts the step in the climb and keeps the distances whole', () => {
+    const flat = planFuel(JET, computeRouteProfile(wps, 30000 as Feet, perf));
+    const plan = planFuel(JET, stepped);
+    const total = plan.climb.distanceNm + plan.cruise.distanceNm + plan.descent.distanceNm;
+    expect(total).toBeCloseTo(stepped.totalDistanceNm, 6);
+    expect(plan.climb.minutes).toBeGreaterThan(flat.climb.minutes);
+    // The descent starts from the higher level, so it is longer.
+    expect(plan.descent.distanceNm).toBeGreaterThan(flat.descent.distanceNm);
   });
 });

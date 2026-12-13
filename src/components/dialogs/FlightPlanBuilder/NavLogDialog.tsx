@@ -20,8 +20,9 @@ import { useUnits } from '@/hooks/useUnits';
 import { formatDuration } from '@/lib/flightRecorder/format';
 import { formatLevel } from '@/lib/flightplan/builder/formatLevel';
 import type { FuelPlan } from '@/lib/performance/fuelPlan';
+import { formatClock } from '@/lib/utils/clock';
 import { cn } from '@/lib/utils/helpers';
-import type { Feet, Minutes } from '@/types/units';
+import type { Feet, Milliseconds, Minutes } from '@/types/units';
 
 interface NavLogDialogProps {
   open: boolean;
@@ -30,14 +31,26 @@ interface NavLogDialogProps {
   /** The airway or procedure each waypoint is reached by, by waypoint index. */
   vias: (string | undefined)[];
   title: string;
+  /** When the plan takes off; each point then shows the time it is reached, UTC. */
+  takeoffMs: Milliseconds;
 }
 
 const time = (minutes: Minutes) => formatDuration(minutes * 60);
+/** The UTC clock, HH:MM, `minutes` after `fromMs`. */
+const clockAfter = (fromMs: Milliseconds, minutes: Minutes) =>
+  formatClock(fromMs + minutes * 60_000, 'zulu').slice(0, 5);
 /** Levels at and above this read as flight levels; below, as altitudes. */
 const FLIGHT_LEVEL_FROM_FT = 18000;
 
 /** The plan leg by leg: distance, ground speed, wind, time and the fuel left at each point. */
-export function NavLogDialog({ open, onOpenChange, plan, vias, title }: NavLogDialogProps) {
+export function NavLogDialog({
+  open,
+  onOpenChange,
+  plan,
+  vias,
+  title,
+  takeoffMs,
+}: NavLogDialogProps) {
   const { t } = useTranslation();
   const units = useUnits();
   const level = (ft: Feet) =>
@@ -63,12 +76,13 @@ export function NavLogDialog({ open, onOpenChange, plan, vias, title }: NavLogDi
                 <TableHead className="text-right">{t('planBuilder.navLog.groundSpeed')}</TableHead>
                 <TableHead className="text-right">{t('planBuilder.navLog.time')}</TableHead>
                 <TableHead className="text-right">{t('planBuilder.navLog.elapsed')}</TableHead>
+                <TableHead className="text-right">{t('planBuilder.navLog.eta')}</TableHead>
                 <TableHead className="text-right">{t('planBuilder.navLog.fuelLeft')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {plan.legs.map((leg, i) => {
-                const marker = leg.isTopOfClimb || leg.isTopOfDescent;
+                const marker = leg.isTopOfClimb || leg.isTopOfDescent || leg.isLevelOff;
                 const first = i === 0;
                 return (
                   <TableRow key={`${leg.ident}-${i}`} className={cn(marker && 'text-info')}>
@@ -100,6 +114,9 @@ export function NavLogDialog({ open, onOpenChange, plan, vias, title }: NavLogDi
                     </TableCell>
                     <TableCell className="py-1.5 text-right font-mono whitespace-nowrap">
                       {time(leg.elapsedMinutes)}
+                    </TableCell>
+                    <TableCell className="py-1.5 text-right font-mono whitespace-nowrap">
+                      {clockAfter(takeoffMs, leg.elapsedMinutes)}
                     </TableCell>
                     <TableCell className="py-1.5 text-right font-mono whitespace-nowrap">
                       {units.weight(leg.fuelRemainingLbs)}

@@ -363,7 +363,13 @@
         "loading": "予報風を取得中…",
         "failed": "予報風を取得できません。無風で計算。",
         "forecast": "予報風。"
-      }
+      },
+      "sourceMeasured": "フライトで計測({{time}})。",
+      "measuredNeeds": "{{stages}}が未計測",
+      "measuredNeedsHint": "{{type}} のフライトで残りは計測済みです。これらの段階を飛行するか、自分で入力してください。",
+      "measuredNotice": "{{aircraft}} の燃料計画が使えます",
+      "measuredNoticeHint": "速度と燃料流量をフライトで計測しました。",
+      "measuredReview": "確認"
     },
     "navLog": {
       "title": "ナビログ",
@@ -381,7 +387,29 @@
       "fuelLeft": "残燃料",
       "stillAir": "無風：時間と燃料に風は含まれません。",
       "windNote": "風は予報の追い風（+）または向かい風（−）成分です。",
-      "print": "印刷"
+      "print": "印刷",
+      "eta": "ETA"
+    },
+    "takeoff": {
+      "label": "離陸",
+      "landing": "着陸",
+      "utc": "UTC",
+      "hint": "離陸時刻（UTC）。上層風と日照はこの時刻で計画します。",
+      "local": "現地 {{time}}"
+    },
+    "steps": {
+      "title": "ステップクライム",
+      "add": "ステップを追加",
+      "fix": "フィックス",
+      "level": "高度 ft",
+      "hint": "フィックスから巡航高度を変更します。ルートには ICAO 形式で記入されます：SFD/N0450F360。",
+      "cannotFile": "このルートでは、このフィックスにステップを設定できません。",
+      "remove": "{{fix}} のステップを削除",
+      "status": {
+        "flown": "{{fix}} から {{level}}",
+        "notOnRoute": "{{fix}} はルート上にないため、このステップは飛行しません。",
+        "notFlown": "飛行しません：上昇頂点より前に始まるか、降下前に水平飛行へ移る余裕がありません。"
+      }
     }
   },
   "toolbar": {
@@ -1256,7 +1284,11 @@
         "cruiseFlow": "巡航燃費 ({{unit}}/h)",
         "deleteTitle": "このプロファイルを削除しますか？",
         "deleteBackToBuiltin": "{{type}} は内蔵の数値に戻ります。",
-        "deleteGone": "{{type}} はプロファイルを再追加するまで燃料を計算できません。"
+        "deleteGone": "{{type}} はプロファイルを再追加するまで燃料を計算できません。",
+        "flownNote": "飛行した機種はここに追加され、全段階を計測すると計画に使われます。",
+        "measuredOver": "{{time}} 計測",
+        "measuredNeeds": "計測済み、{{stages}}が未計測",
+        "openFlight": "最後のフライトをログブックで開く"
       }
     }
   },
@@ -2649,6 +2681,14 @@
       "editHint": "航跡と着陸レポートは記録どおりに保持されます。",
       "pickAircraft": "機体を選択",
       "defaultLivery": "デフォルト塗装"
+    },
+    "performance": {
+      "title": "機体性能",
+      "hint": "このフライトで計測した真対気速度、昇降率、燃料流量。",
+      "use": "計画に使う",
+      "time": "時間",
+      "notFlown": "飛行なし",
+      "cruiseAt": "{{altitude}}"
     }
   },
   "landing": {
@@ -2945,7 +2985,7 @@
   "profileEditor": {
     "titleNew": "新しい性能プロファイル",
     "titleEdit": "性能プロファイル",
-    "description": "各段階の真対気速度、昇降率、燃料流量（機体のマニュアルから）。",
+    "description": "各段階の真対気速度、昇降率、燃料流量。",
     "type": "型式",
     "name": "名前",
     "fuelType": "燃料",
@@ -2972,6 +3012,9 @@
       "badNumber": "ファイルの {{field}} が数値ではありません。",
       "tooLarge": "性能ファイルにしては大きすぎます。",
       "readFailed": "ファイルを読み込めませんでした。"
-    }
+    },
+    "recordedAll": "フライトから入力しました。数値を確認して保存してください。",
+    "recordedSome": "{{stages}}をフライトから入力しました。残りは飛行していません。",
+    "fromFlight": "フライトから"
   }
 }

@@ -363,7 +363,13 @@
         "loading": "Récupération des vents prévus…",
         "failed": "Vents prévus indisponibles ; air calme.",
         "forecast": "Vents prévus."
-      }
+      },
+      "sourceMeasured": "Mesuré sur vos vols, sur {{time}}.",
+      "measuredNeeds": "Manque : {{stages}}",
+      "measuredNeedsHint": "Vos vols en {{type}} ont mesuré le reste. Effectuez ces phases ou saisissez-les vous-même.",
+      "measuredNotice": "{{aircraft}} a maintenant un plan carburant",
+      "measuredNoticeHint": "Ses vitesses et son débit carburant ont été mesurés sur vos vols.",
+      "measuredReview": "Voir"
     },
     "navLog": {
       "title": "Log de navigation",
@@ -381,7 +387,29 @@
       "fuelLeft": "Carburant restant",
       "stillAir": "Air calme : aucun vent dans les temps et le carburant.",
       "windNote": "Le vent est la composante prévue arrière (+) ou de face (−).",
-      "print": "Imprimer"
+      "print": "Imprimer",
+      "eta": "ETA"
+    },
+    "takeoff": {
+      "label": "Décollage",
+      "landing": "Atterrissage",
+      "utc": "UTC",
+      "hint": "Heure de décollage, UTC. Les vents en altitude et la lumière sont prévus pour elle.",
+      "local": "{{time}} locale"
+    },
+    "steps": {
+      "title": "Paliers de montée",
+      "add": "Ajouter un palier",
+      "fix": "Point",
+      "level": "Niveau, ft",
+      "hint": "Change le niveau de croisière à partir d'un point. Inscrit dans la route à la manière OACI : SFD/N0450F360.",
+      "cannotFile": "Ce point ne peut pas porter de palier dans cette route.",
+      "remove": "Retirer le palier à {{fix}}",
+      "status": {
+        "flown": "{{level}} à partir de {{fix}}",
+        "notOnRoute": "{{fix}} n'est pas sur la route, ce palier n'est donc pas volé.",
+        "notFlown": "Non volé : le palier commence avant la fin de la montée ou ne laisse pas la place de se stabiliser avant la descente."
+      }
     }
   },
   "toolbar": {
@@ -1256,7 +1284,11 @@
         "cruiseFlow": "Conso. en croisière ({{unit}}/h)",
         "deleteTitle": "Supprimer ce profil ?",
         "deleteBackToBuiltin": "{{type}} revient aux valeurs intégrées.",
-        "deleteGone": "{{type}} n'aura plus de valeurs carburant tant que vous n'aurez pas ajouté de profil."
+        "deleteGone": "{{type}} n'aura plus de valeurs carburant tant que vous n'aurez pas ajouté de profil.",
+        "flownNote": "Un type que vous pilotez apparaît ici et sert à la planification une fois chaque phase mesurée.",
+        "measuredOver": "Mesuré sur {{time}}",
+        "measuredNeeds": "Mesuré, manque : {{stages}}",
+        "openFlight": "Ouvrir le dernier vol dans le carnet"
       }
     }
   },
@@ -2649,6 +2681,14 @@
       "editHint": "La trace et le rapport d’atterrissage restent tels qu’enregistrés.",
       "pickAircraft": "Choisir un avion",
       "defaultLivery": "Livrée par défaut"
+    },
+    "performance": {
+      "title": "Performances de l'avion",
+      "hint": "Vitesse vraie, vitesse verticale et débit carburant mesurés sur ce vol.",
+      "use": "Utiliser pour la planification",
+      "time": "Durée",
+      "notFlown": "Non effectué",
+      "cruiseAt": "à {{altitude}}"
     }
   },
   "landing": {
@@ -2945,7 +2985,7 @@
   "profileEditor": {
     "titleNew": "Nouveau profil de performances",
     "titleEdit": "Profil de performances",
-    "description": "Vitesse vraie, vitesse verticale et débit carburant par phase, tirés du manuel de l'appareil.",
+    "description": "Vitesse vraie, vitesse verticale et débit carburant de chaque phase.",
     "type": "Type",
     "name": "Nom",
     "fuelType": "Carburant",
@@ -2972,6 +3012,9 @@
       "badNumber": "{{field}} dans le fichier n'est pas un nombre.",
       "tooLarge": "Le fichier est trop gros pour être un fichier de performances.",
       "readFailed": "Le fichier n'a pas pu être lu."
-    }
+    },
+    "recordedAll": "Rempli à partir de vos vols. Vérifiez les valeurs et enregistrez.",
+    "recordedSome": "{{stages}} remplis à partir de vos vols. Le reste n'a pas été effectué.",
+    "fromFlight": "De vos vols"
   }
 }

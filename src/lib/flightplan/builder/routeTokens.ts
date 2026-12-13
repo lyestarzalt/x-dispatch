@@ -7,8 +7,11 @@ const AIRWAY_RE = /^[A-Z]{1,2}\d{1,4}[A-Z]?$/;
 /** North Atlantic organised tracks are filed by designator, NATA to NATZ, like an airway. */
 export const NAT_TRACK_RE = /^NAT[A-Z]$/;
 const DIRECT_TOKENS = new Set(['DCT', 'DRCT', 'DIRECT']);
-/** ICAO speed and level change after a fix: VALKU/N0475F350, 43N040W/M082F380, SUGOL/N0120VFR. */
-const SPEED_LEVEL_RE = /^[NMK]\d{3,4}(?:[FASM]\d{3,4}|VFR)$/;
+/**
+ * ICAO speed and level change after a fix: VALKU/N0475F350, 43N040W/M082F380, SUGOL/N0120VFR.
+ * The level alone (VALKU/F350) is taken too, for a step typed by hand.
+ */
+const SPEED_LEVEL_RE = /^([NMK]\d{3,4})?([FASM]\d{3,4}|VFR)$/;
 /** A SID or STAR identifier: three to five letters, a digit, an optional letter (VIICE2, MODRU2T). */
 const PROCEDURE_RE = /^[A-Z]{3,5}\d[A-Z]?$/;
 /** 5230N01000E, 52N010E, 5230N01000W */
@@ -31,12 +34,29 @@ export function isProcedureName(text: string): boolean {
   return PROCEDURE_RE.test(text);
 }
 
+/**
+ * "VALKU/N0475F350" as its fix, speed (`N0475`, when filed) and level (`F350`; none for a
+ * change to VFR). Null for a token that carries no such note.
+ */
+export function splitSpeedLevel(
+  raw: string
+): { text: string; speed: string | null; level: string | null } | null {
+  const slash = raw.indexOf('/');
+  if (slash <= 0) return null;
+  const match = SPEED_LEVEL_RE.exec(raw.slice(slash + 1));
+  if (!match) return null;
+  const level = match[2]!;
+  return {
+    text: raw.slice(0, slash),
+    speed: match[1] ?? null,
+    level: level === 'VFR' ? null : level,
+  };
+}
+
 /** "VALKU/N0475F350" → VALKU with the note set aside; anything else comes back as is. */
 function dropSpeedLevel(raw: string): { text: string; original?: string } {
-  const slash = raw.indexOf('/');
-  if (slash <= 0) return { text: raw };
-  const suffix = raw.slice(slash + 1);
-  return SPEED_LEVEL_RE.test(suffix) ? { text: raw.slice(0, slash), original: raw } : { text: raw };
+  const split = splitSpeedLevel(raw);
+  return split ? { text: split.text, original: raw } : { text: raw };
 }
 
 export function tokenizeRoute(routeText: string): string[] {

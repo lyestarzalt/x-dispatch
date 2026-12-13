@@ -1,3 +1,4 @@
+import type { PlanStep } from '@/lib/flightplan/builder/stepClimbs';
 import type { Feet, NauticalMiles, TrueDegrees } from '@/types/units';
 import type { AltitudeConstraint } from './navigation';
 
@@ -119,6 +120,9 @@ export interface EnrichedFlightPlan {
 
   // Enriched waypoints
   waypoints: EnrichedWaypoint[];
+
+  /** Changes of cruise level filed in the route, placed on `waypoints`. */
+  stepClimbs?: PlanStep[];
 
   // Alternate airport (SimBrief only)
   alternate?: { icao: string; latitude: number; longitude: number };

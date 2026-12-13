@@ -463,6 +463,8 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       liveState: () => t.invoke('flights:liveState'),
       setAircraftHint: (hint: AircraftHint | null) => t.invoke('flights:setAircraftHint', hint),
       setEnabled: (enabled: boolean) => t.invoke('flights:setEnabled', enabled),
+      setPlanCruiseAltitude: (feet: number | null) =>
+        t.invoke('flights:setPlanCruiseAltitude', feet),
       openFolder: () => t.invoke('flights:openFolder'),
       update: (id: string, input: FlightEditInput) => t.invoke('flights:update', id, input),
       create: (input: FlightEditInput) => t.invoke('flights:create', input),

@@ -363,7 +363,13 @@
         "loading": "Obtendo os ventos previstos…",
         "failed": "Ventos previstos indisponíveis; ar calmo.",
         "forecast": "Ventos previstos."
-      }
+      },
+      "sourceMeasured": "Medido nos seus voos, durante {{time}}.",
+      "measuredNeeds": "Falta {{stages}}",
+      "measuredNeedsHint": "Os seus voos no {{type}} mediram o resto. Voe estas fases ou preencha-as.",
+      "measuredNotice": "{{aircraft}} já tem plano de combustível",
+      "measuredNoticeHint": "As velocidades e o consumo foram medidos nos seus voos.",
+      "measuredReview": "Rever"
     },
     "navLog": {
       "title": "Log de navegação",
@@ -381,7 +387,29 @@
       "fuelLeft": "Combustível restante",
       "stillAir": "Ar calmo: sem vento nos tempos e combustível.",
       "windNote": "O vento é a componente prevista de cauda (+) ou de proa (−).",
-      "print": "Imprimir"
+      "print": "Imprimir",
+      "eta": "ETA"
+    },
+    "takeoff": {
+      "label": "Descolagem",
+      "landing": "Aterragem",
+      "utc": "UTC",
+      "hint": "Hora de descolagem, UTC. Os ventos em altitude e a luz são planeados para ela.",
+      "local": "{{time}} local"
+    },
+    "steps": {
+      "title": "Subidas em degraus",
+      "add": "Adicionar degrau",
+      "fix": "Fixo",
+      "level": "Nível, ft",
+      "hint": "Muda o nível de cruzeiro a partir de um fixo. Escrito na rota à maneira ICAO: SFD/N0450F360.",
+      "cannotFile": "Este fixo não pode ter um degrau nesta rota.",
+      "remove": "Remover o degrau em {{fix}}",
+      "status": {
+        "flown": "{{level}} a partir de {{fix}}",
+        "notOnRoute": "{{fix}} não está na rota, por isso este degrau não é voado.",
+        "notFlown": "Não voado: o degrau começa antes do fim da subida ou não deixa espaço para nivelar antes da descida."
+      }
     }
   },
   "toolbar": {
@@ -1256,7 +1284,11 @@
         "cruiseFlow": "Consumo em cruzeiro ({{unit}}/h)",
         "deleteTitle": "Excluir este perfil?",
         "deleteBackToBuiltin": "{{type}} volta aos valores integrados.",
-        "deleteGone": "{{type}} ficará sem valores de combustível até você adicionar um perfil de novo."
+        "deleteGone": "{{type}} ficará sem valores de combustível até você adicionar um perfil de novo.",
+        "flownNote": "Um tipo que voe aparece aqui e é usado no planeamento quando todas as fases estão medidas.",
+        "measuredOver": "Medido durante {{time}}",
+        "measuredNeeds": "Medido, falta {{stages}}",
+        "openFlight": "Abrir o último voo no diário"
       }
     }
   },
@@ -2649,6 +2681,14 @@
       "editHint": "A trilha e o relatório de pouso ficam como foram gravados.",
       "pickAircraft": "Escolha uma aeronave",
       "defaultLivery": "Pintura padrão"
+    },
+    "performance": {
+      "title": "Desempenho da aeronave",
+      "hint": "Velocidade verdadeira, velocidade vertical e consumo medidos neste voo.",
+      "use": "Usar no planeamento",
+      "time": "Tempo",
+      "notFlown": "Não voado",
+      "cruiseAt": "a {{altitude}}"
     }
   },
   "landing": {
@@ -2945,7 +2985,7 @@
   "profileEditor": {
     "titleNew": "Novo perfil de desempenho",
     "titleEdit": "Perfil de desempenho",
-    "description": "Velocidade verdadeira, velocidade vertical e fluxo de combustível por fase, do manual da aeronave.",
+    "description": "Velocidade verdadeira, velocidade vertical e consumo de cada fase.",
     "type": "Tipo",
     "name": "Nome",
     "fuelType": "Combustível",
@@ -2972,6 +3012,9 @@
       "badNumber": "{{field}} no arquivo não é um número.",
       "tooLarge": "O arquivo é grande demais para ser de desempenho.",
       "readFailed": "Não foi possível ler o arquivo."
-    }
+    },
+    "recordedAll": "Preenchido a partir dos seus voos. Verifique os valores e guarde.",
+    "recordedSome": "{{stages}} preenchidos a partir dos seus voos. O resto não foi voado.",
+    "fromFlight": "Dos seus voos"
   }
 }

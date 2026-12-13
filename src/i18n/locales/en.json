@@ -363,7 +363,13 @@
         "loading": "Fetching the forecast winds…",
         "failed": "Forecast winds unavailable; still air.",
         "forecast": "Forecast winds."
-      }
+      },
+      "sourceMeasured": "Measured on your flights, over {{time}}.",
+      "measuredNeeds": "Needs {{stages}}",
+      "measuredNeedsHint": "Your flights in the {{type}} measured the rest. Fly these stages, or fill them in yourself.",
+      "measuredNotice": "{{aircraft}} now has fuel planning",
+      "measuredNoticeHint": "Its speeds and fuel flow were measured on your flights.",
+      "measuredReview": "Review"
     },
     "navLog": {
       "title": "Nav log",
@@ -381,7 +387,29 @@
       "fuelLeft": "Fuel left",
       "stillAir": "Still air: no wind in the times and fuel.",
       "windNote": "Wind is the forecast tail (+) or head (−) component.",
-      "print": "Print"
+      "print": "Print",
+      "eta": "ETA"
+    },
+    "takeoff": {
+      "label": "Takeoff",
+      "landing": "Landing",
+      "utc": "UTC",
+      "hint": "Takeoff time, UTC. Winds aloft and daylight are planned for it.",
+      "local": "{{time}} local"
+    },
+    "steps": {
+      "title": "Step climbs",
+      "add": "Add step",
+      "fix": "Fix",
+      "level": "Level, ft",
+      "hint": "Changes the cruise level from a fix on. Filed in the route the ICAO way: SFD/N0450F360.",
+      "cannotFile": "This fix cannot carry a step in this route.",
+      "remove": "Remove the step at {{fix}}",
+      "status": {
+        "flown": "{{level}} from {{fix}}",
+        "notOnRoute": "{{fix}} is not on the route, so this step is not flown.",
+        "notFlown": "Not flown: the step starts before the top of climb, or leaves no room to level off before the descent."
+      }
     }
   },
   "toolbar": {
@@ -1256,7 +1284,11 @@
         "cruiseFlow": "Cruise burn ({{unit}}/h)",
         "deleteTitle": "Delete this profile?",
         "deleteBackToBuiltin": "{{type}} goes back to the built-in figures.",
-        "deleteGone": "{{type}} will have no fuel figures until you add a profile again."
+        "deleteGone": "{{type}} will have no fuel figures until you add a profile again.",
+        "flownNote": "A type you fly is added here and used for planning once every stage is measured.",
+        "measuredOver": "Measured over {{time}}",
+        "measuredNeeds": "Measured, needs {{stages}}",
+        "openFlight": "Open the last flight in the logbook"
       }
     }
   },
@@ -2649,6 +2681,14 @@
       "editHint": "The track and landing report stay as recorded.",
       "pickAircraft": "Choose an aircraft",
       "defaultLivery": "Default livery"
+    },
+    "performance": {
+      "title": "Aircraft performance",
+      "hint": "True airspeed, vertical speed and fuel flow measured on this flight.",
+      "use": "Use for planning",
+      "time": "Time",
+      "notFlown": "Not flown",
+      "cruiseAt": "at {{altitude}}"
     }
   },
   "landing": {
@@ -2945,7 +2985,7 @@
   "profileEditor": {
     "titleNew": "New performance profile",
     "titleEdit": "Performance profile",
-    "description": "True airspeed, vertical speed and fuel flow for each stage, from the aircraft's manual.",
+    "description": "True airspeed, vertical speed and fuel flow for each stage.",
     "type": "Type",
     "name": "Name",
     "fuelType": "Fuel",
@@ -2972,6 +3012,9 @@
       "badNumber": "{{field}} in the file is not a number.",
       "tooLarge": "The file is too large to be a performance file.",
       "readFailed": "The file could not be read."
-    }
+    },
+    "recordedAll": "Filled in from your flights. Check the figures and save.",
+    "recordedSome": "{{stages}} filled in from your flights. The rest was not flown.",
+    "fromFlight": "From your flights"
   }
 }

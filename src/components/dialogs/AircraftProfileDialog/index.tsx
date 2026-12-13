@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, Upload } from 'lucide-react';
+import { Download, History, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -24,7 +24,14 @@ import {
   formFromProfile,
   profileFromForm,
 } from '@/lib/performance/profileForm';
+import {
+  type RecordedPerformance,
+  draftFromRecorded,
+  measuredType,
+  recordedStageKeys,
+} from '@/lib/performance/recorded';
 import type { AircraftPerformance, FuelType } from '@/lib/performance/types';
+import { useFlightsQuery } from '@/queries/useFlightsQuery';
 import {
   type PerformanceImportError,
   useExportPerformanceFile,
@@ -42,6 +49,8 @@ export interface AircraftProfileTarget {
   usableFuelLbs: Pounds | null;
   /** The fuel a new profile starts with; avgas when unknown. */
   fuelType?: FuelType;
+  /** Figures measured on a flight: the editor opens with them over the type's current ones. */
+  recorded?: RecordedPerformance;
 }
 
 interface AircraftProfileDialogProps {
@@ -53,15 +62,17 @@ type Note =
   | { kind: 'form'; error: ProfileFormError }
   | { kind: 'import'; error: PerformanceImportError; field?: string }
   | { kind: 'imported'; fileName: string }
+  | { kind: 'recorded'; stages: StageKey[] }
   | { kind: 'exported'; path: string };
 
 /**
  * The figures the planner flies an aircraft type with: speed, vertical speed and fuel flow per
  * stage, the tanks and the taxi fuel. Starts from the pilot's own profile, else the built-in
- * one, else empty; a `.lnmperf` file fills it in, and Export writes one.
+ * one, else empty; a `.lnmperf` file fills it in, and Export writes one. Opened from a
+ * recorded flight, the stages it measured are already in the fields for the pilot to check.
  */
 export function AircraftProfileDialog({ target, onOpenChange }: AircraftProfileDialogProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const unitPrefs = useSettingsStore((s) => s.map.units);
   const units: FormUnits = {
     weight: unitPrefs.weight,
@@ -73,6 +84,7 @@ export function AircraftProfileDialog({ target, onOpenChange }: AircraftProfileD
   const removeProfile = usePerformanceStore((s) => s.removeProfile);
   const importFile = useImportPerformanceFile();
   const exportFile = useExportPerformanceFile();
+  const { data: flights } = useFlightsQuery(target !== null);
 
   const icao = target?.aircraftType.trim().toUpperCase() ?? '';
   const own = icao ? pilotProfiles[icao]?.profile : undefined;
@@ -84,22 +96,20 @@ export function AircraftProfileDialog({ target, onOpenChange }: AircraftProfileD
   useEffect(() => {
     if (!target) return;
     // Each opening starts from what the type flies with now.
-    const start = own ?? builtin?.profile ?? null;
+    const current = own ?? builtin?.profile ?? null;
+    const seed = {
+      aircraftType: icao,
+      name: target.name,
+      usableFuelLbs: target.usableFuelLbs,
+      fuelType: target.fuelType ?? 'avgas',
+    };
+    const start = target.recorded ? draftFromRecorded(current, target.recorded, seed) : current;
     /* eslint-disable react-hooks/set-state-in-effect */
     setBase(start);
-    setForm(
-      formFromProfile(
-        start,
-        {
-          aircraftType: icao,
-          name: target.name,
-          usableFuelLbs: target.usableFuelLbs,
-          fuelType: target.fuelType ?? 'avgas',
-        },
-        units
-      )
+    setForm(formFromProfile(start, seed, units));
+    setNote(
+      target.recorded ? { kind: 'recorded', stages: recordedStageKeys(target.recorded) } : null
     );
-    setNote(null);
     /* eslint-enable react-hooks/set-state-in-effect */
     // Only a new target resets the fields; store and unit changes mid-edit do not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -132,6 +142,21 @@ export function AircraftProfileDialog({ target, onOpenChange }: AircraftProfileD
       )
     );
     setNote({ kind: 'imported', fileName: result.fileName });
+  };
+  // What the pilot's flights measured of the type the fields name, all of them together.
+  const lastFlight = measuredType(flights ?? [], icao || form.aircraftType)?.performance ?? null;
+  const handleLastFlight = () => {
+    if (!lastFlight) return;
+    const seed = {
+      aircraftType: icao || form.aircraftType.trim().toUpperCase(),
+      name: form.name || target.name,
+      usableFuelLbs: target.usableFuelLbs,
+      fuelType: form.fuelType,
+    };
+    const draft = draftFromRecorded(base, lastFlight, seed);
+    setBase(draft);
+    setForm({ ...formFromProfile(draft, seed, units), name: form.name, fuelType: form.fuelType });
+    setNote({ kind: 'recorded', stages: recordedStageKeys(lastFlight) });
   };
   const read = () => {
     const result = profileFromForm(form, units, base);
@@ -169,7 +194,15 @@ export function AircraftProfileDialog({ target, onOpenChange }: AircraftProfileD
           ? t(`profileEditor.importErrors.${note.error}`, { field: note.field ?? '' })
           : note.kind === 'imported'
             ? t('profileEditor.imported', { file: note.fileName })
-            : t('profileEditor.exported', { path: note.path });
+            : note.kind === 'recorded'
+              ? note.stages.length === STAGE_KEYS.length
+                ? t('profileEditor.recordedAll')
+                : t('profileEditor.recordedSome', {
+                    stages: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
+                      note.stages.map((stage) => t(`planBuilder.fuelPlan.${stage}`))
+                    ),
+                  })
+              : t('profileEditor.exported', { path: note.path });
   const noteIsError = note?.kind === 'form' || note?.kind === 'import';
 
   return (
@@ -282,6 +315,12 @@ export function AircraftProfileDialog({ target, onOpenChange }: AircraftProfileD
 
         <DialogFooter className="sm:justify-between">
           <div className="flex flex-wrap gap-2">
+            {lastFlight && (
+              <Button variant="outline" size="sm" onClick={handleLastFlight}>
+                <History className="h-3.5 w-3.5" />
+                {t('profileEditor.fromFlight')}
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={() => void handleImport()}>
               <Upload className="h-3.5 w-3.5" />
               {t('profileEditor.import')}

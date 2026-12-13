@@ -58,7 +58,25 @@ describe('parseWindsAloft', () => {
   });
 
   it('reads a single point reply, which is not an array', () => {
-    expect(parseWindsAloft(JSON.stringify(reply(51, 0, 10, 0)), new Date())).toHaveLength(1);
+    const at = new Date('2026-12-09T10:00:00Z');
+    expect(parseWindsAloft(JSON.stringify(reply(51, 0, 10, 0)), at)).toHaveLength(1);
+  });
+
+  it('takes each point at its own time', () => {
+    const samples = parseWindsAloft(
+      JSON.stringify([reply(51, 0, 100, 270), reply(51, 5, 100, 270)]),
+      [new Date('2026-12-09T10:10:00Z'), new Date('2026-12-09T11:20:00Z')]
+    )!;
+    // The reply holds no wind at 10:00 and 100 kt at 11:00.
+    expect(samples[0]!.u[0]).toBeCloseTo(0, 6);
+    expect(samples[1]!.u[0]).toBeCloseTo(100, 6);
+  });
+
+  it('has no winds for a time the forecast does not reach', () => {
+    const body = JSON.stringify([reply(51, 0, 100, 270)]);
+    expect(parseWindsAloft(body, new Date('2026-12-09T13:59:00Z'))).toHaveLength(1);
+    expect(parseWindsAloft(body, new Date('2026-12-09T14:01:00Z'))).toBeNull();
+    expect(parseWindsAloft(body, new Date('2026-12-11T10:00:00Z'))).toBeNull();
   });
 
   it('refuses a reply that is not a forecast', () => {

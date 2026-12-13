@@ -128,3 +128,113 @@ describe('safe altitudes', () => {
     expect(legSafeAltitudes([])).toEqual({ perLegFt: [], routeFt: null });
   });
 });
+
+describe('computeRouteProfile with step climbs', () => {
+  // 900 NM, a fix every 100 NM; the jet climbs 400 ft/NM and descends 320 ft/NM.
+  const ids = ['EGLL', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'LEMD'];
+  const wps = along(ids, 100);
+
+  it('climbs from the fix to the new level and descends from the last level', () => {
+    const profile = computeRouteProfile(wps, 30000, jet, [{ waypointIndex: 3, altitudeFt: 34000 }]);
+    const total = profile.totalDistanceNm;
+    const stepAt = profile.distancesNm[3]!;
+    expect(profile.errors).toEqual([]);
+    expect(profile.ignoredSteps).toEqual([]);
+    expect(profile.finalCruiseFt).toBe(34000);
+    expect(profile.tocDistanceNm).toBeCloseTo(30000 / jet.climbFtPerNm, 1);
+    expect(profile.todDistanceNm).toBeCloseTo(total - 34000 / jet.descentFtPerNm, 1);
+    // C is still at the first level; the climb ends 4000 / 400 = 10 NM after it.
+    expect(profile.altitudesFt.slice(1, 8)).toEqual([
+      30000, 30000, 30000, 34000, 34000, 34000, 34000,
+    ]);
+    expect(profile.stepRamps).toHaveLength(1);
+    expect(profile.stepRamps[0]!.climb).toBe(true);
+    expect(profile.stepRamps[0]!.fromNm).toBeCloseTo(stepAt, 6);
+    expect(profile.stepRamps[0]!.toNm).toBeCloseTo(stepAt + 10, 6);
+    const idents = profile.points.map((p) => p.ident);
+    expect(idents).toEqual([
+      'EGLL',
+      'TOC',
+      'A',
+      'B',
+      'C',
+      'FL340',
+      'D',
+      'E',
+      'F',
+      'G',
+      'TOD',
+      'H',
+      'LEMD',
+    ]);
+    const levelOff = profile.points.find((p) => p.isLevelOff)!;
+    expect(levelOff.altitudeFt).toBe(34000);
+    expect(levelOff.distanceNm).toBeCloseTo(stepAt + 10, 6);
+    expect(profile.points.find((p) => p.isTopOfDescent)!.altitudeFt).toBe(34000);
+  });
+
+  it('steps down at the descent gradient', () => {
+    const profile = computeRouteProfile(wps, 36000, jet, [{ waypointIndex: 4, altitudeFt: 32000 }]);
+    const ramp = profile.stepRamps[0]!;
+    expect(ramp.climb).toBe(false);
+    expect(ramp.toNm - ramp.fromNm).toBeCloseTo(4000 / jet.descentFtPerNm, 6);
+    expect(profile.altitudesFt[4]).toBe(36000);
+    expect(profile.altitudesFt[5]).toBe(32000);
+    expect(profile.todDistanceNm).toBeCloseTo(
+      profile.totalDistanceNm - 32000 / jet.descentFtPerNm,
+      1
+    );
+  });
+
+  it('takes several steps in turn', () => {
+    const profile = computeRouteProfile(wps, 30000, jet, [
+      { waypointIndex: 2, altitudeFt: 32000 },
+      { waypointIndex: 5, altitudeFt: 36000 },
+    ]);
+    expect(profile.ignoredSteps).toEqual([]);
+    expect(profile.altitudesFt.slice(1, 8)).toEqual([
+      30000, 30000, 32000, 32000, 32000, 36000, 36000,
+    ]);
+    expect(profile.finalCruiseFt).toBe(36000);
+  });
+
+  it('ignores a step that starts before the top of climb', () => {
+    // TOC is 75 NM out; a step at the departure's first fix would start in the climb.
+    const short = along(['EGLL', 'X', 'A', 'B', 'C', 'LEMD'], 60);
+    const profile = computeRouteProfile(short, 30000, jet, [
+      { waypointIndex: 1, altitudeFt: 34000 },
+    ]);
+    expect(profile.ignoredSteps).toEqual([0]);
+    expect(profile.stepRamps).toEqual([]);
+    expect(profile.finalCruiseFt).toBe(30000);
+    expect(profile.altitudesFt).toEqual(computeRouteProfile(short, 30000, jet).altitudesFt);
+  });
+
+  it('ignores a step that could not level off before the descent starts', () => {
+    // From H, 100 NM out, the descent from 34 000 ft has already begun.
+    const profile = computeRouteProfile(wps, 30000, jet, [
+      { waypointIndex: 3, altitudeFt: 32000 },
+      { waypointIndex: 8, altitudeFt: 34000 },
+    ]);
+    expect(profile.ignoredSteps).toEqual([1]);
+    expect(profile.finalCruiseFt).toBe(32000);
+    expect(profile.stepRamps).toHaveLength(1);
+  });
+
+  it('ignores a step to the level already flown, and every step when cruise is not reached', () => {
+    const same = computeRouteProfile(wps, 30000, jet, [{ waypointIndex: 3, altitudeFt: 30000 }]);
+    expect(same.ignoredSteps).toEqual([0]);
+    const short = along(['EGLL', 'A', 'EHAM'], 30);
+    const low = computeRouteProfile(short, 30000, jet, [{ waypointIndex: 1, altitudeFt: 34000 }]);
+    expect(low.ignoredSteps).toEqual([0]);
+    expect(low.errors).toEqual(['cruiseNotReached']);
+  });
+
+  it('is the same profile as before without steps', () => {
+    const plain = computeRouteProfile(wps, 30000, jet);
+    expect(plain.stepRamps).toEqual([]);
+    expect(plain.ignoredSteps).toEqual([]);
+    expect(plain.finalCruiseFt).toBe(30000);
+    expect(plain.points.some((p) => p.isLevelOff)).toBe(false);
+  });
+});

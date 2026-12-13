@@ -676,6 +676,8 @@ declare global {
       liveState: () => Promise<LiveRecorderState>;
       setAircraftHint: (hint: AircraftHint | null) => Promise<void>;
       setEnabled: (enabled: boolean) => Promise<void>;
+      /** The cruise altitude of the flight plan on the map, feet; null when none is loaded. */
+      setPlanCruiseAltitude: (feet: number | null) => Promise<void>;
       openFolder: () => Promise<string>;
       update: (
         id: string,

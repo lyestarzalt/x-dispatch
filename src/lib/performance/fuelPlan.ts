@@ -28,7 +28,9 @@ export interface FuelLeg {
   waypointIndex: number | null;
   isTopOfClimb: boolean;
   isTopOfDescent: boolean;
-  /** Stage the leg is flown in. */
+  /** Where a step climb or descent reaches its new level. */
+  isLevelOff: boolean;
+  /** Stage the leg is flown in; a step climb is flown as climb, a step down as descent. */
   stage: ProfileStage;
   altitudeFt: Feet;
   distanceNm: NauticalMiles;
@@ -107,6 +109,7 @@ function flyLegs(
       waypointIndex: point.waypointIndex,
       isTopOfClimb: point.isTopOfClimb,
       isTopOfDescent: point.isTopOfDescent,
+      isLevelOff: point.isLevelOff === true,
       altitudeFt: point.altitudeFt,
       totalNm: point.distanceNm,
     };
@@ -125,7 +128,9 @@ function flyLegs(
     }
     const distanceNm = Math.max(0, point.distanceNm - prev.distanceNm);
     const mid = (point.distanceNm + prev.distanceNm) / 2;
-    const stage: ProfileStage = mid < toc ? 'CLB' : mid > tod ? 'DSC' : 'CRZ';
+    const ramp = route.stepRamps.find((r) => mid > r.fromNm && mid < r.toNm);
+    const stage: ProfileStage =
+      mid < toc ? 'CLB' : mid > tod ? 'DSC' : ramp ? (ramp.climb ? 'CLB' : 'DSC') : 'CRZ';
     const figures = stage === 'CLB' ? perf.climb : stage === 'DSC' ? perf.descent : perf.cruise;
     const altitudeFt = ((point.altitudeFt + prev.altitudeFt) / 2) as Feet;
     const tailwindKt = tailwindAt ? tailwindAt(prev, point, altitudeFt) : null;

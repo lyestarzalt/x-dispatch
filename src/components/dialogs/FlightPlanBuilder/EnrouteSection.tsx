@@ -8,11 +8,14 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { summarizeRouteTokens } from '@/lib/flightplan/builder/routeSummary';
 import { routeForClipboard } from '@/lib/flightplan/builder/routeTokens';
+import type { StepStatus } from '@/lib/flightplan/builder/stepClimbs';
 import type { NatDirection } from '@/lib/flightplan/builder/trackChoice';
 import type { NatFeed } from '@/lib/flightplan/builder/types';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
+import type { Knots } from '@/types/units';
 import { RouteProblem } from './RouteProblem';
 import { Section } from './Section';
+import { StepClimbs } from './StepClimbs';
 import { TrackPicker } from './TrackPicker';
 import type { MarkVisit } from './hooks/usePlanVisit';
 
@@ -25,6 +28,10 @@ interface EnrouteSectionProps {
   selectedTrack: string | null;
   onAutoRoute: () => Promise<void>;
   onPickTrack: (track: string | null) => Promise<void>;
+  /** What became of each step climb filed in the route, in route order. */
+  stepStatuses: StepStatus[];
+  /** The profile's cruise speed, filed with a new step; null without a profile. */
+  cruiseSpeedKt: Knots | null;
 }
 
 /** The route text, its status and what the planner did to it, and the North Atlantic tracks. */
@@ -36,6 +43,8 @@ export function EnrouteSection({
   selectedTrack,
   onAutoRoute,
   onPickTrack,
+  stepStatuses,
+  cruiseSpeedKt,
 }: EnrouteSectionProps) {
   const { t } = useTranslation();
   const departure = usePlanBuilderStore((s) => s.departure);
@@ -162,6 +171,7 @@ export function EnrouteSection({
           </Button>
         </div>
       </div>
+      {hasEndpoints && <StepClimbs statuses={stepStatuses} cruiseSpeedKt={cruiseSpeedKt} />}
       {crossing && natFeed && (
         <TrackPicker
           feed={natFeed}

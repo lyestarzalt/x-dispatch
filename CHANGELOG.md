@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Fuel planning for any aircraft you have flown.** X-Dispatch measures speeds, climb and descent rates and fuel flow on your flights and plans with them once climb, cruise and descent are covered; Settings → Flight planner lists each type and what it still needs.
+- **Takeoff time in the flight planner.** Type it in UTC under the route: the landing time, the nav log's ETA at every fix, the winds aloft and the daylight follow it.
+- **Step climbs in the flight planner.** Add a change of cruise level at any fix, or paste a route that files one (`SFD/N0450F360`); the profile, the nav log and the saved plan follow it.
 - **Edit a SimBrief route in X-Dispatch.** Edit in planner on the SimBrief card copies the plan into the planner to remove fixes or pick another SID or STAR; the plan on SimBrief stays as it was.
 - **Companion app form checks the path as you type.** A path with no program behind it is flagged before saving, and a ? beside Arguments, Working directory and Delay says what each is for.
 - **Landing report folds to a small pill instead of disappearing.** Click the pill to open the report again; it stays until closed or the next flight starts.

@@ -52,6 +52,7 @@ export const REMOTE_ALLOWED_CHANNELS: readonly string[] = [
   'flights:liveState',
   'flights:setAircraftHint',
   'flights:setEnabled',
+  'flights:setPlanCruiseAltitude',
   'get-airport-data',
   'get-airports',
   'launcher:getAircraft',

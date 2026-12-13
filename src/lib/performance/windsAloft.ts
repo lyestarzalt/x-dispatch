@@ -76,7 +76,8 @@ export function windsAloftUrl(points: LatLon[]): string {
     hourly,
     wind_speed_unit: 'kn',
     timezone: 'GMT',
-    forecast_days: '2',
+    // Today and the two days after: a takeoff planned for tomorrow and a long flight from it.
+    forecast_days: '3',
   });
   return `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
 }
@@ -93,8 +94,14 @@ function numberAt(series: unknown, index: number): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-/** The forecast hour nearest `now` for each point; null when the reply is not one. */
-export function parseWindsAloft(body: string, now: Date): WindSample[] | null {
+/** A forecast hour further than this from the time asked for is not a forecast for it. */
+const MAX_HOUR_GAP_MS = 3 * 3_600_000;
+
+/**
+ * The forecast hour nearest `at` for each point; with one time per point, each point at its
+ * own. Null when the reply is not a forecast or does not reach the time asked for.
+ */
+export function parseWindsAloft(body: string, at: Date | readonly Date[]): WindSample[] | null {
   let json: unknown;
   try {
     json = JSON.parse(body);
@@ -103,7 +110,9 @@ export function parseWindsAloft(body: string, now: Date): WindSample[] | null {
   }
   const locations = (Array.isArray(json) ? json : [json]) as OpenMeteoLocation[];
   const samples: WindSample[] = [];
-  for (const loc of locations) {
+  for (const [index, loc] of locations.entries()) {
+    const when = at instanceof Date ? at : (at[index] ?? at[at.length - 1]);
+    if (!when) return null;
     const times = loc?.hourly?.time;
     if (
       typeof loc?.latitude !== 'number' ||
@@ -115,13 +124,13 @@ export function parseWindsAloft(body: string, now: Date): WindSample[] | null {
     let hour = -1;
     let best = Infinity;
     times.forEach((t, i) => {
-      const gap = Math.abs(Date.parse(`${String(t)}Z`) - now.getTime());
+      const gap = Math.abs(Date.parse(`${String(t)}Z`) - when.getTime());
       if (gap < best) {
         best = gap;
         hour = i;
       }
     });
-    if (hour < 0) return null;
+    if (hour < 0 || best > MAX_HOUR_GAP_MS) return null;
     const u: (number | null)[] = [];
     const v: (number | null)[] = [];
     for (const p of WIND_LEVELS_HPA) {

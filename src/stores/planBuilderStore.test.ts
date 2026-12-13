@@ -358,6 +358,17 @@ describe('planBuilderStore — persisted filter', () => {
     const migrated = migratePlanBuilderState({}, 1) as Record<string, unknown>;
     expect(migrated.exploreMinStand).toBe('any');
     expect(migrated.planAircraft).toBeNull();
+    expect(migrated.takeoffTimeMs).toBeNull();
+  });
+
+  it('gives a v6 draft no takeoff time and keeps the rest', () => {
+    const migrated = migratePlanBuilderState(
+      { routeText: 'SUGOL/N0450F360', cruiseAltitudeFt: 34000 },
+      6
+    ) as Record<string, unknown>;
+    expect(migrated.takeoffTimeMs).toBeNull();
+    expect(migrated.routeText).toBe('SUGOL/N0450F360');
+    expect(migrated.cruiseAltitudeFt).toBe(34000);
   });
 
   it('gives a v4 draft no picked aircraft, drops its old class pick and keeps the rest', () => {

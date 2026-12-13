@@ -1,3 +1,4 @@
+import { PerformanceCollector } from '@/lib/performance/recorded';
 import { haversineDistance } from '@/lib/utils/geomath';
 import { FEET_PER_METER, KNOTS_PER_MPS, METERS_PER_NM } from '@/lib/utils/units/constants';
 import type {
@@ -10,7 +11,7 @@ import type {
   LiveRecorderState,
   TrackPointTuple,
 } from '@/types/flightRecorder';
-import type { Meters } from '@/types/units';
+import type { Feet, Meters } from '@/types/units';
 import type { FlightStore } from './flightStore';
 import { FrameAssembler, type SimFrame } from './frames';
 import { LandingDetector } from './landingDetector';
@@ -54,6 +55,8 @@ export class FlightRecorder {
   private lastPointSimT = -Infinity;
   private lastFrame: SimFrame | null = null;
   private airTimeMs = 0;
+  private performance = new PerformanceCollector();
+  private planCruiseFt: Feet | null = null;
   private aircraftLookup: Promise<void> | null = null;
   private disconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -73,6 +76,11 @@ export class FlightRecorder {
       this.flight.aircraft = { icao: hint.icao, name: hint.name, livery: hint.livery };
       this.persistSummary('flightUpdated');
     }
+  }
+
+  /** The cruise altitude of the flight plan on the map; null when none is loaded. */
+  setPlanCruiseAltitude(feet: Feet | null): void {
+    this.planCruiseFt = feet;
   }
 
   onDataref(name: string, value: number | number[]): void {
@@ -118,6 +126,9 @@ export class FlightRecorder {
     if (update.changed && this.flight) {
       this.deps.emit({ type: 'phase', flightId: this.flight.id, phase: update.phase });
     }
+
+    // Fed before the flight opens too: taxi fuel counts from engine start, not first movement.
+    this.performance.push(frame);
 
     if (this.flight && !frame.paused && !frame.replay) {
       this.accumulate(frame);
@@ -203,6 +214,7 @@ export class FlightRecorder {
       landingCount: 0,
       pointCount: 0,
       preview: [],
+      performance: null,
     };
     this.track = [];
     this.pending = [];
@@ -260,6 +272,8 @@ export class FlightRecorder {
     flight.blockTimeSec = Math.max(0, Math.round((flight.endedAt - flight.startedAt) / 1000));
     flight.airTimeSec = Math.round(this.airTimeMs / 1000);
     flight.fuelEndKg = last?.fuelKg ?? null;
+    flight.performance = this.performance.result(this.planCruiseFt);
+    this.performance = new PerformanceCollector();
     flight.status = flight.pointCount < 2 ? 'aborted' : status;
     if (!flight.arrival && last?.onGroundAny) {
       flight.arrival = this.deps.nearestAirport(last.lat, last.lon, AIRPORT_SEARCH_RADIUS_M);

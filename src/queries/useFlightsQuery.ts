@@ -1,10 +1,17 @@
 import { useEffect } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import i18n from 'i18next';
+import { toast } from 'sonner';
 import { buildUnitFormatters } from '@/hooks/useUnits';
 import type { FlightEditInput } from '@/lib/flightRecorder/flightEdit';
+import { cruiseAltitudeFor } from '@/lib/flightplan/profile/cruiseAltitude';
+import { builtinProfile } from '@/lib/performance/builtin';
+import { givesFuelPlanning } from '@/lib/performance/recorded';
 import type { FeetPerMinute } from '@/lib/utils/units';
+import { useAppStore } from '@/stores/appStore';
+import { useFlightPlanStore } from '@/stores/flightPlanStore';
 import { useFlightRecorderStore } from '@/stores/flightRecorderStore';
+import { usePerformanceStore } from '@/stores/performanceStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 
 export const flightKeys = {
@@ -94,6 +101,14 @@ export function useFlightRecorderStream(): void {
     void window.flightsAPI.setEnabled(recording);
   }, [recording]);
 
+  // The recorder splits a flight at the cruise altitude of the plan on the map.
+  const planCruiseFt = useFlightPlanStore((s) =>
+    s.fmsData ? cruiseAltitudeFor(s.fmsData, s.cruiseAltitude) : null
+  );
+  useEffect(() => {
+    void window.flightsAPI.setPlanCruiseAltitude(planCruiseFt);
+  }, [planCruiseFt]);
+
   useEffect(() => {
     const { setLive, applyEvent } = useFlightRecorderStore.getState();
     let cancelled = false;
@@ -117,6 +132,31 @@ export function useFlightRecorderStream(): void {
           silent: true,
         });
         notification.onclick = () => window.focus();
+      }
+      if (event.type === 'flightEnded') {
+        const ended = event.flight;
+        // The list is read again so it holds the flight that just ended.
+        void queryClient
+          .fetchQuery({ ...flightsListQuery, staleTime: 0 })
+          .then((flights) => {
+            const hasProfile = (icao: string) =>
+              builtinProfile(icao) !== undefined || icao in usePerformanceStore.getState().profiles;
+            if (!givesFuelPlanning(flights, ended, hasProfile)) return;
+            toast(
+              i18n.t('planBuilder.fuelPlan.measuredNotice', {
+                aircraft: ended.aircraft.name ?? ended.aircraft.icao,
+              }),
+              {
+                description: i18n.t('planBuilder.fuelPlan.measuredNoticeHint'),
+                duration: 20_000,
+                action: {
+                  label: i18n.t('planBuilder.fuelPlan.measuredReview'),
+                  onClick: () => useAppStore.getState().openSettings('planner'),
+                },
+              }
+            );
+          })
+          .catch(() => undefined);
       }
       if (event.type !== 'track' && event.type !== 'phase') {
         void queryClient.invalidateQueries({ queryKey: flightKeys.all });

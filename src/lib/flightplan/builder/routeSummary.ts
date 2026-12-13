@@ -1,3 +1,4 @@
+import { splitSpeedLevel } from './routeTokens';
 import type { RouteIssue, RouteToken } from './types';
 
 export interface IndexedToken {
@@ -13,7 +14,7 @@ export interface RouteTokenSummary {
   routeIssues: RouteIssue[];
   /** Airways used as typed but flagged; a partial track is explained by the track picker. */
   checks: IndexedToken[];
-  /** Tokens the lexer trimmed, so the pilot can see the speed and level notes were dropped. */
+  /** Tokens whose note was dropped (a change to VFR), so the pilot can see it was. */
   trimmed: IndexedToken[];
   /** Fixes and airways in use (ok or flagged). */
   fixCount: number;
@@ -33,7 +34,10 @@ export function summarizeRouteTokens(tokens: readonly RouteToken[]): RouteTokenS
     checks: indexed.filter(
       ({ token }) => token.status === 'warning' && token.issue !== 'trackPartial'
     ),
-    trimmed: indexed.filter(({ token }) => token.original),
+    // A note with a level is a step climb, which the plan flies; only the rest is dropped.
+    trimmed: indexed.filter(
+      ({ token }) => token.original && !splitSpeedLevel(token.original)?.level
+    ),
     fixCount: tokens.filter((tk) => used(tk) && tk.kind !== 'airway').length,
     airwayCount: tokens.filter((tk) => used(tk) && tk.kind === 'airway').length,
   };
