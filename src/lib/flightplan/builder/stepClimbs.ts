@@ -5,6 +5,7 @@
  */
 import { FEET_PER_METER } from '@/lib/utils/units/constants';
 import type { Feet, Knots } from '@/types/units';
+import { alignRouteTokens } from './routeEdit';
 import { splitSpeedLevel, tokenizeRoute } from './routeTokens';
 
 /** A level change as the route files it: the fix it starts at and the new level. */
@@ -143,16 +144,7 @@ export function setRouteStep(
 ): string | null {
   const target = enroute[waypointIndex];
   if (!target) return null;
-  const tokens = routeText.trim().split(/\s+/).filter(Boolean);
-  // Which waypoint each token names, walking both in order; -1 for airways and DCT.
-  const named: number[] = [];
-  let from = 0;
-  for (const raw of tokens) {
-    const text = (splitSpeedLevel(raw.toUpperCase())?.text ?? raw).toUpperCase();
-    const index = enroute.findIndex((w, i) => i >= from && w.id.toUpperCase() === text);
-    named.push(index);
-    if (index >= 0) from = index + 1;
-  }
+  const { tokens, named } = alignRouteTokens(routeText, enroute);
   const withNote = (ident: string) => (note ? `${ident}/${note}` : ident);
 
   const at = named.indexOf(waypointIndex);
