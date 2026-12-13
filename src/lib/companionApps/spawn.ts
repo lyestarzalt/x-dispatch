@@ -1,5 +1,6 @@
 import { type ChildProcess, spawn } from 'child_process';
 import * as fs from 'fs';
+import * as os from 'os';
 import { errorMessage } from '@/lib/utils/errors';
 import logger from '@/lib/utils/logger';
 import {
@@ -10,6 +11,8 @@ import {
   splitArguments,
   windowsPowerShellPath,
 } from './startProcess';
+import { XPME_PROGRAM_NAME, isSuggestedPath, resolveSuggestedPath } from './suggested';
+import { findInstalledProgram } from './windowsInstalls';
 
 export interface SpawnInput {
   exePath: string;
@@ -54,9 +57,10 @@ const WINDOWS_LAUNCH_TIMEOUT_MS = 120_000;
  * app is spawned detached, the way GitHub Desktop starts an editor.
  */
 export async function launchCompanionApp(
-  input: SpawnInput,
+  requested: SpawnInput,
   deps: LaunchDeps = {}
 ): Promise<SpawnResult> {
+  const input = await withInstalledPath(requested);
   if (isMacAppBundle(input.exePath)) return startMacAppBundle(input);
   if (!isFile(input.exePath)) {
     logger.main.warn(`companionApps refused launch: no file at ${input.exePath}`);
@@ -73,6 +77,29 @@ export async function launchCompanionApp(
     return spawnDetached(input);
   }
   return startProcess(input, powerShell, deps.timeoutMs ?? WINDOWS_LAUNCH_TIMEOUT_MS);
+}
+
+/**
+ * A path saved from a suggestion that is not on disk moves to where the app is
+ * installed: one of its installer's usual folders, or on Windows the folder its
+ * uninstall entry names.
+ */
+async function withInstalledPath(input: SpawnInput): Promise<SpawnInput> {
+  const env = { LOCALAPPDATA: process.env.LOCALAPPDATA, HOME: os.homedir() };
+  let exePath = resolveSuggestedPath(input.exePath, process.platform, {
+    env,
+    exists: (p) => fs.existsSync(p),
+  });
+  if (
+    exePath === input.exePath &&
+    !fs.existsSync(exePath) &&
+    isSuggestedPath(exePath, process.platform, env)
+  ) {
+    exePath = (await findInstalledProgram(XPME_PROGRAM_NAME)) ?? exePath;
+  }
+  if (exePath === input.exePath) return input;
+  logger.main.info(`companionApps: ${input.exePath} is not installed there, using ${exePath}`);
+  return { ...input, exePath };
 }
 
 function isFile(filePath: string): boolean {

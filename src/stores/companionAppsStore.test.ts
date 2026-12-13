@@ -78,9 +78,26 @@ describe('companionAppsStore', () => {
 });
 
 describe('migrateCompanionApps', () => {
-  // XPME installs to "X-Plane Map Enhancement\X-Plane Map Enhancement.exe"; up to
-  // 2.24 the suggestion pointed at a folder that does not exist, and every launch
-  // of an entry saved from it said the file was missing.
+  // XPME installs as "XPlane Map Enhancement"; up to 2.24 every suggestion spelled
+  // it differently, and every launch of an entry saved from one said the file was missing.
+  it('moves an XPME entry saved from the old macOS suggestion to the real bundle', () => {
+    const migrated = migrateCompanionApps(
+      {
+        tools: [
+          {
+            id: 'a',
+            name: 'X-Plane Map Enhancement',
+            exePath: '/Applications/X-Plane Map Enhancement.app',
+            autoLaunch: true,
+            delayBeforeXPlaneSec: 10,
+          },
+        ],
+      },
+      1
+    );
+    expect(migrated.tools[0]!.exePath).toBe('/Applications/XPlane Map Enhancement.app');
+  });
+
   it('moves an XPME entry saved from the old Windows suggestion to the real path', () => {
     const migrated = migrateCompanionApps(
       {
@@ -104,7 +121,7 @@ describe('migrateCompanionApps', () => {
       1
     );
     expect(migrated.tools.map((t) => t.exePath)).toEqual([
-      'C:\\Program Files\\X-Plane Map Enhancement\\X-Plane Map Enhancement.exe',
+      'C:\\Program Files\\XPlane Map Enhancement\\XPlane Map Enhancement.exe',
       'D:\\Tools\\x.exe',
     ]);
   });

@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Companion apps no longer reported as missing.** On Mac, an app picked from Applications would not open; on Windows, X-Plane Map Enhancement added from the suggestion pointed at the wrong folder.
+- **Companion apps no longer reported as missing.** On Mac, an app picked from Applications would not open; X-Plane Map Enhancement added from the suggestion is now found where it is installed.
 - **Add-on installs no longer fail on a file named CON on Windows.** Windows cannot create that file, so it is now skipped; the DWSim ATR failed every time.
 - **No crash on connecting to X-Plane on older processors.** 2.24.0 closed as soon as X-Plane sent data on some older CPUs.
 - **Custom Scenery list no longer out of date.** A pack removed in Explorer or Finder stayed in the list, and deleting it failed.

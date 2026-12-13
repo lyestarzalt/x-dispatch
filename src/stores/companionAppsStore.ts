@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { XPME_WINDOWS_PATH, XPME_WINDOWS_PATH_BEFORE_2_25 } from '@/lib/companionApps/suggested';
+import { replacedSuggestion } from '@/lib/companionApps/suggested';
 import { uuid } from '@/lib/utils/uuid';
 import type { Seconds } from '@/types/units';
 
@@ -26,16 +26,18 @@ interface PersistedCompanionApps {
 }
 
 /**
- * v1 → v2: an XPME entry saved from the old Windows suggestion points at a folder
- * XPME never installs to; it moves to the real one. A path the pilot chose stays.
+ * v1 → v2: an XPME entry saved from an older suggestion points where XPME never
+ * installs; it moves to the current one. A path the pilot chose stays. The launcher
+ * still looks for the app if the current suggestion is not where it is installed.
  */
 export function migrateCompanionApps(persisted: unknown, version: number): PersistedCompanionApps {
   const state = (persisted ?? { tools: [] }) as PersistedCompanionApps;
   let tools = state.tools ?? [];
   if (version < 2) {
-    tools = tools.map((t) =>
-      t.exePath === XPME_WINDOWS_PATH_BEFORE_2_25 ? { ...t, exePath: XPME_WINDOWS_PATH } : t
-    );
+    tools = tools.map((t) => {
+      const current = replacedSuggestion(t.exePath);
+      return current ? { ...t, exePath: current } : t;
+    });
   }
   return { ...state, tools };
 }
