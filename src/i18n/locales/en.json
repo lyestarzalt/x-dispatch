@@ -2325,7 +2325,8 @@
   "flightInfoPanel": {
     "expand": "Expand flight panel",
     "collapse": "Collapse flight panel",
-    "clear": "Clear flight plan"
+    "clear": "Clear flight plan",
+    "editInPlanner": "Edit in planner"
   },
   "weightBalance": {
     "title": "Weight & Fuel",

@@ -2325,7 +2325,8 @@
   "flightInfoPanel": {
     "expand": "Déplier le panneau de vol",
     "collapse": "Replier le panneau de vol",
-    "clear": "Effacer le plan de vol"
+    "clear": "Effacer le plan de vol",
+    "editInPlanner": "Modifier dans le planificateur"
   },
   "weightBalance": {
     "title": "Masse & Carburant",

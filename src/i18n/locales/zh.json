@@ -2325,7 +2325,8 @@
   "flightInfoPanel": {
     "expand": "展开飞行面板",
     "collapse": "收起飞行面板",
-    "clear": "清除飞行计划"
+    "clear": "清除飞行计划",
+    "editInPlanner": "在规划器中编辑"
   },
   "weightBalance": {
     "title": "重量与燃油",

@@ -2325,7 +2325,8 @@
   "flightInfoPanel": {
     "expand": "Unfurl the flight panel",
     "collapse": "Furl the flight panel",
-    "clear": "Scuttle the flight plan"
+    "clear": "Scuttle the flight plan",
+    "editInPlanner": "Change it on th' chart table"
   },
   "weightBalance": {
     "title": "Booty & Grog",

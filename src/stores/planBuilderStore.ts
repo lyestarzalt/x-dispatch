@@ -138,11 +138,11 @@ interface PlanBuilderState extends PlanDraft {
   /** Procedures moved out of the route text since it was last typed. */
   routeNotes: RouteNote[];
   addRouteNote: (note: RouteNote) => void;
-  /** Procedures a loaded .fms file names, until the dialog has matched them against the airport data. */
+  /** Procedures a loaded .fms file or SimBrief OFP names, until the dialog has matched them against the airport data. */
   filedProcedures: FiledProcedures | null;
   setFiledProcedures: (filed: FiledProcedures | null) => void;
-  /** Starts the planner over on a loaded .fms file; the dialog resolves and draws it from there. */
-  loadFromFms: (draft: FmsDraft) => void;
+  /** Starts the planner over on a plan filed elsewhere (.fms file, SimBrief OFP); the dialog resolves and draws it from there. */
+  loadFiledPlan: (draft: FmsDraft) => void;
   /** The network whose pilot filed the current route text, when it came from one. */
   routeSource: NetworkId | null;
   setRouteSource: (source: NetworkId | null) => void;
@@ -323,7 +323,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       setLinkAirac: (cycle) => set({ linkAirac: cycle }),
       filedProcedures: null,
       setFiledProcedures: (filed) => set({ filedProcedures: filed }),
-      loadFromFms: (draft) => {
+      loadFiledPlan: (draft) => {
         get().rememberPlan();
         clearDrawnPlan(get().departure, get().arrival);
         resolvedDraft = null;
@@ -332,7 +332,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           undoDraft: null,
           departure: draft.departure,
           arrival: draft.arrival,
-          alternate: null,
+          alternate: draft.alternate ?? null,
           routeText: draft.routeText,
           cruiseAltitudeFt: draft.cruiseAltitudeFt,
           filedProcedures: draft.filed,

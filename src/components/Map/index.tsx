@@ -407,7 +407,7 @@ export default function Map({ airports }: MapProps) {
       <MeasureLabel mapRef={mapRef} />
 
       {/* Flight Info Panel - shows SimBrief data when loaded */}
-      <FlightInfoPanel />
+      <FlightInfoPanel airports={airports} />
 
       {/* Flight planner - docked left, the map is its live preview */}
       <SectionErrorBoundary name="FlightPlanBuilder">

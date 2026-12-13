@@ -270,7 +270,7 @@ describe('planBuilderStore — loading an .fms file', () => {
   };
 
   it('opens the planner on the file: ends, runways, route, cruise and the filed procedures', () => {
-    usePlanBuilderStore.getState().loadFromFms(draft);
+    usePlanBuilderStore.getState().loadFiledPlan(draft);
     const state = usePlanBuilderStore.getState();
     expect(state.isOpen).toBe(true);
     expect(state.departure).toMatchObject({ icao: 'LFMC', runway: '13' });
@@ -289,15 +289,20 @@ describe('planBuilderStore — loading an .fms file', () => {
       alternate: LFMC as PlanEndpoint,
       procedures: { sid: {} as never },
     });
-    usePlanBuilderStore.getState().loadFromFms(draft);
+    usePlanBuilderStore.getState().loadFiledPlan(draft);
     const state = usePlanBuilderStore.getState();
     expect(useFlightPlanStore.getState().fmsData).toBeNull();
     expect(state.alternate).toBeNull();
     expect(state.procedures).toEqual({});
   });
 
+  it('keeps the alternate a SimBrief plan names', () => {
+    usePlanBuilderStore.getState().loadFiledPlan({ ...draft, alternate: LFMC as PlanEndpoint });
+    expect(usePlanBuilderStore.getState().alternate).toMatchObject({ icao: 'LFMC' });
+  });
+
   it('forgets the filed procedures once the dialog has taken them', () => {
-    usePlanBuilderStore.getState().loadFromFms(draft);
+    usePlanBuilderStore.getState().loadFiledPlan(draft);
     usePlanBuilderStore.getState().setFiledProcedures(null);
     expect(usePlanBuilderStore.getState().filedProcedures).toBeNull();
   });

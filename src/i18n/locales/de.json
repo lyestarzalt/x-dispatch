@@ -2325,7 +2325,8 @@
   "flightInfoPanel": {
     "expand": "Flugpanel ausklappen",
     "collapse": "Flugpanel einklappen",
-    "clear": "Flugplan verwerfen"
+    "clear": "Flugplan verwerfen",
+    "editInPlanner": "Im Planer bearbeiten"
   },
   "weightBalance": {
     "title": "Gewicht & Treibstoff",

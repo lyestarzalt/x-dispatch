@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, ChevronLeft, ChevronRight, FileText, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, FileText, Route, X } from 'lucide-react';
 import { IcaoLink } from '@/components/IcaoLink';
 import { useSendWidgetsBack } from '@/components/Map/hooks/useFrontWidget';
 import { StripToggle } from '@/components/layout/FlightPlanBar/StripToggle';
@@ -8,19 +8,26 @@ import { SimbriefLogo } from '@/components/ui/SimbriefLogo';
 import { Button } from '@/components/ui/button';
 import { IcaoCode } from '@/components/ui/icao-code';
 import { useOfpUnits } from '@/hooks/useOfpUnits';
+import { editOfpInPlanner } from '@/lib/flightplan/importOfp';
 import { primaryAlternate } from '@/lib/simbrief/ofp';
 import type { NauticalMiles } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
+import type { Airport } from '@/lib/xplaneServices/dataService';
 import { formatFlightTime } from '@/queries/useSimbriefQuery';
 import { useAppStore } from '@/stores/appStore';
 import { useFlightPlanStore } from '@/stores/flightPlanStore';
 
+interface FlightInfoPanelProps {
+  airports: Airport[];
+}
+
 /**
  * The imported SimBrief plan, in the corner of the map: the route, its alternate, four
- * figures, and a button to the full briefing. Everything else lives in the briefing dialog,
- * one click away, so this card never has to repeat it.
+ * figures, a button to edit the route in the planner and one to the full briefing.
+ * Everything else lives in the briefing dialog, one click away, so this card never has to
+ * repeat it.
  */
-function FlightInfoPanel() {
+function FlightInfoPanel({ airports }: FlightInfoPanelProps) {
   const { t } = useTranslation();
   const sendWidgetsBack = useSendWidgetsBack();
   const simbriefData = useFlightPlanStore((s) => s.simbriefData);
@@ -196,15 +203,28 @@ function FlightInfoPanel() {
             ))}
           </dl>
 
-          <Button
-            variant="secondary"
-            size="sm"
-            className="w-full gap-2"
-            onClick={() => openSimbriefDialog()}
-          >
-            <FileText className="h-4 w-4" />
-            {t('simbrief.openFullBriefing')}
-          </Button>
+          <div className="flex flex-col gap-2">
+            {/* The planner draws its own plan in place of this one once the route resolves.
+                The OFP always has the airport positions the map plan is drawn from. */}
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full gap-2"
+              onClick={() => editOfpInPlanner(simbriefData, airports)}
+            >
+              <Route className="h-4 w-4" />
+              <span className="truncate">{t('flightInfoPanel.editInPlanner')}</span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full gap-2"
+              onClick={() => openSimbriefDialog()}
+            >
+              <FileText className="h-4 w-4" />
+              <span className="truncate">{t('simbrief.openFullBriefing')}</span>
+            </Button>
+          </div>
         </div>
       </div>
     </div>

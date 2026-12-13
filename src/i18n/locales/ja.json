@@ -2325,7 +2325,8 @@
   "flightInfoPanel": {
     "expand": "フライトパネルを開く",
     "collapse": "フライトパネルを閉じる",
-    "clear": "フライトプランを消去"
+    "clear": "フライトプランを消去",
+    "editInPlanner": "プランナーで編集"
   },
   "weightBalance": {
     "title": "重量と燃料",
