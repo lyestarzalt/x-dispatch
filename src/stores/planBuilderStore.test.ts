@@ -361,6 +361,16 @@ describe('planBuilderStore — persisted filter', () => {
     expect(migrated.takeoffTimeMs).toBeNull();
   });
 
+  it('carries a version 7 draft into version 8 as it is, the custom final at its defaults', () => {
+    const arrival = { icao: 'EGLL', latitude: 51.4775, longitude: -0.4614, runway: '27L' };
+    const migrated = migratePlanBuilderState(
+      { arrival, routeText: 'LAM', takeoffTimeMs: null },
+      7
+    ) as Record<string, unknown>;
+    expect(migrated.arrival).toEqual(arrival);
+    expect(migrated.routeText).toBe('LAM');
+  });
+
   it('gives a v6 draft no takeoff time and keeps the rest', () => {
     const migrated = migratePlanBuilderState(
       { routeText: 'SUGOL/N0450F360', cruiseAltitudeFt: 34000 },

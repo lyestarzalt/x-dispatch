@@ -1,10 +1,20 @@
 import type { EnrichedFlightPlan, FMSFlightPlan, RunwayEnd } from '@/types/fms';
-import type { Feet, NauticalMiles } from '@/types/units';
+import type { Degrees, Feet, NauticalMiles } from '@/types/units';
 
 /** A published procedure picked by name plus its enroute transition, if any. */
 export interface ProcedureChoice {
   name: string;
   transition: string | null;
+}
+
+/** A final set by the pilot in place of a published approach. */
+export interface CustomFinal {
+  /** From the start of the final to the runway threshold, [0.5, 20]. */
+  distanceNm: NauticalMiles;
+  /** Height above the airport at the start of the final, [100, 10000]. */
+  heightFt: Feet;
+  /** Turn of the final course from the runway heading, positive to the right, [-90, 90]. */
+  offsetDeg: Degrees;
 }
 
 /** One end of the plan: an airport with coordinates, plus runway and procedures once chosen. */
@@ -21,6 +31,8 @@ export interface PlanEndpoint {
   /** Arrival only. */
   star?: ProcedureChoice;
   approach?: ProcedureChoice;
+  /** Arrival only: the figures of the custom final, kept while another approach is chosen. */
+  customFinal?: CustomFinal;
 }
 
 /** What the user typed or picked. Persisted so a half-built plan survives a restart. */

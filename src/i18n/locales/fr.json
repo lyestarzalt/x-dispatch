@@ -410,6 +410,13 @@
         "notOnRoute": "{{fix}} n'est pas sur la route, ce palier n'est donc pas volé.",
         "notFlown": "Non volé : le palier commence avant la fin de la montée ou ne laisse pas la place de se stabiliser avant la descente."
       }
+    },
+    "customFinal": {
+      "name": "Finale personnalisée",
+      "length": "Longueur de la finale ({{unit}})",
+      "height": "Hauteur au-dessus du terrain ({{unit}})",
+      "offset": "Décalage (°)",
+      "summary": "Route finale {{course}}, pente {{slope}}°"
     }
   },
   "toolbar": {

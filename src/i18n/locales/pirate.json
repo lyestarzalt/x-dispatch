@@ -410,6 +410,13 @@
         "notOnRoute": "{{fix}} be not on the route, so this step won't be flown.",
         "notFlown": "Not flown: the step starts afore the top o' climb, or leaves no room to level off afore the descent."
       }
+    },
+    "customFinal": {
+      "name": "Yer own final",
+      "length": "Length o' the final ({{unit}})",
+      "height": "Height above the harbour ({{unit}})",
+      "offset": "Offset (°)",
+      "summary": "Final course {{course}}, slope {{slope}}°"
     }
   },
   "toolbar": {

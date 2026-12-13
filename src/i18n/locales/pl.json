@@ -410,6 +410,13 @@
         "notOnRoute": "{{fix}} nie leży na trasie, więc ten stopień nie zostanie wykonany.",
         "notFlown": "Niewykonany: stopień zaczyna się przed końcem wznoszenia albo nie zostawia miejsca na wyrównanie przed zniżaniem."
       }
+    },
+    "customFinal": {
+      "name": "Własna prosta",
+      "length": "Długość prostej ({{unit}})",
+      "height": "Wysokość nad lotniskiem ({{unit}})",
+      "offset": "Odchylenie (°)",
+      "summary": "Kurs końcowy {{course}}, nachylenie {{slope}}°"
     }
   },
   "toolbar": {

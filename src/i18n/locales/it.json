@@ -410,6 +410,13 @@
         "notOnRoute": "{{fix}} non è sulla rotta, quindi questo gradino non viene volato.",
         "notFlown": "Non volato: il gradino inizia prima della fine della salita o non lascia spazio per livellare prima della discesa."
       }
+    },
+    "customFinal": {
+      "name": "Finale personalizzato",
+      "length": "Lunghezza del finale ({{unit}})",
+      "height": "Altezza sull'aeroporto ({{unit}})",
+      "offset": "Scostamento (°)",
+      "summary": "Rotta finale {{course}}, pendenza {{slope}}°"
     }
   },
   "toolbar": {

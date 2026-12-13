@@ -410,6 +410,13 @@
         "notOnRoute": "{{fix}} is not on the route, so this step is not flown.",
         "notFlown": "Not flown: the step starts before the top of climb, or leaves no room to level off before the descent."
       }
+    },
+    "customFinal": {
+      "name": "Custom final",
+      "length": "Final length ({{unit}})",
+      "height": "Height above airport ({{unit}})",
+      "offset": "Offset (°)",
+      "summary": "Final course {{course}}, slope {{slope}}°"
     }
   },
   "toolbar": {

@@ -410,6 +410,13 @@
         "notOnRoute": "{{fix}} no está en la ruta, así que este escalón no se vuela.",
         "notFlown": "No se vuela: el escalón empieza antes del fin del ascenso o no deja sitio para nivelar antes del descenso."
       }
+    },
+    "customFinal": {
+      "name": "Final propia",
+      "length": "Longitud de la final ({{unit}})",
+      "height": "Altura sobre el aeropuerto ({{unit}})",
+      "offset": "Desvío (°)",
+      "summary": "Rumbo final {{course}}, pendiente {{slope}}°"
     }
   },
   "toolbar": {

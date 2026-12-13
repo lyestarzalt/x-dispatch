@@ -410,6 +410,13 @@
         "notOnRoute": "{{fix}} 不在航路上，因此不执行此阶梯。",
         "notFlown": "不执行：阶梯在爬升顶点之前开始，或在下降前没有改平的余量。"
       }
+    },
+    "customFinal": {
+      "name": "自定义五边",
+      "length": "五边长度 ({{unit}})",
+      "height": "高于机场的高度 ({{unit}})",
+      "offset": "偏置 (°)",
+      "summary": "最后进近航向 {{course}},下滑角 {{slope}}°"
     }
   },
   "toolbar": {

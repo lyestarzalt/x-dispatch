@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlaneLanding, PlaneTakeoff } from 'lucide-react';
 import { useUnits } from '@/hooks/useUnits';
+import { CUSTOM_FINAL_NAME } from '@/lib/flightplan/builder/customApproach';
 import { greatCircleNm } from '@/lib/flightplan/builder/geometry';
 import { formatApproachName } from '@/lib/parsers/nav/approachName';
 import { chartTitleTags } from '@/lib/parsers/nav/faaChartIndex';
@@ -11,6 +12,7 @@ import { usePlanBuilderStore } from '@/stores/planBuilderStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { ResolvedProcedure } from '@/types/navigation';
 import { AirportPicker } from './AirportPicker';
+import { CustomFinalFields } from './CustomFinalFields';
 import { EndpointLabel } from './EndpointLabel';
 import { Field } from './Field';
 import { ProcedureSelect } from './ProcedureSelect';
@@ -18,10 +20,6 @@ import { RunwaySelect } from './RunwaySelect';
 import { WindHint } from './WindHint';
 
 const FIELD_CLASS = 'h-9 w-full font-mono text-sm';
-
-/** The approach picker shows chart-style names; the chosen value stays the raw identifier. */
-const approachLabel = (p: ResolvedProcedure) =>
-  formatApproachName(p.name, p.approachType, p.approachQualifier2, p.orLocalizer, p.helicopter);
 
 type Choice = Parameters<ReturnType<typeof usePlanBuilderStore.getState>['setProcedureChoice']>[1];
 
@@ -125,6 +123,20 @@ export function ArrivalSection({ airports, stars, approaches }: ArrivalSectionPr
     (choice: Choice) => setProcedureChoice('star', choice),
     [setProcedureChoice]
   );
+  // The approach picker shows chart-style names; the chosen value stays the raw identifier.
+  const approachLabel = useCallback(
+    (p: ResolvedProcedure) =>
+      p.custom
+        ? t('planBuilder.customFinal.name')
+        : formatApproachName(
+            p.name,
+            p.approachType,
+            p.approachQualifier2,
+            p.orLocalizer,
+            p.helicopter
+          ),
+    [t]
+  );
   const onApproachChange = useCallback(
     (choice: Choice) => setProcedureChoice('approach', choice),
     [setProcedureChoice]
@@ -172,6 +184,9 @@ export function ArrivalSection({ airports, stars, approaches }: ArrivalSectionPr
               />
             </Field>
           </div>
+          {arrival.approach?.name === CUSTOM_FINAL_NAME && arrival.runwayEnd && (
+            <CustomFinalFields runwayEnd={arrival.runwayEnd} value={arrival.customFinal} />
+          )}
           {windHint && (
             <WindHint
               icao={arrival.icao}

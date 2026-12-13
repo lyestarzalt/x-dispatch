@@ -295,7 +295,8 @@ function procedureWaypoints(procedure: ResolvedProcedure): FMSWaypoint[] {
     if (!wp.resolved || wp.latitude === undefined || wp.longitude === undefined) continue;
     if (out[out.length - 1]?.id === wp.fixId) continue;
     out.push({
-      type: fmsType(wp),
+      // A custom procedure's fix is in no navigation data: it goes by its coordinates.
+      type: procedure.custom ? 28 : fmsType(wp),
       id: wp.fixId,
       via: procedure.name,
       altitude: constraintFeet(wp),
@@ -396,8 +397,11 @@ function header(base: FMSFlightPlan, parts: ProcedureParts) {
       runway: base.arrival.runway ?? procedureRunway(parts.approach, parts.star),
       star: parts.star?.name,
       starTransition: parts.star?.transition ?? undefined,
-      approach: parts.approach?.name,
-      approachTransition: parts.approach?.transition ?? undefined,
+      // A custom final is the pilot's own: the simulator has no approach by that name.
+      approach: parts.approach?.custom ? undefined : parts.approach?.name,
+      approachTransition: parts.approach?.custom
+        ? undefined
+        : (parts.approach?.transition ?? undefined),
     },
   };
 }
@@ -445,6 +449,9 @@ export function planForFile(base: FMSFlightPlan, parts: ProcedureParts): FMSFlig
   const waypoints: FMSWaypoint[] = [];
   if (departure) waypoints.push(departure);
   waypoints.push(...middle);
+  // A custom final cannot be named, so the fix it starts at is listed; the runway is in the header.
+  const finalStart = parts.approach?.custom ? procedureEntry(parts.approach) : undefined;
+  if (finalStart) waypoints.push({ ...finalStart, via: 'DRCT' });
   if (arrival) waypoints.push(arrival);
   return { ...base, ...header(base, parts), waypoints };
 }

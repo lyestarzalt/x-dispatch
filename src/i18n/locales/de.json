@@ -410,6 +410,13 @@
         "notOnRoute": "{{fix}} liegt nicht auf der Route, die Stufe wird nicht geflogen.",
         "notFlown": "Nicht geflogen: Die Stufe beginnt vor dem Ende des Steigflugs oder lässt vor dem Sinkflug keinen Platz zum Ausleveln."
       }
+    },
+    "customFinal": {
+      "name": "Eigener Endanflug",
+      "length": "Länge des Endanflugs ({{unit}})",
+      "height": "Höhe über Platz ({{unit}})",
+      "offset": "Versatz (°)",
+      "summary": "Endanflugkurs {{course}}, Gleitwinkel {{slope}}°"
     }
   },
   "toolbar": {

@@ -410,6 +410,13 @@
         "notOnRoute": "{{fix}} não está na rota, por isso este degrau não é voado.",
         "notFlown": "Não voado: o degrau começa antes do fim da subida ou não deixa espaço para nivelar antes da descida."
       }
+    },
+    "customFinal": {
+      "name": "Final personalizada",
+      "length": "Comprimento da final ({{unit}})",
+      "height": "Altura acima do aeroporto ({{unit}})",
+      "offset": "Desvio (°)",
+      "summary": "Rumo final {{course}}, inclinação {{slope}}°"
     }
   },
   "toolbar": {

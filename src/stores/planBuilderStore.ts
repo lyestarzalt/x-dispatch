@@ -28,6 +28,7 @@ import {
 import { tokenizeRoute } from '@/lib/flightplan/builder/routeTokens';
 import { locateRouteSteps, routeSteps } from '@/lib/flightplan/builder/stepClimbs';
 import type {
+  CustomFinal,
   PlanDraft,
   PlanEndpoint,
   PlanExportResult,
@@ -201,6 +202,8 @@ interface PlanBuilderState extends PlanDraft {
     joins?: { exits?: RouteJoin[]; entries?: RouteJoin[] },
     track?: string | null
   ) => Promise<boolean>;
+  /** Sets the figures of the arrival's custom final; the approach choice is left as it is. */
+  setCustomFinal: (final: CustomFinal) => void;
   setAlternate: (endpoint: PlanEndpoint | null) => void;
   /** A track picked on the map, waiting for the dialog to route through it with its procedure
    * joins; null inside means "let the router choose". */
@@ -306,6 +309,8 @@ export function migratePlanBuilderState(persisted: unknown, version: number): un
   if (version < 7) {
     state.takeoffTimeMs = null;
   }
+  // Version 8 adds the arrival's `customFinal`, the figures of a final the pilot sets. A
+  // draft without it uses the defaults, so there is nothing to fill in.
   return state;
 }
 
@@ -417,6 +422,12 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
             savedPath: null,
           };
         }),
+      setCustomFinal: (final) =>
+        set((state) =>
+          state.arrival
+            ? { arrival: { ...state.arrival, customFinal: final }, savedPath: null }
+            : {}
+        ),
       setAlternate: (endpoint) => set({ alternate: endpoint }),
       trackRequest: null,
       requestTrack: (track) => set({ trackRequest: { track } }),
@@ -740,7 +751,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       // v5: `planAircraft`, the aircraft picked in the planner; the old class pick is dropped.
       // v6: an approach saved for another runway than the arrival's is dropped.
       // v7: `takeoffTimeMs`, the planned takeoff time.
-      version: 7,
+      version: 8,
       migrate: migratePlanBuilderState,
       partialize: (state) => ({
         departure: state.departure,

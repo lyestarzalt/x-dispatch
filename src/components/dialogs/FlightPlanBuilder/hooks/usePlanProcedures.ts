@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { CUSTOM_FINAL_DEFAULT, customApproach } from '@/lib/flightplan/builder/customApproach';
 import {
   filedProcedureChoice,
   matchProcedure,
@@ -29,6 +30,8 @@ export interface PlanProcedures {
   sids: ResolvedProcedure[];
   stars: ResolvedProcedure[];
   approaches: ResolvedProcedure[];
+  /** The published approaches and, once the arrival runway is known, the pilot's custom final. */
+  approachChoices: ResolvedProcedure[];
   /** SID exits and STAR or approach entries for the chosen runways, for the router. */
   joins: ReturnType<typeof procedureJoinsFor>;
   /** Either airport's procedures are still loading. */
@@ -81,6 +84,19 @@ export function usePlanProcedures(isOpen: boolean): PlanProcedures {
   const sids = useMemo(() => inXPlane(depProcedures?.sids), [depProcedures]);
   const stars = useMemo(() => inXPlane(arrProcedures?.stars), [arrProcedures]);
   const approaches = useMemo(() => inXPlane(arrProcedures?.approaches), [arrProcedures]);
+
+  // The custom final is a choice like any approach, but only the pilot picks it: the router
+  // and the suggestions below work from the published ones.
+  const arrivalEnd = arrival?.runwayEnd;
+  const customFinal = arrival?.customFinal;
+  const customFinalApproach = useMemo(
+    () => (arrivalEnd ? customApproach(arrivalEnd, customFinal ?? CUSTOM_FINAL_DEFAULT) : null),
+    [arrivalEnd, customFinal]
+  );
+  const approachChoices = useMemo(
+    () => (customFinalApproach ? [...approaches, customFinalApproach] : approaches),
+    [approaches, customFinalApproach]
+  );
 
   // Published joins for the router: SID exits and STAR or approach entries for the chosen
   // runways, so it can pick the procedures along with the airways.
@@ -167,12 +183,12 @@ export function usePlanProcedures(isOpen: boolean): PlanProcedures {
     setResolvedProcedures({
       sid: matchProcedure(sids, departure?.sid, departure?.runway),
       star: matchProcedure(stars, arrival?.star, arrival?.runway),
-      approach: matchProcedure(approaches, arrival?.approach, arrival?.runway),
+      approach: matchProcedure(approachChoices, arrival?.approach, arrival?.runway),
     });
   }, [
     sids,
     stars,
-    approaches,
+    approachChoices,
     departure?.sid,
     departure?.runway,
     arrival?.star,
@@ -248,5 +264,12 @@ export function usePlanProcedures(isOpen: boolean): PlanProcedures {
     setFiledProcedures,
   ]);
 
-  return { sids, stars, approaches, joins, loading: depLoading || arrLoading };
+  return {
+    sids,
+    stars,
+    approaches,
+    approachChoices,
+    joins,
+    loading: depLoading || arrLoading,
+  };
 }

@@ -116,7 +116,7 @@ function FlightPlanBuilder({
 
   const markVisit = usePlanVisit(isOpen);
   const procedures = usePlanProcedures(isOpen);
-  const { sids, stars, approaches } = procedures;
+  const { sids, stars, approachChoices } = procedures;
   const plannerSettings = useSettingsStore((s) => s.planner);
   const { aircraft, builtin, pilotProfile, measured, perf, cls } = usePlanPerformance();
   const {
@@ -396,7 +396,7 @@ function FlightPlanBuilder({
           <div className={cn('space-y-5 p-4', compact && 'hidden')}>
             <div className="space-y-3">
               <DepartureSection airports={airports} sids={sids} />
-              <ArrivalSection airports={airports} stars={stars} approaches={approaches} />
+              <ArrivalSection airports={airports} stars={stars} approaches={approachChoices} />
             </div>
 
             <EnrouteSection

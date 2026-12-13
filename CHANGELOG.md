@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Takeoff time in the flight planner.** Type it in UTC under the route: the landing time, the nav log's ETA at every fix, the winds aloft and the daylight follow it.
 - **Step climbs in the flight planner.** Add a change of cruise level at any fix, or paste a route that files one (`SFD/N0450F360`); the profile, the nav log and the saved plan follow it.
 - **Edit the route from the map.** Right-click a navaid, a fix or any spot to add it to the plan, a waypoint of the route to remove it, or an airport to make it the departure, destination or alternate.
+- **Custom final in the flight planner.** Pick it in the approach list and set its length, the height above the airport and an offset; the profile, the nav log and the saved plan include the fix it starts at.
 - **Edit a SimBrief route in X-Dispatch.** Edit in planner on the SimBrief card copies the plan into the planner to remove fixes or pick another SID or STAR; the plan on SimBrief stays as it was.
 - **Companion app form checks the path as you type.** A path with no program behind it is flagged before saving, and a ? beside Arguments, Working directory and Delay says what each is for.
 - **Landing report folds to a small pill instead of disappearing.** Click the pill to open the report again; it stays until closed or the next flight starts.
