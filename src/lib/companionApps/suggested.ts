@@ -13,6 +13,14 @@ export interface SuggestedCompanionApp {
   };
 }
 
+/** Where XPME installs on Windows (its installer's default). */
+export const XPME_WINDOWS_PATH =
+  'C:\\Program Files\\X-Plane Map Enhancement\\X-Plane Map Enhancement.exe';
+
+/** The Windows suggestion up to 2.24, a folder XPME never installs to. */
+export const XPME_WINDOWS_PATH_BEFORE_2_25 =
+  'C:\\Program Files\\XPlaneMapEnhancement\\XplaneMapEnhancement.exe';
+
 export const SUGGESTED_COMPANION_APPS: SuggestedCompanionApp[] = [
   {
     id: 'xpme',
@@ -21,7 +29,7 @@ export const SUGGESTED_COMPANION_APPS: SuggestedCompanionApp[] = [
     args: '--start-service',
     delayBeforeXPlaneSec: 10,
     pathHints: {
-      win32: 'C:\\Program Files\\XPlaneMapEnhancement\\XplaneMapEnhancement.exe',
+      win32: XPME_WINDOWS_PATH,
       darwin: '/Applications/X-Plane Map Enhancement.app',
       linux: '/opt/XPlaneMapEnhancement/xplane-map-enhancement',
     },

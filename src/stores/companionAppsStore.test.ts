@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useCompanionAppsStore } from './companionAppsStore';
+import { migrateCompanionApps, useCompanionAppsStore } from './companionAppsStore';
 
 describe('companionAppsStore', () => {
   beforeEach(() => {
@@ -74,5 +74,51 @@ describe('companionAppsStore', () => {
       expect(remaining).toHaveLength(1);
       expect(remaining[0]!.name).toBe('B');
     });
+  });
+});
+
+describe('migrateCompanionApps', () => {
+  // XPME installs to "X-Plane Map Enhancement\X-Plane Map Enhancement.exe"; up to
+  // 2.24 the suggestion pointed at a folder that does not exist, and every launch
+  // of an entry saved from it said the file was missing.
+  it('moves an XPME entry saved from the old Windows suggestion to the real path', () => {
+    const migrated = migrateCompanionApps(
+      {
+        tools: [
+          {
+            id: 'a',
+            name: 'X-Plane Map Enhancement',
+            exePath: 'C:\\Program Files\\XPlaneMapEnhancement\\XplaneMapEnhancement.exe',
+            autoLaunch: true,
+            delayBeforeXPlaneSec: 10,
+          },
+          {
+            id: 'b',
+            name: 'Other',
+            exePath: 'D:\\Tools\\x.exe',
+            autoLaunch: false,
+            delayBeforeXPlaneSec: 0,
+          },
+        ],
+      },
+      1
+    );
+    expect(migrated.tools.map((t) => t.exePath)).toEqual([
+      'C:\\Program Files\\X-Plane Map Enhancement\\X-Plane Map Enhancement.exe',
+      'D:\\Tools\\x.exe',
+    ]);
+  });
+
+  it('leaves a path the pilot chose alone', () => {
+    const tools = [
+      {
+        id: 'a',
+        name: 'XPME',
+        exePath: 'E:\\XPME\\XplaneMapEnhancement.exe',
+        autoLaunch: false,
+        delayBeforeXPlaneSec: 10,
+      },
+    ];
+    expect(migrateCompanionApps({ tools }, 1).tools).toEqual(tools);
   });
 });
