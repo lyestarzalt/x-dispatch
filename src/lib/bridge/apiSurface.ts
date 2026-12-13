@@ -6,6 +6,7 @@
  */
 import type { AssistantCommand, AssistantToolOutcome } from '@/lib/assistant/tools';
 import type { AssistantAccessStatus } from '@/lib/assistant/types';
+import type { PresenceRequest } from '@/lib/discordPresence/activity';
 import type { FlightEditInput } from '@/lib/flightRecorder/flightEdit';
 import type { StripDragPhase } from '@/lib/flightStrip/windowDrag';
 import type {
@@ -184,6 +185,7 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       setNativeLabels: (labels: NativeLabels) => t.send('app:setNativeLabels', labels),
       noteAirportOpened: (icao: string, name: string) => t.send('app:airportOpened', icao, name),
       setDesktopPrefs: (prefs: DesktopPrefs) => t.send('app:setDesktopPrefs', prefs),
+      setDiscordPresence: (request: PresenceRequest) => t.send('app:setDiscordPresence', request),
       requestAttention: () => t.send('app:requestAttention'),
       getWindowState: () =>
         t.invoke('app:getWindowState') as Promise<{ focused: boolean; fullScreen: boolean }>,
@@ -448,6 +450,7 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
     companionAppsAPI: {
       launch: (input: { exePath: string; args?: string; cwd?: string }) =>
         t.invoke('companion-apps:launch', input),
+      pathStatus: (exePath: string) => t.invoke('companion-apps:pathStatus', exePath),
       browseForExe: (currentExePath?: string): Promise<string | null> =>
         t.invoke('companion-apps:browseForExe', currentExePath),
     },
@@ -460,6 +463,8 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       liveState: () => t.invoke('flights:liveState'),
       setAircraftHint: (hint: AircraftHint | null) => t.invoke('flights:setAircraftHint', hint),
       setEnabled: (enabled: boolean) => t.invoke('flights:setEnabled', enabled),
+      setPlanCruiseAltitude: (feet: number | null) =>
+        t.invoke('flights:setPlanCruiseAltitude', feet),
       openFolder: () => t.invoke('flights:openFolder'),
       update: (id: string, input: FlightEditInput) => t.invoke('flights:update', id, input),
       create: (input: FlightEditInput) => t.invoke('flights:create', input),

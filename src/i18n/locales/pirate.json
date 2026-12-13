@@ -363,7 +363,13 @@
         "loading": "Sniffin' the winds…",
         "failed": "No word o' the winds; reckoned becalmed.",
         "forecast": "Forecast winds."
-      }
+      },
+      "sourceMeasured": "Measured on yer voyages, over {{time}}.",
+      "measuredNeeds": "Needs {{stages}}",
+      "measuredNeedsHint": "Yer voyages in the {{type}} measured the rest. Sail these legs, or fill 'em in yerself.",
+      "measuredNotice": "{{aircraft}} now has rum plannin'",
+      "measuredNoticeHint": "Her speeds an' rum flow were measured on yer voyages.",
+      "measuredReview": "Have a look"
     },
     "navLog": {
       "title": "Ship's log",
@@ -381,7 +387,36 @@
       "fuelLeft": "Grog left",
       "stillAir": "Becalmed: no wind in the times an' grog.",
       "windNote": "Wind be the forecast push (+) or shove (−) along yer track.",
-      "print": "Print"
+      "print": "Print",
+      "eta": "ETA"
+    },
+    "takeoff": {
+      "label": "Castin' off",
+      "landing": "Makin' port",
+      "utc": "UTC",
+      "hint": "Hour o' castin' off, UTC. The high winds an' the daylight be reckoned fer it.",
+      "local": "{{time}} by the local bell"
+    },
+    "steps": {
+      "title": "Step climbs",
+      "add": "Add a step",
+      "fix": "Fix",
+      "level": "Height, ft",
+      "hint": "Changes yer cruisin' height from a fix onward. Writ in the route the ICAO way: SFD/N0450F360.",
+      "cannotFile": "This fix can't carry a step on this route, matey.",
+      "remove": "Strike the step at {{fix}}",
+      "status": {
+        "flown": "{{level}} from {{fix}}",
+        "notOnRoute": "{{fix}} be not on the route, so this step won't be flown.",
+        "notFlown": "Not flown: the step starts afore the top o' climb, or leaves no room to level off afore the descent."
+      }
+    },
+    "customFinal": {
+      "name": "Yer own final",
+      "length": "Length o' the final ({{unit}})",
+      "height": "Height above the harbour ({{unit}})",
+      "offset": "Offset (°)",
+      "summary": "Final course {{course}}, slope {{slope}}°"
     }
   },
   "toolbar": {
@@ -618,6 +653,11 @@
       "sendError": "Blast. Yer report hit rough seas. Try again.",
       "community": "Crew",
       "discord": "Discord",
+      "discordStatus": "Discord colours",
+      "discordPresence": "Fly the X-Dispatch flag on Discord",
+      "discordPresenceDescription": "Yer Discord profile shows ye be usin' X-Dispatch.",
+      "discordFlightDetails": "Show route and vessel",
+      "discordFlightDetailsDescription": "Adds the route and vessel type, like EHAM to EGLL, B738.",
       "privacy": "Privacy charter",
       "usageData": "Share anonymous usage data",
       "usageDataDescription": "Which features be used, app version and OS. Takes effect at once.",
@@ -1032,7 +1072,14 @@
         "timedOut": "The app never set sail within two minutes",
         "spawnFailed": "Couldn't fire up the process"
       },
-      "yours": "Yer crew"
+      "yours": "Yer crew",
+      "pathMissing": "No file at this spot, matey.",
+      "pathFound": "File found, arr.",
+      "help": {
+        "args": "Options the app's own scroll asks for. Leave empty if ye be unsure.",
+        "cwd": "Hold the app starts in. Most apps need none.",
+        "delay": "Seconds X-Plane waits after this app sets sail. Used with auto-launch."
+      }
     },
     "logs": {
       "description": "What X-Plane’s Log.txt squawked durin’ yer last voyage.",
@@ -1244,7 +1291,11 @@
         "cruiseFlow": "Cruise thirst ({{unit}}/h)",
         "deleteTitle": "Scuttle this chart?",
         "deleteBackToBuiltin": "{{type}} goes back to the ship's own figures.",
-        "deleteGone": "{{type}} will have no grog figures till ye add a chart again."
+        "deleteGone": "{{type}} will have no grog figures till ye add a chart again.",
+        "flownNote": "A ship ye sail be added here an' used fer plannin' once every leg be measured.",
+        "measuredOver": "Measured over {{time}}",
+        "measuredNeeds": "Measured, needs {{stages}}",
+        "openFlight": "Open the last voyage in the logbook"
       }
     }
   },
@@ -2325,7 +2376,8 @@
   "flightInfoPanel": {
     "expand": "Unfurl the flight panel",
     "collapse": "Furl the flight panel",
-    "clear": "Scuttle the flight plan"
+    "clear": "Scuttle the flight plan",
+    "editInPlanner": "Change it on th' chart table"
   },
   "weightBalance": {
     "title": "Booty & Grog",
@@ -2636,6 +2688,14 @@
       "editHint": "The track and landing report stay as recorded.",
       "pickAircraft": "Pick a vessel",
       "defaultLivery": "Default livery"
+    },
+    "performance": {
+      "title": "Ship's performance",
+      "hint": "True airspeed, climb rate an' rum flow measured on this voyage.",
+      "use": "Use fer plannin'",
+      "time": "Time",
+      "notFlown": "Not sailed",
+      "cruiseAt": "at {{altitude}}"
     }
   },
   "landing": {
@@ -2675,7 +2735,14 @@
     "touchdownRate": "Touchdown",
     "gUnit": "g",
     "indicatedRate": "X-Plane's V/S at the thump",
-    "bounceContacts": "Bounce thumps: {{rates}} fpm"
+    "bounceContacts": "Bounce thumps: {{rates}} fpm",
+    "bestAt": "Best at {{icao}}",
+    "newBestAt": "New best at {{icao}}, was",
+    "recentAverage": "Last {{count}} voyages",
+    "flyAgain": "Sail again",
+    "flyAgainTooltip": "Set up the final run to this runway",
+    "flyAgainFailed": "Couldn't ready runway {{runway}} at {{icao}}, arr.",
+    "expand": "Show the landin' report"
   },
   "replay": {
     "title": "Replay",
@@ -2733,7 +2800,14 @@
     "measureFromHere": "Measure from this spot",
     "removePoint": "Toss this point",
     "measureTotal": "All told {{value}}",
-    "clearMeasurement": "Wipe the measurin’ line"
+    "clearMeasurement": "Wipe the measurin’ line",
+    "addToPlan": "Add to the voyage plan",
+    "appendToPlan": "Add at the end o' the course",
+    "removeFromPlan": "Strike from the voyage plan",
+    "setDeparture": "Set as port o' departure",
+    "setArrival": "Set as port o' call",
+    "setAlternate": "Set as spare harbour",
+    "cannotEdit": "The course text could not be changed here"
   },
   "analytics": {
     "consent": {
@@ -2925,7 +2999,7 @@
   "profileEditor": {
     "titleNew": "New sailin' chart",
     "titleEdit": "Sailin' chart",
-    "description": "True airspeed, climb rate an' grog flow for each leg o' the voyage, from the craft's manual.",
+    "description": "True airspeed, climb rate an' rum flow fer each leg.",
     "type": "Type",
     "name": "Name",
     "fuelType": "Grog",
@@ -2952,6 +3026,9 @@
       "badNumber": "{{field}} in the file be no number.",
       "tooLarge": "The file be too big fer a sailin' chart.",
       "readFailed": "The file could not be read."
-    }
+    },
+    "recordedAll": "Filled in from yer voyages. Check the figures an' save.",
+    "recordedSome": "{{stages}} filled in from yer voyages. The rest was not sailed.",
+    "fromFlight": "From yer voyages"
   }
 }

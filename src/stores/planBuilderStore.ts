@@ -26,7 +26,9 @@ import {
   sidInitialClimbNm,
 } from '@/lib/flightplan/builder/procedures';
 import { tokenizeRoute } from '@/lib/flightplan/builder/routeTokens';
+import { locateRouteSteps, routeSteps } from '@/lib/flightplan/builder/stepClimbs';
 import type {
+  CustomFinal,
   PlanDraft,
   PlanEndpoint,
   PlanExportResult,
@@ -43,6 +45,7 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import type { EnrichedFlightPlan, FMSFlightPlan, RunwayEnd } from '@/types/fms';
 import type { RangeRingCategory } from '@/types/layers';
 import type { NetworkId } from '@/types/networkTraffic';
+import type { Milliseconds } from '@/types/units';
 import { useAppStore } from './appStore';
 import { addStationData, useFlightPlanStore } from './flightPlanStore';
 
@@ -138,11 +141,11 @@ interface PlanBuilderState extends PlanDraft {
   /** Procedures moved out of the route text since it was last typed. */
   routeNotes: RouteNote[];
   addRouteNote: (note: RouteNote) => void;
-  /** Procedures a loaded .fms file names, until the dialog has matched them against the airport data. */
+  /** Procedures a loaded .fms file or SimBrief OFP names, until the dialog has matched them against the airport data. */
   filedProcedures: FiledProcedures | null;
   setFiledProcedures: (filed: FiledProcedures | null) => void;
-  /** Starts the planner over on a loaded .fms file; the dialog resolves and draws it from there. */
-  loadFromFms: (draft: FmsDraft) => void;
+  /** Starts the planner over on a plan filed elsewhere (.fms file, SimBrief OFP); the dialog resolves and draws it from there. */
+  loadFiledPlan: (draft: FmsDraft) => void;
   /** The network whose pilot filed the current route text, when it came from one. */
   routeSource: NetworkId | null;
   setRouteSource: (source: NetworkId | null) => void;
@@ -170,6 +173,22 @@ interface PlanBuilderState extends PlanDraft {
   setResolvedProcedures: (parts: ProcedureParts) => void;
   swapEndpoints: () => void;
   setRouteText: (text: string) => void;
+  /**
+   * A route edit made on the map: the text changes, the route is resolved at once and the
+   * map redrawn, with the planner open or not.
+   */
+  editRouteOnMap: (text: string) => Promise<void>;
+  /**
+   * Replaces the route with the same route carrying other step climbs. A route the router
+   * wrote stays the router's: only its level changes moved.
+   */
+  setRouteSteps: (text: string) => void;
+  /**
+   * The planned takeoff, epoch milliseconds; null takes off now. Kept across restarts, and
+   * read through `upcomingTakeoff` so a time that has passed counts as none.
+   */
+  takeoffTimeMs: Milliseconds | null;
+  setTakeoffTime: (ms: Milliseconds | null) => void;
   removeRouteToken: (index: number) => void;
   setCruiseAltitude: (feet: number | null) => void;
   /** Moves the cruise onto the nearest level the airways, procedures and direction allow. */
@@ -183,6 +202,8 @@ interface PlanBuilderState extends PlanDraft {
     joins?: { exits?: RouteJoin[]; entries?: RouteJoin[] },
     track?: string | null
   ) => Promise<boolean>;
+  /** Sets the figures of the arrival's custom final; the approach choice is left as it is. */
+  setCustomFinal: (final: CustomFinal) => void;
   setAlternate: (endpoint: PlanEndpoint | null) => void;
   /** A track picked on the map, waiting for the dialog to route through it with its procedure
    * joins; null inside means "let the router choose". */
@@ -285,6 +306,11 @@ export function migratePlanBuilderState(persisted: unknown, version: number): un
       }
     }
   }
+  if (version < 7) {
+    state.takeoffTimeMs = null;
+  }
+  // Version 8 adds the arrival's `customFinal`, the figures of a final the pilot sets. A
+  // draft without it uses the defaults, so there is nothing to fill in.
   return state;
 }
 
@@ -323,7 +349,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       setLinkAirac: (cycle) => set({ linkAirac: cycle }),
       filedProcedures: null,
       setFiledProcedures: (filed) => set({ filedProcedures: filed }),
-      loadFromFms: (draft) => {
+      loadFiledPlan: (draft) => {
         get().rememberPlan();
         clearDrawnPlan(get().departure, get().arrival);
         resolvedDraft = null;
@@ -332,7 +358,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           undoDraft: null,
           departure: draft.departure,
           arrival: draft.arrival,
-          alternate: null,
+          alternate: draft.alternate ?? null,
           routeText: draft.routeText,
           cruiseAltitudeFt: draft.cruiseAltitudeFt,
           filedProcedures: draft.filed,
@@ -396,6 +422,12 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
             savedPath: null,
           };
         }),
+      setCustomFinal: (final) =>
+        set((state) =>
+          state.arrival
+            ? { arrival: { ...state.arrival, customFinal: final }, savedPath: null }
+            : {}
+        ),
       setAlternate: (endpoint) => set({ alternate: endpoint }),
       trackRequest: null,
       requestTrack: (track) => set({ trackRequest: { track } }),
@@ -469,6 +501,20 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           routeSource: null,
           linkAirac: null,
         }),
+      editRouteOnMap: async (text) => {
+        get().setRouteText(text);
+        await get().resolve();
+        // An open planner is redrawn by the resolve itself.
+        if (get().result && !get().isOpen) get().showOnMap();
+      },
+      setRouteSteps: (text) =>
+        set((state) => ({
+          routeText: text,
+          autoRoutedText: routerOwnsRoute(state) ? text : state.autoRoutedText,
+          savedPath: null,
+        })),
+      takeoffTimeMs: null,
+      setTakeoffTime: (ms) => set({ takeoffTimeMs: ms }),
       removeRouteToken: (index) =>
         set((state) => {
           const tokens = tokenizeRoute(state.routeText);
@@ -556,7 +602,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       },
 
       composed: () => {
-        const { result, procedures, departure, arrival, alternate } = get();
+        const { result, procedures, departure, arrival, alternate, routeText } = get();
         if (!result) return null;
         const plan = composePlan(result.plan, procedures);
         const runwayEnds = { departure: departure?.runwayEnd, arrival: arrival?.runwayEnd };
@@ -565,13 +611,19 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           : undefined;
         return {
           plan,
-          enriched: enrichedFromPlan(plan, {
-            runwayEnds,
-            firstTurn: sidFirstTurn(procedures.sid),
-            initialClimbNm: sidInitialClimbNm(procedures.sid, departure?.runwayEnd?.lengthNm),
-            procedurePaths: builtProcedurePaths(procedures, departure?.runwayEnd),
-            alternate: alt,
-          }),
+          enriched: {
+            ...enrichedFromPlan(plan, {
+              runwayEnds,
+              firstTurn: sidFirstTurn(procedures.sid),
+              initialClimbNm: sidInitialClimbNm(procedures.sid, departure?.runwayEnd?.lengthNm),
+              procedurePaths: builtProcedurePaths(procedures, departure?.runwayEnd),
+              alternate: alt,
+            }),
+            stepClimbs: locateRouteSteps(
+              plan.waypoints.map((w) => w.id),
+              routeSteps(routeText)
+            ),
+          },
         };
       },
 
@@ -698,7 +750,8 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       // v4: `previousPlans`, the last plans the planner put away.
       // v5: `planAircraft`, the aircraft picked in the planner; the old class pick is dropped.
       // v6: an approach saved for another runway than the arrival's is dropped.
-      version: 6,
+      // v7: `takeoffTimeMs`, the planned takeoff time.
+      version: 8,
       migrate: migratePlanBuilderState,
       partialize: (state) => ({
         departure: state.departure,
@@ -710,6 +763,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
         exploreMinStand: state.exploreMinStand,
         previousPlans: state.previousPlans,
         planAircraft: state.planAircraft,
+        takeoffTimeMs: state.takeoffTimeMs,
       }),
     }
   )

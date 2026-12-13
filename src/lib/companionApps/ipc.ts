@@ -2,7 +2,13 @@ import { type BrowserWindow, dialog } from 'electron';
 import path from 'path';
 import { handle } from '@/lib/remote/handlerRegistry';
 import logger from '@/lib/utils/logger';
-import { type SpawnInput, type SpawnResult, launchCompanionApp } from './spawn';
+import {
+  type CompanionAppPathStatus,
+  type SpawnInput,
+  type SpawnResult,
+  companionAppPathStatus,
+  launchCompanionApp,
+} from './spawn';
 
 export function registerCompanionAppsIPC(getMainWindow: () => BrowserWindow | null): void {
   let lastBrowsedDir: string | null = null;
@@ -11,6 +17,10 @@ export function registerCompanionAppsIPC(getMainWindow: () => BrowserWindow | nu
     logger.main.info(`companion-apps:launch ${input.exePath}`);
     return launchCompanionApp(input);
   });
+
+  handle('companion-apps:pathStatus', (_, exePath: unknown): Promise<CompanionAppPathStatus> =>
+    companionAppPathStatus(exePath)
+  );
 
   handle(
     'companion-apps:browseForExe',

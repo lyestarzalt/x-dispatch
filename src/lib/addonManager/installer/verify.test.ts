@@ -45,6 +45,38 @@ describe('expectedFiles', () => {
   });
 });
 
+function onPlatform<T>(platform: NodeJS.Platform, fn: () => T): T {
+  const original = Object.getOwnPropertyDescriptor(process, 'platform')!;
+  Object.defineProperty(process, 'platform', { value: platform });
+  try {
+    return fn();
+  } finally {
+    Object.defineProperty(process, 'platform', original);
+  }
+}
+
+describe('expectedFiles with names Windows reserves', () => {
+  // X-DISPATCH-9N: DWSim's ATR ships navdata/2612/CIFP/CON.dat. No file can be
+  // called CON on Windows, so the install failed verification every time.
+  const entries = [
+    entry('ATR/atr.acf', 3),
+    entry('ATR/plugins/navdata/CIFP/CON.dat', 7),
+    entry('ATR/plugins/navdata/CIFP/aux', 2),
+    entry('ATR/plugins/navdata/CIFP/LPT1.txt', 2),
+    entry('ATR/plugins/navdata/CIFP/CONA.dat', 5),
+  ];
+
+  it('leaves them out on Windows', () => {
+    const relative = onPlatform('win32', () => expectedFiles(entries, { internalRoot: 'ATR/' }));
+    expect(relative.map((f) => f.relative)).toEqual(['atr.acf', 'plugins/navdata/CIFP/CONA.dat']);
+  });
+
+  it('keeps them on macOS, where they are ordinary names', () => {
+    const relative = onPlatform('darwin', () => expectedFiles(entries, { internalRoot: 'ATR/' }));
+    expect(relative).toHaveLength(5);
+  });
+});
+
 describe('verifyPlacement', () => {
   it('passes when every file is in place at its full size', async () => {
     tree(dir, { 'bird.acf': 'abc', 'objects/wing.obj': 'hello' });

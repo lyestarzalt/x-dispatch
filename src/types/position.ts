@@ -1,6 +1,9 @@
 import type { Degrees, Feet, Meters, MetersPerSecond, NauticalMiles } from '@/types/units';
 import type { Coordinates } from './geo';
 
+/** Final approach distance a runway start "on final" begins with. */
+export const DEFAULT_APPROACH_DISTANCE_NM: NauticalMiles = 3.5;
+
 /**
  * A start position for flight (runway threshold, helipad, or ramp/gate)
  * Note: Helipads use type 'runway' since X-Plane treats them identically

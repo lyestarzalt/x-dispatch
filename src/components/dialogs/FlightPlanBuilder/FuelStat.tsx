@@ -1,6 +1,14 @@
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Check, Fuel, ListOrdered, Plus, SlidersHorizontal } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Fuel,
+  History,
+  ListOrdered,
+  Plus,
+  SlidersHorizontal,
+} from 'lucide-react';
 import {
   AircraftProfileDialog,
   type AircraftProfileTarget,
@@ -13,9 +21,10 @@ import { useUnits } from '@/hooks/useUnits';
 import { formatDuration } from '@/lib/flightRecorder/format';
 import { formatLevel } from '@/lib/flightplan/builder/formatLevel';
 import type { FuelPlan } from '@/lib/performance/fuelPlan';
+import type { MeasuredType } from '@/lib/performance/recorded';
 import type { PlanWeights, WeightCheck } from '@/lib/performance/weights';
 import { cn } from '@/lib/utils/helpers';
-import type { Feet, Minutes, Pounds } from '@/types/units';
+import type { Feet, Milliseconds, Minutes, Pounds } from '@/types/units';
 import { NavLogDialog } from './NavLogDialog';
 import type { PlanWind } from './hooks/usePlanFuel';
 
@@ -28,6 +37,11 @@ interface FuelStatProps {
   hasProfile: boolean;
   /** The figures are the pilot's own, not the built-in ones. */
   pilotProfile: boolean;
+  /**
+   * What the pilot's flights measured of a type with no profile: the plan's figures once
+   * complete, else what is still to fly.
+   */
+  measured: MeasuredType | null;
   contingencyPercent: number;
   alternateIcao: string | null;
   source: string | null;
@@ -43,6 +57,8 @@ interface FuelStatProps {
   vias: (string | undefined)[];
   /** Route heading of the nav log: `EGLL → LFPG · B738`. */
   navLogTitle: string;
+  /** When the plan takes off, for the nav log's times. */
+  takeoffMs: Milliseconds;
 }
 
 const time = (minutes: Minutes) => formatDuration(minutes * 60);
@@ -106,6 +122,7 @@ export function FuelStat({
   aircraft,
   hasProfile,
   pilotProfile,
+  measured,
   contingencyPercent,
   alternateIcao,
   source,
@@ -116,8 +133,9 @@ export function FuelStat({
   otherSetupAircraft,
   vias,
   navLogTitle,
+  takeoffMs,
 }: FuelStatProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const units = useUnits();
   const [editing, setEditing] = useState<AircraftProfileTarget | null>(null);
   const [breakdownOpen, setBreakdownOpen] = useState(false);
@@ -129,8 +147,14 @@ export function FuelStat({
     <AircraftProfileDialog target={editing} onOpenChange={(open) => !open && setEditing(null)} />
   );
 
-  // A type without figures gets a way to add them, never a dead end.
+  // A type without figures gets a way to add them, never a dead end. One the pilot has
+  // flown says which stages its flights still lack; the editor opens with those measured.
   if (aircraft && !hasProfile) {
+    const needs = measured
+      ? new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
+          measured.missing.map((stage) => t(`planBuilder.fuelPlan.${stage}`))
+        )
+      : null;
     return (
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-muted-foreground truncate text-xs">{label}</span>
@@ -142,12 +166,18 @@ export function FuelStat({
               className="h-auto justify-start gap-1 p-0 text-sm"
               onClick={() => setEditing(aircraft)}
             >
-              <Plus className="h-3.5 w-3.5" />
-              <span className="truncate">{t('planBuilder.fuelPlan.addProfile')}</span>
+              {needs ? <History className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+              <span className="truncate">
+                {needs
+                  ? t('planBuilder.fuelPlan.measuredNeeds', { stages: needs })
+                  : t('planBuilder.fuelPlan.addProfile')}
+              </span>
             </Button>
           </TooltipTrigger>
           <TooltipContent className="max-w-60">
-            {t('planBuilder.fuelPlan.addProfileHint', { type: icaoType })}
+            {needs
+              ? t('planBuilder.fuelPlan.measuredNeedsHint', { type: icaoType, stages: needs })
+              : t('planBuilder.fuelPlan.addProfileHint', { type: icaoType })}
           </TooltipContent>
         </Tooltip>
         {editor}
@@ -307,14 +337,18 @@ export function FuelStat({
           <p className="text-muted-foreground min-w-0 text-xs">
             {pilotProfile
               ? t('planBuilder.fuelPlan.sourcePilot')
-              : source && profileAltitudeFt
-                ? t('planBuilder.fuelPlan.sourceAt', {
-                    source,
-                    level: formatLevel(profileAltitudeFt),
+              : measured
+                ? t('planBuilder.fuelPlan.sourceMeasured', {
+                    time: formatDuration(measured.seconds),
                   })
-                : source
-                  ? t('planBuilder.fuelPlan.source', { source })
-                  : null}
+                : source && profileAltitudeFt
+                  ? t('planBuilder.fuelPlan.sourceAt', {
+                      source,
+                      level: formatLevel(profileAltitudeFt),
+                    })
+                  : source
+                    ? t('planBuilder.fuelPlan.source', { source })
+                    : null}
           </p>
           {aircraft && (
             <Button
@@ -339,6 +373,7 @@ export function FuelStat({
         plan={plan}
         vias={vias}
         title={navLogTitle}
+        takeoffMs={takeoffMs}
       />
     </Popover>
   );

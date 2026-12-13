@@ -363,7 +363,13 @@
         "loading": "Pobieranie prognozy wiatru…",
         "failed": "Prognoza wiatru niedostępna; bez wiatru.",
         "forecast": "Prognozowany wiatr."
-      }
+      },
+      "sourceMeasured": "Zmierzono w Twoich lotach, przez {{time}}.",
+      "measuredNeeds": "Brakuje: {{stages}}",
+      "measuredNeedsHint": "Twoje loty na {{type}} zmierzyły resztę. Wykonaj te etapy lub wpisz je samodzielnie.",
+      "measuredNotice": "{{aircraft}} ma teraz plan paliwa",
+      "measuredNoticeHint": "Prędkości i zużycie paliwa zmierzono w Twoich lotach.",
+      "measuredReview": "Sprawdź"
     },
     "navLog": {
       "title": "Log nawigacyjny",
@@ -381,7 +387,36 @@
       "fuelLeft": "Pozostałe paliwo",
       "stillAir": "Bez wiatru: czasy i paliwo bez wiatru.",
       "windNote": "Wiatr to prognozowana składowa w ogon (+) lub czołowa (−).",
-      "print": "Drukuj"
+      "print": "Drukuj",
+      "eta": "ETA"
+    },
+    "takeoff": {
+      "label": "Start",
+      "landing": "Lądowanie",
+      "utc": "UTC",
+      "hint": "Czas startu, UTC. Wiatry na wysokości i oświetlenie są planowane na tę godzinę.",
+      "local": "{{time}} czasu lokalnego"
+    },
+    "steps": {
+      "title": "Wznoszenie stopniowe",
+      "add": "Dodaj stopień",
+      "fix": "Punkt",
+      "level": "Poziom, ft",
+      "hint": "Zmienia poziom przelotowy od wybranego punktu. Zapisywane w trasie w formacie ICAO: SFD/N0450F360.",
+      "cannotFile": "Ten punkt nie może mieć stopnia na tej trasie.",
+      "remove": "Usuń stopień w {{fix}}",
+      "status": {
+        "flown": "{{level}} od {{fix}}",
+        "notOnRoute": "{{fix}} nie leży na trasie, więc ten stopień nie zostanie wykonany.",
+        "notFlown": "Niewykonany: stopień zaczyna się przed końcem wznoszenia albo nie zostawia miejsca na wyrównanie przed zniżaniem."
+      }
+    },
+    "customFinal": {
+      "name": "Własna prosta",
+      "length": "Długość prostej ({{unit}})",
+      "height": "Wysokość nad lotniskiem ({{unit}})",
+      "offset": "Odchylenie (°)",
+      "summary": "Kurs końcowy {{course}}, nachylenie {{slope}}°"
     }
   },
   "toolbar": {
@@ -618,6 +653,11 @@
       "sendError": "Nie udało się wysłać zgłoszenia. Spróbuj ponownie.",
       "community": "Społeczność",
       "discord": "Discord",
+      "discordStatus": "Status na Discordzie",
+      "discordPresence": "Pokazuj X-Dispatch na Discordzie",
+      "discordPresenceDescription": "Twój profil Discord pokazuje, że używasz X-Dispatch.",
+      "discordFlightDetails": "Pokazuj trasę i samolot",
+      "discordFlightDetailsDescription": "Dodaje trasę i typ samolotu, np. EHAM to EGLL, B738.",
       "privacy": "Prywatność",
       "usageData": "Udostępniaj anonimowe dane o użytkowaniu",
       "usageDataDescription": "Używane funkcje, wersja aplikacji i system. Działa od razu.",
@@ -1032,7 +1072,14 @@
         "timedOut": "Aplikacja nie uruchomiła się w ciągu dwóch minut",
         "spawnFailed": "Nie udało się uruchomić procesu"
       },
-      "yours": "Twoje aplikacje"
+      "yours": "Twoje aplikacje",
+      "pathMissing": "Brak pliku pod tą ścieżką.",
+      "pathFound": "Plik znaleziony.",
+      "help": {
+        "args": "Opcje wymagane przez dokumentację aplikacji. W razie wątpliwości zostaw puste.",
+        "cwd": "Folder, w którym aplikacja się uruchamia. Większość go nie potrzebuje.",
+        "delay": "Sekundy, które X-Plane czeka po uruchomieniu tej aplikacji. Działa z automatycznym uruchamianiem."
+      }
     },
     "logs": {
       "description": "Co Log.txt X-Plane zgłosił w ostatniej sesji.",
@@ -1244,7 +1291,11 @@
         "cruiseFlow": "Spalanie przelotowe ({{unit}}/h)",
         "deleteTitle": "Usunąć ten profil?",
         "deleteBackToBuiltin": "{{type}} wraca do wbudowanych wartości.",
-        "deleteGone": "{{type}} nie będzie mieć wartości paliwa, dopóki znów nie dodasz profilu."
+        "deleteGone": "{{type}} nie będzie mieć wartości paliwa, dopóki znów nie dodasz profilu.",
+        "flownNote": "Typ, którym lecisz, pojawia się tu i służy do planowania, gdy każdy etap jest zmierzony.",
+        "measuredOver": "Zmierzono przez {{time}}",
+        "measuredNeeds": "Zmierzono, brakuje: {{stages}}",
+        "openFlight": "Otwórz ostatni lot w dzienniku"
       }
     }
   },
@@ -2325,7 +2376,8 @@
   "flightInfoPanel": {
     "expand": "Rozwiń panel lotu",
     "collapse": "Zwiń panel lotu",
-    "clear": "Usuń plan lotu"
+    "clear": "Usuń plan lotu",
+    "editInPlanner": "Edytuj w planerze"
   },
   "weightBalance": {
     "title": "Masa i paliwo",
@@ -2636,6 +2688,14 @@
       "editHint": "Ślad i raport lądowania pozostają takie, jak zapisano.",
       "pickAircraft": "Wybierz samolot",
       "defaultLivery": "Domyślne malowanie"
+    },
+    "performance": {
+      "title": "Osiągi samolotu",
+      "hint": "Prędkość rzeczywista, prędkość pionowa i zużycie paliwa zmierzone w tym locie.",
+      "use": "Użyj do planowania",
+      "time": "Czas",
+      "notFlown": "Nie wykonano",
+      "cruiseAt": "na {{altitude}}"
     }
   },
   "landing": {
@@ -2675,7 +2735,14 @@
     "touchdownRate": "Przyziemienie",
     "gUnit": "g",
     "indicatedRate": "V/S X-Plane przy przyziemieniu",
-    "bounceContacts": "Przyziemienia po odbiciu: {{rates}} fpm"
+    "bounceContacts": "Przyziemienia po odbiciu: {{rates}} fpm",
+    "bestAt": "Najlepsze w {{icao}}",
+    "newBestAt": "Nowy rekord w {{icao}}, było",
+    "recentAverage": "Ostatnie {{count}} lotów",
+    "flyAgain": "Leć ponownie",
+    "flyAgainTooltip": "Przygotuj podejście końcowe do tego pasa",
+    "flyAgainFailed": "Nie udało się przygotować pasa {{runway}} w {{icao}}.",
+    "expand": "Pokaż raport z lądowania"
   },
   "replay": {
     "title": "Odtwarzanie",
@@ -2733,7 +2800,14 @@
     "measureFromHere": "Zmierz stąd",
     "removePoint": "Usuń punkt",
     "measureTotal": "Łącznie {{value}}",
-    "clearMeasurement": "Wyczyść pomiar"
+    "clearMeasurement": "Wyczyść pomiar",
+    "addToPlan": "Dodaj do planu lotu",
+    "appendToPlan": "Dodaj na końcu trasy",
+    "removeFromPlan": "Usuń z planu lotu",
+    "setDeparture": "Ustaw jako odlot",
+    "setArrival": "Ustaw jako cel",
+    "setAlternate": "Ustaw jako zapasowe",
+    "cannotEdit": "Nie udało się tu zmienić tekstu trasy"
   },
   "analytics": {
     "consent": {
@@ -2925,7 +2999,7 @@
   "profileEditor": {
     "titleNew": "Nowy profil osiągów",
     "titleEdit": "Profil osiągów",
-    "description": "Prędkość rzeczywista, prędkość pionowa i przepływ paliwa dla każdej fazy, z instrukcji samolotu.",
+    "description": "Prędkość rzeczywista, prędkość pionowa i zużycie paliwa dla każdego etapu.",
     "type": "Typ",
     "name": "Nazwa",
     "fuelType": "Paliwo",
@@ -2952,6 +3026,9 @@
       "badNumber": "{{field}} w pliku nie jest liczbą.",
       "tooLarge": "Plik jest za duży jak na plik osiągów.",
       "readFailed": "Nie udało się odczytać pliku."
-    }
+    },
+    "recordedAll": "Wypełniono z Twoich lotów. Sprawdź wartości i zapisz.",
+    "recordedSome": "{{stages}} wypełniono z Twoich lotów. Reszty nie wykonano.",
+    "fromFlight": "Z Twoich lotów"
   }
 }

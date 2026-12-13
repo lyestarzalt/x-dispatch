@@ -4,6 +4,7 @@ import {
   type AnalyticsFmsFormat,
   type AnalyticsScaleBucket,
   type AnalyticsStartupBucket,
+  type AnalyticsStepBucket,
   type AnalyticsWidthBucket,
 } from './events';
 
@@ -15,6 +16,16 @@ export function startupBucket(ms: number): AnalyticsStartupBucket {
   if (ms < 30_000) return '10_30s';
   if (ms < 60_000) return '30_60s';
   return 'over_60s';
+}
+
+/** How long one step of a start took. */
+export function stepBucket(ms: number): AnalyticsStepBucket {
+  if (ms < 500) return 'under_500ms';
+  if (ms < 2_000) return '500ms_2s';
+  if (ms < 5_000) return '2_5s';
+  if (ms < 10_000) return '5_10s';
+  if (ms < 30_000) return '10_30s';
+  return 'over_30s';
 }
 
 /** Window width in DIPs (CSS pixels). */

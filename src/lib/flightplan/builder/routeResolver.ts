@@ -16,6 +16,7 @@ import { narrowBand, pairBand, segmentAllowsDirection, segmentsForPair } from '.
 import { type LatLon, greatCircleNm, pathDistanceNm } from './geometry';
 import { getOceanicTracks, isTrackName, trackSegments } from './oceanicTracks';
 import { type LexedToken, isProcedureName, lexRoute, stripEndpoints } from './routeTokens';
+import { applyStepAltitudes, routeSteps } from './stepClimbs';
 import type { LevelBand, PlanDraft, PlanEndpoint, RouteResolution, RouteToken } from './types';
 
 /** Idents are looked up within this radius of the previous point; legs longer than this are rare. */
@@ -344,6 +345,9 @@ export function resolveRoute(
     latitude: arrival.latitude,
     longitude: arrival.longitude,
   });
+
+  // A level change filed in the route sets the altitude of the fixes after it.
+  applyStepAltitudes(waypoints, routeSteps(draft.routeText));
 
   const plan: FMSFlightPlan = {
     version: 1100,

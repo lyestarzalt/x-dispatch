@@ -81,6 +81,16 @@ describe('resolveRoute filed notation', () => {
     expect(res.plan.waypoints.map((w) => w.id)).toEqual(['EGXX', 'AAAAA', 'BBBBB', 'CYXX']);
   });
 
+  it('gives the fixes after a filed level change the new level', () => {
+    const res = resolveRoute(draft('AAAAA/N0450F380 L1 CCCCC'))!;
+    const levels = res.plan.waypoints.map((w) => [w.id, w.altitude]);
+    expect(levels[1]).toEqual(['AAAAA', 36000]);
+    expect(levels.slice(2, -1).every(([, altitude]) => altitude === 38000)).toBe(true);
+    expect(levels.slice(2, -1).length).toBeGreaterThan(0);
+    expect(levels[levels.length - 1]![0]).toBe('CYXX');
+    expect(levels[levels.length - 1]![1]).not.toBe(38000);
+  });
+
   it('names a SID or STAR filed at either end instead of calling it unknown', () => {
     const res = resolveRoute(draft('DEPAR1A AAAAA L1 BBBBB ARRIV2'))!;
     expect(res.tokens[0]).toMatchObject({ status: 'unknown', issue: 'procedureName' });

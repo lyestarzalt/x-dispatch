@@ -256,6 +256,14 @@ export interface DesktopSettings {
   recentAirportsMenu: boolean;
 }
 
+/** What the pilot's Discord profile shows; see lib/discordPresence. */
+export interface DiscordSettings {
+  /** Show "Playing X-Dispatch" while the app runs. */
+  presence: boolean;
+  /** Also show the route and the aircraft type. */
+  flightDetails: boolean;
+}
+
 export interface AirportsSettings {
   /** ICAOs the user has starred, uppercase, insertion order. */
   favoriteIcaos: string[];
@@ -276,6 +284,7 @@ interface SettingsState {
   support: SupportSettings;
   airports: AirportsSettings;
   desktop: DesktopSettings;
+  discord: DiscordSettings;
   flightStrip: FlightStripSettings;
   updateMapSettings: (settings: Partial<MapSettings>) => void;
   addUserMapStyle: (style: MapStyle) => void;
@@ -291,6 +300,7 @@ interface SettingsState {
   updateSupportSettings: (settings: Partial<SupportSettings>) => void;
   updateAirportsSettings: (settings: Partial<AirportsSettings>) => void;
   updateDesktopSettings: (settings: Partial<DesktopSettings>) => void;
+  updateDiscordSettings: (settings: Partial<DiscordSettings>) => void;
   toggleFavoriteAirport: (icao: string) => void;
   removeFavoriteAirport: (icao: string) => void;
   setHomeAirport: (icao: string | null) => void;
@@ -405,6 +415,11 @@ const DEFAULT_SUPPORT_SETTINGS: SupportSettings = {
   promptDismissed: false,
 };
 
+export const DEFAULT_DISCORD_SETTINGS: DiscordSettings = {
+  presence: true,
+  flightDetails: false,
+};
+
 const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = {
   keepRunningOnClose: true,
   attention: true,
@@ -448,6 +463,7 @@ export const useSettingsStore = create<SettingsState>()(
       support: DEFAULT_SUPPORT_SETTINGS,
       airports: DEFAULT_AIRPORTS_SETTINGS,
       desktop: DEFAULT_DESKTOP_SETTINGS,
+      discord: DEFAULT_DISCORD_SETTINGS,
       flightStrip: DEFAULT_FLIGHT_STRIP_SETTINGS,
 
       updateMapSettings: (settings) =>
@@ -552,6 +568,11 @@ export const useSettingsStore = create<SettingsState>()(
           desktop: { ...state.desktop, ...settings },
         })),
 
+      updateDiscordSettings: (settings) =>
+        set((state) => ({
+          discord: { ...state.discord, ...settings },
+        })),
+
       updateAirportsSettings: (settings) =>
         set((state) => ({
           airports: { ...state.airports, ...settings },
@@ -648,13 +669,14 @@ export const useSettingsStore = create<SettingsState>()(
           support: DEFAULT_SUPPORT_SETTINGS,
           airports: DEFAULT_AIRPORTS_SETTINGS,
           desktop: DEFAULT_DESKTOP_SETTINGS,
+          discord: DEFAULT_DISCORD_SETTINGS,
           flightStrip: DEFAULT_FLIGHT_STRIP_SETTINGS,
         });
       },
     }),
     {
       name: 'xplane-viz-settings',
-      version: 52,
+      version: 53,
       migrate: (persistedState, version) => migrateSettings(persistedState, version),
       onRehydrateStorage: () => (state) => {
         if (state) {
@@ -1020,6 +1042,10 @@ export function migrateSettings(persistedState: unknown, version: number): Setti
   if (version < 52) {
     // v52: winds aloft added to the planner settings.
     state = { ...state, planner: { ...DEFAULT_PLANNER_SETTINGS, ...state.planner } };
+  }
+  if (version < 53) {
+    // v53: Discord presence, on with the app name only.
+    state = { ...state, discord: { ...DEFAULT_DISCORD_SETTINGS, ...state.discord } };
   }
   return state as SettingsState;
 }

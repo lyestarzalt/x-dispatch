@@ -17,12 +17,14 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePlanPerformance } from '@/hooks/usePlanPerformance';
-import { cruiseAltitudeFor } from '@/hooks/useRouteProfile';
+import { cruiseAltitudeFor, useRouteProfile } from '@/hooks/useRouteProfile';
 import { useUnits } from '@/hooks/useUnits';
 import { formatDuration } from '@/lib/flightRecorder/format';
 import { suggestAlternate } from '@/lib/flightplan/builder/alternate';
 import { formatLevel } from '@/lib/flightplan/builder/formatLevel';
 import { estimateMinutes } from '@/lib/flightplan/builder/geometry';
+import { routeSteps, stepStatuses } from '@/lib/flightplan/builder/stepClimbs';
+import { timeZoneAt } from '@/lib/flightplan/departureTime';
 import { planWebLink } from '@/lib/nativeShell/appUrl';
 import { fuelTypeOfClass } from '@/lib/performance';
 import type { NauticalMiles } from '@/lib/utils/geomath';
@@ -40,6 +42,7 @@ import { ArrivalSection, DepartureSection } from './EndpointSections';
 import { EnrouteSection } from './EnrouteSection';
 import { FuelStat } from './FuelStat';
 import { LightSection } from './LightSection';
+import { LandingTime, TakeoffTime } from './PlanTimes';
 import { PlannerFooter } from './PlannerFooter';
 import { PlannerHeader } from './PlannerHeader';
 import { PlannerRail } from './PlannerRail';
@@ -50,6 +53,7 @@ import { useCruisePlanning } from './hooks/useCruisePlanning';
 import { usePlanFuel } from './hooks/usePlanFuel';
 import { usePlanLoad } from './hooks/usePlanLoad';
 import { usePlanProcedures } from './hooks/usePlanProcedures';
+import { usePlanTakeoff } from './hooks/usePlanTakeoff';
 import { usePlanVisit } from './hooks/usePlanVisit';
 
 const RESOLVE_DEBOUNCE_MS = 400;
@@ -112,9 +116,9 @@ function FlightPlanBuilder({
 
   const markVisit = usePlanVisit(isOpen);
   const procedures = usePlanProcedures(isOpen);
-  const { sids, stars, approaches } = procedures;
+  const { sids, stars, approachChoices } = procedures;
   const plannerSettings = useSettingsStore((s) => s.planner);
-  const { aircraft, builtin, pilotProfile, perf, cls } = usePlanPerformance();
+  const { aircraft, builtin, pilotProfile, measured, perf, cls } = usePlanPerformance();
   const {
     crossing,
     natFeed,
@@ -161,6 +165,11 @@ function FlightPlanBuilder({
 
   const distanceNm = result?.distanceNm ?? 0;
   const ready = status === 'ready' && result !== null;
+  const takeoff = usePlanTakeoff(departure);
+  const arrivalZone = useMemo(
+    () => (arrival ? timeZoneAt(arrival.latitude, arrival.longitude) : 'UTC'),
+    [arrival]
+  );
   const { fuel, wind } = usePlanFuel(
     perf,
     ready ? (mapPlan ?? undefined) : undefined,
@@ -168,7 +177,18 @@ function FlightPlanBuilder({
     mapPlan ? cruiseAltitudeFor(mapPlan, cruiseAltitudeFt) : null,
     arrival,
     alternate,
-    plannerSettings.windsAloft
+    plannerSettings.windsAloft,
+    takeoff.takeoffMs
+  );
+  // What became of each step filed in the route, on the profile the strip draws.
+  const { profile: mapProfile } = useRouteProfile(airports);
+  const filedSteps = useMemo(() => routeSteps(routeText).length, [routeText]);
+  const planStepStatuses = useMemo(
+    () =>
+      ready
+        ? stepStatuses(filedSteps, mapPlan?.stepClimbs ?? [], mapProfile?.ignoredSteps ?? [])
+        : [],
+    [ready, filedSteps, mapPlan, mapProfile]
   );
   const { weights, loadFuel, otherSetupAircraft } = usePlanLoad(aircraft, fuel, builtin);
   const navLogVias = useMemo(() => (mapPlan?.waypoints ?? []).map((w) => w.via), [mapPlan]);
@@ -229,7 +249,9 @@ function FlightPlanBuilder({
                 endpoint={departure}
                 fallback={t('planBuilder.departure')}
                 nameOf={airportName}
-              />
+              >
+                {departure && arrival && <TakeoffTime takeoff={takeoff} readOnly={compact} />}
+              </RouteEnd>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -245,7 +267,14 @@ function FlightPlanBuilder({
                 fallback={t('planBuilder.arrival')}
                 nameOf={airportName}
                 align="right"
-              />
+              >
+                {departure && arrival && ready && (
+                  <LandingTime
+                    landingMs={takeoff.takeoffMs + eteMinutes * 60_000}
+                    zone={arrivalZone}
+                  />
+                )}
+              </RouteEnd>
             </div>
 
             <div className="grid grid-cols-4 gap-2 max-sm:grid-cols-2">
@@ -275,8 +304,10 @@ function FlightPlanBuilder({
                     name: aircraft.name,
                     usableFuelLbs: aircraft.usableFuelLbs,
                     fuelType: fuelTypeOfClass(cls),
+                    recorded: measured?.performance,
                   }
                 }
+                measured={measured}
                 hasProfile={perf !== undefined}
                 pilotProfile={pilotProfile !== undefined}
                 contingencyPercent={plannerSettings.contingencyPercent}
@@ -293,6 +324,7 @@ function FlightPlanBuilder({
                   arrival: arrival?.icao ?? '',
                   type: aircraft?.icao ?? '',
                 })}
+                takeoffMs={takeoff.takeoffMs}
               />
             </div>
 
@@ -364,7 +396,7 @@ function FlightPlanBuilder({
           <div className={cn('space-y-5 p-4', compact && 'hidden')}>
             <div className="space-y-3">
               <DepartureSection airports={airports} sids={sids} />
-              <ArrivalSection airports={airports} stars={stars} approaches={approaches} />
+              <ArrivalSection airports={airports} stars={stars} approaches={approachChoices} />
             </div>
 
             <EnrouteSection
@@ -375,6 +407,8 @@ function FlightPlanBuilder({
               selectedTrack={selectedTrack}
               onAutoRoute={handleAutoRoute}
               onPickTrack={handlePickTrack}
+              stepStatuses={planStepStatuses}
+              cruiseSpeedKt={perf?.cruise.speedKt ?? null}
             />
 
             {isOpen && ready && departure && arrival && (
@@ -383,6 +417,7 @@ function FlightPlanBuilder({
                 arrival={arrival}
                 routePoints={lightRoutePoints}
                 eteMinutes={eteMinutes}
+                takeoff={takeoff}
               />
             )}
           </div>

@@ -5,7 +5,7 @@ import { broadcast, handle } from '@/lib/remote/handlerRegistry';
 import logger from '@/lib/utils/logger';
 import { METERS_PER_DEG_LAT } from '@/lib/utils/units/constants';
 import type { AircraftHint, FlightAirport, FlightRecorderEvent } from '@/types/flightRecorder';
-import type { Meters } from '@/types/units';
+import type { Feet, Meters } from '@/types/units';
 import { FlightRecorder } from './FlightRecorder';
 import { applyFlightEdit, fillAirportNames, newManualFlight } from './flightEdit';
 import { FlightStore } from './flightStore';
@@ -181,6 +181,11 @@ export function registerFlightRecorderIPC(deps: FlightRecorderIpcDeps): FlightRe
   handle('flights:liveState', () => recorder.liveState());
   handle('flights:setAircraftHint', (_, hint: AircraftHint | null) => {
     recorder.setAircraftHint(hint);
+  });
+  handle('flights:setPlanCruiseAltitude', (_, feet: unknown) => {
+    recorder.setPlanCruiseAltitude(
+      typeof feet === 'number' && Number.isFinite(feet) && feet > 0 ? (feet as Feet) : null
+    );
   });
   handle('flights:setEnabled', (_, enabled: boolean) => {
     recorder.setEnabled(enabled);

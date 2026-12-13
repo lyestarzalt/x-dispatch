@@ -39,6 +39,11 @@ function feed(recorder: FlightRecorder, f: SimFrame): void {
   recorder.onDataref(RECORDER_DATAREFS.paused, f.paused ? 1 : 0);
   recorder.onDataref(RECORDER_DATAREFS.replay, f.replay ? 1 : 0);
   if (f.fuelKg !== null) recorder.onDataref(RECORDER_DATAREFS.fuelTotal, f.fuelKg);
+  if (f.tasMs !== null) recorder.onDataref(RECORDER_DATAREFS.trueAirspeed, f.tasMs);
+  if (f.fuelFlowKgSec !== null) {
+    // Two engines, half the flow each.
+    recorder.onDataref(RECORDER_DATAREFS.fuelFlow, [f.fuelFlowKgSec / 2, f.fuelFlowKgSec / 2]);
+  }
   recorder.onDataref(RECORDER_DATAREFS.flightTime, f.simT);
 }
 
@@ -207,6 +212,35 @@ describe('FlightRecorder', () => {
     await recorder.settle();
     expect(lookup).not.toHaveBeenCalled();
     expect(recorder.liveState().flight?.aircraft.icao).toBe('A21N');
+  });
+
+  it('stores the performance measured on the flight when it ends', () => {
+    const { events, recorder } = setup();
+    // An hour of level flight at 60 m/s burning 0.01 kg a second.
+    for (let t = 1; t <= 3600; t++) {
+      feed(
+        recorder,
+        frame({
+          simT: t,
+          aglM: 2000,
+          altM: 2500,
+          tasMs: 60,
+          fuelKg: 5000 - t * 0.01,
+          fuelFlowKgSec: 0.01,
+        })
+      );
+    }
+    recorder.setEnabled(false);
+    const ended = events.find((e) => e.type === 'flightEnded') as {
+      type: 'flightEnded';
+      flight: FlightSummary;
+    };
+    const cruise = ended.flight.performance!.cruise!;
+    expect(cruise.speedKt).toBe(117);
+    // 36 kg an hour.
+    expect(cruise.fuelFlowLbsPerHour).toBe(79);
+    expect(cruise.altitudeFt).toBe(8200);
+    expect(ended.flight.performance!.climb).toBeNull();
   });
 
   it('records nothing while disabled', () => {

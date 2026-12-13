@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
-import tzlookup from 'tz-lookup';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -13,6 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { PlanEndpoint } from '@/lib/flightplan/builder/types';
+import { parseClockTime, timeZoneAt } from '@/lib/flightplan/departureTime';
 import {
   LIGHT_GOALS,
   type LightGoal,
@@ -24,12 +23,12 @@ import {
   solveTakeoff,
 } from '@/lib/solar/phase';
 import { cn } from '@/lib/utils/helpers';
-import { useLaunchStore } from '@/stores/launchStore';
 import { useSolarStore } from '@/stores/solarStore';
+import { TimeInput } from './TimeInput';
+import type { PlanTakeoff } from './hooks/usePlanTakeoff';
 
 const SAMPLES = 40;
 const MIN_MS = 60_000;
-const HOUR_MS = 3_600_000;
 
 /** Three steps are enough to answer "is it light": the twilight bands collapse into one. */
 type Light = 'day' | 'twilight' | 'night';
@@ -46,14 +45,6 @@ function toLight(phase: LightPhase): Light {
   return 'twilight';
 }
 
-function safeTz(lat: number, lon: number): string {
-  try {
-    return tzlookup(lat, lon);
-  } catch {
-    return 'UTC';
-  }
-}
-
 function formatInZone(ms: number, timeZone: string): string {
   return new Date(ms).toLocaleTimeString('en-GB', {
     hour: '2-digit',
@@ -67,55 +58,29 @@ function dateInZone(ms: number, timeZone: string): string {
   return new Date(ms).toLocaleDateString('en-CA', { timeZone });
 }
 
-function hoursInZone(ms: number, timeZone: string): number {
-  const [h, m] = formatInZone(ms, timeZone).split(':').map(Number);
-  return (h ?? 0) + (m ?? 0) / 60;
-}
-
-/** Same calendar day as `baseMs` in the zone, at the given local clock hours. */
-function atLocalHours(baseMs: number, timeZone: string, hours: number): number {
-  return baseMs + (hours - hoursInZone(baseMs, timeZone)) * HOUR_MS;
-}
-
-function minuteNow(): number {
-  return Math.floor(Date.now() / MIN_MS) * MIN_MS;
-}
-
 interface Props {
   departure: PlanEndpoint;
   arrival: PlanEndpoint;
   /** Departure, en-route fixes and arrival, in flying order. */
   routePoints: RoutePoint[];
   eteMinutes: number;
+  /** The plan's takeoff time, shared with the header and the winds. */
+  takeoff: PlanTakeoff;
 }
 
-export function LightSection({ departure, arrival, routePoints, eteMinutes }: Props) {
+export function LightSection({ departure, arrival, routePoints, eteMinutes, takeoff }: Props) {
   const { t } = useTranslation();
-  const timeOfDay = useLaunchStore((s) => s.timeOfDay);
-  const useRealWorldTime = useLaunchStore((s) => s.useRealWorldTime);
+  const { takeoffMs, nowMs, departureZone: depTz } = takeoff;
+  const setTakeoffMs = takeoff.setTakeoff;
   const setPreview = useSolarStore((s) => s.setPreview);
 
-  const depTz = useMemo(
-    () => safeTz(departure.latitude, departure.longitude),
-    [departure.latitude, departure.longitude]
-  );
   const arrTz = useMemo(
-    () => safeTz(arrival.latitude, arrival.longitude),
+    () => timeZoneAt(arrival.latitude, arrival.longitude),
     [arrival.latitude, arrival.longitude]
   );
 
   // Secondary detail: closed until asked for, so the planner opens on the route itself.
   const [open, setOpen] = useState(false);
-  const [nowMs, setNowMs] = useState(minuteNow);
-  // Start from what the launcher would use, so the two screens agree.
-  const [takeoffMs, setTakeoffMs] = useState(() =>
-    useRealWorldTime ? minuteNow() : atLocalHours(minuteNow(), depTz, timeOfDay)
-  );
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNowMs(minuteNow()), MIN_MS);
-    return () => window.clearInterval(id);
-  }, []);
 
   const landingMs = takeoffMs + eteMinutes * MIN_MS;
   const depLight = toLight(phaseAt(takeoffMs, departure.latitude, departure.longitude));
@@ -136,12 +101,8 @@ export function LightSection({ departure, arrival, routePoints, eteMinutes }: Pr
   const activeGoal = LIGHT_GOALS.find((goal) => goals[goal] === takeoffMs) ?? '';
 
   const onTimeInput = (value: string) => {
-    const match = /^(\d{1,2}):?(\d{2})$/.exec(value.trim());
-    if (!match) return;
-    const h = Number(match[1]);
-    const m = Number(match[2]);
-    if (h > 23 || m > 59) return;
-    setTakeoffMs(atLocalHours(takeoffMs, depTz, h + m / 60));
+    const clock = parseClockTime(value);
+    if (clock) takeoff.setClock(depTz, clock.hours, clock.minutes);
   };
 
   // Hovering the band scrubs through the flight (0 is takeoff, 1 is landing);
@@ -299,27 +260,5 @@ function Endpoint({
       <span className="text-muted-foreground font-mono text-xs tabular-nums">{time}</span>
       <span className="text-muted-foreground text-xs">{t(`planBuilder.light.phase.${light}`)}</span>
     </div>
-  );
-}
-
-/** 24-hour clock field: type HH:mm, Enter or blur applies, Escape reverts. */
-function TimeInput({ value, onCommit }: { value: string; onCommit: (value: string) => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const commit = () => {
-    if (draft !== null && draft !== value) onCommit(draft);
-    setDraft(null);
-  };
-  return (
-    <Input
-      value={draft ?? value}
-      inputMode="numeric"
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur();
-        if (e.key === 'Escape') setDraft(null);
-      }}
-      className="h-7 w-16 font-mono text-xs tabular-nums"
-    />
   );
 }

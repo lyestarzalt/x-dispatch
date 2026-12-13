@@ -18,6 +18,7 @@ import {
   useCrashReportId,
   useSetAnalyticsConsent,
 } from '@/queries';
+import { useSettingsStore } from '@/stores/settingsStore';
 import {
   SettingsHeader,
   SettingsLinkRow,
@@ -49,6 +50,9 @@ export default function SupportSection({ className }: SettingsSectionProps) {
       setIsLoadingCrashReports(false);
     });
   }, []);
+
+  const discord = useSettingsStore((s) => s.discord);
+  const updateDiscordSettings = useSettingsStore((s) => s.updateDiscordSettings);
 
   const analyticsConsent = useAnalyticsConsent();
   const setAnalyticsConsent = useSetAnalyticsConsent();
@@ -142,6 +146,25 @@ export default function SupportSection({ className }: SettingsSectionProps) {
           />
         </div>
       </SettingsSectionBlock>
+
+      {/* The Discord client is on the desktop; a tablet has nothing to show it through */}
+      {!isRemoteClient && (
+        <SettingsSectionBlock title={t('settings.support.discordStatus')}>
+          <SettingsToggleRow
+            title={t('settings.support.discordPresence')}
+            description={t('settings.support.discordPresenceDescription')}
+            checked={discord.presence}
+            onCheckedChange={(presence) => updateDiscordSettings({ presence })}
+          />
+          <SettingsToggleRow
+            title={t('settings.support.discordFlightDetails')}
+            description={t('settings.support.discordFlightDetailsDescription')}
+            checked={discord.presence && discord.flightDetails}
+            onCheckedChange={(flightDetails) => updateDiscordSettings({ flightDetails })}
+            disabled={!discord.presence}
+          />
+        </SettingsSectionBlock>
+      )}
 
       <SettingsSectionBlock title={t('settings.support.privacy')}>
         <SettingsToggleRow

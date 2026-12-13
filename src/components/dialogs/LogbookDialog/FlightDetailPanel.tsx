@@ -29,6 +29,7 @@ import { useFlightRecorderStore } from '@/stores/flightRecorderStore';
 import type { FlightDetail } from '@/types/flightRecorder';
 import { LandingSection } from './LandingSection';
 import { landingCardLabels } from './LandingStats';
+import { PerformanceSection } from './PerformanceSection';
 import { TrailThumbnail } from './TrailThumbnail';
 
 interface FlightDetailPanelProps {
@@ -184,6 +185,10 @@ function FlightDetailBody({
         </dl>
 
         <LandingSection flight={flight} />
+
+        {flight.performance && (
+          <PerformanceSection performance={flight.performance} aircraft={flight.aircraft} />
+        )}
       </div>
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>

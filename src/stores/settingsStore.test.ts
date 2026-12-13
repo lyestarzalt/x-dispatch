@@ -906,6 +906,12 @@ describe('planner settings at v48', () => {
     expect(migrateSettings({ planner: off }, 51).planner.windsAloft).toBe(false);
   });
 
+  it('adds the Discord presence at v53, on without flight details', () => {
+    expect(migrateSettings({}, 52).discord).toEqual({ presence: true, flightDetails: false });
+    const chosen = { presence: false, flightDetails: true };
+    expect(migrateSettings({ discord: chosen }, 52).discord).toEqual(chosen);
+  });
+
   it('drops the default aircraft class at v51', () => {
     const planner = { defaultAircraftClass: 'prop', reserveMinutes: 30 };
     const migrated = migrateSettings({ planner }, 50).planner;

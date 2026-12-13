@@ -363,7 +363,13 @@
         "loading": "Récupération des vents prévus…",
         "failed": "Vents prévus indisponibles ; air calme.",
         "forecast": "Vents prévus."
-      }
+      },
+      "sourceMeasured": "Mesuré sur vos vols, sur {{time}}.",
+      "measuredNeeds": "Manque : {{stages}}",
+      "measuredNeedsHint": "Vos vols en {{type}} ont mesuré le reste. Effectuez ces phases ou saisissez-les vous-même.",
+      "measuredNotice": "{{aircraft}} a maintenant un plan carburant",
+      "measuredNoticeHint": "Ses vitesses et son débit carburant ont été mesurés sur vos vols.",
+      "measuredReview": "Voir"
     },
     "navLog": {
       "title": "Log de navigation",
@@ -381,7 +387,36 @@
       "fuelLeft": "Carburant restant",
       "stillAir": "Air calme : aucun vent dans les temps et le carburant.",
       "windNote": "Le vent est la composante prévue arrière (+) ou de face (−).",
-      "print": "Imprimer"
+      "print": "Imprimer",
+      "eta": "ETA"
+    },
+    "takeoff": {
+      "label": "Décollage",
+      "landing": "Atterrissage",
+      "utc": "UTC",
+      "hint": "Heure de décollage, UTC. Les vents en altitude et la lumière sont prévus pour elle.",
+      "local": "{{time}} locale"
+    },
+    "steps": {
+      "title": "Paliers de montée",
+      "add": "Ajouter un palier",
+      "fix": "Point",
+      "level": "Niveau, ft",
+      "hint": "Change le niveau de croisière à partir d'un point. Inscrit dans la route à la manière OACI : SFD/N0450F360.",
+      "cannotFile": "Ce point ne peut pas porter de palier dans cette route.",
+      "remove": "Retirer le palier à {{fix}}",
+      "status": {
+        "flown": "{{level}} à partir de {{fix}}",
+        "notOnRoute": "{{fix}} n'est pas sur la route, ce palier n'est donc pas volé.",
+        "notFlown": "Non volé : le palier commence avant la fin de la montée ou ne laisse pas la place de se stabiliser avant la descente."
+      }
+    },
+    "customFinal": {
+      "name": "Finale personnalisée",
+      "length": "Longueur de la finale ({{unit}})",
+      "height": "Hauteur au-dessus du terrain ({{unit}})",
+      "offset": "Décalage (°)",
+      "summary": "Route finale {{course}}, pente {{slope}}°"
     }
   },
   "toolbar": {
@@ -618,6 +653,11 @@
       "sendError": "Échec de l'envoi du rapport. Veuillez réessayer.",
       "community": "Communauté",
       "discord": "Discord",
+      "discordStatus": "Statut Discord",
+      "discordPresence": "Afficher X-Dispatch sur Discord",
+      "discordPresenceDescription": "Votre profil Discord indique que vous utilisez X-Dispatch.",
+      "discordFlightDetails": "Afficher la route et l'avion",
+      "discordFlightDetailsDescription": "Ajoute la route et le type d'avion, comme EHAM to EGLL, B738.",
       "privacy": "Confidentialité",
       "usageData": "Partager des données d'utilisation anonymes",
       "usageDataDescription": "Fonctionnalités utilisées, version de l'app et système. Effet immédiat.",
@@ -1032,7 +1072,14 @@
         "timedOut": "L'application n'a pas démarré en deux minutes",
         "spawnFailed": "Impossible de démarrer le processus"
       },
-      "yours": "Vos applications"
+      "yours": "Vos applications",
+      "pathMissing": "Aucun fichier à cet emplacement.",
+      "pathFound": "Fichier trouvé.",
+      "help": {
+        "args": "Options demandées par la documentation de l'application. Laissez vide en cas de doute.",
+        "cwd": "Dossier dans lequel l'application démarre. La plupart n'en ont pas besoin.",
+        "delay": "Secondes d'attente de X-Plane après le démarrage de cette application. Utilisé avec le lancement automatique."
+      }
     },
     "logs": {
       "description": "Ce que le Log.txt de X-Plane a signalé lors de votre dernière session.",
@@ -1244,7 +1291,11 @@
         "cruiseFlow": "Conso. en croisière ({{unit}}/h)",
         "deleteTitle": "Supprimer ce profil ?",
         "deleteBackToBuiltin": "{{type}} revient aux valeurs intégrées.",
-        "deleteGone": "{{type}} n'aura plus de valeurs carburant tant que vous n'aurez pas ajouté de profil."
+        "deleteGone": "{{type}} n'aura plus de valeurs carburant tant que vous n'aurez pas ajouté de profil.",
+        "flownNote": "Un type que vous pilotez apparaît ici et sert à la planification une fois chaque phase mesurée.",
+        "measuredOver": "Mesuré sur {{time}}",
+        "measuredNeeds": "Mesuré, manque : {{stages}}",
+        "openFlight": "Ouvrir le dernier vol dans le carnet"
       }
     }
   },
@@ -2325,7 +2376,8 @@
   "flightInfoPanel": {
     "expand": "Déplier le panneau de vol",
     "collapse": "Replier le panneau de vol",
-    "clear": "Effacer le plan de vol"
+    "clear": "Effacer le plan de vol",
+    "editInPlanner": "Modifier dans le planificateur"
   },
   "weightBalance": {
     "title": "Masse & Carburant",
@@ -2636,6 +2688,14 @@
       "editHint": "La trace et le rapport d’atterrissage restent tels qu’enregistrés.",
       "pickAircraft": "Choisir un avion",
       "defaultLivery": "Livrée par défaut"
+    },
+    "performance": {
+      "title": "Performances de l'avion",
+      "hint": "Vitesse vraie, vitesse verticale et débit carburant mesurés sur ce vol.",
+      "use": "Utiliser pour la planification",
+      "time": "Durée",
+      "notFlown": "Non effectué",
+      "cruiseAt": "à {{altitude}}"
     }
   },
   "landing": {
@@ -2675,7 +2735,14 @@
     "touchdownRate": "Toucher",
     "gUnit": "g",
     "indicatedRate": "V/S X-Plane au toucher",
-    "bounceContacts": "Contacts après rebond : {{rates}} fpm"
+    "bounceContacts": "Contacts après rebond : {{rates}} fpm",
+    "bestAt": "Meilleur à {{icao}}",
+    "newBestAt": "Nouveau record à {{icao}}, avant",
+    "recentAverage": "{{count}} derniers vols",
+    "flyAgain": "Revoler",
+    "flyAgainTooltip": "Préparer l'approche finale sur cette piste",
+    "flyAgainFailed": "Impossible de préparer la piste {{runway}} à {{icao}}.",
+    "expand": "Afficher le rapport d'atterrissage"
   },
   "replay": {
     "title": "Relecture",
@@ -2733,7 +2800,14 @@
     "measureFromHere": "Mesurer depuis ici",
     "removePoint": "Retirer le point",
     "measureTotal": "Total {{value}}",
-    "clearMeasurement": "Effacer la mesure"
+    "clearMeasurement": "Effacer la mesure",
+    "addToPlan": "Ajouter au plan de vol",
+    "appendToPlan": "Ajouter en fin de route",
+    "removeFromPlan": "Retirer du plan de vol",
+    "setDeparture": "Définir comme départ",
+    "setArrival": "Définir comme destination",
+    "setAlternate": "Définir comme dégagement",
+    "cannotEdit": "Le texte de la route n'a pas pu être modifié ici"
   },
   "analytics": {
     "consent": {
@@ -2925,7 +2999,7 @@
   "profileEditor": {
     "titleNew": "Nouveau profil de performances",
     "titleEdit": "Profil de performances",
-    "description": "Vitesse vraie, vitesse verticale et débit carburant par phase, tirés du manuel de l'appareil.",
+    "description": "Vitesse vraie, vitesse verticale et débit carburant de chaque phase.",
     "type": "Type",
     "name": "Nom",
     "fuelType": "Carburant",
@@ -2952,6 +3026,9 @@
       "badNumber": "{{field}} dans le fichier n'est pas un nombre.",
       "tooLarge": "Le fichier est trop gros pour être un fichier de performances.",
       "readFailed": "Le fichier n'a pas pu être lu."
-    }
+    },
+    "recordedAll": "Rempli à partir de vos vols. Vérifiez les valeurs et enregistrez.",
+    "recordedSome": "{{stages}} remplis à partir de vos vols. Le reste n'a pas été effectué.",
+    "fromFlight": "De vos vols"
   }
 }

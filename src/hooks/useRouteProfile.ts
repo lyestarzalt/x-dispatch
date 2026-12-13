@@ -9,6 +9,7 @@ import mlcontour from 'maplibre-contour';
 import { TERRAIN_TILES_URL, getContourDemSource } from '@/components/Map/utils/globeUtils';
 import type { LatLon } from '@/lib/flightplan/builder/geometry';
 import { greatCircleNm } from '@/lib/flightplan/builder/geometry';
+import { cruiseAltitudeFor } from '@/lib/flightplan/profile/cruiseAltitude';
 import { type ProfileChartRow, buildProfileRows } from '@/lib/flightplan/profile/profileRows';
 import {
   type ProfileWaypointInput,
@@ -87,16 +88,8 @@ export function thinTerrain(track: TerrainSample[], max: number): TerrainSample[
   return out;
 }
 
-/** The cruise level for a plan: the stored one, else the highest enroute altitude it carries. */
-export function cruiseAltitudeFor(plan: EnrichedFlightPlan, stored: number | null): Feet | null {
-  if (stored && stored > 0) return stored as Feet;
-  let max = 0;
-  for (const wp of plan.waypoints) {
-    if (wp.via === 'ADEP' || wp.via === 'ADES') continue;
-    if (wp.altitude > max) max = wp.altitude;
-  }
-  return (max > 0 ? max : null) as Feet | null;
-}
+// Kept here for the callers that read it with the rest of the profile.
+export { cruiseAltitudeFor };
 
 export function profileInputs(
   plan: EnrichedFlightPlan,
@@ -206,7 +199,10 @@ export function useRouteProfile(airports: Airport[]): RouteProfileView {
     [fmsData, airports]
   );
   const profile = useMemo(
-    () => (fmsData && cruiseFt !== null ? computeRouteProfile(inputs, cruiseFt, perf) : null),
+    () =>
+      fmsData && cruiseFt !== null
+        ? computeRouteProfile(inputs, cruiseFt, perf, fmsData.stepClimbs)
+        : null,
     [fmsData, inputs, cruiseFt, perf]
   );
   const safe = useMemo(() => legSafeAltitudes(terrain?.maxElevationPerLegFt ?? []), [terrain]);

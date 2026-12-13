@@ -1,3 +1,4 @@
+import type { RecordedPerformance } from '@/lib/performance/recorded';
 import type {
   Degrees,
   Feet,
@@ -131,6 +132,11 @@ export interface FlightSummary {
   pointCount: number;
   /** Small equirectangular preview of the track for list thumbnails, `[lat, lon]` pairs. */
   preview: [number, number][];
+  /**
+   * The aircraft's planning figures measured on this flight; null when no stage was flown
+   * long enough, absent on flights recorded before figures were measured and on flights added by hand.
+   */
+  performance?: RecordedPerformance | null;
 }
 
 export interface FlightDetail extends FlightSummary {

@@ -270,7 +270,7 @@ describe('planBuilderStore — loading an .fms file', () => {
   };
 
   it('opens the planner on the file: ends, runways, route, cruise and the filed procedures', () => {
-    usePlanBuilderStore.getState().loadFromFms(draft);
+    usePlanBuilderStore.getState().loadFiledPlan(draft);
     const state = usePlanBuilderStore.getState();
     expect(state.isOpen).toBe(true);
     expect(state.departure).toMatchObject({ icao: 'LFMC', runway: '13' });
@@ -289,15 +289,20 @@ describe('planBuilderStore — loading an .fms file', () => {
       alternate: LFMC as PlanEndpoint,
       procedures: { sid: {} as never },
     });
-    usePlanBuilderStore.getState().loadFromFms(draft);
+    usePlanBuilderStore.getState().loadFiledPlan(draft);
     const state = usePlanBuilderStore.getState();
     expect(useFlightPlanStore.getState().fmsData).toBeNull();
     expect(state.alternate).toBeNull();
     expect(state.procedures).toEqual({});
   });
 
+  it('keeps the alternate a SimBrief plan names', () => {
+    usePlanBuilderStore.getState().loadFiledPlan({ ...draft, alternate: LFMC as PlanEndpoint });
+    expect(usePlanBuilderStore.getState().alternate).toMatchObject({ icao: 'LFMC' });
+  });
+
   it('forgets the filed procedures once the dialog has taken them', () => {
-    usePlanBuilderStore.getState().loadFromFms(draft);
+    usePlanBuilderStore.getState().loadFiledPlan(draft);
     usePlanBuilderStore.getState().setFiledProcedures(null);
     expect(usePlanBuilderStore.getState().filedProcedures).toBeNull();
   });
@@ -353,6 +358,27 @@ describe('planBuilderStore — persisted filter', () => {
     const migrated = migratePlanBuilderState({}, 1) as Record<string, unknown>;
     expect(migrated.exploreMinStand).toBe('any');
     expect(migrated.planAircraft).toBeNull();
+    expect(migrated.takeoffTimeMs).toBeNull();
+  });
+
+  it('carries a version 7 draft into version 8 as it is, the custom final at its defaults', () => {
+    const arrival = { icao: 'EGLL', latitude: 51.4775, longitude: -0.4614, runway: '27L' };
+    const migrated = migratePlanBuilderState(
+      { arrival, routeText: 'LAM', takeoffTimeMs: null },
+      7
+    ) as Record<string, unknown>;
+    expect(migrated.arrival).toEqual(arrival);
+    expect(migrated.routeText).toBe('LAM');
+  });
+
+  it('gives a v6 draft no takeoff time and keeps the rest', () => {
+    const migrated = migratePlanBuilderState(
+      { routeText: 'SUGOL/N0450F360', cruiseAltitudeFt: 34000 },
+      6
+    ) as Record<string, unknown>;
+    expect(migrated.takeoffTimeMs).toBeNull();
+    expect(migrated.routeText).toBe('SUGOL/N0450F360');
+    expect(migrated.cruiseAltitudeFt).toBe(34000);
   });
 
   it('gives a v4 draft no picked aircraft, drops its old class pick and keeps the rest', () => {

@@ -390,6 +390,11 @@ export interface Procedure {
   obstacle?: boolean;
   /** SIDs and STARs: one the FAA's chart title marks (RNAV), from the same file. */
   rnav?: boolean;
+  /**
+   * Built by the planner from the pilot's own figures, in no navigation data: a saved plan
+   * lists its fix by coordinates and does not name the procedure.
+   */
+  custom?: boolean;
   waypoints: ProcedureWaypoint[];
 }
 

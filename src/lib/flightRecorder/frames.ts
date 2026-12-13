@@ -1,4 +1,11 @@
-import type { Degrees, FeetPerMinute, Kilograms, Meters, MetersPerSecond } from '@/types/units';
+import type {
+  Degrees,
+  Feet,
+  FeetPerMinute,
+  Kilograms,
+  Meters,
+  MetersPerSecond,
+} from '@/types/units';
 
 /**
  * One simulator frame as seen over the Web API. Values arrive as separate
@@ -28,6 +35,18 @@ export interface SimFrame {
   paused: boolean;
   replay: boolean;
   fuelKg: Kilograms | null;
+  /** `sim/flightmodel/position/true_airspeed`; null until the sim has sent it. */
+  tasMs: MetersPerSecond | null;
+  /**
+   * `sim/cockpit2/engine/indicators/fuel_flow_kg_sec` summed over the engines, kilograms
+   * per second; null until the sim has sent it.
+   */
+  fuelFlowKgSec: number | null;
+  /**
+   * `sim/cockpit2/gauges/indicators/altitude_ft_pilot`, what the pilot's altimeter reads
+   * and a flight plan's cruise level is flown by; null until the sim has sent it.
+   */
+  indicatedAltFt: Feet | null;
 }
 
 export const RECORDER_DATAREFS = {
@@ -48,6 +67,9 @@ export const RECORDER_DATAREFS = {
   paused: 'sim/time/paused',
   replay: 'sim/time/is_in_replay',
   fuelTotal: 'sim/flightmodel/weight/m_fuel_total',
+  trueAirspeed: 'sim/flightmodel/position/true_airspeed',
+  fuelFlow: 'sim/cockpit2/engine/indicators/fuel_flow_kg_sec',
+  indicatedAltitude: 'sim/cockpit2/gauges/indicators/altitude_ft_pilot',
 } as const;
 
 export const RECORDER_DATAREF_NAMES: string[] = Object.values(RECORDER_DATAREFS);
@@ -72,7 +94,13 @@ export class FrameAssembler {
   constructor(private readonly now: () => number = Date.now) {}
 
   update(name: string, value: number | number[]): SimFrame | null {
-    const scalar = Array.isArray(value) ? value[0] : value;
+    // Fuel flow is one value per engine and the aircraft burns their sum; every other
+    // array is read by its first value.
+    const scalar = !Array.isArray(value)
+      ? value
+      : name === RECORDER_DATAREFS.fuelFlow
+        ? value.reduce((sum, flow) => sum + flow, 0)
+        : value[0];
     if (typeof scalar !== 'number' || !Number.isFinite(scalar)) return null;
     this.values.set(name, scalar);
     if (name !== RECORDER_DATAREFS.flightTime) return null;
@@ -107,6 +135,15 @@ export class FrameAssembler {
       paused: v(RECORDER_DATAREFS.paused) >= 0.5,
       replay: v(RECORDER_DATAREFS.replay) >= 0.5,
       fuelKg: this.values.has(RECORDER_DATAREFS.fuelTotal) ? v(RECORDER_DATAREFS.fuelTotal) : null,
+      tasMs: this.values.has(RECORDER_DATAREFS.trueAirspeed)
+        ? v(RECORDER_DATAREFS.trueAirspeed)
+        : null,
+      fuelFlowKgSec: this.values.has(RECORDER_DATAREFS.fuelFlow)
+        ? v(RECORDER_DATAREFS.fuelFlow)
+        : null,
+      indicatedAltFt: this.values.has(RECORDER_DATAREFS.indicatedAltitude)
+        ? v(RECORDER_DATAREFS.indicatedAltitude)
+        : null,
     };
   }
 }

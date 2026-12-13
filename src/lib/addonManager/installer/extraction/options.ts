@@ -46,6 +46,14 @@ export function shouldIgnore(filePath: string): boolean {
 }
 
 /**
+ * A name Windows keeps for a device (CON, PRN, AUX, NUL, COM1–9, LPT1–9), with
+ * or without an extension. No file of that name can be created there.
+ */
+export function isWindowsReservedName(name: string): boolean {
+  return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i.test(name);
+}
+
+/**
  * Sanitize path to prevent directory traversal attacks
  */
 export function sanitizePath(entryPath: string): string | null {
@@ -79,6 +87,8 @@ export function resolveEntryTarget(
     relative = normalized.substring(options.internalRoot.length);
   }
   if (!relative) return null;
+  // Windows cannot create the file, and the add-on cannot have used it there.
+  if (process.platform === 'win32' && relative.split('/').some(isWindowsReservedName)) return null;
 
   return sanitizePath(relative);
 }

@@ -24,6 +24,12 @@ export interface MeasureSnap {
   label: string;
   /** The station's own published variation, when it has one. */
   magneticVariation?: number;
+  /** Ident alone, as a route names it: navaid or fix ident, airport ICAO code. */
+  ident?: string;
+  /** An airport's name. */
+  name?: string;
+  /** The anchor is a waypoint of the flight plan drawn on the map. */
+  inPlan?: boolean;
 }
 
 export interface MeasureGeometry {

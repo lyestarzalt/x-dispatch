@@ -31,7 +31,7 @@ import type {
   NavaidType,
   Waypoint,
 } from '@/types/navigation';
-import type { NauticalMiles } from '@/types/units';
+import type { Feet, NauticalMiles } from '@/types/units';
 import {
   getAirportBreakdown,
   getAirportCount,
@@ -625,8 +625,13 @@ export class XPlaneDataManager {
     return result ? { lat: result.lat, lon: result.lon } : null;
   }
 
-  /** Field elevation in feet from apt.dat, or null for an unknown airport. */
-  getAirportElevation(icao: string): number | null {
+  /**
+   * Field elevation in feet from apt.dat, or null for an unknown airport. Also
+   * null once the database is closed: on Windows closing the window closes it
+   * while a route request can still be waiting on the oceanic tracks.
+   */
+  getAirportElevation(icao: string): Feet | null {
+    if (!isDbReady()) return null;
     const result = getDb()
       .select({ elevation: airports.elevation })
       .from(airports)

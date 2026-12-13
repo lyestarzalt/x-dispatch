@@ -3,7 +3,7 @@
  * SQLite caching for parsed airport data.
  * Tracks file modification times to invalidate cache when apt.dat files change.
  */
-import { and, count, eq, gte, like, lte } from 'drizzle-orm';
+import { and, count, eq, getTableColumns, gte, like, lte, notInArray, sql } from 'drizzle-orm';
 import * as fs from 'fs';
 import { airports, airportsCustom, aptFileMeta, getDb } from '@/lib/db';
 import logger from '@/lib/utils/logger';
@@ -172,6 +172,120 @@ export function clearAirports(): void {
 export function clearCustomAirports(): void {
   const db = getDb();
   db.delete(airportsCustom).run();
+}
+
+/** A parsed airport as a row of either airport table (they share their columns). */
+function toAirportRow(a: ParsedAirportEntry) {
+  return {
+    icao: a.icao,
+    name: a.name,
+    lat: a.lat,
+    lon: a.lon,
+    type: a.type,
+    elevation: a.elevation,
+    runwayCount: a.runwayCount,
+    primarySurfaceType: a.primarySurfaceType,
+    maxStandCode: a.maxStandCode,
+    data: a.data,
+    sourceFile: a.sourceFile,
+    city: a.city,
+    country: a.country,
+    iataCode: a.iataCode,
+    faaCode: a.faaCode,
+    regionCode: a.regionCode,
+    state: a.state,
+    transitionAlt: a.transitionAlt,
+    transitionLevel: a.transitionLevel,
+    towerServiceType: a.towerServiceType,
+    driveOnLeft: a.driveOnLeft,
+    guiLabel: a.guiLabel,
+  };
+}
+
+/** Every column but the key, each taking the value of the row that was refused. */
+const AIRPORT_OVERWRITE = Object.fromEntries(
+  Object.entries(getTableColumns(airports))
+    .filter(([, column]) => !column.primary)
+    .map(([field, column]) => [field, sql.raw(`excluded."${column.name}"`)])
+);
+
+/**
+ * Applies a fresh parse of Custom Scenery to the cache without reading Global
+ * Airports. The `airports` table holds the merged set (a full scan writes each
+ * pack's airport over the global one, and single-airport reads use only that
+ * table), so the pack airports are written to both tables.
+ *
+ * Returns false, with nothing changed, when an airport that came from a pack
+ * is no longer in any pack: what it had replaced is only in the global file,
+ * so that case needs a full scan.
+ */
+export async function applyCustomAirports(airportEntries: ParsedAirportEntry[]): Promise<boolean> {
+  const db = getDb();
+  const next = new Set(airportEntries.map((a) => a.icao));
+  const previous = db.select({ icao: airportsCustom.icao }).from(airportsCustom).all();
+  if (previous.some((row) => !next.has(row.icao))) return false;
+
+  clearCustomAirports();
+  await insertCustomAirports(airportEntries);
+
+  const rows = airportEntries.map(toAirportRow);
+  const CHUNK_SIZE = 500;
+  for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+    if (i > 0) await yieldToEventLoop();
+    db.insert(airports)
+      .values(rows.slice(i, i + CHUNK_SIZE))
+      .onConflictDoUpdate({ target: airports.icao, set: AIRPORT_OVERWRITE })
+      .run();
+  }
+  return true;
+}
+
+/**
+ * Stores the Custom Scenery files after `applyCustomAirports`, keeping the
+ * row of the global file (its airports were not read again, so its stored
+ * time must stay) and the scanner version.
+ */
+export function replaceCustomFileMeta(
+  globalPath: string,
+  customFiles: AptFileInfo[],
+  airportCounts: Map<string, number>
+): void {
+  const db = getDb();
+  db.delete(aptFileMeta)
+    .where(notInArray(aptFileMeta.path, [globalPath, SCANNER_META_PATH]))
+    .run();
+
+  // A full scan stores the merged total against the global file; the progress
+  // bar's estimate is the sum of these counts.
+  db.update(aptFileMeta)
+    .set({ airportCount: getAirportCount() })
+    .where(eq(aptFileMeta.path, globalPath))
+    .run();
+
+  const byPath = new Map<string, AptFileInfo>();
+  for (const f of customFiles) if (f.path !== globalPath) byPath.set(f.path, f);
+  if (byPath.size === 0) return;
+  db.insert(aptFileMeta)
+    .values(
+      [...byPath.values()].map((f) => ({
+        path: f.path,
+        mtime: f.mtime,
+        airportCount: airportCounts.get(f.path) ?? 0,
+      }))
+    )
+    .run();
+}
+
+/**
+ * Whether the only files that changed are Custom Scenery packs, with the
+ * global file as it was when its airports were stored.
+ */
+export function isCustomOnlyChange(changes: CacheCheckResult, globalPath: string | null): boolean {
+  if (!changes.needsReload || changes.scannerChanged || globalPath === null) return false;
+  if (!getStoredFileMeta().has(globalPath)) return false;
+  return ![...changes.changedFiles, ...changes.newFiles, ...changes.deletedFiles].includes(
+    globalPath
+  );
 }
 
 /**

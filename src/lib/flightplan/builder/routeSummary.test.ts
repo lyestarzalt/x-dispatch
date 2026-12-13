@@ -45,7 +45,12 @@ describe('summarizeRouteTokens', () => {
   });
 
   it('keeps the index of a trimmed token so it can be removed', () => {
-    const tokens = [tk('ANDIK'), tk('LAM', { original: 'LAM/N0475F350' })];
+    const tokens = [tk('ANDIK'), tk('LAM', { original: 'LAM/N0120VFR' })];
     expect(summarizeRouteTokens(tokens).trimmed).toEqual([{ token: tokens[1], index: 1 }]);
+  });
+
+  it('does not count a step climb as dropped', () => {
+    const tokens = [tk('ANDIK'), tk('LAM', { original: 'LAM/N0475F350' })];
+    expect(summarizeRouteTokens(tokens).trimmed).toEqual([]);
   });
 });

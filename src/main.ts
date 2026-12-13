@@ -34,6 +34,9 @@ import { initAssistantAccess, stopAssistantAccess } from './lib/assistant';
 import { getCliFlags, parseAndApply, printHelpAndExit, printVersionAndExit } from './lib/cli';
 import { registerCompanionAppsIPC } from './lib/companionApps/ipc';
 import { getDbPath, getSqlite, initDb, isDbReady, recoverFromCorruption } from './lib/db';
+import { parsePresenceRequest } from './lib/discordPresence/activity';
+import { DISCORD_CLIENT_ID, DiscordPresence } from './lib/discordPresence/client';
+import { createDiscordConnection } from './lib/discordPresence/discordConnection';
 import { registerFlightRecorderIPC } from './lib/flightRecorder/ipc';
 import { type SimPresence, createSimPresence } from './lib/flightStrip/simPresence';
 import {
@@ -537,6 +540,12 @@ const openableFiles = new Set<string>();
 let recentAirports: RecentAirport[] = [];
 /** From Settings; defaults until the renderer's first push. */
 let desktopPrefs: DesktopPrefs = DEFAULT_DESKTOP_PREFS;
+/** Idle until the main window pushes the pilot's choice; then it follows Discord coming and going. */
+const discordPresence = new DiscordPresence({
+  startedAtMs: sessionStartTime,
+  createConnection: () => createDiscordConnection(DISCORD_CLIENT_ID, process.pid),
+  log: logger.main,
+});
 /** Menu command ids as the analytics allow-list spells them. */
 const MENU_COMMAND_ANALYTICS = Object.fromEntries(
   MENU_COMMANDS.map((c) => [c, c.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`)])
@@ -1503,6 +1512,12 @@ function registerIpcHandlers() {
     if (!isFromMainWindow(event)) return;
     desktopPrefs = parseDesktopPrefs(prefs);
     refreshRecentsMenus();
+  });
+  on('app:setDiscordPresence', (event, request: unknown) => {
+    if (!isFromMainWindow(event)) return;
+    // Test runs never show on the developer's profile.
+    if (process.env.E2E_USER_DATA_DIR) return;
+    discordPresence.set(parsePresenceRequest(request));
   });
   on('app:requestAttention', (event) => {
     if (!isFromMainWindow(event)) return;
@@ -3540,6 +3555,7 @@ app.on('before-quit', () => {
   analytics.endSession();
   void stopRemoteAccess();
   void stopAssistantAccess();
+  discordPresence.dispose();
 
   // Session summary
   const sessionDuration = Math.round((Date.now() - sessionStartTime) / 1000 / 60);

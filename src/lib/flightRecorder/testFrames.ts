@@ -20,6 +20,9 @@ export const BASE_FRAME: SimFrame = {
   paused: false,
   replay: false,
   fuelKg: 5000,
+  tasMs: 75,
+  fuelFlowKgSec: 0.5,
+  indicatedAltFt: null,
 };
 
 export function frame(overrides: Partial<SimFrame>): SimFrame {

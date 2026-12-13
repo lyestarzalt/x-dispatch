@@ -199,6 +199,10 @@ declare global {
       noteAirportOpened: (icao: string, name: string) => void;
       /** Window behaviour from Settings; main applies it. */
       setDesktopPrefs: (prefs: import('@/lib/nativeShell/desktopPrefs').DesktopPrefs) => void;
+      /** What to show on the pilot's Discord profile; main keeps the connection. */
+      setDiscordPresence: (
+        request: import('@/lib/discordPresence/activity').PresenceRequest
+      ) => void;
       /** Bounce the Dock icon or flash the taskbar if the window is in the background. */
       requestAttention: () => void;
       getWindowState: () => Promise<{ focused: boolean; fullScreen: boolean }>;
@@ -635,6 +639,9 @@ declare global {
         args?: string;
         cwd?: string;
       }) => Promise<import('@/lib/companionApps/spawn').SpawnResult>;
+      pathStatus: (
+        exePath: string
+      ) => Promise<import('@/lib/companionApps/spawn').CompanionAppPathStatus>;
       browseForExe: (currentExePath?: string) => Promise<string | null>;
     };
     versions: { node: () => string; chrome: () => string; electron: () => string };
@@ -669,6 +676,8 @@ declare global {
       liveState: () => Promise<LiveRecorderState>;
       setAircraftHint: (hint: AircraftHint | null) => Promise<void>;
       setEnabled: (enabled: boolean) => Promise<void>;
+      /** The cruise altitude of the flight plan on the map, feet; null when none is loaded. */
+      setPlanCruiseAltitude: (feet: number | null) => Promise<void>;
       openFolder: () => Promise<string>;
       update: (
         id: string,

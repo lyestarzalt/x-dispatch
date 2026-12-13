@@ -363,7 +363,13 @@
         "loading": "予報風を取得中…",
         "failed": "予報風を取得できません。無風で計算。",
         "forecast": "予報風。"
-      }
+      },
+      "sourceMeasured": "フライトで計測({{time}})。",
+      "measuredNeeds": "{{stages}}が未計測",
+      "measuredNeedsHint": "{{type}} のフライトで残りは計測済みです。これらの段階を飛行するか、自分で入力してください。",
+      "measuredNotice": "{{aircraft}} の燃料計画が使えます",
+      "measuredNoticeHint": "速度と燃料流量をフライトで計測しました。",
+      "measuredReview": "確認"
     },
     "navLog": {
       "title": "ナビログ",
@@ -381,7 +387,36 @@
       "fuelLeft": "残燃料",
       "stillAir": "無風：時間と燃料に風は含まれません。",
       "windNote": "風は予報の追い風（+）または向かい風（−）成分です。",
-      "print": "印刷"
+      "print": "印刷",
+      "eta": "ETA"
+    },
+    "takeoff": {
+      "label": "離陸",
+      "landing": "着陸",
+      "utc": "UTC",
+      "hint": "離陸時刻（UTC）。上層風と日照はこの時刻で計画します。",
+      "local": "現地 {{time}}"
+    },
+    "steps": {
+      "title": "ステップクライム",
+      "add": "ステップを追加",
+      "fix": "フィックス",
+      "level": "高度 ft",
+      "hint": "フィックスから巡航高度を変更します。ルートには ICAO 形式で記入されます：SFD/N0450F360。",
+      "cannotFile": "このルートでは、このフィックスにステップを設定できません。",
+      "remove": "{{fix}} のステップを削除",
+      "status": {
+        "flown": "{{fix}} から {{level}}",
+        "notOnRoute": "{{fix}} はルート上にないため、このステップは飛行しません。",
+        "notFlown": "飛行しません：上昇頂点より前に始まるか、降下前に水平飛行へ移る余裕がありません。"
+      }
+    },
+    "customFinal": {
+      "name": "カスタムファイナル",
+      "length": "ファイナルの長さ ({{unit}})",
+      "height": "空港からの高さ ({{unit}})",
+      "offset": "オフセット (°)",
+      "summary": "最終進入コース {{course}}、降下角 {{slope}}°"
     }
   },
   "toolbar": {
@@ -618,6 +653,11 @@
       "sendError": "レポートの送信に失敗しました。もう一度お試しください。",
       "community": "コミュニティ",
       "discord": "Discord",
+      "discordStatus": "Discord ステータス",
+      "discordPresence": "Discord に X-Dispatch を表示",
+      "discordPresenceDescription": "Discord のプロフィールに X-Dispatch を使用中と表示されます。",
+      "discordFlightDetails": "ルートと機体を表示",
+      "discordFlightDetailsDescription": "ルートと機種を追加します。例: EHAM to EGLL、B738。",
       "privacy": "プライバシー",
       "usageData": "匿名の利用データを共有",
       "usageDataDescription": "使われた機能、アプリのバージョン、OS。すぐに反映されます。",
@@ -1032,7 +1072,14 @@
         "timedOut": "アプリが2分以内に起動しませんでした",
         "spawnFailed": "プロセスを開始できませんでした"
       },
-      "yours": "登録済みのアプリ"
+      "yours": "登録済みのアプリ",
+      "pathMissing": "このパスにファイルがありません。",
+      "pathFound": "ファイルが見つかりました。",
+      "help": {
+        "args": "アプリの説明書で指定されたオプション。不明な場合は空欄のままにします。",
+        "cwd": "アプリを起動するフォルダー。ほとんどのアプリでは不要です。",
+        "delay": "このアプリの起動後に X-Plane が待つ秒数。自動起動で使われます。"
+      }
     },
     "logs": {
       "description": "前回のセッションで X-Plane の Log.txt に記録された内容です。",
@@ -1244,7 +1291,11 @@
         "cruiseFlow": "巡航燃費 ({{unit}}/h)",
         "deleteTitle": "このプロファイルを削除しますか？",
         "deleteBackToBuiltin": "{{type}} は内蔵の数値に戻ります。",
-        "deleteGone": "{{type}} はプロファイルを再追加するまで燃料を計算できません。"
+        "deleteGone": "{{type}} はプロファイルを再追加するまで燃料を計算できません。",
+        "flownNote": "飛行した機種はここに追加され、全段階を計測すると計画に使われます。",
+        "measuredOver": "{{time}} 計測",
+        "measuredNeeds": "計測済み、{{stages}}が未計測",
+        "openFlight": "最後のフライトをログブックで開く"
       }
     }
   },
@@ -2325,7 +2376,8 @@
   "flightInfoPanel": {
     "expand": "フライトパネルを開く",
     "collapse": "フライトパネルを閉じる",
-    "clear": "フライトプランを消去"
+    "clear": "フライトプランを消去",
+    "editInPlanner": "プランナーで編集"
   },
   "weightBalance": {
     "title": "重量と燃料",
@@ -2636,6 +2688,14 @@
       "editHint": "航跡と着陸レポートは記録どおりに保持されます。",
       "pickAircraft": "機体を選択",
       "defaultLivery": "デフォルト塗装"
+    },
+    "performance": {
+      "title": "機体性能",
+      "hint": "このフライトで計測した真対気速度、昇降率、燃料流量。",
+      "use": "計画に使う",
+      "time": "時間",
+      "notFlown": "飛行なし",
+      "cruiseAt": "{{altitude}}"
     }
   },
   "landing": {
@@ -2675,7 +2735,14 @@
     "touchdownRate": "接地",
     "gUnit": "g",
     "indicatedRate": "接地時の X-Plane V/S",
-    "bounceContacts": "バウンド後の接地: {{rates}} fpm"
+    "bounceContacts": "バウンド後の接地: {{rates}} fpm",
+    "bestAt": "{{icao}} での最良",
+    "newBestAt": "{{icao}} で自己最良、以前は",
+    "recentAverage": "直近 {{count}} 便",
+    "flyAgain": "もう一度飛ぶ",
+    "flyAgainTooltip": "この滑走路への最終進入を準備",
+    "flyAgainFailed": "{{icao}} の滑走路 {{runway}} を準備できませんでした。",
+    "expand": "着陸レポートを表示"
   },
   "replay": {
     "title": "リプレイ",
@@ -2733,7 +2800,14 @@
     "measureFromHere": "ここから計測",
     "removePoint": "点を削除",
     "measureTotal": "合計 {{value}}",
-    "clearMeasurement": "計測をクリア"
+    "clearMeasurement": "計測をクリア",
+    "addToPlan": "フライトプランに追加",
+    "appendToPlan": "ルートの末尾に追加",
+    "removeFromPlan": "フライトプランから削除",
+    "setDeparture": "出発地に設定",
+    "setArrival": "目的地に設定",
+    "setAlternate": "代替空港に設定",
+    "cannotEdit": "ここではルートを変更できませんでした"
   },
   "analytics": {
     "consent": {
@@ -2925,7 +2999,7 @@
   "profileEditor": {
     "titleNew": "新しい性能プロファイル",
     "titleEdit": "性能プロファイル",
-    "description": "各段階の真対気速度、昇降率、燃料流量（機体のマニュアルから）。",
+    "description": "各段階の真対気速度、昇降率、燃料流量。",
     "type": "型式",
     "name": "名前",
     "fuelType": "燃料",
@@ -2952,6 +3026,9 @@
       "badNumber": "ファイルの {{field}} が数値ではありません。",
       "tooLarge": "性能ファイルにしては大きすぎます。",
       "readFailed": "ファイルを読み込めませんでした。"
-    }
+    },
+    "recordedAll": "フライトから入力しました。数値を確認して保存してください。",
+    "recordedSome": "{{stages}}をフライトから入力しました。残りは飛行していません。",
+    "fromFlight": "フライトから"
   }
 }

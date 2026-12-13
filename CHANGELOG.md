@@ -7,13 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Fuel planning for any aircraft you have flown.** X-Dispatch measures speeds, climb and descent rates and fuel flow on your flights and plans with them once climb, cruise and descent are covered; Settings → Flight planner lists each type and what it still needs.
+- **Takeoff time in the flight planner.** Type it in UTC under the route: the landing time, the nav log's ETA at every fix, the winds aloft and the daylight follow it.
+- **Step climbs in the flight planner.** Add a change of cruise level at any fix, or paste a route that files one (`SFD/N0450F360`); the profile, the nav log and the saved plan follow it.
+- **Edit the route from the map.** Right-click a navaid, a fix or any spot to add it to the plan, a waypoint of the route to remove it, or an airport to make it the departure, destination or alternate.
+- **Custom final in the flight planner.** Pick it in the approach list and set its length, the height above the airport and an offset; the profile, the nav log and the saved plan include the fix it starts at.
+- **Airway network choice on the planner's Enroute heading.** Switch between by cruise level, high and low airways without opening Settings; an auto route is built again on the new network.
+- **Edit a SimBrief route in X-Dispatch.** Edit in planner on the SimBrief card copies the plan into the planner to remove fixes or pick another SID or STAR; the plan on SimBrief stays as it was.
+- **Companion app form checks the path as you type.** A path with no program behind it is flagged before saving, and a ? beside Arguments, Working directory and Delay says what each is for.
+- **Landing report folds to a small pill instead of disappearing.** Click the pill to open the report again; it stays until closed or the next flight starts.
+- **Landing report compares with your logbook.** It shows your best touchdown at that airport and the average of your last flights.
+- **Fly again from the landing report.** Sets up final approach to the same runway and opens Launch.
+- **Discord shows you are using X-Dispatch.** Route and aircraft type can be added, and all of it turned off, in Settings → Support.
+
+### Changed
+
+- **Copied landing image redrawn.** It now matches the app, with the date, the rating scale and where on the runway you touched down.
+- **Starting after a scenery change now reads only the scenery packs instead of every airport.** Removing a pack still reads everything once.
+
 ### Fixed
 
-- **Companion apps start on Mac.** An app picked from Applications was reported as missing and never opened.
+- **Companion apps no longer reported as missing.** On Mac, an app picked from Applications would not open; X-Plane Map Enhancement added from the suggestion is now found where it is installed.
+- **Add-on installs no longer fail on a file named CON on Windows.** Windows cannot create that file, so it is now skipped; the DWSim ATR failed every time.
 - **No crash on connecting to X-Plane on older processors.** 2.24.0 closed as soon as X-Plane sent data on some older CPUs.
-- **Custom Scenery follows changes made outside the app.** A pack removed in Explorer or Finder disappears from the list when you come back, and deleting one that is already gone no longer fails.
-- **FlyWithLua scripts packed in extra folders install.** The script and its files go straight into Scripts instead of being refused.
-- **Missing scenery libraries found in compressed tiles.** The check now reads compressed scenery too, which is most of it.
+- **Airport no longer drawn from the old scenery after installing a pack.** After an install from the add-on manager or the Scenery Gateway the airport kept its previous layout until a restart, and that restart read every airport again.
+- **Custom Scenery list no longer out of date.** A pack removed in Explorer or Finder stayed in the list, and deleting it failed.
+- **FlyWithLua scripts packed in extra folders no longer refused.** The script and its files now go straight into Scripts.
+- **Missing scenery libraries no longer overlooked in compressed tiles.** The check now reads compressed scenery too, which is most of it.
 
 ## [2.24.0] - 2026-12-08
 

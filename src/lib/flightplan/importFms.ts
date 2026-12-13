@@ -22,6 +22,6 @@ export function importFmsFile(
     logger.flight.warn('FMS file has no departure or arrival airport row');
     return false;
   }
-  usePlanBuilderStore.getState().loadFromFms(draft);
+  usePlanBuilderStore.getState().loadFiledPlan(draft);
   return true;
 }

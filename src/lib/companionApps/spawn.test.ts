@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { launchCompanionApp, spawnDetached } from './spawn';
+import { companionAppPathStatus, launchCompanionApp, spawnDetached } from './spawn';
 import { POWERSHELL_FLAGS } from './startProcess';
 
 vi.mock('child_process', () => ({
@@ -276,5 +276,32 @@ describe('launchCompanionApp on Windows', () => {
     );
     expect(result).toMatchObject({ success: false, code: 'TIMED_OUT' });
     expect(stuck.kill).toHaveBeenCalled();
+  });
+});
+
+// The edit dialog asks this while the pilot types, so a wrong path shows before the
+// first launch. It must agree with what the launcher itself accepts.
+describe('companionAppPathStatus', () => {
+  it('finds a file', async () => {
+    expect(await companionAppPathStatus(realExe)).toBe('found');
+  });
+
+  it('finds a macOS app bundle', async () => {
+    const bundle = path.join(TMP_ROOT, 'Status Check.app');
+    fs.mkdirSync(bundle, { recursive: true });
+    expect(await onPlatform('darwin', () => companionAppPathStatus(bundle))).toBe('found');
+  });
+
+  it('reports a path that is not there', async () => {
+    expect(await companionAppPathStatus(path.join(TMP_ROOT, 'nope.exe'))).toBe('missing');
+  });
+
+  it('reports a plain folder, which cannot be started', async () => {
+    expect(await onPlatform('linux', () => companionAppPathStatus(TMP_ROOT))).toBe('missing');
+  });
+
+  it('reports anything that is not a path', async () => {
+    expect(await companionAppPathStatus('')).toBe('missing');
+    expect(await companionAppPathStatus(42 as unknown as string)).toBe('missing');
   });
 });

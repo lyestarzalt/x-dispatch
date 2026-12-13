@@ -363,7 +363,13 @@
         "loading": "Fetching the forecast winds…",
         "failed": "Forecast winds unavailable; still air.",
         "forecast": "Forecast winds."
-      }
+      },
+      "sourceMeasured": "Measured on your flights, over {{time}}.",
+      "measuredNeeds": "Needs {{stages}}",
+      "measuredNeedsHint": "Your flights in the {{type}} measured the rest. Fly these stages, or fill them in yourself.",
+      "measuredNotice": "{{aircraft}} now has fuel planning",
+      "measuredNoticeHint": "Its speeds and fuel flow were measured on your flights.",
+      "measuredReview": "Review"
     },
     "navLog": {
       "title": "Nav log",
@@ -381,7 +387,36 @@
       "fuelLeft": "Fuel left",
       "stillAir": "Still air: no wind in the times and fuel.",
       "windNote": "Wind is the forecast tail (+) or head (−) component.",
-      "print": "Print"
+      "print": "Print",
+      "eta": "ETA"
+    },
+    "takeoff": {
+      "label": "Takeoff",
+      "landing": "Landing",
+      "utc": "UTC",
+      "hint": "Takeoff time, UTC. Winds aloft and daylight are planned for it.",
+      "local": "{{time}} local"
+    },
+    "steps": {
+      "title": "Step climbs",
+      "add": "Add step",
+      "fix": "Fix",
+      "level": "Level, ft",
+      "hint": "Changes the cruise level from a fix on. Filed in the route the ICAO way: SFD/N0450F360.",
+      "cannotFile": "This fix cannot carry a step in this route.",
+      "remove": "Remove the step at {{fix}}",
+      "status": {
+        "flown": "{{level}} from {{fix}}",
+        "notOnRoute": "{{fix}} is not on the route, so this step is not flown.",
+        "notFlown": "Not flown: the step starts before the top of climb, or leaves no room to level off before the descent."
+      }
+    },
+    "customFinal": {
+      "name": "Custom final",
+      "length": "Final length ({{unit}})",
+      "height": "Height above airport ({{unit}})",
+      "offset": "Offset (°)",
+      "summary": "Final course {{course}}, slope {{slope}}°"
     }
   },
   "toolbar": {
@@ -618,6 +653,11 @@
       "sendError": "Failed to send report. Please try again.",
       "community": "Community",
       "discord": "Discord",
+      "discordStatus": "Discord status",
+      "discordPresence": "Show X-Dispatch on Discord",
+      "discordPresenceDescription": "Your Discord profile shows that you are using X-Dispatch.",
+      "discordFlightDetails": "Show route and aircraft",
+      "discordFlightDetailsDescription": "Adds the route and aircraft type, as in EHAM to EGLL, B738.",
       "privacy": "Privacy",
       "usageData": "Share anonymous usage data",
       "usageDataDescription": "Which features are used, app version and OS. Takes effect immediately.",
@@ -1032,7 +1072,14 @@
         "timedOut": "The app did not start within two minutes",
         "spawnFailed": "Couldn't start the process"
       },
-      "yours": "Your apps"
+      "yours": "Your apps",
+      "pathMissing": "No file at this path.",
+      "pathFound": "File found.",
+      "help": {
+        "args": "Options the app's own documentation asks for. Leave empty if unsure.",
+        "cwd": "Folder the app starts in. Most apps need none.",
+        "delay": "Seconds X-Plane waits after this app starts. Used with auto-launch."
+      }
     },
     "logs": {
       "description": "What X-Plane’s Log.txt reported during your last session.",
@@ -1244,7 +1291,11 @@
         "cruiseFlow": "Cruise burn ({{unit}}/h)",
         "deleteTitle": "Delete this profile?",
         "deleteBackToBuiltin": "{{type}} goes back to the built-in figures.",
-        "deleteGone": "{{type}} will have no fuel figures until you add a profile again."
+        "deleteGone": "{{type}} will have no fuel figures until you add a profile again.",
+        "flownNote": "A type you fly is added here and used for planning once every stage is measured.",
+        "measuredOver": "Measured over {{time}}",
+        "measuredNeeds": "Measured, needs {{stages}}",
+        "openFlight": "Open the last flight in the logbook"
       }
     }
   },
@@ -2325,7 +2376,8 @@
   "flightInfoPanel": {
     "expand": "Expand flight panel",
     "collapse": "Collapse flight panel",
-    "clear": "Clear flight plan"
+    "clear": "Clear flight plan",
+    "editInPlanner": "Edit in planner"
   },
   "weightBalance": {
     "title": "Weight & Fuel",
@@ -2636,6 +2688,14 @@
       "editHint": "The track and landing report stay as recorded.",
       "pickAircraft": "Choose an aircraft",
       "defaultLivery": "Default livery"
+    },
+    "performance": {
+      "title": "Aircraft performance",
+      "hint": "True airspeed, vertical speed and fuel flow measured on this flight.",
+      "use": "Use for planning",
+      "time": "Time",
+      "notFlown": "Not flown",
+      "cruiseAt": "at {{altitude}}"
     }
   },
   "landing": {
@@ -2675,7 +2735,14 @@
     "touchdownRate": "Touchdown",
     "gUnit": "g",
     "indicatedRate": "X-Plane V/S at contact",
-    "bounceContacts": "Bounce contacts: {{rates}} fpm"
+    "bounceContacts": "Bounce contacts: {{rates}} fpm",
+    "bestAt": "Best at {{icao}}",
+    "newBestAt": "New best at {{icao}}, was",
+    "recentAverage": "Last {{count}} flights",
+    "flyAgain": "Fly again",
+    "flyAgainTooltip": "Set up final approach to this runway",
+    "flyAgainFailed": "Could not set up runway {{runway}} at {{icao}}.",
+    "expand": "Show the landing report"
   },
   "replay": {
     "title": "Replay",
@@ -2733,7 +2800,14 @@
     "measureFromHere": "Measure from here",
     "removePoint": "Remove point",
     "measureTotal": "Total {{value}}",
-    "clearMeasurement": "Clear measurement"
+    "clearMeasurement": "Clear measurement",
+    "addToPlan": "Add to flight plan",
+    "appendToPlan": "Add at end of route",
+    "removeFromPlan": "Remove from flight plan",
+    "setDeparture": "Set as departure",
+    "setArrival": "Set as destination",
+    "setAlternate": "Set as alternate",
+    "cannotEdit": "The route text could not be changed here"
   },
   "analytics": {
     "consent": {
@@ -2925,7 +2999,7 @@
   "profileEditor": {
     "titleNew": "New performance profile",
     "titleEdit": "Performance profile",
-    "description": "True airspeed, vertical speed and fuel flow for each stage, from the aircraft's manual.",
+    "description": "True airspeed, vertical speed and fuel flow for each stage.",
     "type": "Type",
     "name": "Name",
     "fuelType": "Fuel",
@@ -2952,6 +3026,9 @@
       "badNumber": "{{field}} in the file is not a number.",
       "tooLarge": "The file is too large to be a performance file.",
       "readFailed": "The file could not be read."
-    }
+    },
+    "recordedAll": "Filled in from your flights. Check the figures and save.",
+    "recordedSome": "{{stages}} filled in from your flights. The rest was not flown.",
+    "fromFlight": "From your flights"
   }
 }
