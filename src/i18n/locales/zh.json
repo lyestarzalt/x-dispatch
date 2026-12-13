@@ -2683,7 +2683,14 @@
     "touchdownRate": "接地",
     "gUnit": "g",
     "indicatedRate": "接地时 X-Plane V/S",
-    "bounceContacts": "弹跳后接地：{{rates}} fpm"
+    "bounceContacts": "弹跳后接地：{{rates}} fpm",
+    "bestAt": "{{icao}} 最佳",
+    "newBestAt": "{{icao}} 新纪录，此前",
+    "recentAverage": "最近 {{count}} 次飞行",
+    "flyAgain": "再飞一次",
+    "flyAgainTooltip": "准备此跑道的五边进近",
+    "flyAgainFailed": "无法准备 {{icao}} 的 {{runway}} 跑道。",
+    "expand": "显示着陆报告"
   },
   "replay": {
     "title": "回放",

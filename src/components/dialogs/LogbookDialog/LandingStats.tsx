@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
+import { formatDateTime } from '@/lib/flightRecorder/format';
 import type { LandingCardLabels } from '@/lib/flightRecorder/landingCardImage';
 import { cn } from '@/lib/utils/helpers';
 import type { LandingReport } from '@/types/flightRecorder';
@@ -62,6 +63,9 @@ export function landingCardLabels(t: TFunction, report: LandingReport): LandingC
     title: t('landing.title'),
     rating: t(`landing.rating.${report.rating}`),
     runway: runwayLine(t, report),
+    rateUnit: t('units.fpm'),
+    date: formatDateTime(report.at),
+    detail: thresholdLine(t, report),
     stats: landingStatCells(t, report),
     footer: t('landing.cardFooter'),
   };

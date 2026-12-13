@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Edit a SimBrief route in X-Dispatch.** Edit in planner on the SimBrief card copies the plan into the planner to remove fixes or pick another SID or STAR; the plan on SimBrief stays as it was.
 - **Companion app form checks the path as you type.** A path with no program behind it is flagged before saving, and a ? beside Arguments, Working directory and Delay says what each is for.
+- **Landing report folds to a small pill instead of disappearing.** Click the pill to open the report again; it stays until closed or the next flight starts.
+- **Landing report compares with your logbook.** It shows your best touchdown at that airport and the average of your last flights.
+- **Fly again from the landing report.** Sets up final approach to the same runway and opens Launch.
+
+### Changed
+
+- **Copied landing image redrawn.** It now matches the app, with the date, the rating scale and where on the runway you touched down.
 
 ### Fixed
 

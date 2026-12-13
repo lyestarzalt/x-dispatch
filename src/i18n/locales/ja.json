@@ -2683,7 +2683,14 @@
     "touchdownRate": "接地",
     "gUnit": "g",
     "indicatedRate": "接地時の X-Plane V/S",
-    "bounceContacts": "バウンド後の接地: {{rates}} fpm"
+    "bounceContacts": "バウンド後の接地: {{rates}} fpm",
+    "bestAt": "{{icao}} での最良",
+    "newBestAt": "{{icao}} で自己最良、以前は",
+    "recentAverage": "直近 {{count}} 便",
+    "flyAgain": "もう一度飛ぶ",
+    "flyAgainTooltip": "この滑走路への最終進入を準備",
+    "flyAgainFailed": "{{icao}} の滑走路 {{runway}} を準備できませんでした。",
+    "expand": "着陸レポートを表示"
   },
   "replay": {
     "title": "リプレイ",

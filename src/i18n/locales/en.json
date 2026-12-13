@@ -2683,7 +2683,14 @@
     "touchdownRate": "Touchdown",
     "gUnit": "g",
     "indicatedRate": "X-Plane V/S at contact",
-    "bounceContacts": "Bounce contacts: {{rates}} fpm"
+    "bounceContacts": "Bounce contacts: {{rates}} fpm",
+    "bestAt": "Best at {{icao}}",
+    "newBestAt": "New best at {{icao}}, was",
+    "recentAverage": "Last {{count}} flights",
+    "flyAgain": "Fly again",
+    "flyAgainTooltip": "Set up final approach to this runway",
+    "flyAgainFailed": "Could not set up runway {{runway}} at {{icao}}.",
+    "expand": "Show the landing report"
   },
   "replay": {
     "title": "Replay",

@@ -2683,7 +2683,14 @@
     "touchdownRate": "Toque",
     "gUnit": "g",
     "indicatedRate": "V/S de X-Plane al contacto",
-    "bounceContacts": "Contactos tras rebote: {{rates}} fpm"
+    "bounceContacts": "Contactos tras rebote: {{rates}} fpm",
+    "bestAt": "Mejor en {{icao}}",
+    "newBestAt": "Nuevo récord en {{icao}}, antes",
+    "recentAverage": "Últimos {{count}} vuelos",
+    "flyAgain": "Repetir",
+    "flyAgainTooltip": "Preparar la aproximación final a esta pista",
+    "flyAgainFailed": "No se pudo preparar la pista {{runway}} en {{icao}}.",
+    "expand": "Mostrar el informe de aterrizaje"
   },
   "replay": {
     "title": "Repetición",

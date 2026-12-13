@@ -2683,7 +2683,14 @@
     "touchdownRate": "Przyziemienie",
     "gUnit": "g",
     "indicatedRate": "V/S X-Plane przy przyziemieniu",
-    "bounceContacts": "Przyziemienia po odbiciu: {{rates}} fpm"
+    "bounceContacts": "Przyziemienia po odbiciu: {{rates}} fpm",
+    "bestAt": "Najlepsze w {{icao}}",
+    "newBestAt": "Nowy rekord w {{icao}}, było",
+    "recentAverage": "Ostatnie {{count}} lotów",
+    "flyAgain": "Leć ponownie",
+    "flyAgainTooltip": "Przygotuj podejście końcowe do tego pasa",
+    "flyAgainFailed": "Nie udało się przygotować pasa {{runway}} w {{icao}}.",
+    "expand": "Pokaż raport z lądowania"
   },
   "replay": {
     "title": "Odtwarzanie",

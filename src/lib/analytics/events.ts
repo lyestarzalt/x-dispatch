@@ -222,6 +222,8 @@ export const ANALYTICS_ERROR_ACTIONS = [
   'export_taxi_route',
   'tune_radio',
   'copy_image',
+  // Landing card: the airport or runway of "Fly again" could not be set up. Since 2.25.
+  'fly_again',
   'send_support_report',
   'launch_companion_app',
   'open_xplane_log',

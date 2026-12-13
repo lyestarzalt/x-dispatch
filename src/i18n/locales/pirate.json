@@ -2683,7 +2683,14 @@
     "touchdownRate": "Touchdown",
     "gUnit": "g",
     "indicatedRate": "X-Plane's V/S at the thump",
-    "bounceContacts": "Bounce thumps: {{rates}} fpm"
+    "bounceContacts": "Bounce thumps: {{rates}} fpm",
+    "bestAt": "Best at {{icao}}",
+    "newBestAt": "New best at {{icao}}, was",
+    "recentAverage": "Last {{count}} voyages",
+    "flyAgain": "Sail again",
+    "flyAgainTooltip": "Set up the final run to this runway",
+    "flyAgainFailed": "Couldn't ready runway {{runway}} at {{icao}}, arr.",
+    "expand": "Show the landin' report"
   },
   "replay": {
     "title": "Replay",

@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils/helpers';
 import { useAppStore } from '@/stores/appStore';
 import type { Runway } from '@/types/apt';
 import { NamedPosition } from '@/types/geo';
+import { DEFAULT_APPROACH_DISTANCE_NM } from '@/types/position';
 import { type RunwayStartMode, RunwayStartOptions } from './RunwayStartOptions';
 
 interface RunwayListProps {
@@ -16,8 +17,6 @@ interface RunwayListProps {
   onSelectRunway?: (runway: Runway) => void;
   selectedIndex?: number;
 }
-
-const DEFAULT_APPROACH_DISTANCE = 3.5;
 
 function getRunwayStartMode(
   startPosition: ReturnType<typeof useAppStore.getState>['startPosition']
@@ -39,13 +38,13 @@ export function RunwayList({
   const setStartPosition = useAppStore((s) => s.setStartPosition);
 
   const mode = getRunwayStartMode(startPosition);
-  const approachDistance = startPosition?.approachDistanceNm ?? DEFAULT_APPROACH_DISTANCE;
+  const approachDistance = startPosition?.approachDistanceNm ?? DEFAULT_APPROACH_DISTANCE_NM;
 
   const setMode = (newMode: RunwayStartMode) => {
     if (!startPosition || startPosition.type !== 'runway' || startPosition.isHelipad) return;
     setStartPosition({
       ...startPosition,
-      approachDistanceNm: newMode === 'approach' ? DEFAULT_APPROACH_DISTANCE : undefined,
+      approachDistanceNm: newMode === 'approach' ? DEFAULT_APPROACH_DISTANCE_NM : undefined,
       towType: newMode === 'tow' ? 'winch' : undefined,
     });
   };

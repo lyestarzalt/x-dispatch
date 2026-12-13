@@ -2683,7 +2683,14 @@
     "touchdownRate": "Касание",
     "gUnit": "g",
     "indicatedRate": "V/S X-Plane при касании",
-    "bounceContacts": "Касания после отскока: {{rates}} fpm"
+    "bounceContacts": "Касания после отскока: {{rates}} fpm",
+    "bestAt": "Лучшая в {{icao}}",
+    "newBestAt": "Новый рекорд в {{icao}}, было",
+    "recentAverage": "Последние {{count}} полётов",
+    "flyAgain": "Повторить",
+    "flyAgainTooltip": "Подготовить заход на эту полосу",
+    "flyAgainFailed": "Не удалось подготовить полосу {{runway}} в {{icao}}.",
+    "expand": "Показать отчёт о посадке"
   },
   "replay": {
     "title": "Воспроизведение",

@@ -2683,7 +2683,14 @@
     "touchdownRate": "Aufsetzen",
     "gUnit": "g",
     "indicatedRate": "X-Plane V/S beim Aufsetzen",
-    "bounceContacts": "Aufsetzer nach Sprung: {{rates}} fpm"
+    "bounceContacts": "Aufsetzer nach Sprung: {{rates}} fpm",
+    "bestAt": "Bestwert in {{icao}}",
+    "newBestAt": "Neuer Bestwert in {{icao}}, zuvor",
+    "recentAverage": "Letzte {{count}} Flüge",
+    "flyAgain": "Nochmal fliegen",
+    "flyAgainTooltip": "Endanflug auf diese Piste vorbereiten",
+    "flyAgainFailed": "Piste {{runway}} in {{icao}} konnte nicht vorbereitet werden.",
+    "expand": "Landebericht anzeigen"
   },
   "replay": {
     "title": "Wiedergabe",

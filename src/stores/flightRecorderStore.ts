@@ -26,7 +26,7 @@ export interface ShownLanding {
 
 interface FlightRecorderStoreState {
   live: LiveRecorderState;
-  /** The landing currently on the card, cleared when dismissed. */
+  /** The landing currently on the card, cleared when dismissed or when the next flight starts. */
   landing: ShownLanding | null;
   replay: ReplayState | null;
   setLive: (live: LiveRecorderState) => void;
@@ -60,7 +60,8 @@ export const useFlightRecorderStore = create<FlightRecorderStoreState>()((set) =
     set((state) => {
       switch (event.type) {
         case 'flightStarted':
-          return { live: { flight: event.flight, phase: 'taxi-out', track: [] } };
+          // The card of the flight before belongs to that flight; it goes when the next one starts.
+          return { live: { flight: event.flight, phase: 'taxi-out', track: [] }, landing: null };
         case 'phase':
           return { live: { ...state.live, phase: event.phase } };
         case 'track':
