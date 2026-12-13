@@ -42,12 +42,12 @@ import { ArrivalSection, DepartureSection } from './EndpointSections';
 import { EnrouteSection } from './EnrouteSection';
 import { FuelStat } from './FuelStat';
 import { LightSection } from './LightSection';
+import { LandingTime, TakeoffTime } from './PlanTimes';
 import { PlannerFooter } from './PlannerFooter';
 import { PlannerHeader } from './PlannerHeader';
 import { PlannerRail } from './PlannerRail';
 import { RouteEnd } from './RouteEnd';
 import { Stat } from './Stat';
-import { TakeoffRow } from './TakeoffRow';
 import { ExploreFlyout } from './explore/ExploreFlyout';
 import { useCruisePlanning } from './hooks/useCruisePlanning';
 import { usePlanFuel } from './hooks/usePlanFuel';
@@ -249,7 +249,9 @@ function FlightPlanBuilder({
                 endpoint={departure}
                 fallback={t('planBuilder.departure')}
                 nameOf={airportName}
-              />
+              >
+                {departure && arrival && <TakeoffTime takeoff={takeoff} readOnly={compact} />}
+              </RouteEnd>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -265,7 +267,14 @@ function FlightPlanBuilder({
                 fallback={t('planBuilder.arrival')}
                 nameOf={airportName}
                 align="right"
-              />
+              >
+                {departure && arrival && ready && (
+                  <LandingTime
+                    landingMs={takeoff.takeoffMs + eteMinutes * 60_000}
+                    zone={arrivalZone}
+                  />
+                )}
+              </RouteEnd>
             </div>
 
             <div className="grid grid-cols-4 gap-2 max-sm:grid-cols-2">
@@ -318,15 +327,6 @@ function FlightPlanBuilder({
                 takeoffMs={takeoff.takeoffMs}
               />
             </div>
-
-            {departure && arrival && (
-              <TakeoffRow
-                takeoff={takeoff}
-                landingMs={ready ? takeoff.takeoffMs + eteMinutes * 60_000 : null}
-                arrivalZone={arrivalZone}
-                readOnly={compact}
-              />
-            )}
 
             {cruiseIssue && (
               <div className="flex items-center justify-between gap-2 text-xs">

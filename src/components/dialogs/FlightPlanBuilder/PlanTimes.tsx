@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { PlaneTakeoff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { parseClockTime } from '@/lib/flightplan/departureTime';
@@ -10,26 +9,16 @@ import type { PlanTakeoff } from './hooks/usePlanTakeoff';
 
 const DAY_MS = 86_400_000;
 
+const utc = (ms: Milliseconds) => formatClock(ms, 'zulu').slice(0, 5);
+const local = (ms: Milliseconds, zone: string) => formatClock(ms, 'local', zone).slice(0, 5);
+
 /**
- * When the plan takes off and lands, in UTC: the takeoff is typed here, the landing follows
- * from the plan's time. `landingMs` is null until the plan has one.
+ * When the plan takes off, in UTC, under the departure airport: typed here, with the airport's
+ * local time in the tooltip. `readOnly` is the compact read-out, the time without the field.
  */
-export function TakeoffRow({
-  takeoff,
-  landingMs,
-  arrivalZone,
-  readOnly,
-}: {
-  takeoff: PlanTakeoff;
-  landingMs: Milliseconds | null;
-  arrivalZone: string;
-  /** The compact read-out: the times without the field. */
-  readOnly: boolean;
-}) {
+export function TakeoffTime({ takeoff, readOnly }: { takeoff: PlanTakeoff; readOnly: boolean }) {
   const { t } = useTranslation();
   const { takeoffMs, nowMs, departureZone } = takeoff;
-  const utc = (ms: Milliseconds) => formatClock(ms, 'zulu').slice(0, 5);
-  const local = (ms: Milliseconds, zone: string) => formatClock(ms, 'local', zone).slice(0, 5);
   const utcDay = (ms: Milliseconds) => Math.floor(ms / DAY_MS);
   const tomorrow = utcDay(takeoffMs) > utcDay(nowMs);
 
@@ -39,8 +28,7 @@ export function TakeoffRow({
   };
 
   return (
-    <div className="flex min-w-0 items-center gap-2 text-xs">
-      <PlaneTakeoff className="text-muted-foreground h-4 w-4 shrink-0" />
+    <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs">
       <span className="text-muted-foreground min-w-0 truncate">
         {t('planBuilder.takeoff.label')}
       </span>
@@ -54,6 +42,7 @@ export function TakeoffRow({
                 value={utc(takeoffMs)}
                 onCommit={onTyped}
                 aria-label={t('planBuilder.takeoff.hint')}
+                className="h-6 w-14 px-1.5"
               />
             </span>
           </TooltipTrigger>
@@ -76,32 +65,35 @@ export function TakeoffRow({
         <Button
           variant="ghost"
           size="xs"
-          className="shrink-0"
+          className="h-6 shrink-0 px-1.5"
           onClick={() => takeoff.setTakeoff(nowMs)}
         >
           {t('planBuilder.light.now')}
         </Button>
       )}
-      {landingMs !== null && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="ml-auto flex min-w-0 shrink items-baseline gap-1.5">
-              <span className="text-muted-foreground min-w-0 truncate">
-                {t('planBuilder.takeoff.landing')}
-              </span>
-              <span className="text-foreground shrink-0 font-mono tabular-nums">
-                {utc(landingMs)}
-              </span>
-              <span className="text-muted-foreground shrink-0 font-mono">
-                {t('planBuilder.takeoff.utc')}
-              </span>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>
-            {t('planBuilder.takeoff.local', { time: local(landingMs, arrivalZone) })}
-          </TooltipContent>
-        </Tooltip>
-      )}
     </div>
+  );
+}
+
+/** When the plan lands, in UTC, under the arrival airport; its local time is in the tooltip. */
+export function LandingTime({ landingMs, zone }: { landingMs: Milliseconds; zone: string }) {
+  const { t } = useTranslation();
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div className="mt-1 flex h-6 min-w-0 items-center justify-end gap-1.5 text-xs">
+          <span className="text-muted-foreground min-w-0 truncate">
+            {t('planBuilder.takeoff.landing')}
+          </span>
+          <span className="text-foreground shrink-0 font-mono tabular-nums">{utc(landingMs)}</span>
+          <span className="text-muted-foreground shrink-0 font-mono">
+            {t('planBuilder.takeoff.utc')}
+          </span>
+        </div>
+      </TooltipTrigger>
+      <TooltipContent>
+        {t('planBuilder.takeoff.local', { time: local(landingMs, zone) })}
+      </TooltipContent>
+    </Tooltip>
   );
 }

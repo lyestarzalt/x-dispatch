@@ -4,14 +4,22 @@ import { AlertTriangle, CheckCircle2, Copy, Eraser, Wand2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { summarizeRouteTokens } from '@/lib/flightplan/builder/routeSummary';
 import { routeForClipboard } from '@/lib/flightplan/builder/routeTokens';
 import type { StepStatus } from '@/lib/flightplan/builder/stepClimbs';
 import type { NatDirection } from '@/lib/flightplan/builder/trackChoice';
-import type { NatFeed } from '@/lib/flightplan/builder/types';
-import { usePlanBuilderStore } from '@/stores/planBuilderStore';
+import type { AirwayPreference, NatFeed } from '@/lib/flightplan/builder/types';
+import { routerOwnsRoute, usePlanBuilderStore } from '@/stores/planBuilderStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import type { Knots } from '@/types/units';
 import { RouteProblem } from './RouteProblem';
 import { Section } from './Section';
@@ -34,6 +42,12 @@ interface EnrouteSectionProps {
   cruiseSpeedKt: Knots | null;
 }
 
+const AIRWAY_CHOICES: { value: AirwayPreference; labelKey: string }[] = [
+  { value: 'cruise', labelKey: 'settings.planner.airwaysCruise' },
+  { value: 'high', labelKey: 'settings.planner.airwaysHigh' },
+  { value: 'low', labelKey: 'settings.planner.airwaysLow' },
+];
+
 /** The route text, its status and what the planner did to it, and the North Atlantic tracks. */
 export function EnrouteSection({
   markVisit,
@@ -47,6 +61,8 @@ export function EnrouteSection({
   cruiseSpeedKt,
 }: EnrouteSectionProps) {
   const { t } = useTranslation();
+  const airways = useSettingsStore((s) => s.planner.airways);
+  const updatePlannerSettings = useSettingsStore((s) => s.updatePlannerSettings);
   const departure = usePlanBuilderStore((s) => s.departure);
   const arrival = usePlanBuilderStore((s) => s.arrival);
   const routeText = usePlanBuilderStore((s) => s.routeText);
@@ -130,8 +146,32 @@ export function EnrouteSection({
     </span>
   );
 
+  // The airway network the router follows, the same choice as in Settings. A route the router
+  // built is built again on the new network; one the pilot typed stays as typed.
+  const handleAirways = (value: string) => {
+    updatePlannerSettings({ airways: value as AirwayPreference });
+    if (hasEndpoints && routerOwnsRoute(usePlanBuilderStore.getState())) void onAutoRoute();
+  };
+  const airwaysChoice = (
+    <Select value={airways} onValueChange={handleAirways}>
+      <SelectTrigger
+        aria-label={t('settings.planner.airways')}
+        className="text-muted-foreground hover:text-foreground h-6 w-auto max-w-[60%] shrink-0 gap-1 border-0 bg-transparent px-1 text-xs"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="end">
+        {AIRWAY_CHOICES.map((choice) => (
+          <SelectItem key={choice.value} value={choice.value} className="text-xs">
+            {t(choice.labelKey)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
   return (
-    <Section title={t('planBuilder.sections.enroute')}>
+    <Section title={t('planBuilder.sections.enroute')} action={airwaysChoice}>
       <Textarea
         value={routeText}
         onChange={(e) => handleRouteTyped(e.target.value)}
