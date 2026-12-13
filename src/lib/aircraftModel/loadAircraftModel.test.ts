@@ -1,0 +1,125 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadAircraftModel } from './loadAircraftModel';
+
+vi.mock('@/lib/utils/logger', () => {
+  const noop = () => {};
+  const channel = { info: noop, warn: noop, error: noop, debug: noop };
+  return { default: { main: channel, data: channel, launcher: channel, security: channel } };
+});
+
+let root: string;
+let aircraftRoot: string;
+let acfPath: string;
+
+const TRIANGLE = [
+  'VT 0 0 0 0 1 0 0 0',
+  'VT 1 0 0 0 1 0 1 0',
+  'VT 0 0 1 0 1 0 0 1',
+  'IDX 0',
+  'IDX 1',
+  'IDX 2',
+  'TRIS 0 3',
+];
+
+function write(relative: string, content: string | Uint8Array): void {
+  const file = path.join(aircraftRoot, 'Test', relative);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+
+beforeEach(() => {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'aircraft-model-'));
+  aircraftRoot = path.join(root, 'Aircraft');
+  acfPath = path.join(aircraftRoot, 'Test', 'Test.acf');
+  write(
+    'Test.acf',
+    [
+      'P _obja/0/_obj_flags 1033',
+      'P _obja/0/_v10_att_file_stl cockpit.obj',
+      'P _obja/1/_obj_flags 1080',
+      'P _obja/1/_v10_att_file_stl fuselage.obj',
+      'P _obja/1/_v10_att_y_acf_prt_ref 10',
+      'P _obja/2/_obj_flags 8194',
+      'P _obja/2/_v10_att_file_stl glass.obj',
+      'P _obja/3/_obj_flags 0',
+      'P _obja/3/_v10_att_file_stl ../../../outside.obj',
+    ].join('\n')
+  );
+  write('objects/cockpit.obj', ['TEXTURE panel.png', ...TRIANGLE].join('\n'));
+  write(
+    'objects/fuselage.obj',
+    ['TEXTURE fuselage.png', 'TEXTURE_NORMAL fuselage_NML.png', ...TRIANGLE].join('\n')
+  );
+  write('objects/glass.obj', ['TEXTURE glass.png', 'BLEND_GLASS', ...TRIANGLE].join('\n'));
+  write('objects/fuselage.png', 'base paint');
+  write('objects/fuselage_NML.png', 'base normal');
+  write('objects/glass.png', 'glass');
+  fs.writeFileSync(path.join(root, 'outside.obj'), TRIANGLE.join('\n'));
+});
+
+afterEach(() => {
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+const text = (data: Uint8Array | undefined) => Buffer.from(data ?? []).toString();
+
+describe('loadAircraftModel', () => {
+  it('takes a pane for glass on the .acf flag alone, as the Lancair Evolution marks its own', async () => {
+    write('objects/glass.obj', ['TEXTURE glass.png', ...TRIANGLE].join('\n'));
+    const model = await loadAircraftModel(acfPath, 'Default', aircraftRoot);
+    expect(model?.parts.map((p) => [p.texture, p.glass])).toEqual([
+      ['objects/fuselage', false],
+      [null, true],
+    ]);
+  });
+
+  it('keeps the exterior objects, moved to their place, with their textures', async () => {
+    const model = await loadAircraftModel(acfPath, 'Default', aircraftRoot);
+    expect(model?.parts.map((p) => [p.texture, p.normalMap, p.glass])).toEqual([
+      ['objects/fuselage', 'objects/fuselage_NML', false],
+      [null, null, true],
+    ]);
+    expect(model?.triangleCount).toBe(2);
+    // The fuselage sits 10 ft up: 3.048 m.
+    expect(model?.parts[0]?.positions[1]).toBeCloseTo(3.048, 5);
+    expect(model?.boundsMin[1]).toBe(0);
+    expect(model?.boundsMax[1]).toBeCloseTo(3.048, 5);
+    expect(Object.keys(model?.textures ?? {})).toEqual([
+      'objects/fuselage',
+      'objects/fuselage_NML',
+    ]);
+    expect(text(model?.textures['objects/fuselage']?.data)).toBe('base paint');
+  });
+
+  it("uses the livery's copy of a texture, and the aircraft's for the rest", async () => {
+    write('liveries/Blue/objects/fuselage.png', 'blue paint');
+    const model = await loadAircraftModel(acfPath, 'Blue', aircraftRoot);
+    expect(text(model?.textures['objects/fuselage']?.data)).toBe('blue paint');
+    expect(text(model?.textures['objects/fuselage_NML']?.data)).toBe('base normal');
+  });
+
+  it('prefers the .dds copy of a texture', async () => {
+    write('objects/fuselage.dds', 'compressed');
+    const model = await loadAircraftModel(acfPath, 'Default', aircraftRoot);
+    expect(model?.textures['objects/fuselage']?.format).toBe('dds');
+  });
+
+  it('reads nothing outside the Aircraft folder', async () => {
+    expect(await loadAircraftModel(path.join(root, 'outside.acf'), 'Default', aircraftRoot)).toBe(
+      null
+    );
+    write('liveries/Blue/objects/fuselage.png', 'blue paint');
+    const model = await loadAircraftModel(acfPath, '../Blue', aircraftRoot);
+    expect(text(model?.textures['objects/fuselage']?.data)).toBe('base paint');
+    // The object two folders above the aircraft was not loaded.
+    expect(model?.parts).toHaveLength(2);
+  });
+
+  it('gives null for an aircraft with no exterior object', async () => {
+    write('Test.acf', 'P _obja/0/_obj_flags 1033\nP _obja/0/_v10_att_file_stl cockpit.obj');
+    expect(await loadAircraftModel(acfPath, 'Default', aircraftRoot)).toBe(null);
+  });
+});

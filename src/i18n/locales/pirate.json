@@ -1778,6 +1778,12 @@
       "nextLivery": "Next paint",
       "thumbnailSize": "Size o' the wee pictures"
     },
+    "preview": {
+      "picture": "Portrait",
+      "model3d": "3D",
+      "no3d": "No 3D model fer this vessel",
+      "hint": "Drag to turn 'er, scroll to spy closer"
+    },
     "specs": {
       "emptyWeight": "Bare",
       "maxWeight": "MTOW",

@@ -1778,6 +1778,12 @@
       "nextLivery": "次の塗装",
       "thumbnailSize": "サムネイルのサイズ"
     },
+    "preview": {
+      "picture": "画像",
+      "model3d": "3D",
+      "no3d": "この機体の3Dモデルはありません",
+      "hint": "ドラッグで回転、スクロールでズーム"
+    },
     "specs": {
       "emptyWeight": "空虚重量",
       "maxWeight": "MTOW",

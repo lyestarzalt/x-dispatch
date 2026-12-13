@@ -1,0 +1,184 @@
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ContactShadows, OrbitControls, PerspectiveCamera } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
+import { toRadians } from '@/lib/utils/geomath/sphere';
+import type { AircraftModel } from '@/types/aircraftModel';
+import type { Degrees, Meters, Milliseconds } from '@/types/units';
+import { Hangar, hangarSizeFor } from './Hangar';
+import { type BuiltAircraft, buildAircraft } from './buildAircraft';
+
+/** Where the camera starts: off the nose. 0 looks at the nose head-on. */
+const START_AZIMUTH: Degrees = 35;
+const FIELD_OF_VIEW: Degrees = 30;
+/** The camera starts where a person standing on the hangar floor would see the aircraft from. */
+const EYE_HEIGHT: Meters = 1.7;
+/** Draw a frame only when the camera or the scene changed. */
+const FRAME_LOOP = 'demand';
+/** Edges are smoothed by the effect chain's own multisampled buffer. */
+const GL_OPTIONS = { antialias: false, powerPreference: 'high-performance' } as const;
+const AO_QUALITY = 'high';
+/** The part of the occlusion pass this view drives (the package ships no types). */
+interface OcclusionPass {
+  enabled: boolean;
+  configuration: { intensity: number };
+}
+/** How long the camera must be still before the full-quality frame is drawn. */
+const SETTLE_MS: Milliseconds = 220;
+const AO_INTENSITY = 3.2;
+/** The shading fades in over this long once the camera rests, so it does not flash on. */
+const AO_FADE_MS: Milliseconds = 250;
+
+interface Aircraft3DViewProps {
+  model: AircraftModel;
+  /** Called once the aircraft is on screen. */
+  onReady?: () => void;
+}
+
+function Scene({ model, onReady }: Aircraft3DViewProps) {
+  const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+  const [aircraft, setAircraft] = useState<BuiltAircraft | null>(null);
+
+  // A frame with ambient occlusion costs about twice one without (measured on the 737: 29 ms
+  // against 11 ms), so the camera moves without it and it fades back in once the camera rests.
+  // All of it is done on the pass itself: a React update here redrew the whole scene, and taking
+  // the pass out of the chain rebuilt its shaders, and either froze the view at every pause.
+  const occlusion = useRef<OcclusionPass | null>(null);
+  const fade = useRef(1);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cameraMoved = useCallback(() => {
+    if (occlusion.current) occlusion.current.enabled = false;
+    if (settle.current) clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      if (!occlusion.current) return;
+      fade.current = 0;
+      occlusion.current.configuration.intensity = 0;
+      occlusion.current.enabled = true;
+      invalidate();
+    }, SETTLE_MS);
+  }, [invalidate]);
+  useEffect(
+    () => () => {
+      if (settle.current) clearTimeout(settle.current);
+    },
+    []
+  );
+  useFrame((_, deltaS) => {
+    const pass = occlusion.current;
+    if (!pass?.enabled || fade.current >= 1) return;
+    fade.current = Math.min(1, fade.current + (deltaS * 1000) / AO_FADE_MS);
+    pass.configuration.intensity = AO_INTENSITY * fade.current;
+    invalidate();
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    let built: BuiltAircraft | null = null;
+    void buildAircraft(model, gl.capabilities.getMaxAnisotropy()).then((result) => {
+      if (cancelled) {
+        result.dispose();
+        return;
+      }
+      built = result;
+      setAircraft(result);
+      invalidate();
+      onReady?.();
+    });
+    return () => {
+      cancelled = true;
+      built?.dispose();
+      setAircraft(null);
+    };
+  }, [model, gl, invalidate, onReady]);
+
+  const [minX, minY, minZ] = model.boundsMin;
+  const [maxX, maxY, maxZ] = model.boundsMax;
+  const span = maxX - minX;
+  const height = maxY - minY;
+  const length = maxZ - minZ;
+  // The hangar, the lights and the camera all scale from the aircraft's longer side.
+  const reach = Math.max(span, length);
+  const hangar = hangarSizeFor(reach, height);
+  // The fuselage, not the fin, is what the camera turns about.
+  const targetY = height * 0.3;
+  const maxDistance = reach * 1.7;
+  // The camera may drop below the aircraft's middle, down to knee height, never under the floor.
+  const lowestAngle = Math.PI / 2 + Math.asin(Math.max(0, targetY - 0.4) / maxDistance);
+  const distance = reach * 1.2;
+  const azimuth = toRadians(START_AZIMUTH);
+
+  return (
+    <>
+      <PerspectiveCamera
+        makeDefault
+        fov={FIELD_OF_VIEW}
+        near={reach * 0.02}
+        far={reach * 12}
+        position={[Math.sin(azimuth) * distance, EYE_HEIGHT, -Math.cos(azimuth) * distance]}
+      />
+      <OrbitControls
+        makeDefault
+        onChange={cameraMoved}
+        enablePan={false}
+        target={[0, targetY, 0]}
+        minDistance={reach * 0.35}
+        maxDistance={maxDistance}
+        minPolarAngle={0.25}
+        maxPolarAngle={lowestAngle}
+      />
+
+      {/* The hangar's surface scans load on their own; the aircraft does not wait for them. */}
+      <Suspense fallback={null}>
+        <Hangar {...hangar} />
+      </Suspense>
+
+      {aircraft && (
+        <>
+          {/* Centred on the hangar's lead-in line, wheels on the floor. */}
+          <primitive
+            object={aircraft.object}
+            position={[-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2]}
+          />
+          <ContactShadows
+            frames={1}
+            position={[0, 0.012, 0]}
+            scale={reach * 1.5}
+            far={height * 1.05}
+            resolution={1024}
+            blur={3.5}
+            opacity={0.8}
+          />
+        </>
+      )}
+
+      <EffectComposer multisampling={4} enableNormalPass={false}>
+        {/* Soft shading in the gear bays and wing roots: the costliest effect, so only at rest. */}
+        <N8AO
+          ref={occlusion}
+          halfRes
+          aoRadius={reach * 0.035}
+          distanceFalloff={1}
+          intensity={AO_INTENSITY}
+          quality={AO_QUALITY}
+        />
+        <Bloom mipmapBlur luminanceThreshold={1.4} intensity={0.12} />
+        <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+        <Vignette offset={0.25} darkness={0.5} />
+      </EffectComposer>
+    </>
+  );
+}
+
+/**
+ * The aircraft parked in a hangar, turned with the mouse. Draws only when something changes, so an
+ * idle preview costs nothing.
+ */
+export default function Aircraft3DView({ model, onReady }: Aircraft3DViewProps) {
+  return (
+    <Canvas frameloop={FRAME_LOOP} dpr={[1, 1.5]} gl={GL_OPTIONS} className="h-full w-full">
+      <Scene model={model} onReady={onReady} />
+    </Canvas>
+  );
+}

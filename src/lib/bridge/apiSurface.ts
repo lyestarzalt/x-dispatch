@@ -309,6 +309,8 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       launch: (payload: FlightInit, extraArgs?: string[], env?: LaunchEnvVar[]) =>
         t.invoke('launcher:launch', payload, extraArgs, env),
       getAircraftImage: (imagePath: string) => t.invoke('launcher:getAircraftImage', imagePath),
+      getAircraftModel: (acfPath: string, liveryName: string) =>
+        t.invoke('launcher:getAircraftModel', acfPath, liveryName),
     },
 
     flightPlanAPI: {

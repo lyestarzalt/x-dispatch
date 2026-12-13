@@ -213,6 +213,7 @@ export const DESKTOP_ONLY_CHANNELS: readonly string[] = [
   'flights:importCsv',
   'flights:openFolder',
   'flights:update',
+  'launcher:getAircraftModel',
   'nav:downloadFaaCharts',
   'nav:setFaaChartDownload',
   'remote:disconnectAll',

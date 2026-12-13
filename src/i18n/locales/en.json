@@ -1778,6 +1778,12 @@
       "nextLivery": "Next livery",
       "thumbnailSize": "Thumbnail size"
     },
+    "preview": {
+      "picture": "Picture",
+      "model3d": "3D",
+      "no3d": "No 3D model for this aircraft",
+      "hint": "Drag to turn, scroll to zoom"
+    },
     "specs": {
       "emptyWeight": "Empty",
       "maxWeight": "MTOW",

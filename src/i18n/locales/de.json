@@ -1778,6 +1778,12 @@
       "nextLivery": "Nächste Bemalung",
       "thumbnailSize": "Vorschaugröße"
     },
+    "preview": {
+      "picture": "Bild",
+      "model3d": "3D",
+      "no3d": "Kein 3D-Modell für dieses Flugzeug",
+      "hint": "Ziehen zum Drehen, Scrollen zum Zoomen"
+    },
     "specs": {
       "emptyWeight": "Leergewicht",
       "maxWeight": "MTOW",

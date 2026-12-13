@@ -1778,6 +1778,12 @@
       "nextLivery": "Livrea successiva",
       "thumbnailSize": "Dimensione miniature"
     },
+    "preview": {
+      "picture": "Immagine",
+      "model3d": "3D",
+      "no3d": "Nessun modello 3D per questo aeromobile",
+      "hint": "Trascina per ruotare, scorri per ingrandire"
+    },
     "specs": {
       "emptyWeight": "Peso a vuoto",
       "maxWeight": "MTOW",

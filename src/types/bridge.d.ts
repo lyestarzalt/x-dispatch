@@ -344,6 +344,11 @@ declare global {
         }
       >;
       getAircraftImage: (imagePath: string) => Promise<string | null>;
+      /** The aircraft's exterior for the 3D preview; null when it has no 3D objects to show. */
+      getAircraftModel: (
+        acfPath: string,
+        liveryName: string
+      ) => Promise<import('@/types/aircraftModel').AircraftModel | null>;
     };
     flightPlanAPI: {
       /** The plan every device shows; null until a renderer has pushed one. */

@@ -1778,6 +1778,12 @@
       "nextLivery": "下一个涂装",
       "thumbnailSize": "缩略图大小"
     },
+    "preview": {
+      "picture": "图片",
+      "model3d": "3D",
+      "no3d": "该飞机没有 3D 模型",
+      "hint": "拖动旋转，滚动缩放"
+    },
     "specs": {
       "emptyWeight": "空重",
       "maxWeight": "最大起飞重量",

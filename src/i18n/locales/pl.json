@@ -1778,6 +1778,12 @@
       "nextLivery": "Następne malowanie",
       "thumbnailSize": "Rozmiar miniatur"
     },
+    "preview": {
+      "picture": "Obraz",
+      "model3d": "3D",
+      "no3d": "Brak modelu 3D dla tego samolotu",
+      "hint": "Przeciągnij, aby obrócić, przewiń, aby przybliżyć"
+    },
     "specs": {
       "emptyWeight": "Masa własna",
       "maxWeight": "MTOW",
