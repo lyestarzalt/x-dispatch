@@ -2611,7 +2611,7 @@
     },
     {
       "name": "velopack",
-      "version": "1.3.39-g8d2844f",
+      "version": "1.2.161",
       "license": "MIT",
       "repository": "https://github.com/velopack/velopack",
       "text": "Licensed under MIT. See https://github.com/velopack/velopack for the license text."
