@@ -2793,7 +2793,14 @@
     "measureFromHere": "从此处测量",
     "removePoint": "移除点",
     "measureTotal": "总计 {{value}}",
-    "clearMeasurement": "清除测量"
+    "clearMeasurement": "清除测量",
+    "addToPlan": "添加到飞行计划",
+    "appendToPlan": "添加到航路末尾",
+    "removeFromPlan": "从飞行计划中移除",
+    "setDeparture": "设为起飞机场",
+    "setArrival": "设为目的地机场",
+    "setAlternate": "设为备降机场",
+    "cannotEdit": "无法在此处修改航路文本"
   },
   "analytics": {
     "consent": {

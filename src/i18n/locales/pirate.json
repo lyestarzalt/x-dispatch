@@ -2793,7 +2793,14 @@
     "measureFromHere": "Measure from this spot",
     "removePoint": "Toss this point",
     "measureTotal": "All told {{value}}",
-    "clearMeasurement": "Wipe the measurin’ line"
+    "clearMeasurement": "Wipe the measurin’ line",
+    "addToPlan": "Add to the voyage plan",
+    "appendToPlan": "Add at the end o' the course",
+    "removeFromPlan": "Strike from the voyage plan",
+    "setDeparture": "Set as port o' departure",
+    "setArrival": "Set as port o' call",
+    "setAlternate": "Set as spare harbour",
+    "cannotEdit": "The course text could not be changed here"
   },
   "analytics": {
     "consent": {

@@ -1,6 +1,18 @@
 import { type RefObject, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Crosshair, MapPin, Ruler, Trash2 } from 'lucide-react';
+import {
+  Copy,
+  Crosshair,
+  ListEnd,
+  MapPin,
+  Plane,
+  PlaneLanding,
+  PlaneTakeoff,
+  Plus,
+  Ruler,
+  Trash2,
+  X,
+} from 'lucide-react';
 import type * as maplibregl from 'maplibre-gl';
 import { toast } from 'sonner';
 import {
@@ -13,9 +25,18 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useUnits } from '@/hooks/useUnits';
+import { mapPlanEdit } from '@/lib/flightplan/builder/mapEdit';
+import {
+  appendToRoute,
+  insertIntoRoute,
+  nearestLeg,
+  removeFromRoute,
+} from '@/lib/flightplan/builder/routeEdit';
 import { trackEvent } from '@/queries/useAnalytics';
+import { useFlightPlanStore } from '@/stores/flightPlanStore';
 import { useMapStore } from '@/stores/mapStore';
 import { useMeasureStore } from '@/stores/measureStore';
+import { usePlanBuilderStore } from '@/stores/planBuilderStore';
 import { buildContextPointLabels } from './contextPointLabels';
 
 interface MapContextMenuProps {
@@ -90,7 +111,69 @@ export default function MapContextMenu({ mapRef, onStartHere }: MapContextMenuPr
       useMeasureStore.getState().removePoint(point.measureVertexIndex);
   }, [point]);
 
-  if (!point || !labels) return null;
+  // The route can be edited here only while the planner's own plan is the one drawn.
+  const result = usePlanBuilderStore((s) => s.result);
+  const planDeparture = usePlanBuilderStore((s) => s.departure);
+  const planArrival = usePlanBuilderStore((s) => s.arrival);
+  const planDrawn = useFlightPlanStore((s) => s.fmsData !== null && s.simbriefData === null);
+  const enroute = useMemo(() => result?.plan.waypoints.slice(1, -1) ?? [], [result]);
+  const editable = planDrawn && result !== null && planDeparture !== null && planArrival !== null;
+  const edit = useMemo(
+    () => (point ? mapPlanEdit(point, point.snap, editable ? enroute : []) : null),
+    [point, editable, enroute]
+  );
+
+  const applyRoute = useCallback(
+    (text: string | null) => {
+      if (text === null) {
+        toast.error(t('mapContextMenu.cannotEdit'));
+        return;
+      }
+      void usePlanBuilderStore.getState().editRouteOnMap(text);
+    },
+    [t]
+  );
+
+  const handleAddToPlan = useCallback(() => {
+    if (!point || !edit?.token || !planDeparture || !planArrival) return;
+    const { routeText } = usePlanBuilderStore.getState();
+    const legEnd = nearestLeg(planDeparture, enroute, planArrival, point);
+    applyRoute(insertIntoRoute(routeText, enroute, legEnd, edit.token));
+  }, [applyRoute, edit, enroute, planArrival, planDeparture, point]);
+
+  const handleAppendToPlan = useCallback(() => {
+    if (!edit?.token) return;
+    applyRoute(appendToRoute(usePlanBuilderStore.getState().routeText, edit.token));
+  }, [applyRoute, edit]);
+
+  const handleRemoveFromPlan = useCallback(() => {
+    if (edit?.removeIndex == null) return;
+    const { routeText } = usePlanBuilderStore.getState();
+    applyRoute(removeFromRoute(routeText, enroute, edit.removeIndex));
+  }, [applyRoute, edit, enroute]);
+
+  const handleSetDeparture = useCallback(() => {
+    if (!edit?.airport) return;
+    const planner = usePlanBuilderStore.getState();
+    planner.setDeparture(edit.airport);
+    if (!planner.isOpen) planner.open();
+  }, [edit]);
+
+  const handleSetArrival = useCallback(() => {
+    if (!edit?.airport) return;
+    const planner = usePlanBuilderStore.getState();
+    planner.setArrival(edit.airport);
+    if (!planner.isOpen) planner.open();
+  }, [edit]);
+
+  const handleSetAlternate = useCallback(() => {
+    if (!edit?.airport) return;
+    const planner = usePlanBuilderStore.getState();
+    planner.setAlternate(edit.airport);
+    if (!planner.isOpen) planner.open();
+  }, [edit]);
+
+  if (!point || !labels || !edit) return null;
 
   return (
     <DropdownMenu open onOpenChange={(open) => !open && setContextMenuPoint(null)}>
@@ -111,6 +194,47 @@ export default function MapContextMenu({ mapRef, onStartHere }: MapContextMenuPr
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {editable && edit.token && (
+          <>
+            <DropdownMenuItem onSelect={handleAddToPlan}>
+              <Plus />
+              {t('mapContextMenu.addToPlan')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={handleAppendToPlan}>
+              <ListEnd />
+              {t('mapContextMenu.appendToPlan')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {edit.removeIndex !== null && (
+          <>
+            <DropdownMenuItem onSelect={handleRemoveFromPlan}>
+              <X />
+              {t('mapContextMenu.removeFromPlan')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {edit.airport && (
+          <>
+            <DropdownMenuItem onSelect={handleSetDeparture}>
+              <PlaneTakeoff />
+              {t('mapContextMenu.setDeparture')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={handleSetArrival}>
+              <PlaneLanding />
+              {t('mapContextMenu.setArrival')}
+            </DropdownMenuItem>
+            {planArrival && (
+              <DropdownMenuItem onSelect={handleSetAlternate}>
+                <Plane />
+                {t('mapContextMenu.setAlternate')}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuItem onSelect={handleStartHere}>
           <MapPin />
           {t('mapContextMenu.startHere')}

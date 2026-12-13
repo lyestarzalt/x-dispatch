@@ -2793,7 +2793,14 @@
     "measureFromHere": "Zmierz stąd",
     "removePoint": "Usuń punkt",
     "measureTotal": "Łącznie {{value}}",
-    "clearMeasurement": "Wyczyść pomiar"
+    "clearMeasurement": "Wyczyść pomiar",
+    "addToPlan": "Dodaj do planu lotu",
+    "appendToPlan": "Dodaj na końcu trasy",
+    "removeFromPlan": "Usuń z planu lotu",
+    "setDeparture": "Ustaw jako odlot",
+    "setArrival": "Ustaw jako cel",
+    "setAlternate": "Ustaw jako zapasowe",
+    "cannotEdit": "Nie udało się tu zmienić tekstu trasy"
   },
   "analytics": {
     "consent": {

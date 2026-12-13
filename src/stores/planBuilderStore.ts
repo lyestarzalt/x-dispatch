@@ -173,6 +173,11 @@ interface PlanBuilderState extends PlanDraft {
   swapEndpoints: () => void;
   setRouteText: (text: string) => void;
   /**
+   * A route edit made on the map: the text changes, the route is resolved at once and the
+   * map redrawn, with the planner open or not.
+   */
+  editRouteOnMap: (text: string) => Promise<void>;
+  /**
    * Replaces the route with the same route carrying other step climbs. A route the router
    * wrote stays the router's: only its level changes moved.
    */
@@ -485,6 +490,12 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
           routeSource: null,
           linkAirac: null,
         }),
+      editRouteOnMap: async (text) => {
+        get().setRouteText(text);
+        await get().resolve();
+        // An open planner is redrawn by the resolve itself.
+        if (get().result && !get().isOpen) get().showOnMap();
+      },
       setRouteSteps: (text) =>
         set((state) => ({
           routeText: text,

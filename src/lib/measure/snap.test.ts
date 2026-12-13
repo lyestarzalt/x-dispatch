@@ -10,7 +10,7 @@ describe('snapFromFeature', () => {
         freqDisplay: '114.50',
         magneticVariation: 2.5,
       })
-    ).toEqual({ kind: 'vor', label: 'BRY 114.50', magneticVariation: 2.5 });
+    ).toEqual({ kind: 'vor', label: 'BRY 114.50', ident: 'BRY', magneticVariation: 2.5 });
     expect(
       snapFromFeature('nav-navaids', {
         id: 'TAC',
@@ -32,6 +32,7 @@ describe('snapFromFeature', () => {
     ).toEqual({
       kind: 'vor',
       label: 'BRY 114.50',
+      ident: 'BRY',
     });
   });
 
@@ -46,12 +47,14 @@ describe('snapFromFeature', () => {
     ).toEqual({
       kind: 'ndb',
       label: 'CTL 385 kHz',
+      ident: 'CTL',
     });
     expect(
       snapFromFeature('nav-navaids', { id: 'ABC', type: 'DME', freqDisplay: '112.10' })
     ).toEqual({
       kind: 'dme',
       label: 'ABC 112.10',
+      ident: 'ABC',
     });
   });
 
@@ -65,20 +68,26 @@ describe('snapFromFeature', () => {
     expect(snapFromFeature('flightplan-waypoints', { label: 'RESMI' })).toEqual({
       kind: 'waypoint',
       label: 'RESMI',
+      inPlan: true,
     });
-    expect(snapFromFeature('airports-hitbox', { icao: 'LFPG' })).toEqual({
+    expect(
+      snapFromFeature('airports-hitbox', { icao: 'LFPG', name: 'Paris Charles de Gaulle' })
+    ).toEqual({
       kind: 'airport',
       label: 'LFPG',
+      ident: 'LFPG',
+      name: 'Paris Charles de Gaulle',
     });
   });
 
   it('maps procedure navaids like navaids and procedure fixes by their ident', () => {
     expect(
       snapFromFeature('nav-procedure-navaids', { id: 'BRY', type: 'VOR', freqDisplay: '114.50' })
-    ).toEqual({ kind: 'vor', label: 'BRY 114.50' });
+    ).toEqual({ kind: 'vor', label: 'BRY 114.50', ident: 'BRY' });
     expect(snapFromFeature('procedure-waypoints', { id: 'CF27L' })).toEqual({
       kind: 'waypoint',
       label: 'CF27L',
+      ident: 'CF27L',
     });
   });
 
@@ -104,7 +113,7 @@ describe('snapAt', () => {
       feature('procedure-waypoints', { id: 'NIZ01', latitude: 43.6653, longitude: 7.215 }),
     ]);
     expect(hit).toEqual({
-      snap: { kind: 'waypoint', label: 'NIZ01' },
+      snap: { kind: 'waypoint', label: 'NIZ01', ident: 'NIZ01' },
       point: { latitude: 43.6653, longitude: 7.215 },
     });
   });
@@ -114,7 +123,7 @@ describe('snapAt', () => {
       feature('nav-navaids', { id: 'IBRY', type: 'ILS', latitude: 1, longitude: 1 }),
       feature('airports-hitbox', { icao: 'LFMN', latitude: 43.6584, longitude: 7.2159 }),
     ]);
-    expect(hit?.snap).toEqual({ kind: 'airport', label: 'LFMN' });
+    expect(hit?.snap).toEqual({ kind: 'airport', label: 'LFMN', ident: 'LFMN' });
   });
 
   // At zoom 5 the SFO and SJC VOR symbols overlap the hit box around SFO, and

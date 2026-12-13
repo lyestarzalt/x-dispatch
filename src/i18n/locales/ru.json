@@ -2793,7 +2793,14 @@
     "measureFromHere": "Измерить отсюда",
     "removePoint": "Удалить точку",
     "measureTotal": "Итого {{value}}",
-    "clearMeasurement": "Очистить измерение"
+    "clearMeasurement": "Очистить измерение",
+    "addToPlan": "Добавить в план полёта",
+    "appendToPlan": "Добавить в конец маршрута",
+    "removeFromPlan": "Убрать из плана полёта",
+    "setDeparture": "Сделать вылетом",
+    "setArrival": "Сделать назначением",
+    "setAlternate": "Сделать запасным",
+    "cannotEdit": "Здесь не удалось изменить текст маршрута"
   },
   "analytics": {
     "consent": {

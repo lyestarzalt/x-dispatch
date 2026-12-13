@@ -39,7 +39,7 @@ export function snapFromFeature(
     const id = typeof props.id === 'string' ? props.id : '';
     if (!kind || !id) return null;
     const freq = typeof props.freqDisplay === 'string' ? props.freqDisplay : '';
-    const snap: MeasureSnap = { kind, label: freq ? `${id} ${freq}` : id };
+    const snap: MeasureSnap = { kind, label: freq ? `${id} ${freq}` : id, ident: id };
     const variation = props.magneticVariation;
     if (
       kind === 'vor' &&
@@ -53,16 +53,19 @@ export function snapFromFeature(
   }
   if (layerId === 'flightplan-waypoints') {
     return typeof props.label === 'string' && props.label
-      ? { kind: 'waypoint', label: props.label }
+      ? { kind: 'waypoint', label: props.label, inPlan: true }
       : null;
   }
   if (layerId === 'procedure-waypoints') {
-    return typeof props.id === 'string' && props.id ? { kind: 'waypoint', label: props.id } : null;
+    return typeof props.id === 'string' && props.id
+      ? { kind: 'waypoint', label: props.id, ident: props.id }
+      : null;
   }
   if (layerId === 'airports-hitbox') {
-    return typeof props.icao === 'string' && props.icao
-      ? { kind: 'airport', label: props.icao }
-      : null;
+    if (typeof props.icao !== 'string' || !props.icao) return null;
+    const snap: MeasureSnap = { kind: 'airport', label: props.icao, ident: props.icao };
+    if (typeof props.name === 'string' && props.name) snap.name = props.name;
+    return snap;
   }
   return null;
 }

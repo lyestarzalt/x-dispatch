@@ -2793,7 +2793,14 @@
     "measureFromHere": "ここから計測",
     "removePoint": "点を削除",
     "measureTotal": "合計 {{value}}",
-    "clearMeasurement": "計測をクリア"
+    "clearMeasurement": "計測をクリア",
+    "addToPlan": "フライトプランに追加",
+    "appendToPlan": "ルートの末尾に追加",
+    "removeFromPlan": "フライトプランから削除",
+    "setDeparture": "出発地に設定",
+    "setArrival": "目的地に設定",
+    "setAlternate": "代替空港に設定",
+    "cannotEdit": "ここではルートを変更できませんでした"
   },
   "analytics": {
     "consent": {

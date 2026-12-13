@@ -2793,7 +2793,14 @@
     "measureFromHere": "Medir a partir daqui",
     "removePoint": "Remover ponto",
     "measureTotal": "Total {{value}}",
-    "clearMeasurement": "Limpar medição"
+    "clearMeasurement": "Limpar medição",
+    "addToPlan": "Adicionar ao plano de voo",
+    "appendToPlan": "Adicionar ao fim da rota",
+    "removeFromPlan": "Remover do plano de voo",
+    "setDeparture": "Definir como partida",
+    "setArrival": "Definir como destino",
+    "setAlternate": "Definir como alternativo",
+    "cannotEdit": "Não foi possível alterar o texto da rota aqui"
   },
   "analytics": {
     "consent": {
