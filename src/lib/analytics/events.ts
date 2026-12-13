@@ -87,6 +87,17 @@ export const ANALYTICS_STARTUP_BUCKETS = [
   '30_60s',
   'over_60s',
 ] as const;
+/** How long one step of a start took. Finer than the startup buckets below 2 s. Since 2.25. */
+export const ANALYTICS_STEP_BUCKETS = [
+  'under_500ms',
+  '500ms_2s',
+  '2_5s',
+  '5_10s',
+  '10_30s',
+  'over_30s',
+] as const;
+/** What a start read again: every airport, the scenery packs alone, or other data. Since 2.25. */
+export const ANALYTICS_RESCAN_KINDS = ['airports_full', 'scenery_only', 'other'] as const;
 export const ANALYTICS_WIDTH_BUCKETS = [
   'under_1280',
   '1280_1599',
@@ -455,6 +466,8 @@ export type AnalyticsPortHolder = (typeof ANALYTICS_PORT_HOLDERS)[number];
 export type AnalyticsFlightRejection = (typeof ANALYTICS_FLIGHT_REJECTIONS)[number];
 export type AnalyticsDialogTimeBucket = (typeof ANALYTICS_DIALOG_TIME_BUCKETS)[number];
 export type AnalyticsStartupBucket = (typeof ANALYTICS_STARTUP_BUCKETS)[number];
+export type AnalyticsStepBucket = (typeof ANALYTICS_STEP_BUCKETS)[number];
+export type AnalyticsRescanKind = (typeof ANALYTICS_RESCAN_KINDS)[number];
 export type AnalyticsWidthBucket = (typeof ANALYTICS_WIDTH_BUCKETS)[number];
 export type AnalyticsScaleBucket = (typeof ANALYTICS_SCALE_BUCKETS)[number];
 export type AnalyticsErrorArea = (typeof ANALYTICS_ERROR_AREAS)[number];
@@ -648,6 +661,20 @@ const EVENT_SCHEMA = {
     from_cache: { kind: 'boolean' },
     /** Main-process time from process start to the window showing; added in main, absent before 2.18. */
     window: optionalOneOf(ANALYTICS_STARTUP_BUCKETS),
+    /**
+     * Since 2.25, `startup` split by step: the page up to the loading screen asking for data
+     * (`boot`), the wait for the cache check (`check`), reading what changed (`load`, near
+     * zero from cache) and fetching the airport list (`airports`).
+     */
+    boot: optionalOneOf(ANALYTICS_STEP_BUCKETS),
+    check: optionalOneOf(ANALYTICS_STEP_BUCKETS),
+    load: optionalOneOf(ANALYTICS_STEP_BUCKETS),
+    airports: optionalOneOf(ANALYTICS_STEP_BUCKETS),
+    /**
+     * What was read again when `from_cache` is false. Since 2.25, when a start whose only
+     * change is in Custom Scenery stopped reading Global Airports: those are `scenery_only`.
+     */
+    rescan: optionalOneOf(ANALYTICS_RESCAN_KINDS),
   },
   /** Once per session, the first time X-Plane connects: the app is used alongside the sim. */
   xplane_connected: {},

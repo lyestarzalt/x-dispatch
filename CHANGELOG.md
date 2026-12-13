@@ -25,12 +25,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Copied landing image redrawn.** It now matches the app, with the date, the rating scale and where on the runway you touched down.
+- **Starting after a scenery change now reads only the scenery packs instead of every airport.** Removing a pack still reads everything once.
 
 ### Fixed
 
 - **Companion apps no longer reported as missing.** On Mac, an app picked from Applications would not open; X-Plane Map Enhancement added from the suggestion is now found where it is installed.
 - **Add-on installs no longer fail on a file named CON on Windows.** Windows cannot create that file, so it is now skipped; the DWSim ATR failed every time.
 - **No crash on connecting to X-Plane on older processors.** 2.24.0 closed as soon as X-Plane sent data on some older CPUs.
+- **Airport no longer drawn from the old scenery after installing a pack.** After an install from the add-on manager or the Scenery Gateway the airport kept its previous layout until a restart, and that restart read every airport again.
 - **Custom Scenery list no longer out of date.** A pack removed in Explorer or Finder stayed in the list, and deleting it failed.
 - **FlyWithLua scripts packed in extra folders no longer refused.** The script and its files now go straight into Scripts.
 - **Missing scenery libraries no longer overlooked in compressed tiles.** The check now reads compressed scenery too, which is most of it.

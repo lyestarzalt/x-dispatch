@@ -20,6 +20,7 @@ import type {
   AptFileInfo,
 } from '../types';
 import {
+  applyCustomAirports,
   clearAirports,
   clearCustomAirports,
   detectAptFileChanges,
@@ -31,6 +32,8 @@ import {
   getStoredFileMeta,
   insertAirports,
   insertCustomAirports,
+  isCustomOnlyChange,
+  replaceCustomFileMeta,
   updateStoredFileMeta,
 } from './airportCache';
 import {
@@ -84,6 +87,25 @@ export async function syncAirportCache(
   onProgress?.({ phase: 'cache-stale', reason });
 
   logCacheChanges(changes);
+
+  // Only scenery packs changed: read those again and leave the global file,
+  // by far the largest, alone.
+  const globalPath = getGlobalAptFileInfo(xplanePath)?.path ?? null;
+  if (globalPath && isCustomOnlyChange(changes, globalPath)) {
+    const scenery = await loadCustomSceneryAirports(xplanePath, onProgress);
+    onProgress?.({ phase: 'inserting' });
+    if (await applyCustomAirports(Array.from(scenery.airports.values()))) {
+      replaceCustomFileMeta(globalPath, currentFiles, scenery.airportCounts);
+      const breakdown = getAirportBreakdown();
+      const count = getAirportCount();
+      logger.data.info(
+        `Custom Scenery changed: ${scenery.airports.size} airports from ${scenery.stats.totalPacks} packs read again, Global Airports kept`
+      );
+      onProgress?.({ phase: 'done', count, fromCache: false });
+      return { count, breakdown, fromCache: false };
+    }
+    logger.data.info('A pack airport is gone, reading Global Airports again for what it replaced');
+  }
 
   // Get previous count estimate for progress bar
   const estimated = getStoredAirportCountEstimate() || undefined;
@@ -234,18 +256,21 @@ export async function resyncCustomScenery(
 
   // Re-parse all custom scenery apt.dat files
   const customResult = await loadCustomSceneryAirports(xplanePath);
-
-  // Replace custom airports in DB
-  clearCustomAirports();
-  await insertCustomAirports(Array.from(customResult.airports.values()));
-
-  // Update file metadata for custom scenery files only
+  const entries = Array.from(customResult.airports.values());
   const customFiles = await getCustomSceneryFileInfos(xplanePath);
-  const airportCounts = new Map<string, number>();
-  for (const [filePath, fileCount] of customResult.airportCounts) {
-    airportCounts.set(filePath, fileCount);
+  const globalPath = getGlobalAptFileInfo(xplanePath)?.path ?? null;
+
+  if (globalPath && (await applyCustomAirports(entries))) {
+    // The cache is whole again, so the next start has nothing to read.
+    replaceCustomFileMeta(globalPath, customFiles, customResult.airportCounts);
+  } else {
+    // An airport left Custom Scenery and what it replaced is only in the
+    // global file. Storing the pack files alone drops the global file's row,
+    // which makes the next start read everything again.
+    clearCustomAirports();
+    await insertCustomAirports(entries);
+    updateStoredFileMeta(customFiles, customResult.airportCounts);
   }
-  updateStoredFileMeta(customFiles, airportCounts);
 
   const afterCount = customResult.airports.size;
   const elapsed = Date.now() - startTime;

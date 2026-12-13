@@ -29,6 +29,8 @@ import { useTaxiGuidancePublisher } from './hooks/useTaxiGuidancePublisher';
 import { useXPlanePortSync } from './hooks/useXPlanePortSync';
 import './i18n';
 import { startupBucket } from './lib/analytics/buckets';
+import type { AnalyticsRescanKind } from './lib/analytics/events';
+import { markStartup, startupSteps } from './lib/analytics/startupSteps';
 import type { Airport } from './lib/xplaneServices/dataService';
 import { QueryProvider, trackEvent } from './queries';
 import { setAirportsList } from './queries/useAirportsListQuery';
@@ -84,9 +86,10 @@ function AppContent() {
   }, []);
 
   const handleLoadingComplete = useCallback(
-    async (fromCache: boolean) => {
+    async (fromCache: boolean, rescan: AnalyticsRescanKind | null) => {
       try {
         const data = await window.airportAPI.getAirports();
+        markStartup('airports_listed');
         setAirports(data);
         setAirportsList(queryClient, data);
         setAppState('ready');
@@ -95,6 +98,8 @@ function AppContent() {
           trackEvent('app_ready', {
             startup: startupBucket(performance.now()),
             from_cache: fromCache,
+            ...startupSteps(),
+            ...(fromCache ? {} : { rescan: rescan ?? 'other' }),
           });
         }
       } catch (err) {

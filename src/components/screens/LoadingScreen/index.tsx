@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Spinner } from '@/components/ui/spinner';
 import { useAppVersion } from '@/hooks/useAppVersion';
+import type { AnalyticsRescanKind } from '@/lib/analytics/events';
+import { markStartup, rescanKindOf } from '@/lib/analytics/startupSteps';
 import { cn } from '@/lib/utils/helpers';
 import type { LoadingDetail, LoadingProgress } from '@/types/xplane';
 import {
@@ -31,8 +33,11 @@ interface LoadingStep {
 }
 
 interface LoadingScreenProps {
-  /** `fromCache` is false when the X-Plane data had to be parsed again. */
-  onComplete: (fromCache: boolean) => void;
+  /**
+   * `fromCache` is false when the X-Plane data had to be parsed again;
+   * `rescan` then says whether every airport or only the scenery packs were.
+   */
+  onComplete: (fromCache: boolean, rescan: AnalyticsRescanKind | null) => void;
   onConfigurePath?: () => void;
 }
 
@@ -63,6 +68,7 @@ export default function LoadingScreen({ onComplete, onConfigurePath }: LoadingSc
   // Use refs to avoid stale closure issues
   const onCompleteRef = useRef(onComplete);
   const parsedRef = useRef(false);
+  const rescanRef = useRef<AnalyticsRescanKind | null>(null);
   const hasStartedRef = useRef(false);
   const stepsRef = useRef(steps);
   const tRef = useRef(t);
@@ -78,6 +84,7 @@ export default function LoadingScreen({ onComplete, onConfigurePath }: LoadingSc
     function handleProgress(progress: LoadingProgress) {
       setCurrentProgress(progress);
       setLastUpdateAt(Date.now());
+      rescanRef.current = rescanKindOf(progress, rescanRef.current);
       const message = getLoadingMessage(progress, tRef.current);
 
       if (progress.phase) {
@@ -94,7 +101,7 @@ export default function LoadingScreen({ onComplete, onConfigurePath }: LoadingSc
       if (progress.step === 'complete') {
         setDisplayedProgress((prev) => clampDisplayedProgress(prev, 100, true));
         setAwaitingAirports(true);
-        onCompleteRef.current(!parsedRef.current);
+        finish();
         return;
       }
 
@@ -130,6 +137,11 @@ export default function LoadingScreen({ onComplete, onConfigurePath }: LoadingSc
       }
     }
 
+    function finish() {
+      markStartup('data_ready');
+      onCompleteRef.current(!parsedRef.current, rescanRef.current);
+    }
+
     // Register listener
     const cleanup = window.appAPI.onLoadingProgress(handleProgress);
 
@@ -137,9 +149,11 @@ export default function LoadingScreen({ onComplete, onConfigurePath }: LoadingSc
     async function startLoad() {
       if (hasStartedRef.current) return;
       hasStartedRef.current = true;
+      markStartup('loading_started');
 
       try {
         const status = await window.appAPI.getLoadingStatus();
+        markStartup('status_known');
 
         if (!status.xplanePath) {
           setError(tRef.current('loading.pathNotConfigured'));
@@ -161,7 +175,7 @@ export default function LoadingScreen({ onComplete, onConfigurePath }: LoadingSc
           dataStatus?.airways?.count > 0
         ) {
           setAwaitingAirports(true);
-          onCompleteRef.current(!parsedRef.current);
+          finish();
           return;
         }
 
@@ -170,7 +184,7 @@ export default function LoadingScreen({ onComplete, onConfigurePath }: LoadingSc
         // If loading returned success with status, data was loaded
         if (result.success && (result.status?.airports?.count ?? 0) > 0) {
           setAwaitingAirports(true);
-          onCompleteRef.current(!parsedRef.current);
+          finish();
           return;
         }
 
