@@ -1032,7 +1032,14 @@
         "timedOut": "Aplikacja nie uruchomiła się w ciągu dwóch minut",
         "spawnFailed": "Nie udało się uruchomić procesu"
       },
-      "yours": "Twoje aplikacje"
+      "yours": "Twoje aplikacje",
+      "pathMissing": "Brak pliku pod tą ścieżką.",
+      "pathFound": "Plik znaleziony.",
+      "help": {
+        "args": "Opcje wymagane przez dokumentację aplikacji. W razie wątpliwości zostaw puste.",
+        "cwd": "Folder, w którym aplikacja się uruchamia. Większość go nie potrzebuje.",
+        "delay": "Sekundy, które X-Plane czeka po uruchomieniu tej aplikacji. Działa z automatycznym uruchamianiem."
+      }
     },
     "logs": {
       "description": "Co Log.txt X-Plane zgłosił w ostatniej sesji.",

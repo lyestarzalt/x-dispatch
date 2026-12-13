@@ -1032,7 +1032,14 @@
         "timedOut": "The app did not start within two minutes",
         "spawnFailed": "Couldn't start the process"
       },
-      "yours": "Your apps"
+      "yours": "Your apps",
+      "pathMissing": "No file at this path.",
+      "pathFound": "File found.",
+      "help": {
+        "args": "Options the app's own documentation asks for. Leave empty if unsure.",
+        "cwd": "Folder the app starts in. Most apps need none.",
+        "delay": "Seconds X-Plane waits after this app starts. Used with auto-launch."
+      }
     },
     "logs": {
       "description": "What X-Plane’s Log.txt reported during your last session.",

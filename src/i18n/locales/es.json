@@ -1032,7 +1032,14 @@
         "timedOut": "La aplicación no se inició en dos minutos",
         "spawnFailed": "No se pudo iniciar el proceso"
       },
-      "yours": "Tus apps"
+      "yours": "Tus apps",
+      "pathMissing": "No hay ningún archivo en esta ruta.",
+      "pathFound": "Archivo encontrado.",
+      "help": {
+        "args": "Opciones que pide la documentación de la aplicación. Déjalo vacío si no estás seguro.",
+        "cwd": "Carpeta en la que se inicia la aplicación. La mayoría no necesita ninguna.",
+        "delay": "Segundos que X-Plane espera tras iniciar esta aplicación. Se usa con el inicio automático."
+      }
     },
     "logs": {
       "description": "Lo que el Log.txt de X-Plane registró en tu última sesión.",

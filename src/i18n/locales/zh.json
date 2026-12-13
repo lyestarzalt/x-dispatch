@@ -1032,7 +1032,14 @@
         "timedOut": "应用在两分钟内未启动",
         "spawnFailed": "无法启动进程"
       },
-      "yours": "你的应用"
+      "yours": "你的应用",
+      "pathMissing": "此路径下没有文件。",
+      "pathFound": "已找到文件。",
+      "help": {
+        "args": "应用自身文档要求的选项。不确定时请留空。",
+        "cwd": "应用启动时所在的文件夹。大多数应用不需要。",
+        "delay": "此应用启动后 X-Plane 等待的秒数。用于自动启动。"
+      }
     },
     "logs": {
       "description": "X-Plane 的 Log.txt 在上次会话中记录的内容。",

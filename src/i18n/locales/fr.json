@@ -1032,7 +1032,14 @@
         "timedOut": "L'application n'a pas démarré en deux minutes",
         "spawnFailed": "Impossible de démarrer le processus"
       },
-      "yours": "Vos applications"
+      "yours": "Vos applications",
+      "pathMissing": "Aucun fichier à cet emplacement.",
+      "pathFound": "Fichier trouvé.",
+      "help": {
+        "args": "Options demandées par la documentation de l'application. Laissez vide en cas de doute.",
+        "cwd": "Dossier dans lequel l'application démarre. La plupart n'en ont pas besoin.",
+        "delay": "Secondes d'attente de X-Plane après le démarrage de cette application. Utilisé avec le lancement automatique."
+      }
     },
     "logs": {
       "description": "Ce que le Log.txt de X-Plane a signalé lors de votre dernière session.",

@@ -635,6 +635,9 @@ declare global {
         args?: string;
         cwd?: string;
       }) => Promise<import('@/lib/companionApps/spawn').SpawnResult>;
+      pathStatus: (
+        exePath: string
+      ) => Promise<import('@/lib/companionApps/spawn').CompanionAppPathStatus>;
       browseForExe: (currentExePath?: string) => Promise<string | null>;
     };
     versions: { node: () => string; chrome: () => string; electron: () => string };

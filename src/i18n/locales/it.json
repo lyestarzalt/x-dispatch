@@ -1032,7 +1032,14 @@
         "timedOut": "L'app non si è avviata entro due minuti",
         "spawnFailed": "Impossibile avviare il processo"
       },
-      "yours": "Le tue app"
+      "yours": "Le tue app",
+      "pathMissing": "Nessun file in questo percorso.",
+      "pathFound": "File trovato.",
+      "help": {
+        "args": "Opzioni richieste dalla documentazione dell'app. Lascia vuoto in caso di dubbio.",
+        "cwd": "Cartella in cui si avvia l'app. La maggior parte non ne ha bisogno.",
+        "delay": "Secondi che X-Plane attende dopo l'avvio di questa app. Usato con l'avvio automatico."
+      }
     },
     "logs": {
       "description": "Cosa ha riportato il Log.txt di X-Plane nell’ultima sessione.",

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Edit a SimBrief route in X-Dispatch.** Edit in planner on the SimBrief card copies the plan into the planner to remove fixes or pick another SID or STAR; the plan on SimBrief stays as it was.
+- **Companion app form checks the path as you type.** A path with no program behind it is flagged before saving, and a ? beside Arguments, Working directory and Delay says what each is for.
 
 ### Fixed
 

@@ -1032,7 +1032,14 @@
         "timedOut": "The app never set sail within two minutes",
         "spawnFailed": "Couldn't fire up the process"
       },
-      "yours": "Yer crew"
+      "yours": "Yer crew",
+      "pathMissing": "No file at this spot, matey.",
+      "pathFound": "File found, arr.",
+      "help": {
+        "args": "Options the app's own scroll asks for. Leave empty if ye be unsure.",
+        "cwd": "Hold the app starts in. Most apps need none.",
+        "delay": "Seconds X-Plane waits after this app sets sail. Used with auto-launch."
+      }
     },
     "logs": {
       "description": "What X-Plane’s Log.txt squawked durin’ yer last voyage.",

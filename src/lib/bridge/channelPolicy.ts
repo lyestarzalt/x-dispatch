@@ -29,6 +29,7 @@ export const REMOTE_ALLOWED_CHANNELS: readonly string[] = [
   'app:isSetupComplete',
   'app:startLoading',
   'companion-apps:launch',
+  'companion-apps:pathStatus',
   'data:getDistinctCountries',
   'fetch-gateway-airport',
   'fetch-gateway-release-packs',

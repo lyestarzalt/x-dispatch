@@ -448,6 +448,7 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
     companionAppsAPI: {
       launch: (input: { exePath: string; args?: string; cwd?: string }) =>
         t.invoke('companion-apps:launch', input),
+      pathStatus: (exePath: string) => t.invoke('companion-apps:pathStatus', exePath),
       browseForExe: (currentExePath?: string): Promise<string | null> =>
         t.invoke('companion-apps:browseForExe', currentExePath),
     },

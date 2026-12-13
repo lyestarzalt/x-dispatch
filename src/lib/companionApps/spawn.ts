@@ -102,6 +102,15 @@ async function withInstalledPath(input: SpawnInput): Promise<SpawnInput> {
   return { ...input, exePath };
 }
 
+export type CompanionAppPathStatus = 'found' | 'missing';
+
+/** Whether the launcher would find something to start at this path. */
+export async function companionAppPathStatus(exePath: unknown): Promise<CompanionAppPathStatus> {
+  if (typeof exePath !== 'string' || exePath.trim() === '') return 'missing';
+  const input = await withInstalledPath({ exePath: exePath.trim() });
+  return isMacAppBundle(input.exePath) || isFile(input.exePath) ? 'found' : 'missing';
+}
+
 function isFile(filePath: string): boolean {
   try {
     return fs.statSync(filePath).isFile();
