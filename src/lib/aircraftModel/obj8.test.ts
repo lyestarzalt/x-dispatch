@@ -135,4 +135,23 @@ describe('parseObj8', () => {
       },
     ]);
   });
+
+  it('compresses a strut by the amount asked for and says which triangles ride on it', () => {
+    // Cessna 172 SP nose strut (fuselage_gear.obj): 0.12 m of travel for 0.1 m of deflection.
+    const strut = [
+      'TRIS 0 3',
+      'ANIM_begin',
+      'ANIM_trans 0 0 0 0 0.12075 0 0 0.1 sim/flightmodel2/gear/tire_vertical_deflection_mtr[0]',
+      'TRIS 0 3',
+      'ANIM_end',
+    ];
+    const out = parseObj8(obj(strut));
+    expect(out.gearTravel).toEqual([0.1]);
+    expect(out.meshes[0]?.gearRanges).toEqual([{ gear: 0, start: 3, end: 6 }]);
+    expect(corners(out.meshes[0]?.positions).slice(3)).toContainEqual([0, 0, 0]);
+
+    const pressed = parseObj8(obj(strut), { strutCompression: [0.05] });
+    expect(corners(pressed.meshes[0]?.positions).slice(0, 3)).toContainEqual([0, 0, 0]);
+    expect(corners(pressed.meshes[0]?.positions).slice(3)).toContainEqual([0, 0.0604, 0]);
+  });
 });

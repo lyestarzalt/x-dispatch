@@ -1,20 +1,72 @@
 import * as path from 'path';
 import { yieldToEventLoop } from '@/lib/utils/yieldToEventLoop';
 import {
+  type AcfObject,
   acfObjects,
   isExteriorAcfObject,
   isGlassAcfObject,
 } from '@/lib/xplaneServices/launch/acfParser';
 import type { AircraftModel, AircraftModelPart } from '@/types/aircraftModel';
+import type { Degrees, Meters } from '@/types/units';
 import { createTextureStore, isInside, readIfFile } from './modelFiles';
-import { parseObj8 } from './obj8';
+import { type Obj8Model, type Obj8Pose, parseObj8 } from './obj8';
+import { type GearFoot, pitchUp, strutCompressionAtRest } from './stance';
 
 /** The livery entry that stands for "no livery folder" (see `scanLiveries`). */
 const DEFAULT_LIVERY = 'Default';
 
+/** A strut pushed in by less than this is left alone: not worth reading its object again. */
+const LEAST_COMPRESSION: Meters = 0.001;
+
+/** The pitch X-Plane found the aircraft rests at on its gear (`acf/_the_eqlbm`), nose up. */
+export function restingPitch(acf: string): Degrees {
+  const pitch = Number(/^P acf\/_the_eqlbm\s+(\S+)/m.exec(acf)?.[1]);
+  return Number.isFinite(pitch) ? pitch : 0;
+}
+
+/** An object's triangles where the aircraft carries them: moved to its place, then pitched. */
+function placed(text: string, offset: [Meters, Meters, Meters], pitch: Degrees, pose?: Obj8Pose) {
+  const model = parseObj8(text, pose);
+  for (const { positions, normals } of model.meshes) {
+    for (let i = 0; i < positions.length; i++) {
+      positions[i] = (positions[i] ?? 0) + offset[(i % 3) as 0 | 1 | 2];
+    }
+    pitchUp(positions, normals, pitch);
+  }
+  return model;
+}
+
+/** How low each gear's wheel hangs in these objects, and how low everything else does. */
+function feetOf(models: Obj8Model[]): { feet: GearFoot[]; bodyLowestY: Meters | null } {
+  const feet = new Map<number, GearFoot>();
+  let bodyLowestY = Infinity;
+  for (const model of models) {
+    for (const { positions, gearRanges } of model.meshes) {
+      let corner = 0;
+      for (const range of [...gearRanges, { gear: -1, start: positions.length / 3, end: 0 }]) {
+        for (; corner < range.start; corner++) {
+          bodyLowestY = Math.min(bodyLowestY, positions[corner * 3 + 1] ?? Infinity);
+        }
+        if (range.gear < 0) break;
+        const foot = feet.get(range.gear) ?? { gear: range.gear, lowestY: Infinity, travel: 0 };
+        for (; corner < range.end; corner++) {
+          foot.lowestY = Math.min(foot.lowestY, positions[corner * 3 + 1] ?? Infinity);
+        }
+        foot.travel = Math.max(foot.travel, model.gearTravel[range.gear] ?? 0);
+        feet.set(range.gear, foot);
+      }
+    }
+  }
+  return {
+    feet: [...feet.values()],
+    bodyLowestY: Number.isFinite(bodyLowestY) ? bodyLowestY : null,
+  };
+}
+
 /**
  * The exterior of an aircraft as X-Plane draws it parked: the objects its `.acf` attaches, gear
- * down, with the chosen livery's textures. Null when the aircraft has no exterior object to show
+ * down, with the chosen livery's textures, at the pitch it rests at and with each strut pushed
+ * in until every wheel is on the same floor (see `strutCompressionAtRest`). Null when the aircraft has no exterior object to show
  * (older aircraft drawn from Plane Maker's own shapes, or parts drawn by a plugin).
  *
  * @param acfPath absolute path of the `.acf`
@@ -45,13 +97,31 @@ export async function loadAircraftModel(
   const boundsMax: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   let triangleCount = 0;
 
-  for (const object of acfObjects(acf.toString('utf-8')).filter(isExteriorAcfObject)) {
+  const acfText = acf.toString('utf-8');
+  const pitch = restingPitch(acfText);
+  const read: { object: AcfObject; objPath: string; text: string; model: Obj8Model }[] = [];
+  for (const object of acfObjects(acfText).filter(isExteriorAcfObject)) {
     const objPath = path.resolve(acfDir, 'objects', object.file);
     if (!isInside(aircraftRoot, objPath)) continue;
-    const text = await readIfFile(objPath);
+    const text = (await readIfFile(objPath))?.toString('utf-8');
     if (!text) continue;
-    const { header, meshes } = parseObj8(text.toString('utf-8'));
+    read.push({ object, objPath, text, model: placed(text, object.offset, pitch) });
     await yieldToEventLoop();
+  }
+
+  // Standing on its gear: the objects with a strut are read again with it pushed in.
+  const { feet, bodyLowestY } = feetOf(read.map((each) => each.model));
+  const strutCompression = strutCompressionAtRest(feet, bodyLowestY, pitch);
+  if (strutCompression.some((given) => given > LEAST_COMPRESSION)) {
+    for (const each of read) {
+      if (!each.model.meshes.some((mesh) => mesh.gearRanges.length > 0)) continue;
+      each.model = placed(each.text, each.object.offset, pitch, { strutCompression });
+      await yieldToEventLoop();
+    }
+  }
+
+  for (const { object, objPath, model } of read) {
+    const { header, meshes } = model;
     if (meshes.length === 0) continue;
 
     const objDir = path.dirname(objPath);
@@ -59,18 +129,19 @@ export async function loadAircraftModel(
     const glass = header.glass || isGlassAcfObject(object);
     const texture = await loadTexture(objDir, header.texture);
     const normalMap = glass ? null : await loadTexture(objDir, header.normal);
-    for (const mesh of meshes) {
-      const { positions } = mesh;
+    for (const { positions, normals, uvs, doubleSided } of meshes) {
       for (let i = 0; i < positions.length; i++) {
         const axis = (i % 3) as 0 | 1 | 2;
-        const value = (positions[i] ?? 0) + object.offset[axis];
-        positions[i] = value;
+        const value = positions[i] ?? 0;
         if (value < boundsMin[axis]) boundsMin[axis] = value;
         if (value > boundsMax[axis]) boundsMax[axis] = value;
       }
       triangleCount += positions.length / 9;
       parts.push({
-        ...mesh,
+        positions,
+        normals,
+        uvs,
+        doubleSided,
         glass,
         texture,
         normalMap,

@@ -1,5 +1,6 @@
 import { Matrix3, Matrix4, Vector3 } from 'three';
 import { toRadians } from '@/lib/utils/geomath/sphere';
+import type { Meters } from '@/types/units';
 
 /** What an OBJ8 file says about its own material. */
 export interface Obj8Header {
@@ -18,6 +19,17 @@ export interface Obj8Mesh {
   uvs: Float32Array;
   /** Drawn from both sides (`ATTR_no_cull`). */
   doubleSided: boolean;
+  /**
+   * The corners that ride on a landing gear's strut (its wheel and lower leg), as ranges of
+   * corner numbers, each with X-Plane's number for the gear.
+   */
+  gearRanges: { gear: number; start: number; end: number }[];
+}
+
+/** The pose asked of the parts that X-Plane moves. */
+export interface Obj8Pose {
+  /** How far each landing gear's strut is pushed in, by X-Plane's gear number; 0 when left out. */
+  strutCompression?: Meters[];
 }
 
 /** A `LIGHT_PARAM` line: a light from `lights.txt`, with the values its definition asks for. */
@@ -34,19 +46,24 @@ export interface Obj8Model {
   lights: Obj8Light[];
   /** At most two: the single-sided triangles and the double-sided ones. */
   meshes: Obj8Mesh[];
+  /** The most each gear's strut compresses in this object's animations, by gear number. */
+  gearTravel: Meters[];
 }
 
 /**
  * The pose is the one X-Plane shows with every dataref at 0, except the landing gear, which is
  * down: aircraft that key their gear on a deploy ratio are retracted at 0. Only the deploy
  * ratios are set (`gear/deploy_ratio`, `acf_gear_deploy`, the older `movingparts/gear1def`), and
- * the handle that commands them. Strut compression (`gear/tire_vertical_deflection_mtr`) is a
- * length in metres and stays at 0.
+ * the handle that commands them. Strut compression (`gear/tire_vertical_deflection_mtr`, the
+ * older `parts/tire_vrt_def_veh`) is a length in metres, taken from the pose and 0 without one.
  */
 const GEAR_DOWN = /gear.*deploy|gear\d*def\b|gear_handle_down/i;
+const STRUT_COMPRESSION = /tire_vertical_deflection_mtr|tire_vrt_def_veh/;
 
-function datarefValue(name: string | undefined): number {
-  return GEAR_DOWN.test(name ?? '') ? 1 : 0;
+/** The gear whose strut compression a dataref reads, or null for any other dataref. */
+function strutGear(name: string | undefined): number | null {
+  if (!name || !STRUT_COMPRESSION.test(name)) return null;
+  return Number(/\[(\d+)\]/.exec(name)?.[1] ?? 0);
 }
 
 /** The short forms (`ANIM_trans` with 6 numbers, `ANIM_rotate` with 5) have no range: a fixed transform. */
@@ -73,11 +90,18 @@ function keyed<T extends number | number[]>(keys: [number, T][], x: number): T |
   return (keys[keys.length - 1] as [number, T])[1];
 }
 
+/** The largest dataref value a keyframe table is keyed on. */
+function mostKeyed(keys: [number, unknown][]): number {
+  return Math.max(0, ...keys.map(([value]) => value));
+}
+
 interface Draw {
   offset: number;
   count: number;
   matrix: Matrix4;
   doubleSided: boolean;
+  /** The gear whose strut this draw rides on, if any. */
+  gear: number | null;
 }
 
 function axisRotation(x: number, y: number, z: number, degrees: number): Matrix4 {
@@ -85,13 +109,26 @@ function axisRotation(x: number, y: number, z: number, degrees: number): Matrix4
 }
 
 /** Reads an OBJ8 text file into baked triangles: animations resolved, hidden parts left out. */
-export function parseObj8(text: string): Obj8Model {
+export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
   const header: Obj8Header = { texture: null, normal: null, normalMetalness: false, glass: false };
   const vt: number[] = [];
   const idx: number[] = [];
   const draws: Draw[] = [];
   const lights: Obj8Light[] = [];
-  let top = { m: new Matrix4(), visible: true };
+  const gearTravel: Meters[] = [];
+  let top: { m: Matrix4; visible: boolean; gear: number | null } = {
+    m: new Matrix4(),
+    visible: true,
+    gear: null,
+  };
+  /** The value a dataref has in this pose; an animation on a strut marks what it moves. */
+  const datarefValue = (name: string | undefined, most = 0): number => {
+    const gear = strutGear(name);
+    if (gear === null) return GEAR_DOWN.test(name ?? '') ? 1 : 0;
+    top.gear = gear;
+    if (most > (gearTravel[gear] ?? 0)) gearTravel[gear] = most;
+    return pose.strutCompression?.[gear] ?? 0;
+  };
   const stack = [top];
   let noCull = false;
   let drawEnabled = true;
@@ -131,7 +168,7 @@ export function parseObj8(text: string): Obj8Model {
         for (let i = 1; i <= 10; i++) idx.push(n(i));
         break;
       case 'ANIM_begin':
-        top = { m: top.m.clone(), visible: top.visible };
+        top = { m: top.m.clone(), visible: top.visible, gear: top.gear };
         stack.push(top);
         break;
       case 'ANIM_end':
@@ -145,7 +182,7 @@ export function parseObj8(text: string): Obj8Model {
         break;
       }
       case 'ANIM_trans': {
-        const x = datarefValue(t[9]);
+        const x = datarefValue(t[9], Math.max(n(7), n(8)) || 0);
         top.m.multiply(
           new Matrix4().makeTranslation(
             interpolate(n(7), n(8), n(1), n(4), x),
@@ -157,7 +194,12 @@ export function parseObj8(text: string): Obj8Model {
       }
       case 'ANIM_rotate':
         top.m.multiply(
-          axisRotation(n(1), n(2), n(3), interpolate(n(6), n(7), n(4), n(5), datarefValue(t[8])))
+          axisRotation(
+            n(1),
+            n(2),
+            n(3),
+            interpolate(n(6), n(7), n(4), n(5), datarefValue(t[8], Math.max(n(6), n(7)) || 0))
+          )
         );
         break;
       case 'ANIM_rotate_begin':
@@ -168,7 +210,7 @@ export function parseObj8(text: string): Obj8Model {
         break;
       case 'ANIM_rotate_end': {
         if (rotation) {
-          const angle = keyed(rotation.keys, datarefValue(rotation.dref));
+          const angle = keyed(rotation.keys, datarefValue(rotation.dref, mostKeyed(rotation.keys)));
           if (angle !== null) top.m.multiply(axisRotation(...rotation.axis, angle));
         }
         rotation = null;
@@ -182,7 +224,10 @@ export function parseObj8(text: string): Obj8Model {
         break;
       case 'ANIM_trans_end': {
         if (translation) {
-          const p = keyed(translation.keys, datarefValue(translation.dref));
+          const p = keyed(
+            translation.keys,
+            datarefValue(translation.dref, mostKeyed(translation.keys))
+          );
           if (p) top.m.multiply(new Matrix4().makeTranslation(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0));
         }
         translation = null;
@@ -205,7 +250,13 @@ export function parseObj8(text: string): Obj8Model {
         break;
       case 'TRIS':
         if (top.visible && drawEnabled) {
-          draws.push({ offset: n(1), count: n(2), matrix: top.m.clone(), doubleSided: noCull });
+          draws.push({
+            offset: n(1),
+            count: n(2),
+            matrix: top.m.clone(),
+            doubleSided: noCull,
+            gear: top.gear,
+          });
         }
         break;
     }
@@ -216,7 +267,7 @@ export function parseObj8(text: string): Obj8Model {
     const mesh = bake(vt, idx, draws, doubleSided);
     if (mesh) meshes.push(mesh);
   }
-  return { header, meshes, lights };
+  return { header, meshes, lights, gearTravel: Array.from(gearTravel, (most) => most ?? 0) };
 }
 
 /**
@@ -235,8 +286,10 @@ function bake(vt: number[], idx: number[], draws: Draw[], doubleSided: boolean):
   const p = new Vector3();
   const normal = new Vector3();
   const normalMatrix = new Matrix3();
+  const gearRanges: Obj8Mesh['gearRanges'] = [];
   let out = 0;
   for (const draw of mine) {
+    const start = out;
     normalMatrix.getNormalMatrix(draw.matrix);
     for (let i = 0; i + 2 < draw.count; i += 3) {
       for (const k of CORNER_ORDER) {
@@ -252,6 +305,7 @@ function bake(vt: number[], idx: number[], draws: Draw[], doubleSided: boolean):
         out++;
       }
     }
+    if (draw.gear !== null && out > start) gearRanges.push({ gear: draw.gear, start, end: out });
   }
-  return { positions, normals, uvs, doubleSided };
+  return { positions, normals, uvs, doubleSided, gearRanges };
 }

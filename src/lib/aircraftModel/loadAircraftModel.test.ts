@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadAircraftModel } from './loadAircraftModel';
+import { loadAircraftModel, restingPitch } from './loadAircraftModel';
 
 vi.mock('@/lib/utils/logger', () => {
   const noop = () => {};
@@ -122,5 +122,51 @@ describe('loadAircraftModel', () => {
   it('gives null for an aircraft with no exterior object', async () => {
     write('Test.acf', 'P _obja/0/_obj_flags 1033\nP _obja/0/_v10_att_file_stl cockpit.obj');
     expect(await loadAircraftModel(acfPath, 'Default', aircraftRoot)).toBe(null);
+  });
+
+  it('rests the aircraft on all its wheels at the pitch X-Plane found for it', async () => {
+    // A wheel on a strut with 0.3 m of travel, its lowest point `drop` under the object's origin.
+    const wheel = (gear: number, drop: number) =>
+      [
+        'TEXTURE fuselage.png',
+        'VT 0 0 0 0 1 0 0 0',
+        'VT 1 0 0 0 1 0 1 0',
+        `VT 0 ${-drop} 1 0 1 0 0 1`,
+        'IDX 0',
+        'IDX 1',
+        'IDX 2',
+        'ANIM_begin',
+        `ANIM_trans 0 0 0 0 0.3 0 0 0.3 sim/flightmodel2/gear/tire_vertical_deflection_mtr[${gear}]`,
+        'TRIS 0 3',
+        'ANIM_end',
+      ].join('\n');
+    write(
+      'Test.acf',
+      [
+        'P _obja/0/_obj_flags 0',
+        'P _obja/0/_v10_att_file_stl nose.obj',
+        'P _obja/1/_obj_flags 0',
+        'P _obja/1/_v10_att_file_stl main.obj',
+        'P acf/_the_eqlbm 0.000000000',
+      ].join('\n')
+    );
+    write('objects/nose.obj', wheel(0, 1));
+    write('objects/main.obj', wheel(1, 0.8));
+
+    const model = await loadAircraftModel(acfPath, 'Default', aircraftRoot);
+    // The main wheel reaches 0.8 m down, so the nose strut gives 0.2 m and both stand at -0.8.
+    expect(model?.boundsMin[1]).toBeCloseTo(-0.8);
+    const lowest = model?.parts.map((part) =>
+      Math.min(...Array.from(part.positions).filter((_, i) => i % 3 === 1))
+    );
+    expect(lowest?.[0]).toBeCloseTo(-0.8);
+    expect(lowest?.[1]).toBeCloseTo(-0.8);
+  });
+});
+
+describe('restingPitch', () => {
+  it("reads the aircraft file's resting pitch, and level when it has none", () => {
+    expect(restingPitch('P acf/_size_x 1\nP acf/_the_eqlbm -1.419657826\n')).toBeCloseTo(-1.4197);
+    expect(restingPitch('P acf/_size_x 1\n')).toBe(0);
   });
 });
