@@ -129,6 +129,7 @@ export default function LaunchPanel({ open, onClose, startPosition }: LaunchPane
   // Zustand store actions
   const hydrateAircraft = useLaunchStore((s) => s.hydrateAircraft);
   const setIsLaunching = useLaunchStore((s) => s.setIsLaunching);
+  const setPreview3d = useLaunchStore((s) => s.setPreview3d);
   const setLaunchError = useLaunchStore((s) => s.setLaunchError);
 
   // One visit to the dialog, reported as launch_abandoned when it closes without a flight.
@@ -168,8 +169,9 @@ export default function LaunchPanel({ open, onClose, startPosition }: LaunchPane
     if (!open) {
       setIsLaunching(false);
       setLaunchError(null);
+      setPreview3d(false);
     }
-  }, [open, setIsLaunching, setLaunchError]);
+  }, [open, setIsLaunching, setLaunchError, setPreview3d]);
 
   // Reconcile persisted aircraft path against fresh scanned list
   useEffect(() => {
@@ -212,6 +214,8 @@ export default function LaunchPanel({ open, onClose, startPosition }: LaunchPane
       setLaunchError(t('toolbar.pinModes.speedRequired'));
       return;
     }
+    // The model shares the graphics card with the sim that is about to load.
+    setPreview3d(false);
     setIsLaunching(true);
     if (visitRef.current) visitRef.current.attempts += 1;
     setLaunchError(null);

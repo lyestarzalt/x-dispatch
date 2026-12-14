@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
@@ -124,8 +123,8 @@ export function AircraftPreview() {
   const setSelectedLivery = useLaunchStore((s) => s.setSelectedLivery);
   const thumbWidth = useLaunchStore((s) => s.liveryThumbWidth);
   const setThumbWidth = useLaunchStore((s) => s.setLiveryThumbWidth);
-  // Picture or 3D model in the main preview; kept while browsing aircraft, back to the picture on reopen.
-  const [show3d, setShow3d] = useState(false);
+  const show3d = useLaunchStore((s) => s.preview3d);
+  const setShow3d = useLaunchStore((s) => s.setPreview3d);
   // The model is read from the X-Plane folder on this computer, so a remote browser has no 3D view.
   const canShow3d = !window.appAPI?.isRemoteClient;
 

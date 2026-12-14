@@ -66,6 +66,8 @@ interface LaunchState {
 
   // UI State
   isLaunching: boolean;
+  /** The preview shows the 3D model, not the picture. Back to the picture on close and on launch. */
+  preview3d: boolean;
   launchError: string | null;
 
   // Actions
@@ -102,6 +104,7 @@ interface LaunchState {
   setLiveryThumbWidth: (width: number) => void;
   setPreviewHighDetail: (on: boolean) => void;
   setIsLaunching: (value: boolean) => void;
+  setPreview3d: (on: boolean) => void;
   setLaunchError: (error: string | null) => void;
   resetConfig: () => void;
 }
@@ -124,6 +127,7 @@ const DEFAULT_CONFIG = {
   filterEngineType: 'all' as EngineType,
   showFavoritesOnly: false,
   isLaunching: false,
+  preview3d: false,
   launchError: null,
 };
 
@@ -397,6 +401,7 @@ export const useLaunchStore = create<LaunchState>()(
       setPreviewHighDetail: (on) => set({ previewHighDetail: on }),
 
       setIsLaunching: (value) => set({ isLaunching: value }),
+      setPreview3d: (on) => set({ preview3d: on }),
 
       setLaunchError: (error) => set({ launchError: error }),
 
