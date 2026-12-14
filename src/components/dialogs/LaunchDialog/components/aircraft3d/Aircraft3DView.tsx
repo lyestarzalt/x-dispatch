@@ -11,6 +11,7 @@ import {
   Vector3,
 } from 'three';
 import { toDegrees, toRadians } from '@/lib/utils/geomath/sphere';
+import logger from '@/lib/utils/loggerRenderer';
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
 import { FloorShadow } from './FloorShadow';
@@ -30,7 +31,8 @@ import {
 } from './cameraPresets';
 import { flashAt } from './lampGlow';
 import { LENS_RADIUS, throughLens } from './lens';
-import { pixelRatioFor } from './pixelBudget';
+import { pictureRatioFor, pixelRatioFor } from './pixelBudget';
+import { type PreviewStats, noteFrame } from './previewStats';
 import { onDisc, withinPixel } from './sampling';
 import { DAY_SKY, skyAt } from './skyLook';
 import { StillFramePass } from './stillFrame';
@@ -69,6 +71,8 @@ interface OcclusionPass {
   enabled: boolean;
   configuration: { intensity: number };
 }
+/** After the effect chain has drawn the frame (it draws at priority 1). */
+const AFTER_EFFECTS = 2;
 /** How long the camera must be still before the full-quality frame is drawn. */
 const SETTLE_MS: Milliseconds = 220;
 const AO_INTENSITY = 3.2;
@@ -104,6 +108,17 @@ interface Aircraft3DViewProps {
   walking?: boolean;
   /** Called once the aircraft is on screen. */
   onReady?: () => void;
+  /** A new `request` takes the view as a picture, 4K on its long side, once it has settled. */
+  picture?: { request: number };
+  /** The picture as a PNG, or null when the canvas could not give one. */
+  onPicture?: (png: Blob | null) => void;
+  /** Filled with what the visit measures (see `PreviewStats`). */
+  stats?: PreviewStats;
+}
+
+interface SceneProps extends Aircraft3DViewProps {
+  /** The picture asked for is being drawn at its own size: hand it over once it has settled. */
+  takingPicture: boolean;
 }
 
 /** How far from the middle of the hall the camera can go before it nears a wall. */
@@ -127,7 +142,10 @@ function Scene({
   view,
   walking = false,
   onReady,
-}: Aircraft3DViewProps) {
+  onPicture,
+  stats,
+  takingPicture,
+}: SceneProps) {
   const sky = useMemo(
     () => (sunAltitude === undefined ? DAY_SKY : skyAt(sunAltitude)),
     [sunAltitude]
@@ -161,6 +179,30 @@ function Scene({
   const litLamps = useRef<BuiltLamps | null>(null);
   useEffect(() => () => still.dispose(), [still]);
 
+  // What goes wrong on the graphics card is not a React error, so it is reported from here: a
+  // shader that fails to build is a fault in the preview (once per visit is enough to find it),
+  // a dropped context is the card's or the system's doing and is only counted.
+  useEffect(() => {
+    let reported = false;
+    const { gl: renderer } = getState();
+    renderer.debug.onShaderError = (context, program) => {
+      if (reported) return;
+      reported = true;
+      const reason = context.getProgramInfoLog(program)?.slice(0, 400) ?? '';
+      logger.renderer.error('3D preview shader failed', new Error(`Shader failed: ${reason}`));
+    };
+    const canvas = renderer.domElement;
+    const lost = () => {
+      if (stats) stats.contextLost = true;
+      logger.renderer.warn('3D preview lost its graphics context');
+    };
+    canvas.addEventListener('webglcontextlost', lost);
+    return () => {
+      renderer.debug.onShaderError = null;
+      canvas.removeEventListener('webglcontextlost', lost);
+    };
+  }, [getState, stats]);
+
   /** The camera or the scene changed: back to plain frames until it has been still a moment. */
   const sceneChanged = useCallback(() => {
     resting.current = false;
@@ -184,6 +226,28 @@ function Scene({
       invalidate();
     }, SETTLE_MS);
   }, [invalidate, getState, still]);
+  // The picture: the frame that completes the still, at the size the canvas was given for it.
+  const pictureDue = useRef(false);
+  useEffect(() => {
+    pictureDue.current = takingPicture;
+    // The canvas changes size for the picture and back, and neither draws a frame by itself:
+    // the still is gathered afresh at the new size.
+    sceneChanged();
+    invalidate();
+  }, [takingPicture, sceneChanged, invalidate]);
+  // A view that goes away with a picture still owed says so, or its button would wait for ever.
+  useEffect(
+    () => () => {
+      if (pictureDue.current) onPicture?.(null);
+    },
+    [onPicture]
+  );
+  useFrame(() => {
+    if (!pictureDue.current || !still.complete) return;
+    pictureDue.current = false;
+    gl.domElement.toBlob((png) => onPicture?.(png), 'image/png');
+  }, AFTER_EFFECTS);
+
   // Switching detail: the shading comes back at full strength if it was mid-fade or off.
   useEffect(() => {
     detail.current = highDetail;
@@ -209,6 +273,7 @@ function Scene({
     // Moving, the flashes are simply drawn; at rest they stay out of the frames gathered and
     // are laid over the still picture afterwards (see `StillFramePass`).
     flashing?.setFlash(now.beacon, now.strobe);
+    if (stats && !resting.current) noteFrame(stats, deltaS);
     if (!pass || !resting.current) return;
     flashing?.setFlash(false, false);
     if (fade.current < 1) {
@@ -515,25 +580,33 @@ export default function Aircraft3DView(props: Aircraft3DViewProps) {
   // The canvas takes its pixel ratio as a prop and applies it again on every render, so the
   // budget is worked out here, from the size of the frame the canvas fills.
   const frame = useRef<HTMLDivElement>(null);
-  const { highDetail = false } = props;
-  const [pixelRatio, setPixelRatio] = useState(1);
+  const { highDetail = false, picture, onPicture } = props;
+  const [size, setSize] = useState({ widthPx: 1, heightPx: 1 });
+  // A picture is drawn at its own pixel ratio, then the preview goes back to its budget.
+  const [takingPicture, setTakingPicture] = useState(false);
+  const [pictureAsked, setPictureAsked] = useState(picture?.request);
+  if (picture?.request !== pictureAsked) {
+    setPictureAsked(picture?.request);
+    setTakingPicture(true);
+  }
+  const pictureTaken = useCallback(
+    (png: Blob | null) => {
+      setTakingPicture(false);
+      onPicture?.(png);
+    },
+    [onPicture]
+  );
+  const pixelRatio = takingPicture
+    ? pictureRatioFor(size.widthPx, size.heightPx)
+    : pixelRatioFor(size.widthPx, size.heightPx, window.devicePixelRatio, highDetail);
   useEffect(() => {
     const element = frame.current;
     if (!element) return;
-    const fit = () =>
-      setPixelRatio(
-        pixelRatioFor(
-          element.clientWidth,
-          element.clientHeight,
-          window.devicePixelRatio,
-          highDetail
-        )
-      );
-    fit();
+    const fit = () => setSize({ widthPx: element.clientWidth, heightPx: element.clientHeight });
     const observer = new ResizeObserver(fit);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [highDetail]);
+  }, []);
 
   return (
     <div ref={frame} className="h-full w-full">
@@ -544,7 +617,7 @@ export default function Aircraft3DView(props: Aircraft3DViewProps) {
         gl={GL_OPTIONS}
         className="h-full w-full"
       >
-        <Scene {...props} />
+        <Scene {...props} onPicture={pictureTaken} takingPicture={takingPicture} />
       </Canvas>
     </div>
   );

@@ -2,6 +2,7 @@ import {
   ANALYTICS_FMS_FORMATS,
   type AnalyticsDialogTimeBucket,
   type AnalyticsFmsFormat,
+  type AnalyticsFrameTimeBucket,
   type AnalyticsScaleBucket,
   type AnalyticsStartupBucket,
   type AnalyticsStepBucket,
@@ -26,6 +27,15 @@ export function stepBucket(ms: number): AnalyticsStepBucket {
   if (ms < 10_000) return '5_10s';
   if (ms < 30_000) return '10_30s';
   return 'over_30s';
+}
+
+/** The 3D preview's middle frame time; null when it was never turned. */
+export function frameTimeBucket(ms: number | null): AnalyticsFrameTimeBucket {
+  if (ms === null) return 'none';
+  if (ms < 20) return 'under_20ms';
+  if (ms < 35) return '20_35ms';
+  if (ms < 50) return '35_50ms';
+  return 'over_50ms';
 }
 
 /** Window width in DIPs (CSS pixels). */

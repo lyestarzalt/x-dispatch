@@ -1787,6 +1787,7 @@
       "closeDoor": "Cerrar puerta del hangar",
       "lampsOn": "Encender luces del hangar",
       "lampsOff": "Apagar luces del hangar",
+      "savePicture": "Guardar imagen",
       "highDetail": "Alto detalle",
       "highDetailHint": "Resolución completa y sombras de las lámparas sobre el avión. Requiere una tarjeta gráfica potente.",
       "extras": "Extras",

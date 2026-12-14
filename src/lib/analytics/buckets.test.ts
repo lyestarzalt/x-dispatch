@@ -3,6 +3,7 @@ import { FMS_FORMATS } from '@/lib/simbrief/fmsFormats';
 import {
   analyticsFmsFormat,
   dialogTimeBucket,
+  frameTimeBucket,
   scaleBucket,
   startupBucket,
   widthBucket,
@@ -89,5 +90,13 @@ describe('analytics buckets', () => {
       expect(sanitizeEvent('fms_exported', { format: analyticsFmsFormat(key) })).not.toBeNull();
     }
     expect(analyticsFmsFormat('my-custom')).toBe('other');
+  });
+
+  it('buckets the 3D preview frame time, and none when it was never turned', () => {
+    expect(frameTimeBucket(null)).toBe('none');
+    expect(frameTimeBucket(16.7)).toBe('under_20ms');
+    expect(frameTimeBucket(20)).toBe('20_35ms');
+    expect(frameTimeBucket(49.9)).toBe('35_50ms');
+    expect(frameTimeBucket(50)).toBe('over_50ms');
   });
 });

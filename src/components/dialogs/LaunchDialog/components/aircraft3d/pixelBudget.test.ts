@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PIXEL_BUDGET, pixelRatioFor } from './pixelBudget';
+import { PIXEL_BUDGET, pictureRatioFor, pixelRatioFor } from './pixelBudget';
 
 describe('pixelRatioFor', () => {
   it('keeps a large preview on a dense screen inside the budget', () => {
@@ -22,5 +22,17 @@ describe('pixelRatioFor', () => {
   it('never goes below one pixel per CSS pixel', () => {
     expect(pixelRatioFor(2560, 1440, 2)).toBe(1);
     expect(pixelRatioFor(0, 0, 1)).toBe(1);
+  });
+});
+
+describe('pictureRatioFor', () => {
+  it('draws a saved picture 3840 pixels on its long side', () => {
+    expect(pictureRatioFor(1280, 720) * 1280).toBe(3840);
+    expect(pictureRatioFor(600, 1200) * 1200).toBe(3840);
+  });
+
+  it('neither shrinks a large preview nor blows a small one up past four times', () => {
+    expect(pictureRatioFor(5120, 1440)).toBe(1);
+    expect(pictureRatioFor(400, 300)).toBe(4);
   });
 });

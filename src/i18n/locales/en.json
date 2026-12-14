@@ -1787,6 +1787,7 @@
       "closeDoor": "Close hangar door",
       "lampsOn": "Turn hangar lights on",
       "lampsOff": "Turn hangar lights off",
+      "savePicture": "Save a picture",
       "highDetail": "High detail",
       "highDetailHint": "Full resolution and lamp shadows on the aircraft. Needs a strong graphics card.",
       "extras": "Extras",

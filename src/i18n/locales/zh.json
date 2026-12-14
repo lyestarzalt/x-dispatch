@@ -1787,6 +1787,7 @@
       "closeDoor": "关闭机库门",
       "lampsOn": "打开机库照明",
       "lampsOff": "关闭机库照明",
+      "savePicture": "保存图片",
       "highDetail": "高细节",
       "highDetailHint": "全分辨率和灯光在飞机上的阴影。需要性能强劲的显卡。",
       "extras": "附加效果",

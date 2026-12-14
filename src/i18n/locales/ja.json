@@ -1787,6 +1787,7 @@
       "closeDoor": "格納庫の扉を閉じる",
       "lampsOn": "格納庫の照明を点ける",
       "lampsOff": "格納庫の照明を消す",
+      "savePicture": "画像を保存",
       "highDetail": "高精細",
       "highDetailHint": "フル解像度と機体へのランプの影。高性能なグラフィックカードが必要です。",
       "extras": "追加効果",

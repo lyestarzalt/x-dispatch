@@ -299,4 +299,22 @@ describe('tablet access events', () => {
       properties: { devices: 2 },
     });
   });
+  it('keeps every field of the 3D preview summary and refuses a raw frame time', () => {
+    const visit = {
+      outcome: 'shown',
+      hangar: 'xplane',
+      load_time: '500ms_2s',
+      frame_time: '20_35ms',
+      context_lost: false,
+      high_detail: true,
+      reflection: false,
+      depth_of_field: false,
+      lights: true,
+      walked: false,
+      picture_saved: true,
+      time_open: 'under_10s',
+    };
+    expect(sanitizeEvent('preview_3d_closed', visit)?.properties).toEqual(visit);
+    expect(sanitizeEvent('preview_3d_closed', { ...visit, frame_time: 31.4 })).toBeNull();
+  });
 });

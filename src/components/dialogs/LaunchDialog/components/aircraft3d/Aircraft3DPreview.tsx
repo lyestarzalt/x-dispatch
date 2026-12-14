@@ -1,6 +1,16 @@
-import { type ReactNode, Suspense, lazy, useCallback, useMemo, useState } from 'react';
+import {
+  type ReactNode,
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Camera,
   DoorClosed,
   DoorOpen,
   Footprints,
@@ -15,13 +25,16 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
+import { usePageHide } from '@/hooks/usePageHide';
+import { dialogTimeBucket, frameTimeBucket, stepBucket } from '@/lib/analytics/buckets';
 import { sunAltitudeAt } from '@/lib/solar/phase';
-import { useAircraftModel, useHangarScene } from '@/queries';
+import { trackEvent, useAircraftModel, useHangarScene } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
 import { PREVIEW_EXTRAS, useLaunchStore } from '@/stores/launchStore';
 import { getHoursInTimezone } from '../SunArc';
 import type { CameraPreset } from './cameraPresets';
 import { flightInstant, isWetWeather } from './flightConditions';
+import { createPreviewStats, medianFrameMs } from './previewStats';
 
 /** The views offered as buttons, in the order shown; `outside` needs X-Plane's hangar. */
 const VIEW_BUTTONS = ['front', 'side', 'rear', 'top', 'outside'] as const;
@@ -78,6 +91,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
   // On foot the camera is the pilot's own; leaving puts it back where the preview opens.
   const [walking, setWalking] = useState(false);
   const toggleWalking = () => {
+    visit.current.walked = true;
     if (walking) lookFrom(OPENING_VIEW);
     setWalking(!walking);
   };
@@ -93,7 +107,77 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
   const depthOfField = extras.includes('depthOfField');
   const lightsOn = extras.includes('lights');
   const [shownModel, setShownModel] = useState<unknown>(null);
-  const onReady = useCallback(() => setShownModel(model ?? null), [model]);
+
+  // One visit to the 3D view, summed up when it is left: what it showed and how fast it drew.
+  const [stats] = useState(() => createPreviewStats());
+  const [visitOpenedAt] = useState(() => performance.now());
+  const visit = useRef({
+    loadMs: null as number | null,
+    walked: false,
+    reported: false,
+  });
+  const [pictureSaved, setPictureSaved] = useState(false);
+  const latest = useRef({ extras, builtHangar: false, noModel: false, pictureSaved: false });
+  useEffect(() => {
+    latest.current = {
+      extras,
+      builtHangar: !hangarPending && !hangar,
+      noModel: !isPending && !model,
+      pictureSaved,
+    };
+  }, [extras, hangar, hangarPending, isPending, model, pictureSaved]);
+  const reportVisit = useCallback(() => {
+    const seen = visit.current;
+    if (seen.reported) return;
+    seen.reported = true;
+    const { extras: on, builtHangar, noModel, pictureSaved: saved } = latest.current;
+    const elapsedMs = performance.now() - visitOpenedAt;
+    trackEvent('preview_3d_closed', {
+      outcome: seen.loadMs !== null ? 'shown' : noModel ? 'no_model' : 'failed',
+      hangar: builtHangar ? 'built' : 'xplane',
+      load_time: stepBucket(seen.loadMs ?? elapsedMs),
+      frame_time: frameTimeBucket(medianFrameMs(stats)),
+      context_lost: stats.contextLost,
+      high_detail: on.includes('highDetail'),
+      reflection: on.includes('reflection'),
+      depth_of_field: on.includes('depthOfField'),
+      lights: on.includes('lights'),
+      walked: seen.walked,
+      picture_saved: saved,
+      time_open: dialogTimeBucket(elapsedMs),
+    });
+  }, [stats, visitOpenedAt]);
+  useEffect(() => reportVisit, [reportVisit]);
+  usePageHide(reportVisit);
+
+  const onReady = useCallback(() => {
+    visit.current.loadMs ??= performance.now() - visitOpenedAt;
+    setShownModel(model ?? null);
+  }, [model, visitOpenedAt]);
+
+  // The view as a PNG, 4K on its long side, handed to the system's save dialog.
+  const [picture, setPicture] = useState<{ request: number }>();
+  const [takingPicture, setTakingPicture] = useState(false);
+  const takePicture = () => {
+    setTakingPicture(true);
+    setPicture((last) => ({ request: (last?.request ?? 0) + 1 }));
+  };
+  const savePicture = useCallback(
+    (png: Blob | null) => {
+      setTakingPicture(false);
+      if (!png) return;
+      const name =
+        acfPath
+          .split(/[\\/]/)
+          .pop()
+          ?.replace(/\.acf$/i, '') ?? 'aircraft';
+      const url = URL.createObjectURL(png);
+      Object.assign(document.createElement('a'), { href: url, download: `${name}.png` }).click();
+      URL.revokeObjectURL(url);
+      setPictureSaved(true);
+    },
+    [acfPath]
+  );
 
   if (!isPending && !model) {
     return (
@@ -131,6 +215,9 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
               view={view}
               walking={walking}
               onReady={onReady}
+              picture={picture}
+              onPicture={savePicture}
+              stats={stats}
             />
           </Suspense>
         </SectionErrorBoundary>
@@ -210,6 +297,17 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
                 <span className="truncate">{t(`launcher.preview.views.${preset}`)}</span>
               </Button>
             ))}
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="shrink-0 backdrop-blur-sm"
+            aria-label={t('launcher.preview.savePicture')}
+            title={t('launcher.preview.savePicture')}
+            disabled={takingPicture}
+            onClick={takePicture}
+          >
+            {takingPicture ? <Spinner className="size-3.5" /> : <Camera className="h-3.5 w-3.5" />}
+          </Button>
           {!walking && (
             <Button
               variant="outline"

@@ -1787,6 +1787,7 @@
       "closeDoor": "Batten the hangar hatch",
       "lampsOn": "Light the boathouse",
       "lampsOff": "Douse the boathouse",
+      "savePicture": "Keep a portrait",
       "highDetail": "Fine detail",
       "highDetailHint": "Full sharpness an' lamp shadows on the vessel. Needs a mighty graphics card, arr.",
       "extras": "Extras",
