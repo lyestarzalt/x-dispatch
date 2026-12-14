@@ -70,13 +70,20 @@ const SHADOW_KIND = 'percentage';
 /** The part of the occlusion pass this view drives (the package ships no types). */
 interface OcclusionPass {
   enabled: boolean;
-  configuration: { intensity: number };
+  configuration: { intensity: number; aoSamples: number };
 }
 /** After the effect chain has drawn the frame (it draws at priority 1). */
 const AFTER_EFFECTS = 2;
 /** How long the camera must be still before the full-quality frame is drawn. */
 const SETTLE_MS: Milliseconds = 220;
 const AO_INTENSITY = 3.2;
+/** Rays per pixel of the soft shading at rest: what `AO_QUALITY` sets. */
+const AO_SAMPLES: number = 64;
+/**
+ * And while the camera moves in high detail, where a quarter of them shade a frame that is on
+ * screen for a sixtieth of a second.
+ */
+const AO_SAMPLES_MOVING: number = 16;
 /** The shading fades in over this long once the camera rests, so it does not flash on. */
 const AO_FADE_MS: Milliseconds = 250;
 
@@ -211,7 +218,10 @@ function Scene({
   /** The camera or the scene changed: back to plain frames until it has been still a moment. */
   const sceneChanged = useCallback(() => {
     resting.current = false;
-    if (occlusion.current && !detail.current) occlusion.current.enabled = false;
+    if (occlusion.current) {
+      if (detail.current) occlusion.current.configuration.aoSamples = AO_SAMPLES_MOVING;
+      else occlusion.current.enabled = false;
+    }
     if (still.gathering) {
       still.stop();
       const { camera } = getState();
@@ -223,6 +233,7 @@ function Scene({
       const pass = occlusion.current;
       if (!pass) return;
       resting.current = true;
+      pass.configuration.aoSamples = AO_SAMPLES;
       if (!pass.enabled) {
         fade.current = 0;
         pass.configuration.intensity = 0;
