@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTexture } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import type { Mesh } from 'three';
+import type { Mesh, WebGLProgramParametersWithUniforms } from 'three';
 import type { Meters } from '@/types/units';
 import floorArm from '../../../../../../assets/hangar/hangar_concrete_floor_arm.jpg';
 import floorColor from '../../../../../../assets/hangar/hangar_concrete_floor_diff.jpg';
 import floorNormal from '../../../../../../assets/hangar/hangar_concrete_floor_nor_gl.jpg';
+import { floorMarkings } from './floorMarkings';
 import { createFloorMirror } from './floorMirror';
 import { CONCRETE_GRADE, FLOOR_TILE_M, regraded, tiled } from './scanTextures';
 
@@ -15,7 +16,6 @@ const MIRROR_SHADING = 'floor-mirror';
 const PLAIN_SHADING = 'floor';
 const mirrorShading = () => MIRROR_SHADING;
 const plainShading = () => PLAIN_SHADING;
-const unchanged = () => undefined;
 
 interface ConcreteFloorProps {
   width: Meters;
@@ -52,6 +52,13 @@ export function ConcreteFloor({ width, depth, reflective, onReady }: ConcreteFlo
   const floor = useRef<Mesh>(null);
   const mirror = useMemo(() => (reflective ? createFloorMirror() : null), [reflective]);
   useEffect(() => () => mirror?.dispose(), [mirror]);
+  const shading = useMemo(() => {
+    const markings = floorMarkings(width, depth);
+    return (shader: WebGLProgramParametersWithUniforms) => {
+      markings(shader);
+      mirror?.patch(shader);
+    };
+  }, [width, depth, mirror]);
   useFrame(({ gl, scene, camera }) => {
     if (mirror && floor.current) mirror.capture(gl, scene, camera, floor.current);
   });
@@ -66,7 +73,7 @@ export function ConcreteFloor({ width, depth, reflective, onReady }: ConcreteFlo
         roughnessMap={textures.arm}
         color={SEALED_CONCRETE}
         metalness={0}
-        onBeforeCompile={mirror?.patch ?? unchanged}
+        onBeforeCompile={shading}
         customProgramCacheKey={mirror ? mirrorShading : plainShading}
       />
     </mesh>
