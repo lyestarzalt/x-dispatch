@@ -1787,6 +1787,10 @@
       "closeDoor": "Fechar porta do hangar",
       "highDetail": "Alto detalhe",
       "highDetailHint": "Resolução total e sombras das lâmpadas no avião. Requer uma placa gráfica potente.",
+      "extras": "Extras",
+      "extrasNote": "Cada um custa fotogramas.",
+      "reflection": "Reflexo no chão",
+      "reflectionHint": "O avião refletido no chão selado.",
       "views": {
         "front": "Frente",
         "side": "Lado",

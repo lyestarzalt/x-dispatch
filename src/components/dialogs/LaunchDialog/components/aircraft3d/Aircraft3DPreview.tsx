@@ -4,12 +4,13 @@ import { DoorClosed, DoorOpen, RotateCcw, Sparkles } from 'lucide-react';
 import tzlookup from 'tz-lookup';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Spinner } from '@/components/ui/spinner';
-import { Toggle } from '@/components/ui/toggle';
+import { Switch } from '@/components/ui/switch';
 import { sunAltitudeAt } from '@/lib/solar/phase';
 import { useAircraftModel, useHangarScene } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
-import { useLaunchStore } from '@/stores/launchStore';
+import { PREVIEW_EXTRAS, useLaunchStore } from '@/stores/launchStore';
 import { getHoursInTimezone } from '../SunArc';
 import type { CameraPreset } from './cameraPresets';
 import { flightInstant, isWetWeather } from './flightConditions';
@@ -70,8 +71,10 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
     if (doorOpen && view?.preset === 'outside') lookFrom(OPENING_VIEW);
     setDoorOpen(!doorOpen);
   };
-  const highDetail = useLaunchStore((s) => s.previewHighDetail);
-  const setHighDetail = useLaunchStore((s) => s.setPreviewHighDetail);
+  const extras = useLaunchStore((s) => s.previewExtras);
+  const setExtra = useLaunchStore((s) => s.setPreviewExtra);
+  const highDetail = extras.includes('highDetail');
+  const floorReflection = extras.includes('reflection');
   const [shownModel, setShownModel] = useState<unknown>(null);
   const onReady = useCallback(() => setShownModel(model ?? null), [model]);
 
@@ -102,6 +105,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
               hangar={hangar}
               doorOpen={doorOpen}
               highDetail={highDetail}
+              floorReflection={floorReflection}
               sunAltitude={sunAltitude}
               wetApron={wetApron}
               view={view}
@@ -121,17 +125,31 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
               </span>
             </Button>
           )}
-          <Toggle
-            variant="subtle"
-            size="sm"
-            className="min-w-0 backdrop-blur-sm"
-            pressed={highDetail}
-            onPressedChange={setHighDetail}
-            title={t('launcher.preview.highDetailHint')}
-          >
-            <Sparkles />
-            <span className="truncate">{t('launcher.preview.highDetail')}</span>
-          </Toggle>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="min-w-0">
+                <Sparkles className="h-4 w-4" />
+                <span className="truncate">{t('launcher.preview.extras')}</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent side="top" align="start" className="space-y-3 p-3">
+              <p className="text-muted-foreground text-xs">{t('launcher.preview.extrasNote')}</p>
+              {PREVIEW_EXTRAS.map((extra) => (
+                <label key={extra} className="flex cursor-pointer items-center gap-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm">{t(`launcher.preview.${extra}`)}</span>
+                    <span className="text-muted-foreground block text-xs">
+                      {t(`launcher.preview.${extra}Hint`)}
+                    </span>
+                  </span>
+                  <Switch
+                    checked={extras.includes(extra)}
+                    onCheckedChange={(on) => setExtra(extra, on)}
+                  />
+                </label>
+              ))}
+            </PopoverContent>
+          </Popover>
         </div>
       )}
       {!busy && (

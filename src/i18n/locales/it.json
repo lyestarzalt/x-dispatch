@@ -1787,6 +1787,10 @@
       "closeDoor": "Chiudi la porta dell'hangar",
       "highDetail": "Alto dettaglio",
       "highDetailHint": "Risoluzione piena e ombre delle lampade sull'aereo. Richiede una scheda grafica potente.",
+      "extras": "Extra",
+      "extrasNote": "Ognuno costa fotogrammi.",
+      "reflection": "Riflesso sul pavimento",
+      "reflectionHint": "L'aereo riflesso nel pavimento sigillato.",
       "views": {
         "front": "Fronte",
         "side": "Lato",

@@ -1787,6 +1787,10 @@
       "closeDoor": "Zamknij wrota hangaru",
       "highDetail": "Wysoka jakość",
       "highDetailHint": "Pełna rozdzielczość i cienie lamp na samolocie. Wymaga mocnej karty graficznej.",
+      "extras": "Dodatki",
+      "extrasNote": "Każdy kosztuje klatki.",
+      "reflection": "Odbicie w posadzce",
+      "reflectionHint": "Samolot odbity w lakierowanej posadzce.",
       "views": {
         "front": "Przód",
         "side": "Bok",

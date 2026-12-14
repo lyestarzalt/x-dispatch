@@ -1787,6 +1787,10 @@
       "closeDoor": "格納庫の扉を閉じる",
       "highDetail": "高精細",
       "highDetailHint": "フル解像度と機体へのランプの影。高性能なグラフィックカードが必要です。",
+      "extras": "追加効果",
+      "extrasNote": "どれもフレームレートが下がります。",
+      "reflection": "床の映り込み",
+      "reflectionHint": "磨かれた床に機体が映ります。",
       "views": {
         "front": "正面",
         "side": "側面",

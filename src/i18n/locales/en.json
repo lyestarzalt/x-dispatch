@@ -1787,6 +1787,10 @@
       "closeDoor": "Close hangar door",
       "highDetail": "High detail",
       "highDetailHint": "Full resolution and lamp shadows on the aircraft. Needs a strong graphics card.",
+      "extras": "Extras",
+      "extrasNote": "Each one costs frame rate.",
+      "reflection": "Floor reflection",
+      "reflectionHint": "The aircraft mirrored in the sealed floor.",
       "views": {
         "front": "Front",
         "side": "Side",

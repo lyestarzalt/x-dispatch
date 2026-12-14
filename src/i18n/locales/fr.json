@@ -1787,6 +1787,10 @@
       "closeDoor": "Fermer la porte du hangar",
       "highDetail": "Haute qualité",
       "highDetailHint": "Pleine résolution et ombres des lampes sur l'avion. Demande une carte graphique puissante.",
+      "extras": "Extras",
+      "extrasNote": "Chacun coûte des images par seconde.",
+      "reflection": "Reflet au sol",
+      "reflectionHint": "L'avion reflété dans le sol verni.",
       "views": {
         "front": "Avant",
         "side": "Côté",

@@ -22,6 +22,13 @@ import {
 } from '@/components/dialogs/LaunchDialog/weatherTypes';
 import type { Aircraft } from '@/types/aircraft';
 
+/**
+ * What the 3D preview can draw on top of its base look, each at a cost in frame rate:
+ * full resolution with lamp shadows, and the aircraft mirrored in the floor.
+ */
+export const PREVIEW_EXTRAS = ['highDetail', 'reflection'] as const;
+export type PreviewExtra = (typeof PREVIEW_EXTRAS)[number];
+
 interface LaunchState {
   // Selection
   selectedAircraftPath: string | null;
@@ -61,8 +68,8 @@ interface LaunchState {
   /** Width of a livery thumbnail in the picker, in CSS pixels (persisted). */
   liveryThumbWidth: number;
 
-  /** The 3D preview drawn with everything on: for a graphics card with room to spare (persisted). */
-  previewHighDetail: boolean;
+  /** The costly extras switched on in the 3D preview; none until asked for (persisted). */
+  previewExtras: PreviewExtra[];
 
   // UI State
   isLaunching: boolean;
@@ -102,7 +109,7 @@ interface LaunchState {
   setShowFavoritesOnly: (value: boolean) => void;
   toggleFavorite: (path: string) => void;
   setLiveryThumbWidth: (width: number) => void;
-  setPreviewHighDetail: (on: boolean) => void;
+  setPreviewExtra: (extra: PreviewExtra, on: boolean) => void;
   setIsLaunching: (value: boolean) => void;
   setPreview3d: (on: boolean) => void;
   setLaunchError: (error: string | null) => void;
@@ -140,7 +147,7 @@ export const useLaunchStore = create<LaunchState>()(
       lastAircraftByType: {},
       favorites: [],
       liveryThumbWidth: LIVERY_THUMB_WIDTH.default,
-      previewHighDetail: false,
+      previewExtras: [],
 
       addLogbookEntry: (entry) =>
         set((state) => ({
@@ -398,7 +405,12 @@ export const useLaunchStore = create<LaunchState>()(
         })),
 
       setLiveryThumbWidth: (width) => set({ liveryThumbWidth: clampLiveryThumbWidth(width) }),
-      setPreviewHighDetail: (on) => set({ previewHighDetail: on }),
+      setPreviewExtra: (extra, on) =>
+        set((state) => ({
+          previewExtras: PREVIEW_EXTRAS.filter((each) =>
+            each === extra ? on : state.previewExtras.includes(each)
+          ),
+        })),
 
       setIsLaunching: (value) => set({ isLaunching: value }),
       setPreview3d: (on) => set({ preview3d: on }),
@@ -415,7 +427,7 @@ export const useLaunchStore = create<LaunchState>()(
         lastAircraftByType: state.lastAircraftByType,
         favorites: state.favorites,
         liveryThumbWidth: state.liveryThumbWidth,
-        previewHighDetail: state.previewHighDetail,
+        previewExtras: state.previewExtras,
         selectedAircraftPath: state.selectedAircraftPath,
         selectedLivery: state.selectedLivery,
         tankPercentages: state.tankPercentages,
@@ -566,9 +578,15 @@ export const useLaunchStore = create<LaunchState>()(
           state.previewHighDetail = state.previewHighDetail === true;
         }
 
+        // v11 → v12: the preview's extras as one list, so a new one needs no new field
+        if (version < 12) {
+          state.previewExtras = state.previewHighDetail === true ? ['highDetail'] : [];
+          delete state.previewHighDetail;
+        }
+
         return state as unknown as LaunchState;
       },
-      version: 11,
+      version: 12,
     }
   )
 );

@@ -1787,6 +1787,10 @@
       "closeDoor": "Hangartor schließen",
       "highDetail": "Hohe Details",
       "highDetailHint": "Volle Auflösung und Lampenschatten auf dem Flugzeug. Braucht eine starke Grafikkarte.",
+      "extras": "Extras",
+      "extrasNote": "Jedes kostet Bildrate.",
+      "reflection": "Bodenspiegelung",
+      "reflectionHint": "Das Flugzeug spiegelt sich im versiegelten Boden.",
       "views": {
         "front": "Vorne",
         "side": "Seite",

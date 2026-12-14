@@ -45,6 +45,8 @@ interface XPlaneHangarProps {
   wet?: boolean;
   /** The lamps shadow the aircraft itself (see `BuiltHangar.setLampShadows`). */
   lampShadows?: boolean;
+  /** The floor mirrors the aircraft (see `ConcreteFloor`). */
+  floorReflection?: boolean;
   /** Called on every frame in which the hall's light or door changed. */
   onChanged?: () => void;
 }
@@ -66,6 +68,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   aircraft,
   lampSampler,
   lampShadows = false,
+  floorReflection = false,
   sky = DAY_SKY,
   wet = false,
   onChanged,
@@ -157,7 +160,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     stale.current = true;
     invalidate();
   }, [invalidate]);
-  useEffect(markStale, [hangar, aircraft, captureHeight, doorOpen, markStale]);
+  useEffect(markStale, [hangar, aircraft, captureHeight, doorOpen, floorReflection, markStale]);
   // A new hour or new weather outside: the reflections and the light meter are taken again.
   useEffect(() => {
     hangar?.setSky(sky, wet);
@@ -238,6 +241,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
             <ConcreteFloor
               width={hangar.size.width}
               depth={hangar.size.depth}
+              reflective={floorReflection}
               onReady={markStale}
             />
           </Suspense>

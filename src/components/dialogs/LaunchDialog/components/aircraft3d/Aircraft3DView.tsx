@@ -71,6 +71,8 @@ interface Aircraft3DViewProps {
    * soft shading kept while the camera moves, and the lamps' shadows on the aircraft itself.
    */
   highDetail?: boolean;
+  /** The hangar floor mirrors the aircraft. */
+  floorReflection?: boolean;
   /** The sun's height where and when the flight starts; midday when left out. */
   sunAltitude?: Degrees;
   /** Rain has wetted the apron outside. */
@@ -93,6 +95,7 @@ function Scene({
   hangar: xplaneHangar,
   doorOpen = false,
   highDetail = false,
+  floorReflection = false,
   sunAltitude,
   wetApron = false,
   view,
@@ -339,6 +342,7 @@ function Scene({
           aircraft={aircraft?.object ?? null}
           lampSampler={lampSampler}
           lampShadows={highDetail}
+          floorReflection={floorReflection}
           sky={sky}
           wet={wetApron}
           onChanged={sceneChanged}

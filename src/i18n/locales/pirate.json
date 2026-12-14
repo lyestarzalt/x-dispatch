@@ -1787,6 +1787,10 @@
       "closeDoor": "Batten the hangar hatch",
       "highDetail": "Fine detail",
       "highDetailHint": "Full sharpness an' lamp shadows on the vessel. Needs a mighty graphics card, arr.",
+      "extras": "Extras",
+      "extrasNote": "Each one costs ye frame rate.",
+      "reflection": "Deck reflection",
+      "reflectionHint": "The vessel mirrored in the sealed deck.",
       "views": {
         "front": "Bow",
         "side": "Broadside",
