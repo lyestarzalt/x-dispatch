@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-12-14
+
 ### Added
 
 - **See an aircraft in 3D before you fly.** In the Launch dialog, switch the preview from Picture to 3D to turn the aircraft around in X-Plane's own hangar in the livery you picked, jump between views or walk round it on foot, switch on its own lights or switch the hangar's off, save the view as a 4K picture, and open the door onto the sky of your flight's hour and weather, with extras such as High detail and a floor reflection for a graphics card with room to spare; it returns to the picture when you start the flight, leaving the card to X-Plane.
@@ -1292,7 +1294,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.24.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.25.0...HEAD
+[2.25.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.22.0...v2.23.0
 [2.22.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.21.0...v2.22.0
