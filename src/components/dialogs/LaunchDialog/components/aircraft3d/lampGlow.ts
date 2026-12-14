@@ -1,5 +1,5 @@
 import type { AircraftLight, AircraftLightKind } from '@/types/aircraftModel';
-import type { Candela, Meters } from '@/types/units';
+import type { Candela, Meters, Seconds } from '@/types/units';
 
 /**
  * What a lamp is taken to give when its declaration does not say (the older light forms): the
@@ -9,6 +9,7 @@ import type { Candela, Meters } from '@/types/units';
 const TYPICAL_INTENSITY: Record<AircraftLightKind, Candela> = {
   navigation: 250,
   beacon: 15000,
+  strobe: 5000,
   taxi: 50000,
   landing: 200000,
 };
@@ -45,8 +46,31 @@ function sameLamp(a: AircraftLight, b: AircraftLight): boolean {
   return x * b.direction[0] + y * b.direction[1] + z * b.direction[2] >= SAME_AIM;
 }
 
+/**
+ * Anticollision lights flash 40 to 100 times a minute (14 CFR 25.1401); these flash 60. The red
+ * beacon and the white strobes take turns, half a second apart, the strobe the shorter.
+ */
+const FLASH_PERIOD_S: Seconds = 1;
+const BEACON_FLASH_S: [Seconds, Seconds] = [0, 0.12];
+const STROBE_FLASH_S: [Seconds, Seconds] = [0.5, 0.56];
+
+/** Which flashing lamps are lit at a time, and how long until that next changes. */
+export function flashAt(timeS: Seconds): { beacon: boolean; strobe: boolean; forS: Seconds } {
+  const phase = ((timeS % FLASH_PERIOD_S) + FLASH_PERIOD_S) % FLASH_PERIOD_S;
+  const edges = [...BEACON_FLASH_S, ...STROBE_FLASH_S, FLASH_PERIOD_S];
+  const next = edges.find((edge) => edge > phase) ?? FLASH_PERIOD_S;
+  return {
+    beacon: phase >= BEACON_FLASH_S[0] && phase < BEACON_FLASH_S[1],
+    strobe: phase >= STROBE_FLASH_S[0] && phase < STROBE_FLASH_S[1],
+    forS: next - phase,
+  };
+}
+
 /** One card of light: a lamp's bright heart, the glare round it, or both. */
 export interface LampCard {
+  kind: AircraftLightKind;
+  /** Candela of the lamp the card stands for. */
+  intensity: Candela;
   position: [Meters, Meters, Meters];
   color: [number, number, number];
   direction: [number, number, number] | null;
@@ -79,12 +103,14 @@ export function lampCards(lights: AircraftLight[]): LampCard[] {
     const { color, direction, coneCos } = first;
     if (diodes.length === 1) {
       const { radius, strength } = glowOf(first);
-      cards.push({ ...first, radius, heart: strength, glare: strength });
+      const intensity = first.intensity ?? TYPICAL_INTENSITY[first.kind];
+      cards.push({ ...first, intensity, radius, heart: strength, glare: strength });
       continue;
     }
     for (const diode of diodes) {
       const heart = glowOf(diode).strength;
-      cards.push({ ...diode, radius: DIODE_RADIUS, heart, glare: 0 });
+      const intensity = diode.intensity ?? TYPICAL_INTENSITY[diode.kind];
+      cards.push({ ...diode, intensity, radius: DIODE_RADIUS, heart, glare: 0 });
     }
     const all = diodes.reduce((sum, d) => sum + (d.intensity ?? TYPICAL_INTENSITY[d.kind]), 0);
     const whole = glowOf({ ...first, intensity: all });
@@ -92,6 +118,8 @@ export function lampCards(lights: AircraftLight[]): LampCard[] {
       (axis) => diodes.reduce((sum, d) => sum + (d.position[axis] ?? 0), 0) / diodes.length
     );
     cards.push({
+      kind: first.kind,
+      intensity: all,
       position: [middle[0] ?? 0, middle[1] ?? 0, middle[2] ?? 0],
       color,
       direction,

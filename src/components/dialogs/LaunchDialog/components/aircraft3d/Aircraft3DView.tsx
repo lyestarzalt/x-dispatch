@@ -17,7 +17,7 @@ import { FloorShadow } from './FloorShadow';
 import { Hangar, hangarSizeFor } from './Hangar';
 import { WalkAround } from './WalkAround';
 import { XPlaneHangar } from './XPlaneHangar';
-import { buildAircraftLamps } from './aircraftLamps';
+import { type BuiltLamps, buildAircraftLamps } from './aircraftLamps';
 import { type BuiltAircraft, buildAircraft } from './buildAircraft';
 import {
   type CameraFrame,
@@ -28,6 +28,7 @@ import {
   poseBetween,
   presetPose,
 } from './cameraPresets';
+import { flashAt } from './lampGlow';
 import { LENS_RADIUS, throughLens } from './lens';
 import { pixelRatioFor } from './pixelBudget';
 import { onDisc, withinPixel } from './sampling';
@@ -156,6 +157,8 @@ function Scene({
   const bufferSize = useMemo(() => new Vector2(), []);
   const focusOn = useMemo(() => new Vector3(), []);
   const lens = useRef({ open: false, walking: false, targetY: 0 });
+  /** The aircraft's lamps while they are lit, for their beacons and strobes to flash. */
+  const litLamps = useRef<BuiltLamps | null>(null);
   useEffect(() => () => still.dispose(), [still]);
 
   /** The camera or the scene changed: back to plain frames until it has been still a moment. */
@@ -201,7 +204,13 @@ function Scene({
   );
   useFrame(({ camera }, deltaS) => {
     const pass = occlusion.current;
+    const flashing = litLamps.current?.flashes ? litLamps.current : null;
+    const now = flashAt(performance.now() / 1000);
+    // Moving, the flashes are simply drawn; at rest they stay out of the frames gathered and
+    // are laid over the still picture afterwards (see `StillFramePass`).
+    flashing?.setFlash(now.beacon, now.strobe);
     if (!pass || !resting.current) return;
+    flashing?.setFlash(false, false);
     if (fade.current < 1) {
       fade.current = Math.min(1, fade.current + (deltaS * 1000) / AO_FADE_MS);
       pass.configuration.intensity = AO_INTENSITY * fade.current;
@@ -211,7 +220,19 @@ function Scene({
     // A frame nobody here asked for means something in the scene changed: gather again.
     if (!still.gathering || (still.complete && !awaited.current)) still.start();
     awaited.current = false;
-    if (still.complete) return;
+    if (still.complete) {
+      if (!flashing) return;
+      const missing = ([0, 1] as const).find((index) => !still.hasFlash(index));
+      if (missing !== undefined) {
+        flashing.setFlash(missing === 0, missing === 1);
+        still.captureFlash(missing);
+        awaited.current = true;
+        invalidate();
+        return;
+      }
+      still.showFlashes(now.beacon, now.strobe);
+      return;
+    }
     if (camera instanceof ThreePerspectiveCamera) {
       const { x: widthPx, y: heightPx } = gl.getDrawingBufferSize(bufferSize);
       const [x, y] = withinPixel(still.frames);
@@ -253,10 +274,26 @@ function Scene({
     [lightsOn, model.lights]
   );
   useEffect(() => {
+    litLamps.current = lamps;
     sceneChanged();
     invalidate();
-    return () => lamps?.dispose();
+    return () => {
+      litLamps.current = null;
+      lamps?.dispose();
+    };
   }, [lamps, sceneChanged, invalidate]);
+  // A frame at each moment a beacon or a strobe comes on or goes off.
+  useEffect(() => {
+    if (!lamps?.flashes) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      awaited.current = true;
+      invalidate();
+      timer = setTimeout(next, flashAt(performance.now() / 1000).forS * 1000 + 1);
+    };
+    next();
+    return () => clearTimeout(timer);
+  }, [lamps, invalidate]);
   // The aircraft with its lamps, as one thing to place and to keep out of the room's reflections.
   const parked = useMemo(() => new Group(), []);
   useEffect(() => {

@@ -20,7 +20,7 @@ export interface AircraftModelPart {
   normalMetalness: boolean;
 }
 
-export type AircraftLightKind = 'navigation' | 'beacon' | 'landing' | 'taxi';
+export type AircraftLightKind = 'navigation' | 'beacon' | 'strobe' | 'landing' | 'taxi';
 
 /** A lamp on the aircraft, from the light its own object declares. Aircraft space. */
 export interface AircraftLight {

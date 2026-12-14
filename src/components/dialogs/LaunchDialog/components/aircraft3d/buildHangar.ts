@@ -25,10 +25,10 @@ RectAreaLightUniformsLib.init();
  * Scene brightness per candela. X-Plane gives its lamps in candela and three.js lights them in
  * the same unit; this is the camera's exposure, set so the lit floor is a mid grey.
  */
-const EXPOSURE = 0.11;
+export const EXPOSURE = 0.11;
 /** A spotlight wider than this is not a spotlight any more (three.js stops at a right angle). */
-const WIDEST_BEAM = Math.PI * 0.42;
-const BEAM_EDGE_SOFTNESS = 0.7;
+export const WIDEST_BEAM = Math.PI * 0.42;
+export const BEAM_EDGE_SOFTNESS = 0.7;
 /** The lit face of a lamp: its size, and how bright it reads in reflections and to the eye. */
 const LAMP_FACE = { radius: 0.4, radiance: 40 };
 /** The same face switched off: dull glass. */

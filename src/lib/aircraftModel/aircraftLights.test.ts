@@ -32,6 +32,16 @@ describe('decodeAircraftLight', () => {
     expect(taxi?.direction?.[2]).toBeCloseTo(0);
   });
 
+  it('reads strobes, in both forms', () => {
+    // Cessna 172 SP wingtip strobe; XFER H145 tail strobe.
+    const [modern, older] = lamps(
+      'LIGHT_PARAM airplane_strobe_bb -5.48 0.72 1.11 1 1 1 0 5000cd -0.96 -0.25 0 0.087',
+      'LIGHT_PARAM airplane_strobe_omni -0.005788 3.008980 14.567200 0 0 0 2 0.5'
+    );
+    expect(modern).toMatchObject({ kind: 'strobe', intensity: 5000 });
+    expect(older).toMatchObject({ kind: 'strobe', color: [1, 1, 1], direction: null });
+  });
+
   it('gives an older lamp its colour, shining all round at no stated intensity', () => {
     // UH-60 and H145 forms: sided navigation lights, a landing lamp's core, a beacon.
     const [left, right, tail, landing, beacon, named] = lamps(
@@ -53,16 +63,15 @@ describe('decodeAircraftLight', () => {
     }
   });
 
-  it('leaves out spill twins, strobes and lights only the aircraft knows the use of', () => {
+  it('leaves out spill twins and lights only the aircraft knows the use of', () => {
     expect(
       lamps(
         'LIGHT_PARAM airplane_nav_pm -5.38 0.77 0.83 1 0 0 0 250cd -0.9 0 -0.42 0.46',
-        'LIGHT_PARAM airplane_strobe_bb -5.48 0.72 1.11 1 1 1 0 5000cd -0.96 -0.25 0 0.087',
         'LIGHT_PARAM airplane_generic_bb 0 0 0 1 1 1 3 800cd 0 -1 0 0.5',
         'LIGHT_PARAM airplane_landing_glow -0.27 -1.15 2.2 1 1 1 2 3.5',
         'LIGHT_PARAM airplane_taxi_sp -0.27 -1.15 2.2 1 1 1 2 3.5 0.5',
         'LIGHT_PARAM airplane_landing_bb 0 0 0 1 1'
       )
-    ).toEqual([null, null, null, null, null, null]);
+    ).toEqual([null, null, null, null, null]);
   });
 });

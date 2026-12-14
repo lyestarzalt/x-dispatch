@@ -1,13 +1,19 @@
 import {
   AdditiveBlending,
+  Color,
+  Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
+  SpotLight,
+  Uniform,
+  Vector2,
 } from 'three';
 import type { AircraftLight } from '@/types/aircraftModel';
-import { lampCards } from './lampGlow';
+import { BEAM_EDGE_SOFTNESS, EXPOSURE, WIDEST_BEAM } from './buildHangar';
+import { type LampCard, lampCards } from './lampGlow';
 
 /**
  * A lamp sits on the skin, so its glow is drawn nearer the eye than the lamp itself, by the
@@ -27,6 +33,13 @@ const AIMED_LIFT_M = 2;
 const LENS_SHARE = 0.12;
 /** The beam's edge is soft over this much of the cosine. */
 const BEAM_EDGE = 0.12;
+/**
+ * Every lamp that lights the hall is paid for on every pixel, so only the strongest few do: an
+ * airliner's landing and taxi lights are within it.
+ */
+const MOST_BEAMS = 8;
+/** Which of the two flashing sets a card belongs to: 0 steady, 1 beacon, 2 strobe. */
+const FLASH_SET: Partial<Record<LampCard['kind'], number>> = { beacon: 1, strobe: 2 };
 
 const VERTEX = /* glsl */ `
   attribute vec3 centre;
@@ -34,20 +47,22 @@ const VERTEX = /* glsl */ `
   attribute vec4 beam;
   attribute float reach;
   attribute vec2 shape;
+  attribute float flashSet;
+  uniform vec2 flashing;
   varying vec2 vAt;
   varying vec3 vTint;
   varying vec2 vShape;
 
   void main() {
     vec4 world = modelMatrix * vec4(centre, 1.0);
-    float seen = 1.0;
+    float seen = flashSet < 0.5 ? 1.0 : flashSet < 1.5 ? flashing.x : flashing.y;
     float lift = max(${LEAST_LIFT_M}, reach);
     // A beam of cosine -1 shines all round.
     if (beam.w > -1.0) {
       lift = max(lift, ${AIMED_LIFT_M}.0);
       float facing = dot(normalize(cameraPosition - world.xyz), normalize(mat3(modelMatrix) * beam.xyz));
       float inBeam = smoothstep(beam.w - ${BEAM_EDGE}, beam.w, facing);
-      seen = max(inBeam, ${LENS_SHARE} * smoothstep(0.0, 0.5, facing));
+      seen *= max(inBeam, ${LENS_SHARE} * smoothstep(0.0, 0.5, facing));
     }
     vec4 eye = viewMatrix * world;
     eye.xyz *= max(0.5, 1.0 - lift / length(eye.xyz));
@@ -74,14 +89,38 @@ const FRAGMENT = /* glsl */ `
 `;
 
 export interface BuiltLamps {
-  object: Mesh;
+  object: Group;
+  /** Some of the lamps flash (see `flashAt`). */
+  flashes: boolean;
+  /** Lights or darkens the beacons and the strobes. */
+  setFlash: (beacon: boolean, strobe: boolean) => void;
   dispose: () => void;
+}
+
+/** The beam a landing or taxi light throws on what is in front of it. */
+function beamOf(card: LampCard): SpotLight | null {
+  if (!card.direction || card.glare === 0) return null;
+  const brightest = Math.max(...card.color, 1e-6);
+  const spot = new SpotLight(
+    new Color(...card.color).multiplyScalar(1 / brightest),
+    card.intensity * EXPOSURE,
+    0,
+    Math.min(Math.acos(Math.min(1, Math.max(0, card.coneCos))), WIDEST_BEAM),
+    BEAM_EDGE_SOFTNESS
+  );
+  const [x, y, z] = card.position;
+  spot.position.set(x, y, z);
+  spot.target.position.set(x + card.direction[0], y + card.direction[1], z + card.direction[2]);
+  return spot;
 }
 
 /**
  * The aircraft's lamps lit: glowing cards that always face the camera (see `lampCards`), in each
  * lamp's own colour, bright enough at the heart to bloom, and dimmed from outside its beam. All
- * of them are one draw. They light nothing around them.
+ * of them are one draw. The landing and taxi lights also light the hall, at the candela the
+ * aircraft gives them on the scale the hangar's own lamps use, and without shadows: the beam
+ * leaves a lamp set inside the wing as if its lens were open. Position lights, beacons and
+ * strobes are thousands of times weaker and light nothing.
  */
 export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
   const cards = lampCards(lights);
@@ -97,6 +136,7 @@ export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
   const beam = new Float32Array(cards.length * 4);
   const reach = new Float32Array(cards.length);
   const shape = new Float32Array(cards.length * 2);
+  const flashSet = new Float32Array(cards.length);
   cards.forEach((lamp, i) => {
     const brightest = Math.max(...lamp.color, 1e-6);
     centre.set(lamp.position, i * 3);
@@ -107,14 +147,18 @@ export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
     beam.set([...(lamp.direction ?? [0, 0, 0]), lamp.direction ? lamp.coneCos : -1], i * 4);
     reach[i] = lamp.radius;
     shape.set([lamp.heart, lamp.glare], i * 2);
+    flashSet[i] = FLASH_SET[lamp.kind] ?? 0;
   });
   geometry.setAttribute('centre', new InstancedBufferAttribute(centre, 3));
   geometry.setAttribute('tint', new InstancedBufferAttribute(tint, 3));
   geometry.setAttribute('beam', new InstancedBufferAttribute(beam, 4));
   geometry.setAttribute('reach', new InstancedBufferAttribute(reach, 1));
   geometry.setAttribute('shape', new InstancedBufferAttribute(shape, 2));
+  geometry.setAttribute('flashSet', new InstancedBufferAttribute(flashSet, 1));
 
+  const flashing = new Uniform(new Vector2(1, 1));
   const material = new ShaderMaterial({
+    uniforms: { flashing },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     blending: AdditiveBlending,
@@ -122,15 +166,29 @@ export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
     depthWrite: false,
     toneMapped: false,
   });
-  const object = new Mesh(geometry, material);
+  const glows = new Mesh(geometry, material);
   // The cards are placed in the shader, so the geometry's own bounds say nothing.
-  object.frustumCulled = false;
+  glows.frustumCulled = false;
+  const object = new Group();
+  object.add(glows);
+
+  const beams = cards
+    .filter((lamp) => lamp.kind === 'landing' || lamp.kind === 'taxi')
+    .sort((a, b) => b.intensity - a.intensity)
+    .slice(0, MOST_BEAMS)
+    .map(beamOf)
+    .filter((beam) => beam !== null);
+  for (const beam of beams) object.add(beam, beam.target);
+
   return {
     object,
+    flashes: flashSet.some((set) => set > 0),
+    setFlash: (beacon, strobe) => flashing.value.set(beacon ? 1 : 0, strobe ? 1 : 0),
     dispose: () => {
       geometry.dispose();
       card.dispose();
       material.dispose();
+      beams.forEach((beam) => beam.dispose());
     },
   };
 }

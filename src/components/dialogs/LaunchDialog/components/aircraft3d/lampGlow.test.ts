@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AircraftLight } from '@/types/aircraftModel';
-import { glowOf, lampCards } from './lampGlow';
+import { flashAt, glowOf, lampCards } from './lampGlow';
 
 const lamp = (given: Partial<AircraftLight>): AircraftLight => ({
   kind: 'landing',
@@ -23,6 +23,21 @@ describe('glowOf', () => {
 
   it('takes a typical figure for a lamp that states none', () => {
     expect(glowOf(lamp({ intensity: null }))).toEqual(glowOf(lamp({ intensity: 200000 })));
+  });
+});
+
+describe('flashAt', () => {
+  it('flashes the beacon and the strobes in turn, once a second', () => {
+    expect(flashAt(10.05)).toMatchObject({ beacon: true, strobe: false });
+    expect(flashAt(10.3)).toMatchObject({ beacon: false, strobe: false });
+    expect(flashAt(10.52)).toMatchObject({ beacon: false, strobe: true });
+    expect(flashAt(10.9)).toMatchObject({ beacon: false, strobe: false });
+  });
+
+  it('says how long the present state lasts', () => {
+    expect(flashAt(3.02).forS).toBeCloseTo(0.1);
+    expect(flashAt(3.2).forS).toBeCloseTo(0.3);
+    expect(flashAt(3.9).forS).toBeCloseTo(0.1);
   });
 });
 
