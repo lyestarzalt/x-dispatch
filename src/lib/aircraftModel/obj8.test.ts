@@ -127,13 +127,70 @@ describe('parseObj8', () => {
     const { lights } = parseObj8(
       'LIGHT_PARAM\tspot_params_sp_pm 0 -0.1 -0 1 0.9 0.8 1 12500cd 0 -1 -0 0.42261825'
     );
-    expect(lights).toEqual([
-      {
-        name: 'spot_params_sp_pm',
-        position: [0, -0.1, -0],
-        params: ['1', '0.9', '0.8', '1', '12500cd', '0', '-1', '-0', '0.42261825'],
-      },
+    expect(lights).toHaveLength(1);
+    expect(lights[0]?.name).toBe('spot_params_sp_pm');
+    expect(lights[0]?.position[1]).toBeCloseTo(-0.1);
+    expect(lights[0]?.params).toEqual([
+      '1',
+      '0.9',
+      '0.8',
+      '1',
+      '12500cd',
+      '0',
+      '-1',
+      '-0',
+      '0.42261825',
     ]);
+  });
+
+  it('carries a light with the animation around it, and lists a named one', () => {
+    // Cessna 172 SP belly beacon (fuselage.obj): the object is drawn turned half round.
+    const { lights } = parseObj8(
+      [
+        'ANIM_begin',
+        'ANIM_rotate 1 0 -0 180 180',
+        'LIGHT_PARAM airplane_beacon_rotate_sp 0.00000005 -1.5645431 -6.2068973 1 0 50 0.73727736',
+        'ANIM_end',
+        'LIGHT_NAMED airplane_nav_left -18.868969 0.422812 -12.299906',
+      ].join('\n')
+    );
+    expect(lights[0]?.position[1]).toBeCloseTo(1.5645431);
+    expect(lights[0]?.position[2]).toBeCloseTo(6.2068973);
+    expect(lights[1]).toMatchObject({ name: 'airplane_nav_left', params: [] });
+    expect(lights[1]?.position[0]).toBeCloseTo(-18.868969);
+  });
+
+  it('lists a light hidden only while the battery or its switch is off', () => {
+    // XFER H145 (H145_ext_main.obj) hides its lights on the battery; the last is a plugin's choice.
+    const { lights, meshes } = parseObj8(
+      [
+        'VT 0 0 0 0 1 0 0 0',
+        'VT 1 0 0 0 1 0 1 0',
+        'VT 0 0 1 0 1 0 0 1',
+        'IDX 0',
+        'IDX 1',
+        'IDX 2',
+        'ANIM_begin',
+        'ANIM_hide 0.000000 0.000000 sim/cockpit2/electrical/battery_on[0]',
+        'LIGHT_PARAM airplane_nav_left_size -1.333170 0.584918 9.735520 0.40 -1.00',
+        'TRIS 0 3',
+        'ANIM_end',
+        'ANIM_begin',
+        'ANIM_hide 0.000000 0.000000 sim/cockpit2/switches/beacon_on',
+        'LIGHT_PARAM airplane_beacon_strobe 0 3 14 0.18 1',
+        'ANIM_end',
+        'ANIM_begin',
+        'ANIM_hide 0.000000 0.000000 XFER/h145/equip/2nd_ldg_light',
+        'LIGHT_PARAM airplane_landing_core 0 -1 2 1 1 1 2 3.5',
+        'ANIM_end',
+      ].join('\n')
+    );
+    expect(lights.map((light) => light.name)).toEqual([
+      'airplane_nav_left_size',
+      'airplane_beacon_strobe',
+    ]);
+    // What the battery hides stays hidden as geometry: only the lights are read switched on.
+    expect(meshes).toHaveLength(0);
   });
 
   it('compresses a strut by the amount asked for and says which triangles ride on it', () => {

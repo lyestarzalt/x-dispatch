@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import type { AircraftLight } from '@/types/aircraftModel';
+import { glowOf, lampCards } from './lampGlow';
+
+const lamp = (given: Partial<AircraftLight>): AircraftLight => ({
+  kind: 'landing',
+  position: [0, 0, 0],
+  color: [1, 1, 1],
+  intensity: 20000,
+  direction: [0, 0, -1],
+  coneCos: 0.97,
+  ...given,
+});
+
+describe('glowOf', () => {
+  it('draws a landing light larger and brighter than a position light', () => {
+    const nav = glowOf(lamp({ kind: 'navigation', intensity: 250 }));
+    const landing = glowOf(lamp({ intensity: 765000 }));
+    expect(landing.radius).toBeGreaterThan(nav.radius * 3);
+    expect(landing.strength).toBeGreaterThan(nav.strength * 3);
+    expect(landing.radius).toBeLessThan(1.2);
+  });
+
+  it('takes a typical figure for a lamp that states none', () => {
+    expect(glowOf(lamp({ intensity: null }))).toEqual(glowOf(lamp({ intensity: 200000 })));
+  });
+});
+
+describe('lampCards', () => {
+  it('draws a lone lamp as one card, heart and glare', () => {
+    const [card, ...rest] = lampCards([lamp({ intensity: 200000 })]);
+    expect(rest).toHaveLength(0);
+    expect(card?.heart).toBeGreaterThan(0);
+    expect(card?.glare).toBe(card?.heart);
+  });
+
+  it('keeps every diode of an LED lamp where it is, under one glare for them all', () => {
+    const diodes = [0, 0.04, 0.08].map((x) => lamp({ position: [x, 0, 0] }));
+    const cards = lampCards([...diodes, lamp({ position: [4, 0, 0] })]);
+    expect(cards).toHaveLength(5);
+    expect(cards.slice(0, 3).map((card) => [card.position[0], card.glare])).toEqual([
+      [0, 0],
+      [0.04, 0],
+      [0.08, 0],
+    ]);
+    const glare = cards[3];
+    expect(glare?.heart).toBe(0);
+    expect(glare?.position[0]).toBeCloseTo(0.04);
+    // The glare of 60 000 cd, not three times that of 20 000 cd.
+    expect(glare?.glare).toBe(glowOf(lamp({ intensity: 60000 })).strength);
+    expect(cards[4]?.glare).toBeGreaterThan(0);
+  });
+
+  it('keeps apart lamps of different kinds or aims that share a housing', () => {
+    const cards = lampCards([
+      lamp({}),
+      lamp({ kind: 'taxi' }),
+      lamp({ direction: [1, 0, 0] }),
+      lamp({ direction: null, coneCos: -1 }),
+    ]);
+    expect(cards).toHaveLength(4);
+    expect(cards.every((card) => card.heart > 0 && card.glare > 0)).toBe(true);
+  });
+});

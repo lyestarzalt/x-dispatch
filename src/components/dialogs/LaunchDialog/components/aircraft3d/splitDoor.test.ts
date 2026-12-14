@@ -21,6 +21,7 @@ function doorOf(...spans: [number, number][]): AircraftModel {
   };
   return {
     parts: [part],
+    lights: [],
     textures: {},
     boundsMin: [-42, 0, 0],
     boundsMax: [42, 14, 0],

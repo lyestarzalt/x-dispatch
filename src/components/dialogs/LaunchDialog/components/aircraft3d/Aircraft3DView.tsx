@@ -3,7 +3,13 @@ import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
-import { Spherical, PerspectiveCamera as ThreePerspectiveCamera, Vector2, Vector3 } from 'three';
+import {
+  Group,
+  Spherical,
+  PerspectiveCamera as ThreePerspectiveCamera,
+  Vector2,
+  Vector3,
+} from 'three';
 import { toDegrees, toRadians } from '@/lib/utils/geomath/sphere';
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
@@ -11,6 +17,7 @@ import { FloorShadow } from './FloorShadow';
 import { Hangar, hangarSizeFor } from './Hangar';
 import { WalkAround } from './WalkAround';
 import { XPlaneHangar } from './XPlaneHangar';
+import { buildAircraftLamps } from './aircraftLamps';
 import { type BuiltAircraft, buildAircraft } from './buildAircraft';
 import {
   type CameraFrame,
@@ -73,6 +80,8 @@ interface Aircraft3DViewProps {
   hangar?: HangarScene | null;
   /** The hangar door, when the hangar is X-Plane's. */
   doorOpen?: boolean;
+  /** The hangar's own lamps are on, when the hangar is X-Plane's. */
+  hangarLit?: boolean;
   /**
    * Everything on, for a graphics card with room to spare: the screen's full pixel ratio, the
    * soft shading kept while the camera moves, and the lamps' shadows on the aircraft itself.
@@ -82,6 +91,8 @@ interface Aircraft3DViewProps {
   floorReflection?: boolean;
   /** The still picture is taken through a wide-open lens (see `throughLens`). */
   depthOfField?: boolean;
+  /** The aircraft's navigation, beacon, landing and taxi lamps are lit. */
+  lightsOn?: boolean;
   /** The sun's height where and when the flight starts; midday when left out. */
   sunAltitude?: Degrees;
   /** Rain has wetted the apron outside. */
@@ -105,9 +116,11 @@ function Scene({
   model,
   hangar: xplaneHangar,
   doorOpen = false,
+  hangarLit = true,
   highDetail = false,
   floorReflection = false,
   depthOfField = false,
+  lightsOn = false,
   sunAltitude,
   wetApron = false,
   view,
@@ -235,6 +248,28 @@ function Scene({
     };
   }, [model, gl, invalidate, onReady, sceneChanged]);
 
+  const lamps = useMemo(
+    () => (lightsOn ? buildAircraftLamps(model.lights) : null),
+    [lightsOn, model.lights]
+  );
+  useEffect(() => {
+    sceneChanged();
+    invalidate();
+    return () => lamps?.dispose();
+  }, [lamps, sceneChanged, invalidate]);
+  // The aircraft with its lamps, as one thing to place and to keep out of the room's reflections.
+  const parked = useMemo(() => new Group(), []);
+  useEffect(() => {
+    if (!aircraft) return;
+    parked.add(aircraft.object);
+    return () => void parked.remove(aircraft.object);
+  }, [parked, aircraft]);
+  useEffect(() => {
+    if (!lamps) return;
+    parked.add(lamps.object);
+    return () => void parked.remove(lamps.object);
+  }, [parked, lamps]);
+
   const [minX, minY, minZ] = model.boundsMin;
   const [maxX, maxY, maxZ] = model.boundsMax;
   const span = maxX - minX;
@@ -294,9 +329,12 @@ function Scene({
     return { halfWidth: width / 2 - WALL_STANDOFF, halfDepth: depth / 2 - WALL_STANDOFF };
   }, [xplaneHangar, hangar.width, hangar.depth]);
   const obstacles = useMemo(() => (aircraft ? [aircraft.object] : []), [aircraft]);
-  // The lamps' own shadows wait for the floor shadow of the aircraft on show (see `FloorShadow`).
-  const [shadowFor, setShadowFor] = useState<BuiltAircraft | null>(null);
-  const shadowGathered = useCallback(() => setShadowFor(aircraft), [aircraft]);
+  // The lamps' own shadows wait for the floor shadow of the aircraft on show (see `FloorShadow`),
+  // which is gathered once per aircraft and again each time the hangar's lamps come back on.
+  const lit = hangarLit || !xplaneHangar;
+  const bake = useMemo(() => ({ aircraft, lit }), [aircraft, lit]);
+  const [gathered, setGathered] = useState<object | null>(null);
+  const shadowGathered = useCallback(() => setGathered(bake), [bake]);
   // Where the last glide ended. The controls are let go of for the whole glide and taken up
   // again only once their limits for the place arrived at are in force.
   const [stand, setStand] = useState({ outside: false, arrivals: 0 });
@@ -388,10 +426,11 @@ function Scene({
         <XPlaneHangar
           scene={xplaneHangar}
           doorOpen={doorOpen}
+          lampsOn={hangarLit}
           captureHeight={targetY}
-          aircraft={aircraft?.object ?? null}
+          aircraft={aircraft ? parked : null}
           lampSampler={lampSampler}
-          lampShadows={highDetail && shadowFor === aircraft}
+          lampShadows={lit && highDetail && gathered === bake}
           floorReflection={floorReflection}
           sky={sky}
           wet={wetApron}
@@ -406,12 +445,9 @@ function Scene({
       {aircraft && (
         <>
           {/* Centred on the hangar's lead-in line, wheels on the floor. */}
-          <primitive
-            object={aircraft.object}
-            position={[-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2]}
-          />
+          <primitive object={parked} position={[-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2]} />
           {/* Mounted with the aircraft, so each aircraft gets its own bake. */}
-          <FloorShadow reach={reach} onGathered={shadowGathered} />
+          {lit && <FloorShadow reach={reach} onGathered={shadowGathered} />}
         </>
       )}
 

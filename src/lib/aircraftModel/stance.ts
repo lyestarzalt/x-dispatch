@@ -48,7 +48,11 @@ export function strutCompressionAtRest(
  * Pitches points and their normals nose-up about the aircraft's lateral axis, in place. The
  * nose points along negative z, so a positive pitch raises it.
  */
-export function pitchUp(positions: Float32Array, normals: Float32Array, pitch: Degrees): void {
+export function pitchUp(
+  positions: Float32Array | number[],
+  normals: Float32Array | number[],
+  pitch: Degrees
+): void {
   if (pitch === 0) return;
   const cos = Math.cos(toRadians(pitch));
   const sin = Math.sin(toRadians(pitch));

@@ -31,6 +31,8 @@ const WIDEST_BEAM = Math.PI * 0.42;
 const BEAM_EDGE_SOFTNESS = 0.7;
 /** The lit face of a lamp: its size, and how bright it reads in reflections and to the eye. */
 const LAMP_FACE = { radius: 0.4, radiance: 40 };
+/** The same face switched off: dull glass. */
+const UNLIT_FACE = 0x0b0b0c;
 /**
  * A lamp's shadow on the aircraft, in high detail: the map's side in pixels, how far it looks,
  * and the offsets that keep a surface from shadowing itself.
@@ -65,6 +67,8 @@ export interface BuiltHangar {
   setLampShadows: (on: boolean) => void;
   /** The aircraft changed: the lamps' shadow maps are drawn again with the next frame. */
   refreshLampShadows: () => void;
+  /** Switches the hall's lamps on or off: the light they give and their lit faces. */
+  setLamps: (on: boolean) => void;
   /** The lamps' lit faces, to hide them from a light meter that they would swamp. */
   lampFaces: Object3D;
   dispose: () => void;
@@ -158,6 +162,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
   }
   const lampFaces = new Group();
   local.add(lampFaces);
+  const glows: { glow: MeshBasicMaterial; lit: Color }[] = [];
   const face = new CircleGeometry(LAMP_FACE.radius, 24);
   disposables.push(face);
   for (const light of lamps) {
@@ -170,6 +175,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     disc.rotation.x = Math.PI / 2;
     lampFaces.add(disc);
     disposables.push(glow);
+    glows.push({ glow, lit: glow.color.clone() });
   }
 
   // The door: each stack stays where X-Plane put it, and its copies slide out to shut the hall.
@@ -245,6 +251,13 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     refreshLampShadows();
   };
 
+  // Dimmed to nothing, not taken out of the scene: a change in the number of lights would have
+  // every material's shader built again.
+  const setLamps = (on: boolean) => {
+    for (const { spot, pair } of pairs) spot.intensity = on ? pair.intensity * EXPOSURE : 0;
+    for (const { glow, lit } of glows) glow.color.set(on ? lit : UNLIT_FACE);
+  };
+
   const sampleLamps = (sample: number | null) => {
     refreshLampShadows();
     for (const { spot, pair } of pairs) {
@@ -262,6 +275,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     sampleLamps,
     setLampShadows,
     refreshLampShadows,
+    setLamps,
     lampFaces,
     dispose: () => disposables.forEach((d) => d.dispose()),
   };

@@ -20,9 +20,27 @@ export interface AircraftModelPart {
   normalMetalness: boolean;
 }
 
+export type AircraftLightKind = 'navigation' | 'beacon' | 'landing' | 'taxi';
+
+/** A lamp on the aircraft, from the light its own object declares. Aircraft space. */
+export interface AircraftLight {
+  kind: AircraftLightKind;
+  position: [Meters, Meters, Meters];
+  /** Linear red, green, blue. */
+  color: [number, number, number];
+  /** On the lamp's axis; null when the declaration does not say. */
+  intensity: Candela | null;
+  /** Unit vector the lamp points along; null for one that shines all round. */
+  direction: [number, number, number] | null;
+  /** Cosine of the angle between the lamp's axis and the edge of its beam; -1 all round. */
+  coneCos: number;
+}
+
 /** An aircraft's exterior, gear down, for the 3D preview. x right wing, y up, z tail. */
 export interface AircraftModel {
   parts: AircraftModelPart[];
+  /** The aircraft's own lamps; none on a building. */
+  lights: AircraftLight[];
   textures: Record<string, AircraftModelTexture>;
   /** Corners of the box around every part. */
   boundsMin: [Meters, Meters, Meters];

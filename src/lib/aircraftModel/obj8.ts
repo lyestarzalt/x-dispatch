@@ -32,13 +32,21 @@ export interface Obj8Pose {
   strutCompression?: Meters[];
 }
 
-/** A `LIGHT_PARAM` line: a light from `lights.txt`, with the values its definition asks for. */
+/**
+ * A `LIGHT_PARAM` or `LIGHT_NAMED` line: a light from `lights.txt`, with the values its
+ * definition asks for (none for a named light).
+ */
 export interface Obj8Light {
   /** Its name in X-Plane's `lights.txt`. */
   name: string;
-  /** Metres, in the object's own space (animations are not applied). */
+  /**
+   * Metres, in the object's space, where the animations around the light carry it. A light is
+   * listed when it shows with the battery and the light switches on.
+   */
   position: [number, number, number];
   params: string[];
+  /** Those animations, for turning a direction the values give. */
+  orientation: Matrix4;
 }
 
 export interface Obj8Model {
@@ -95,6 +103,12 @@ function mostKeyed(keys: [number, unknown][]): number {
   return Math.max(0, ...keys.map(([value]) => value));
 }
 
+/**
+ * The datarefs that are 1 where a light is concerned: the lights are read with the battery and
+ * their switches on. An aircraft's own (plugin) switches are not known and stay at 0.
+ */
+const POWERED = /^sim\/cockpit2?\/(electrical\/battery_on|switches\/\w*(light|beacon)\w*_on)/;
+
 interface Draw {
   offset: number;
   count: number;
@@ -116,9 +130,10 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
   const draws: Draw[] = [];
   const lights: Obj8Light[] = [];
   const gearTravel: Meters[] = [];
-  let top: { m: Matrix4; visible: boolean; gear: number | null } = {
+  let top: { m: Matrix4; visible: boolean; lit: boolean; gear: number | null } = {
     m: new Matrix4(),
     visible: true,
+    lit: true,
     gear: null,
   };
   /** The value a dataref has in this pose; an animation on a strut marks what it moves. */
@@ -168,7 +183,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         for (let i = 1; i <= 10; i++) idx.push(n(i));
         break;
       case 'ANIM_begin':
-        top = { m: top.m.clone(), visible: top.visible, gear: top.gear };
+        top = { m: top.m.clone(), visible: top.visible, lit: top.lit, gear: top.gear };
         stack.push(top);
         break;
       case 'ANIM_end':
@@ -179,6 +194,8 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
       case 'ANIM_show': {
         const x = datarefValue(t[3]);
         if (x >= n(1) && x <= n(2)) top.visible = t[0] === 'ANIM_show';
+        const powered = POWERED.test(t[3] ?? '') ? 1 : x;
+        if (powered >= n(1) && powered <= n(2)) top.lit = t[0] === 'ANIM_show';
         break;
       }
       case 'ANIM_trans': {
@@ -246,7 +263,16 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         drawEnabled = true;
         break;
       case 'LIGHT_PARAM':
-        if (t[1]) lights.push({ name: t[1], position: [n(2), n(3), n(4)], params: t.slice(5) });
+      case 'LIGHT_NAMED':
+        if (t[1] && top.lit) {
+          const at = new Vector3(n(2), n(3), n(4)).applyMatrix4(top.m);
+          lights.push({
+            name: t[1],
+            position: [at.x, at.y, at.z],
+            params: t.slice(5),
+            orientation: top.m.clone(),
+          });
+        }
         break;
       case 'TRIS':
         if (top.visible && drawEnabled) {

@@ -1,6 +1,14 @@
 import { type ReactNode, Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DoorClosed, DoorOpen, Footprints, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import {
+  DoorClosed,
+  DoorOpen,
+  Footprints,
+  Lightbulb,
+  LightbulbOff,
+  RotateCcw,
+  SlidersHorizontal,
+} from 'lucide-react';
 import tzlookup from 'tz-lookup';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
 import { Button } from '@/components/ui/button';
@@ -42,6 +50,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
   // never builds the stand-in hangar first and swaps.
   const { data: hangar, isPending: hangarPending } = useHangarScene(true);
   const [doorOpen, setDoorOpen] = useState(false);
+  const [hangarLit, setHangarLit] = useState(true);
   // The hangar stands where the flight starts, at the hour it starts: the sky outside follows.
   const startPosition = useAppStore((s) => s.startPosition);
   const airport = useAppStore((s) => s.selectedAirportData);
@@ -82,6 +91,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
   const highDetail = extras.includes('highDetail');
   const floorReflection = extras.includes('reflection');
   const depthOfField = extras.includes('depthOfField');
+  const lightsOn = extras.includes('lights');
   const [shownModel, setShownModel] = useState<unknown>(null);
   const onReady = useCallback(() => setShownModel(model ?? null), [model]);
 
@@ -111,9 +121,11 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
               model={model}
               hangar={hangar}
               doorOpen={doorOpen}
+              hangarLit={hangarLit}
               highDetail={highDetail}
               floorReflection={floorReflection}
               depthOfField={depthOfField}
+              lightsOn={lightsOn}
               sunAltitude={sunAltitude}
               wetApron={wetApron}
               view={view}
@@ -125,12 +137,25 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
       )}
       {busy && loading}
       {!busy && (
-        <div className="absolute bottom-3 left-3 flex max-w-[40%] min-w-0 gap-2">
+        <div className="absolute bottom-3 left-3 flex max-w-[55%] min-w-0 gap-2">
           {hangar && (
             <Button variant="outline" size="sm" className="min-w-0" onClick={toggleDoor}>
               {doorOpen ? <DoorClosed className="h-4 w-4" /> : <DoorOpen className="h-4 w-4" />}
               <span className="truncate">
                 {doorOpen ? t('launcher.preview.closeDoor') : t('launcher.preview.openDoor')}
+              </span>
+            </Button>
+          )}
+          {hangar && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-w-0"
+              onClick={() => setHangarLit(!hangarLit)}
+            >
+              {hangarLit ? <LightbulbOff className="h-4 w-4" /> : <Lightbulb className="h-4 w-4" />}
+              <span className="truncate">
+                {hangarLit ? t('launcher.preview.lampsOff') : t('launcher.preview.lampsOn')}
               </span>
             </Button>
           )}

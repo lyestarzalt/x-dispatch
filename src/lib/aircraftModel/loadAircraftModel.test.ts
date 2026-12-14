@@ -95,6 +95,28 @@ describe('loadAircraftModel', () => {
     expect(text(model?.textures['objects/fuselage']?.data)).toBe('base paint');
   });
 
+  it('carries the lamps its objects declare to their place, pitched with the aircraft', async () => {
+    fs.appendFileSync(acfPath, '\nP acf/_the_eqlbm 90');
+    write(
+      'objects/fuselage.obj',
+      [
+        ...TRIANGLE,
+        'LIGHT_PARAM airplane_landing_bb 1 2 3 1 1 1 0 200000cd 0 0 -1 0.97',
+        'LIGHT_PARAM airplane_landing_pm 1 2 3 1 1 1 0 200000cd 0 0 -1 0.97',
+      ].join('\n')
+    );
+    const model = await loadAircraftModel(acfPath, 'Default', aircraftRoot);
+    expect(model?.lights).toHaveLength(1);
+    const lamp = model?.lights[0];
+    expect(lamp).toMatchObject({ kind: 'landing', intensity: 200000, coneCos: 0.97 });
+    // 10 ft up with its object, then stood on its tail: forward becomes up.
+    expect(lamp?.position[0]).toBeCloseTo(1, 5);
+    expect(lamp?.position[1]).toBeCloseTo(-3, 5);
+    expect(lamp?.position[2]).toBeCloseTo(5.048, 5);
+    expect(lamp?.direction?.[1]).toBeCloseTo(1, 5);
+    expect(lamp?.direction?.[2]).toBeCloseTo(0, 5);
+  });
+
   it("uses the livery's copy of a texture, and the aircraft's for the rest", async () => {
     write('liveries/Blue/objects/fuselage.png', 'blue paint');
     const model = await loadAircraftModel(acfPath, 'Blue', aircraftRoot);

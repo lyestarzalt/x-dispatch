@@ -55,6 +55,7 @@ function turn(x: number, z: number, heading: number): [number, number] {
 function emptyModel(textures: AircraftModel['textures']): AircraftModel {
   return {
     parts: [],
+    lights: [],
     textures,
     boundsMin: [Infinity, Infinity, Infinity],
     boundsMax: [-Infinity, -Infinity, -Infinity],

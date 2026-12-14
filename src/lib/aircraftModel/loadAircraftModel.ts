@@ -6,8 +6,9 @@ import {
   isExteriorAcfObject,
   isGlassAcfObject,
 } from '@/lib/xplaneServices/launch/acfParser';
-import type { AircraftModel, AircraftModelPart } from '@/types/aircraftModel';
+import type { AircraftLight, AircraftModel, AircraftModelPart } from '@/types/aircraftModel';
 import type { Degrees, Meters } from '@/types/units';
+import { decodeAircraftLight } from './aircraftLights';
 import { createTextureStore, isInside, readIfFile } from './modelFiles';
 import { type Obj8Model, type Obj8Pose, parseObj8 } from './obj8';
 import { type GearFoot, pitchUp, strutCompressionAtRest } from './stance';
@@ -34,6 +35,28 @@ function placed(text: string, offset: [Meters, Meters, Meters], pitch: Degrees, 
     pitchUp(positions, normals, pitch);
   }
   return model;
+}
+
+/** An object's lamps where the aircraft carries them, as `placed` does its triangles. */
+function lampsOf(
+  model: Obj8Model,
+  offset: [Meters, Meters, Meters],
+  pitch: Degrees
+): AircraftLight[] {
+  const lamps: AircraftLight[] = [];
+  for (const light of model.lights) {
+    const lamp = decodeAircraftLight(light);
+    if (!lamp) continue;
+    const position = lamp.position.map((value, axis) => value + (offset[axis] ?? 0));
+    const direction = lamp.direction ? [...lamp.direction] : [];
+    pitchUp(position, direction, pitch);
+    lamps.push({
+      ...lamp,
+      position: [position[0] ?? 0, position[1] ?? 0, position[2] ?? 0],
+      direction: lamp.direction && [direction[0] ?? 0, direction[1] ?? 0, direction[2] ?? 0],
+    });
+  }
+  return lamps;
 }
 
 /** How low each gear's wheel hangs in these objects, and how low everything else does. */
@@ -66,7 +89,8 @@ function feetOf(models: Obj8Model[]): { feet: GearFoot[]; bodyLowestY: Meters | 
 /**
  * The exterior of an aircraft as X-Plane draws it parked: the objects its `.acf` attaches, gear
  * down, with the chosen livery's textures, at the pitch it rests at and with each strut pushed
- * in until every wheel is on the same floor (see `strutCompressionAtRest`). Null when the aircraft has no exterior object to show
+ * in until every wheel is on the same floor (see `strutCompressionAtRest`), and the lamps its
+ * objects declare (see `decodeAircraftLight`). Null when the aircraft has no exterior object to show
  * (older aircraft drawn from Plane Maker's own shapes, or parts drawn by a plugin).
  *
  * @param acfPath absolute path of the `.acf`
@@ -120,7 +144,9 @@ export async function loadAircraftModel(
     }
   }
 
+  const lights: AircraftLight[] = [];
   for (const { object, objPath, model } of read) {
+    lights.push(...lampsOf(model, object.offset, pitch));
     const { header, meshes } = model;
     if (meshes.length === 0) continue;
 
@@ -151,5 +177,5 @@ export async function loadAircraftModel(
   }
 
   if (parts.length === 0) return null;
-  return { parts, textures, boundsMin, boundsMax, triangleCount };
+  return { parts, lights, textures, boundsMin, boundsMax, triangleCount };
 }

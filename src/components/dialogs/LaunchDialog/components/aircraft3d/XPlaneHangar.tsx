@@ -34,9 +34,11 @@ const HAZE_DENSITY = 0.0055;
 interface XPlaneHangarProps {
   scene: HangarScene;
   doorOpen: boolean;
+  /** The hall's own lamps are on. */
+  lampsOn?: boolean;
   /** Where the reflections are taken from: about the middle of the fuselage. */
   captureHeight: Meters;
-  /** Left out of the reflections: the aircraft does not mirror itself. */
+  /** Left out of the reflections, with its own lamps: the aircraft does not mirror itself. */
   aircraft: Object3D | null;
   /** Filled with the hangar's lamp sampler (see `BuiltHangar.sampleLamps`) while it stands. */
   lampSampler?: { current: ((sample: number | null) => void) | null };
@@ -64,6 +66,7 @@ function easeInOut(x: number): number {
 export const XPlaneHangar = memo(function XPlaneHangar({
   scene,
   doorOpen,
+  lampsOn = true,
   captureHeight,
   aircraft,
   lampSampler,
@@ -161,6 +164,11 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     invalidate();
   }, [invalidate]);
   useEffect(markStale, [hangar, aircraft, captureHeight, doorOpen, floorReflection, markStale]);
+  // The lamps switched: the hall's light changed, so the reflections and the meter with it.
+  useEffect(() => {
+    hangar?.setLamps(lampsOn);
+    markStale();
+  }, [hangar, lampsOn, markStale]);
   // A new hour or new weather outside: the reflections and the light meter are taken again.
   useEffect(() => {
     hangar?.setSky(sky, wet);
