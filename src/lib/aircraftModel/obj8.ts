@@ -38,10 +38,15 @@ export interface Obj8Model {
 
 /**
  * The pose is the one X-Plane shows with every dataref at 0, except the landing gear, which is
- * down: aircraft that key their gear on a deploy ratio are retracted at 0.
+ * down: aircraft that key their gear on a deploy ratio are retracted at 0. Only the deploy
+ * ratios are set (`gear/deploy_ratio`, `acf_gear_deploy`, the older `movingparts/gear1def`), and
+ * the handle that commands them. Strut compression (`gear/tire_vertical_deflection_mtr`) is a
+ * length in metres and stays at 0.
  */
+const GEAR_DOWN = /gear.*deploy|gear\d*def\b|gear_handle_down/i;
+
 function datarefValue(name: string | undefined): number {
-  return /gear.*(deploy|def)|acf_gear_deploy/i.test(name ?? '') ? 1 : 0;
+  return GEAR_DOWN.test(name ?? '') ? 1 : 0;
 }
 
 /** The short forms (`ANIM_trans` with 6 numbers, `ANIM_rotate` with 5) have no range: a fixed transform. */

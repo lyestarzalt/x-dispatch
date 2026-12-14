@@ -108,6 +108,20 @@ describe('parseObj8', () => {
     expect(parseObj8('').meshes).toEqual([]);
   });
 
+  it('leaves the gear struts uncompressed (Cessna 172 SP nose strut, fuselage_gear.obj)', () => {
+    // Strut travel is in metres of tyre deflection, 0 to 0.1: not a deploy ratio to set to 1,
+    // which pushed the nose wheel a metre up into the cowling.
+    const strut = parseObj8(
+      obj([
+        'ANIM_begin',
+        'ANIM_trans 0 -0.12075 -0.036557 0 0 0 0 0.1 sim/flightmodel2/gear/tire_vertical_deflection_mtr[0]',
+        'TRIS 0 3',
+        'ANIM_end',
+      ])
+    );
+    expect(corners(strut.meshes[0]?.positions)).toContainEqual([0, -0.1208, -0.0366]);
+  });
+
   it('lists the lights an object declares, with the values for their definition', () => {
     // Laminar's hangar ceiling lamp (`light2_ceil.obj`).
     const { lights } = parseObj8(
