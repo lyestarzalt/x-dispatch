@@ -214,6 +214,7 @@ export const DESKTOP_ONLY_CHANNELS: readonly string[] = [
   'flights:openFolder',
   'flights:update',
   'launcher:getAircraftModel',
+  'launcher:getHangarScene',
   'nav:downloadFaaCharts',
   'nav:setFaaChartDownload',
   'remote:disconnectAll',

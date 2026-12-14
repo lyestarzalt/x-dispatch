@@ -1,4 +1,4 @@
-import type { Meters } from './units';
+import type { Candela, Meters } from './units';
 
 /** A texture file's bytes, as read from the aircraft folder (DDS already cut down to preview size). */
 export interface AircraftModelTexture {
@@ -28,4 +28,28 @@ export interface AircraftModel {
   boundsMin: [Meters, Meters, Meters];
   boundsMax: [Meters, Meters, Meters];
   triangleCount: number;
+}
+
+/** A lamp of the hangar, from the light X-Plane's own object declares. */
+export interface HangarLight {
+  position: [Meters, Meters, Meters];
+  /** Unit vector the lamp points along. */
+  direction: [number, number, number];
+  /** Linear red, green, blue, each 0 to 1. */
+  color: [number, number, number];
+  intensity: Candela;
+  /** Cosine of the angle between the lamp's axis and the edge of its beam. */
+  coneCos: number;
+}
+
+/**
+ * X-Plane's own maintenance hangar, read from the pilot's installation. The door stands at the
+ * origin across x and the hall runs back along negative z; y is up, the floor at 0.
+ */
+export interface HangarScene {
+  /** Walls, frames, roof and floor, seen from inside. */
+  structure: AircraftModel;
+  /** The door leaves, as X-Plane draws them: slid open to the two sides. */
+  door: AircraftModel | null;
+  lights: HangarLight[];
 }

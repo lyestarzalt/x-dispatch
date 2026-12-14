@@ -61,6 +61,9 @@ interface LaunchState {
   /** Width of a livery thumbnail in the picker, in CSS pixels (persisted). */
   liveryThumbWidth: number;
 
+  /** The 3D preview drawn with everything on: for a graphics card with room to spare (persisted). */
+  previewHighDetail: boolean;
+
   // UI State
   isLaunching: boolean;
   launchError: string | null;
@@ -97,6 +100,7 @@ interface LaunchState {
   setShowFavoritesOnly: (value: boolean) => void;
   toggleFavorite: (path: string) => void;
   setLiveryThumbWidth: (width: number) => void;
+  setPreviewHighDetail: (on: boolean) => void;
   setIsLaunching: (value: boolean) => void;
   setLaunchError: (error: string | null) => void;
   resetConfig: () => void;
@@ -132,6 +136,7 @@ export const useLaunchStore = create<LaunchState>()(
       lastAircraftByType: {},
       favorites: [],
       liveryThumbWidth: LIVERY_THUMB_WIDTH.default,
+      previewHighDetail: false,
 
       addLogbookEntry: (entry) =>
         set((state) => ({
@@ -389,6 +394,7 @@ export const useLaunchStore = create<LaunchState>()(
         })),
 
       setLiveryThumbWidth: (width) => set({ liveryThumbWidth: clampLiveryThumbWidth(width) }),
+      setPreviewHighDetail: (on) => set({ previewHighDetail: on }),
 
       setIsLaunching: (value) => set({ isLaunching: value }),
 
@@ -404,6 +410,7 @@ export const useLaunchStore = create<LaunchState>()(
         lastAircraftByType: state.lastAircraftByType,
         favorites: state.favorites,
         liveryThumbWidth: state.liveryThumbWidth,
+        previewHighDetail: state.previewHighDetail,
         selectedAircraftPath: state.selectedAircraftPath,
         selectedLivery: state.selectedLivery,
         tankPercentages: state.tankPercentages,
@@ -549,9 +556,14 @@ export const useLaunchStore = create<LaunchState>()(
           state.liveryThumbWidth = clampLiveryThumbWidth(state.liveryThumbWidth);
         }
 
+        // v10 → v11: high-detail 3D preview, off until asked for
+        if (version < 11) {
+          state.previewHighDetail = state.previewHighDetail === true;
+        }
+
         return state as unknown as LaunchState;
       },
-      version: 10,
+      version: 11,
     }
   )
 );

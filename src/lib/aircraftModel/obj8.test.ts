@@ -107,4 +107,18 @@ describe('parseObj8', () => {
   it('reads an empty file as no meshes', () => {
     expect(parseObj8('').meshes).toEqual([]);
   });
+
+  it('lists the lights an object declares, with the values for their definition', () => {
+    // Laminar's hangar ceiling lamp (`light2_ceil.obj`).
+    const { lights } = parseObj8(
+      'LIGHT_PARAM\tspot_params_sp_pm 0 -0.1 -0 1 0.9 0.8 1 12500cd 0 -1 -0 0.42261825'
+    );
+    expect(lights).toEqual([
+      {
+        name: 'spot_params_sp_pm',
+        position: [0, -0.1, -0],
+        params: ['1', '0.9', '0.8', '1', '12500cd', '0', '-1', '-0', '0.42261825'],
+      },
+    ]);
+  });
 });

@@ -20,8 +20,18 @@ export interface Obj8Mesh {
   doubleSided: boolean;
 }
 
+/** A `LIGHT_PARAM` line: a light from `lights.txt`, with the values its definition asks for. */
+export interface Obj8Light {
+  /** Its name in X-Plane's `lights.txt`. */
+  name: string;
+  /** Metres, in the object's own space (animations are not applied). */
+  position: [number, number, number];
+  params: string[];
+}
+
 export interface Obj8Model {
   header: Obj8Header;
+  lights: Obj8Light[];
   /** At most two: the single-sided triangles and the double-sided ones. */
   meshes: Obj8Mesh[];
 }
@@ -75,6 +85,7 @@ export function parseObj8(text: string): Obj8Model {
   const vt: number[] = [];
   const idx: number[] = [];
   const draws: Draw[] = [];
+  const lights: Obj8Light[] = [];
   let top = { m: new Matrix4(), visible: true };
   const stack = [top];
   let noCull = false;
@@ -184,6 +195,9 @@ export function parseObj8(text: string): Obj8Model {
       case 'ATTR_draw_enable':
         drawEnabled = true;
         break;
+      case 'LIGHT_PARAM':
+        if (t[1]) lights.push({ name: t[1], position: [n(2), n(3), n(4)], params: t.slice(5) });
+        break;
       case 'TRIS':
         if (top.visible && drawEnabled) {
           draws.push({ offset: n(1), count: n(2), matrix: top.m.clone(), doubleSided: noCull });
@@ -197,7 +211,7 @@ export function parseObj8(text: string): Obj8Model {
     const mesh = bake(vt, idx, draws, doubleSided);
     if (mesh) meshes.push(mesh);
   }
-  return { header, meshes };
+  return { header, meshes, lights };
 }
 
 /**

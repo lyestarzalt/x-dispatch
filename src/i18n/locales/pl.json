@@ -1782,7 +1782,11 @@
       "picture": "Obraz",
       "model3d": "3D",
       "no3d": "Brak modelu 3D dla tego samolotu",
-      "hint": "Przeciągnij, aby obrócić, przewiń, aby przybliżyć"
+      "hint": "Przeciągnij, aby obrócić, przewiń, aby przybliżyć",
+      "openDoor": "Otwórz wrota hangaru",
+      "closeDoor": "Zamknij wrota hangaru",
+      "highDetail": "Wysoka jakość",
+      "highDetailHint": "Pełna rozdzielczość i cienie lamp na samolocie. Wymaga mocnej karty graficznej."
     },
     "specs": {
       "emptyWeight": "Masa własna",

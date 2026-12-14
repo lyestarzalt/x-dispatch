@@ -1,8 +1,12 @@
 import { type ReactNode, Suspense, lazy, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DoorClosed, DoorOpen, Sparkles } from 'lucide-react';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
+import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { useAircraftModel } from '@/queries';
+import { Toggle } from '@/components/ui/toggle';
+import { useAircraftModel, useHangarScene } from '@/queries';
+import { useLaunchStore } from '@/stores/launchStore';
 
 // three.js and the scene are loaded only when a pilot first asks for the 3D view.
 const Aircraft3DView = lazy(() => import('./Aircraft3DView'));
@@ -20,6 +24,12 @@ interface Aircraft3DPreviewProps {
 export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DPreviewProps) {
   const { t } = useTranslation();
   const { data: model, isPending, isPlaceholderData } = useAircraftModel(acfPath, liveryName);
+  // X-Plane's own hangar is fetched alongside the aircraft; the view waits for the answer so it
+  // never builds the stand-in hangar first and swaps.
+  const { data: hangar, isPending: hangarPending } = useHangarScene(true);
+  const [doorOpen, setDoorOpen] = useState(false);
+  const highDetail = useLaunchStore((s) => s.previewHighDetail);
+  const setHighDetail = useLaunchStore((s) => s.setPreviewHighDetail);
   const [shownModel, setShownModel] = useState<unknown>(null);
   const onReady = useCallback(() => setShownModel(model ?? null), [model]);
 
@@ -42,14 +52,48 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
   );
   return (
     <div className="relative h-full w-full">
-      {model && (
+      {model && !hangarPending && (
         <SectionErrorBoundary name="aircraft-3d-preview">
           <Suspense fallback={loading}>
-            <Aircraft3DView model={model} onReady={onReady} />
+            <Aircraft3DView
+              model={model}
+              hangar={hangar}
+              doorOpen={doorOpen}
+              highDetail={highDetail}
+              onReady={onReady}
+            />
           </Suspense>
         </SectionErrorBoundary>
       )}
       {busy && loading}
+      {!busy && (
+        <div className="absolute bottom-3 left-3 flex max-w-[40%] min-w-0 gap-2">
+          {hangar && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="min-w-0"
+              onClick={() => setDoorOpen((open) => !open)}
+            >
+              {doorOpen ? <DoorClosed className="h-4 w-4" /> : <DoorOpen className="h-4 w-4" />}
+              <span className="truncate">
+                {doorOpen ? t('launcher.preview.closeDoor') : t('launcher.preview.openDoor')}
+              </span>
+            </Button>
+          )}
+          <Toggle
+            variant="subtle"
+            size="sm"
+            className="min-w-0 backdrop-blur-sm"
+            pressed={highDetail}
+            onPressedChange={setHighDetail}
+            title={t('launcher.preview.highDetailHint')}
+          >
+            <Sparkles />
+            <span className="truncate">{t('launcher.preview.highDetail')}</span>
+          </Toggle>
+        </div>
+      )}
       {!busy && (
         <p className="text-muted-foreground pointer-events-none absolute bottom-3 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate text-xs">
           {t('launcher.preview.hint')}

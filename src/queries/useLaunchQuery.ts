@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import type { Aircraft, WeatherPreset } from '@/types/aircraft';
-import type { AircraftModel } from '@/types/aircraftModel';
+import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 
 export const launchKeys = {
   all: ['launch'] as const,
@@ -9,6 +9,7 @@ export const launchKeys = {
   aircraftImage: (path: string) => ['launch', 'aircraftImage', path] as const,
   aircraftModel: (path: string, livery: string) =>
     ['launch', 'aircraftModel', path, livery] as const,
+  hangarScene: ['launch', 'hangarScene'] as const,
 };
 
 /** The installed aircraft, scanned from the X-Plane folder. */
@@ -57,5 +58,19 @@ export function useAircraftModel(acfPath: string | null, liveryName: string) {
     staleTime: Infinity,
     gcTime: 0,
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * X-Plane's own hangar for the 3D preview, read once and kept for the session. Null when the
+ * installation has none, and the preview then builds its own.
+ */
+export function useHangarScene(enabled: boolean) {
+  return useQuery({
+    queryKey: launchKeys.hangarScene,
+    queryFn: (): Promise<HangarScene | null> => window.launcherAPI.getHangarScene(),
+    enabled,
+    staleTime: Infinity,
+    gcTime: Infinity,
   });
 }

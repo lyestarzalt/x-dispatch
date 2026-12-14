@@ -15,9 +15,11 @@ import {
   SRGBColorSpace,
   ShaderChunk,
   Texture,
+  type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { DDSLoader } from 'three/examples/jsm/loaders/DDSLoader.js';
 import type { AircraftModel, AircraftModelTexture } from '@/types/aircraftModel';
+import { aimReflectionsAtRoom } from './roomReflections';
 
 /** Long side of a decoded PNG texture in pixels (DDS files arrive already cut to size). */
 const MAX_PNG_PX = 2048;
@@ -40,6 +42,28 @@ const GLASS_ROUGHNESS = 0.04;
  */
 const LACQUER_ROUGHNESS = 0.06;
 const LACQUER_FROM_GLOSS = [0.45, 0.8] as const;
+
+export interface BuildOptions {
+  /** The clear coat over glossy paint. Off for buildings. */
+  lacquer?: boolean;
+  /** Mirror reflections follow the room's walls. Off for the room itself. */
+  roomReflections?: boolean;
+}
+
+/** A change to a material's shader, and the name its compiled program is cached under. */
+interface ShaderPatch {
+  name: string;
+  apply: (shader: WebGLProgramParametersWithUniforms) => void;
+}
+
+function patchShader(material: MeshPhysicalMaterial, patches: ShaderPatch[]): void {
+  if (patches.length === 0) return;
+  material.onBeforeCompile = (shader) => patches.forEach((patch) => patch.apply(shader));
+  const key = patches.map((patch) => patch.name).join('+');
+  material.customProgramCacheKey = () => key;
+}
+
+const ROOM_REFLECTIONS: ShaderPatch = { name: 'room-reflections', apply: aimReflectionsAtRoom };
 
 export interface BuiltAircraft {
   object: Group;
@@ -109,8 +133,9 @@ async function decodeTexture(
  * X-Plane packs its normal map differently from three.js: red and green are the normal's X and Y
  * (Z is rebuilt), alpha is gloss, and blue is metalness when the OBJ says `NORMAL_METALNESS`.
  */
-function applyXPlaneNormalPacking(material: MeshPhysicalMaterial): void {
-  material.onBeforeCompile = (shader) => {
+const XPLANE_NORMAL_PACKING: ShaderPatch = {
+  name: 'xplane-normal-packing-lacquer',
+  apply: (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <normal_fragment_maps>',
@@ -130,24 +155,23 @@ function applyXPlaneNormalPacking(material: MeshPhysicalMaterial): void {
           `material.clearcoat = clearcoat * smoothstep( ${LACQUER_FROM_GLOSS[0].toFixed(2)}, ${LACQUER_FROM_GLOSS[1].toFixed(2)}, texelRoughness.a ) * ( 1.0 - metalnessFactor );`
         )
       );
-  };
-  material.customProgramCacheKey = () => 'xplane-normal-packing-lacquer';
-}
+  },
+};
 
+const CABIN_GLSL = `vec3( ${CABIN.r.toFixed(4)}, ${CABIN.g.toFixed(4)}, ${CABIN.b.toFixed(4)} )`;
 /** Lays the glass texture's tint over the cabin colour by its alpha, and makes the pane opaque. */
-function applyGlassTint(material: MeshPhysicalMaterial): void {
-  const cabin = `vec3( ${CABIN.r.toFixed(4)}, ${CABIN.g.toFixed(4)}, ${CABIN.b.toFixed(4)} )`;
-  material.onBeforeCompile = (shader) => {
+const GLASS_TINT: ShaderPatch = {
+  name: 'xplane-glass-tint',
+  apply: (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <map_fragment>',
       ShaderChunk.map_fragment.replace(
         'diffuseColor *= sampledDiffuseColor;',
-        `diffuseColor = vec4( mix( ${cabin}, sampledDiffuseColor.rgb, sampledDiffuseColor.a ), 1.0 );`
+        `diffuseColor = vec4( mix( ${CABIN_GLSL}, sampledDiffuseColor.rgb, sampledDiffuseColor.a ), 1.0 );`
       )
     );
-  };
-  material.customProgramCacheKey = () => 'xplane-glass-tint';
-}
+  },
+};
 
 /**
  * Turns a loaded model into meshes with X-Plane's material model: reflectance 0.04 with a normal
@@ -155,7 +179,8 @@ function applyGlassTint(material: MeshPhysicalMaterial): void {
  */
 export async function buildAircraft(
   model: AircraftModel,
-  anisotropy: number
+  anisotropy: number,
+  { lacquer = true, roomReflections = true }: BuildOptions = {}
 ): Promise<BuiltAircraft> {
   const object = new Group();
   const disposables: { dispose: () => void }[] = [];
@@ -190,15 +215,20 @@ export async function buildAircraft(
       side: part.doubleSided ? DoubleSide : FrontSide,
       alphaTest: part.glass ? 0 : 0.5,
     });
-    if (part.glass && map) applyGlassTint(material);
+    const patches: ShaderPatch[] = [];
+    if (part.glass && map) patches.push(GLASS_TINT);
     if (normalMap && !part.glass) {
       material.normalMap = normalMap;
       material.roughnessMap = normalMap;
-      material.clearcoat = 1;
-      material.clearcoatRoughness = LACQUER_ROUGHNESS;
+      if (lacquer) {
+        material.clearcoat = 1;
+        material.clearcoatRoughness = LACQUER_ROUGHNESS;
+      }
       if (part.normalMetalness) material.metalnessMap = normalMap;
-      applyXPlaneNormalPacking(material);
+      patches.push(XPLANE_NORMAL_PACKING);
     }
+    if (roomReflections) patches.push(ROOM_REFLECTIONS);
+    patchShader(material, patches);
     const mesh = new Mesh(geometry, material);
     mesh.castShadow = true;
     mesh.receiveShadow = true;

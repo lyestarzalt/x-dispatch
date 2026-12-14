@@ -349,6 +349,7 @@ declare global {
         acfPath: string,
         liveryName: string
       ) => Promise<import('@/types/aircraftModel').AircraftModel | null>;
+      getHangarScene: () => Promise<import('@/types/aircraftModel').HangarScene | null>;
     };
     flightPlanAPI: {
       /** The plan every device shows; null until a renderer has pushed one. */

@@ -1782,7 +1782,11 @@
       "picture": "Bild",
       "model3d": "3D",
       "no3d": "Kein 3D-Modell für dieses Flugzeug",
-      "hint": "Ziehen zum Drehen, Scrollen zum Zoomen"
+      "hint": "Ziehen zum Drehen, Scrollen zum Zoomen",
+      "openDoor": "Hangartor öffnen",
+      "closeDoor": "Hangartor schließen",
+      "highDetail": "Hohe Details",
+      "highDetailHint": "Volle Auflösung und Lampenschatten auf dem Flugzeug. Braucht eine starke Grafikkarte."
     },
     "specs": {
       "emptyWeight": "Leergewicht",

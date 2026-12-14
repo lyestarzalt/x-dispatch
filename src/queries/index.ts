@@ -81,6 +81,7 @@ export {
   useWeatherPresets,
   useAircraftImage,
   useAircraftModel,
+  useHangarScene,
   launchKeys,
 } from './useLaunchQuery';
 

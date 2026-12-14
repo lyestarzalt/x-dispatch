@@ -1782,7 +1782,11 @@
       "picture": "Picture",
       "model3d": "3D",
       "no3d": "No 3D model for this aircraft",
-      "hint": "Drag to turn, scroll to zoom"
+      "hint": "Drag to turn, scroll to zoom",
+      "openDoor": "Open hangar door",
+      "closeDoor": "Close hangar door",
+      "highDetail": "High detail",
+      "highDetailHint": "Full resolution and lamp shadows on the aircraft. Needs a strong graphics card."
     },
     "specs": {
       "emptyWeight": "Empty",

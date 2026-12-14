@@ -1782,7 +1782,11 @@
       "picture": "图片",
       "model3d": "3D",
       "no3d": "该飞机没有 3D 模型",
-      "hint": "拖动旋转，滚动缩放"
+      "hint": "拖动旋转，滚动缩放",
+      "openDoor": "打开机库门",
+      "closeDoor": "关闭机库门",
+      "highDetail": "高细节",
+      "highDetailHint": "全分辨率和灯光在飞机上的阴影。需要性能强劲的显卡。"
     },
     "specs": {
       "emptyWeight": "空重",

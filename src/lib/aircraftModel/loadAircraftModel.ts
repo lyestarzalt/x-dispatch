@@ -1,4 +1,3 @@
-import * as fs from 'fs';
 import * as path from 'path';
 import { yieldToEventLoop } from '@/lib/utils/yieldToEventLoop';
 import {
@@ -6,48 +5,12 @@ import {
   isExteriorAcfObject,
   isGlassAcfObject,
 } from '@/lib/xplaneServices/launch/acfParser';
-import type { AircraftModel, AircraftModelPart, AircraftModelTexture } from '@/types/aircraftModel';
-import { trimDdsToSize } from './dds';
+import type { AircraftModel, AircraftModelPart } from '@/types/aircraftModel';
+import { createTextureStore, isInside, readIfFile } from './modelFiles';
 import { parseObj8 } from './obj8';
-
-/** Long side of a preview texture in pixels: sharp at the size the preview is shown, a quarter of a 4096 livery. */
-const MAX_TEXTURE_PX = 2048;
 
 /** The livery entry that stands for "no livery folder" (see `scanLiveries`). */
 const DEFAULT_LIVERY = 'Default';
-
-function isInside(root: string, file: string): boolean {
-  return path.resolve(file).startsWith(path.resolve(root) + path.sep);
-}
-
-async function readIfFile(file: string): Promise<Buffer | null> {
-  try {
-    return await fs.promises.readFile(file);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * A texture named in an OBJ. The livery's copy wins over the aircraft's, and `.dds` over `.png`,
- * as in X-Plane.
- */
-async function readTexture(
-  roots: string[],
-  relativeStem: string,
-  aircraftRoot: string
-): Promise<AircraftModelTexture | null> {
-  for (const root of roots) {
-    for (const format of ['dds', 'png'] as const) {
-      const file = path.join(root, `${relativeStem}.${format}`);
-      if (!isInside(aircraftRoot, file)) continue;
-      const data = await readIfFile(file);
-      if (!data) continue;
-      return { format, data: format === 'dds' ? trimDdsToSize(data, MAX_TEXTURE_PX) : data };
-    }
-  }
-  return null;
-}
 
 /**
  * The exterior of an aircraft as X-Plane draws it parked: the objects its `.acf` attaches, gear
@@ -76,23 +39,7 @@ export async function loadAircraftModel(
   }
 
   const parts: AircraftModelPart[] = [];
-  const textures: Record<string, AircraftModelTexture> = {};
-  const missing = new Set<string>();
-  const loadTexture = async (objDir: string, name: string | null): Promise<string | null> => {
-    if (!name) return null;
-    const stem = path
-      .relative(acfDir, path.resolve(objDir, name.replace(/\\/g, '/')))
-      .replace(/\.(png|dds)$/i, '');
-    if (textures[stem]) return stem;
-    if (missing.has(stem)) return null;
-    const texture = await readTexture(textureRoots, stem, aircraftRoot);
-    if (!texture) {
-      missing.add(stem);
-      return null;
-    }
-    textures[stem] = texture;
-    return stem;
-  };
+  const { textures, load: loadTexture } = createTextureStore(acfDir, textureRoots, aircraftRoot);
 
   const boundsMin: [number, number, number] = [Infinity, Infinity, Infinity];
   const boundsMax: [number, number, number] = [-Infinity, -Infinity, -Infinity];

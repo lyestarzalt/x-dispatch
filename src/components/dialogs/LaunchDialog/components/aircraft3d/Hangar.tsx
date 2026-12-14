@@ -1,15 +1,7 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { Environment, Lightformer, useTexture } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import {
-  CanvasTexture,
-  type Group,
-  NoColorSpace,
-  RepeatWrapping,
-  SRGBColorSpace,
-  type Texture,
-  Vector2,
-} from 'three';
+import { CanvasTexture, type Group, Vector2 } from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import type { Meters } from '@/types/units';
 import wallArm from '../../../../../../assets/hangar/factory_wall_arm.jpg';
@@ -18,12 +10,11 @@ import wallNormal from '../../../../../../assets/hangar/factory_wall_nor_gl.jpg'
 import floorArm from '../../../../../../assets/hangar/hangar_concrete_floor_arm.jpg';
 import floorColor from '../../../../../../assets/hangar/hangar_concrete_floor_diff.jpg';
 import floorNormal from '../../../../../../assets/hangar/hangar_concrete_floor_nor_gl.jpg';
+import { CONCRETE_GRADE, FLOOR_TILE_M, regraded, tiled } from './scanTextures';
 
 // The lookup tables three.js needs to shade rectangular lights.
 RectAreaLightUniformsLib.init();
 
-/** Ground covered by one repeat of the floor scan (shot at 2 m, laid larger so the repeat does not show). */
-const FLOOR_TILE_M: Meters = 5;
 /** Wall covered by one repeat of the cladding scan. */
 const WALL_TILE_M: Meters = 3;
 /** Rows of roof lights across the hangar. */
@@ -85,25 +76,8 @@ export function hangarSizeFor(reach: Meters, aircraftHeight: Meters): HangarSize
   };
 }
 
-/** How each scan is regraded: the cladding is green with moss, the concrete brown with dust. */
+/** The cladding scan is green with moss; regraded to a pale grey. */
 const CLADDING_GRADE = 'grayscale(1) brightness(1.35) contrast(0.75)';
-const CONCRETE_GRADE = 'grayscale(0.85) brightness(1.25) contrast(0.9)';
-
-/** Keeps a scan's streaks, rivets and joints and regrades its colour. */
-function regraded(source: Texture, grade: string): CanvasTexture {
-  const image = source.image as HTMLImageElement;
-  const canvas = document.createElement('canvas');
-  canvas.width = image.width;
-  canvas.height = image.height;
-  const context = canvas.getContext('2d');
-  if (context) {
-    context.filter = grade;
-    context.drawImage(image, 0, 0);
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
 
 /**
  * Light that never reaches a corner: darker where a wall meets the floor and under the roof. Laid
@@ -125,16 +99,6 @@ function wallShade(): CanvasTexture {
     context.fillRect(0, 0, 4, 256);
   }
   return new CanvasTexture(canvas);
-}
-
-function tiled(texture: Texture, repeatX: number, repeatY: number, srgb: boolean): Texture {
-  const copy = texture.clone();
-  copy.wrapS = copy.wrapT = RepeatWrapping;
-  copy.repeat.set(repeatX, repeatY);
-  copy.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
-  copy.anisotropy = 16;
-  copy.needsUpdate = true;
-  return copy;
 }
 
 /**

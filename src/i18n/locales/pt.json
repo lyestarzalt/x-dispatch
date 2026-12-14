@@ -1782,7 +1782,11 @@
       "picture": "Imagem",
       "model3d": "3D",
       "no3d": "Sem modelo 3D para esta aeronave",
-      "hint": "Arraste para girar, role para aproximar"
+      "hint": "Arraste para girar, role para aproximar",
+      "openDoor": "Abrir porta do hangar",
+      "closeDoor": "Fechar porta do hangar",
+      "highDetail": "Alto detalhe",
+      "highDetailHint": "Resolução total e sombras das lâmpadas no avião. Requer uma placa gráfica potente."
     },
     "specs": {
       "emptyWeight": "Peso vazio",

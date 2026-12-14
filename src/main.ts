@@ -2958,6 +2958,24 @@ function registerIpcHandlers() {
     }
   });
 
+  handle('launcher:getHangarScene', async () => {
+    const xplanePath = dataManager.getXPlanePath();
+    if (!xplanePath) return null;
+    const startedAt = Date.now();
+    try {
+      const { loadHangarScene, AIRPORT_SCENERY_DIR } =
+        await import('./lib/aircraftModel/loadHangarScene');
+      const scene = await loadHangarScene(path.resolve(xplanePath, AIRPORT_SCENERY_DIR));
+      logger.launcher.info(
+        `3D preview hangar: ${scene ? `${scene.structure.triangleCount} triangles, ${scene.lights.length} lights` : 'not in this installation'} in ${Date.now() - startedAt} ms`
+      );
+      return scene;
+    } catch (error) {
+      logger.launcher.warn('3D preview hangar failed:', error);
+      return null;
+    }
+  });
+
   // X-Plane API handlers (REST + WebSocket)
   // REST goes through main process to avoid CORS issues with localhost
   handle('xplaneService:setPort', async (_, port: unknown) => {
