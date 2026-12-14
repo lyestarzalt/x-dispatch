@@ -72,7 +72,7 @@ describe('loadAircraftModel', () => {
     const model = await loadAircraftModel(acfPath, 'Default', aircraftRoot);
     expect(model?.parts.map((p) => [p.texture, p.glass])).toEqual([
       ['objects/fuselage', false],
-      [null, true],
+      ['objects/glass', true],
     ]);
   });
 
@@ -80,7 +80,7 @@ describe('loadAircraftModel', () => {
     const model = await loadAircraftModel(acfPath, 'Default', aircraftRoot);
     expect(model?.parts.map((p) => [p.texture, p.normalMap, p.glass])).toEqual([
       ['objects/fuselage', 'objects/fuselage_NML', false],
-      [null, null, true],
+      ['objects/glass', null, true],
     ]);
     expect(model?.triangleCount).toBe(2);
     // The fuselage sits 10 ft up: 3.048 m.
@@ -90,6 +90,7 @@ describe('loadAircraftModel', () => {
     expect(Object.keys(model?.textures ?? {})).toEqual([
       'objects/fuselage',
       'objects/fuselage_NML',
+      'objects/glass',
     ]);
     expect(text(model?.textures['objects/fuselage']?.data)).toBe('base paint');
   });

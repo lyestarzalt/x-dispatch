@@ -1,6 +1,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  Color,
   CompressedTexture,
   DoubleSide,
   FrontSide,
@@ -25,12 +26,13 @@ const MAX_PNG_PX = 2048;
 const IOR_PAINT = 1.5;
 const IOR_GLASS = 1.65;
 /**
- * Glass from outside, with no cabin drawn behind it: a tinted mirror, as a window reads when the
- * room is brighter than the cabin. The tint is how much of the room it gives back.
+ * Glass as X-Plane shades it (developer.x-plane.com, "The X-Plane 12 Material Model"): a
+ * dielectric that reflects 6% head-on and more at a glancing angle, over a diffuse layer whose
+ * texture alpha says how much tint covers what is behind the pane. The cabin behind it is not
+ * drawn, so this unlit colour stands in for it: a dim room seen through the glass.
  */
-const GLASS_TINT = 0x8fa3b3;
-/** The cabin behind the glass, never drawn: a deep blue-grey so a pane is never a black hole. */
-const GLASS_DEPTH = 0x0e151c;
+const CABIN = new Color(0x2c3742);
+const GLASS_ROUGHNESS = 0.04;
 /**
  * Aircraft paint is a colour coat under a clear lacquer: the lacquer gives the sharp reflection of
  * the roof lights that a single rough layer blurs away. It covers what the gloss channel marks as
@@ -132,9 +134,24 @@ function applyXPlaneNormalPacking(material: MeshPhysicalMaterial): void {
   material.customProgramCacheKey = () => 'xplane-normal-packing-lacquer';
 }
 
+/** Lays the glass texture's tint over the cabin colour by its alpha, and makes the pane opaque. */
+function applyGlassTint(material: MeshPhysicalMaterial): void {
+  const cabin = `vec3( ${CABIN.r.toFixed(4)}, ${CABIN.g.toFixed(4)}, ${CABIN.b.toFixed(4)} )`;
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      ShaderChunk.map_fragment.replace(
+        'diffuseColor *= sampledDiffuseColor;',
+        `diffuseColor = vec4( mix( ${cabin}, sampledDiffuseColor.rgb, sampledDiffuseColor.a ), 1.0 );`
+      )
+    );
+  };
+  material.customProgramCacheKey = () => 'xplane-glass-tint';
+}
+
 /**
  * Turns a loaded model into meshes with X-Plane's material model: reflectance 0.04 with a normal
- * map, matte without one. Glass is a dark tinted mirror (see `GLASS_TINT`).
+ * map, matte without one. Glass is a dielectric pane over an undrawn cabin (see `CABIN`).
  */
 export async function buildAircraft(
   model: AircraftModel,
@@ -166,14 +183,14 @@ export async function buildAircraft(
     const material = new MeshPhysicalMaterial({
       ior: part.glass ? IOR_GLASS : IOR_PAINT,
       specularIntensity: part.glass || normalMap ? 1 : 0,
-      map: part.glass ? null : map,
-      color: part.glass ? GLASS_TINT : map ? 0xffffff : 0x888888,
-      roughness: part.glass ? 0.03 : normalMap ? 1 : 0.6,
-      metalness: part.glass ? 1 : normalMap && part.normalMetalness ? 1 : 0,
+      map,
+      color: map ? 0xffffff : part.glass ? CABIN : 0x888888,
+      roughness: part.glass ? GLASS_ROUGHNESS : normalMap ? 1 : 0.6,
+      metalness: !part.glass && normalMap && part.normalMetalness ? 1 : 0,
       side: part.doubleSided ? DoubleSide : FrontSide,
       alphaTest: part.glass ? 0 : 0.5,
-      emissive: part.glass ? GLASS_DEPTH : 0x000000,
     });
+    if (part.glass && map) applyGlassTint(material);
     if (normalMap && !part.glass) {
       material.normalMap = normalMap;
       material.roughnessMap = normalMap;

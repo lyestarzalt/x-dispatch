@@ -108,9 +108,9 @@ export async function loadAircraftModel(
     if (meshes.length === 0) continue;
 
     const objDir = path.dirname(objPath);
-    // Glass is drawn as a tinted mirror, so its own textures are not needed.
+    // Glass keeps its tint texture (alpha is how much tint covers the cabin); its surface is flat.
     const glass = header.glass || isGlassAcfObject(object);
-    const texture = glass ? null : await loadTexture(objDir, header.texture);
+    const texture = await loadTexture(objDir, header.texture);
     const normalMap = glass ? null : await loadTexture(objDir, header.normal);
     for (const mesh of meshes) {
       const { positions } = mesh;
