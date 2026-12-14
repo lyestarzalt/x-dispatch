@@ -1,17 +1,23 @@
-import { type ReactNode, Suspense, lazy, useCallback, useState } from 'react';
+import { type ReactNode, Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DoorClosed, DoorOpen, RotateCcw, Sparkles } from 'lucide-react';
+import tzlookup from 'tz-lookup';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Toggle } from '@/components/ui/toggle';
+import { sunAltitudeAt } from '@/lib/solar/phase';
 import { useAircraftModel, useHangarScene } from '@/queries';
+import { useAppStore } from '@/stores/appStore';
 import { useLaunchStore } from '@/stores/launchStore';
+import { getHoursInTimezone } from '../SunArc';
 import type { CameraPreset } from './cameraPresets';
+import { flightInstant, isWetWeather } from './flightConditions';
 
 /** The views offered as buttons, in the order shown; `outside` needs X-Plane's hangar. */
 const VIEW_BUTTONS = ['front', 'side', 'rear', 'top', 'outside'] as const;
 
+const FALLBACK_TIME_ZONE = 'UTC';
 /** The view the preview opens on, and the one the reset button goes back to. */
 const OPENING_VIEW: CameraPreset = 'quarter';
 
@@ -35,6 +41,24 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
   // never builds the stand-in hangar first and swaps.
   const { data: hangar, isPending: hangarPending } = useHangarScene(true);
   const [doorOpen, setDoorOpen] = useState(false);
+  // The hangar stands where the flight starts, at the hour it starts: the sky outside follows.
+  const startPosition = useAppStore((s) => s.startPosition);
+  const airport = useAppStore((s) => s.selectedAirportData);
+  const timeOfDay = useLaunchStore((s) => s.timeOfDay);
+  const useRealWorldTime = useLaunchStore((s) => s.useRealWorldTime);
+  const wetApron = useLaunchStore((s) => isWetWeather(s.weatherConfig));
+  const latitude = startPosition?.latitude ?? airport?.latitude;
+  const longitude = startPosition?.longitude ?? airport?.longitude;
+  const [openedAtMs] = useState(() => Date.now());
+  const sunAltitude = useMemo(() => {
+    if (latitude === undefined || longitude === undefined) return undefined;
+    const localHourNow = getHoursInTimezone(
+      new Date(openedAtMs),
+      tzlookup(latitude, longitude) || FALLBACK_TIME_ZONE
+    );
+    const atMs = flightInstant(timeOfDay, useRealWorldTime, openedAtMs, localHourNow);
+    return sunAltitudeAt(atMs, latitude, longitude);
+  }, [latitude, longitude, timeOfDay, useRealWorldTime, openedAtMs]);
   const [view, setView] = useState<{ preset: CameraPreset; request: number }>();
   const lookFrom = (preset: CameraPreset) => {
     // The outside view looks in through the door, so the door opens for it.
@@ -78,6 +102,8 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
               hangar={hangar}
               doorOpen={doorOpen}
               highDetail={highDetail}
+              sunAltitude={sunAltitude}
+              wetApron={wetApron}
               view={view}
               onReady={onReady}
             />

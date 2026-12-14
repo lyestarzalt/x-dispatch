@@ -1,13 +1,13 @@
 import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry } from 'three';
 import type { Meters } from '@/types/units';
+import { DAY_SKY, type SkyLook } from './skyLook';
 
-/** Overcast daylight: pale at the horizon, a little blue overhead. */
-export const HORIZON = new Color('#cfd8e2');
-const ZENITH = new Color('#8fa9c6');
 const APRON = new Color('#8d9094');
 const TREES = new Color('#5f6b62');
 const GRASS = new Color('#7f8a6c');
 const TAXI_LINE = new Color('#c9a227');
+/** The sodium floodlights on the hangar's front wall, seen on the apron once it is dark. */
+const FLOODLIGHT = new Color('#ffb46a');
 /** Concrete apron slabs are cast in squares about this size. */
 const SLAB: Meters = 7.5;
 
@@ -29,6 +29,10 @@ uniform vec3 trees;
 uniform vec3 grass;
 uniform vec3 taxiLine;
 uniform float doorZ;
+uniform vec3 floodlight;
+uniform float light;
+uniform float stars;
+uniform float wet;
 varying vec3 vDirection;
 
 // How much of a pixel a line covers, fading out where it gets thinner than a pixel.
@@ -62,11 +66,19 @@ void main() {
 		// Flat-bottomed cloud on a layer overhead, thinning out towards the horizon.
 		vec2 overhead = direction.xz / ( direction.y + 0.08 );
 		float cloud = 0.6 * noise( overhead * 0.9 ) + 0.3 * noise( overhead * 2.3 + 4.0 ) + 0.1 * noise( overhead * 6.1 );
-		color = mix( color, vec3( 1.0 ), 0.55 * smoothstep( 0.45, 0.8, cloud ) * smoothstep( 0.0, 0.12, direction.y ) );
+		float clouded = smoothstep( 0.45, 0.8, cloud ) * smoothstep( 0.0, 0.12, direction.y );
+		// Stars between the clouds: the sky cut into cells by bearing and height, a few of them
+		// holding a point of light at their middle.
+		vec2 onSky = vec2( atan( direction.x, direction.z ), asin( direction.y ) ) * 110.0;
+		float point = 1.0 - smoothstep( 0.0, 0.16, length( fract( onSky ) - 0.5 ) );
+		float lit = step( 0.985, hash( floor( onSky ) ) ) * hash( floor( onSky ) + 3.0 );
+		color += vec3( 0.5 ) * stars * point * lit * ( 1.0 - clouded );
+		// Cloud takes the colour of the light at the horizon, a little brighter.
+		color = mix( color, horizon * 1.15 + vec3( 0.12 * light ), 0.55 * clouded );
 		// Two lines of trees: a far one hazed almost into the sky, a nearer, darker one below it.
 		float around = atan( direction.x, direction.z );
-		color = mix( color, mix( trees, horizon, 0.6 ), treeline( around, direction.y, 0.006, 0.006, 60.0 ) );
-		color = mix( color, mix( trees, horizon, 0.25 ), treeline( around, direction.y, 0.002, 0.004, 140.0 ) );
+		color = mix( color, mix( trees * light, horizon, 0.6 ), treeline( around, direction.y, 0.006, 0.006, 60.0 ) );
+		color = mix( color, mix( trees * light, horizon, 0.25 ), treeline( around, direction.y, 0.002, 0.004, 140.0 ) );
 	} else {
 		// Below the horizon the ray meets the apron: slabs, their joints, and the lead-in line.
 		float reach = cameraPosition.y / - direction.y;
@@ -82,9 +94,17 @@ void main() {
 		color = mix( color, apron * 0.5, joint * 0.8 );
 		float line = stroke( abs( ground.x ), 0.075, pixel.x ) * step( ground.y, doorZ );
 		color = mix( color, taxiLine, line );
+		// Rain leaves the concrete darker, with sheets of water that mirror the sky at a low angle.
+		float sheet = wet * ( 0.35 + 0.65 * smoothstep( 0.35, 0.65, noise( ground * 0.12 ) ) );
+		float glance = pow( 1.0 - clamp( - direction.y, 0.0, 1.0 ), 5.0 );
+		vec3 lit = color * mix( 1.0, 0.55, wet ) * light;
+		// After dark the floodlights over the door light the apron in front of it.
+		float pool = ( 1.0 - light ) * exp( - length( ground - vec2( 0.0, doorZ ) ) / 11.0 );
+		lit += color * floodlight * 0.22 * pool;
+		color = mix( lit, horizon, sheet * ( 0.06 + 0.5 * glance ) );
 		// Grass beyond the apron, then haze up to the trees.
-		color = mix( color, grass, smoothstep( 110.0, 130.0, reach ) );
-		color = mix( color, mix( trees, horizon, 0.5 ), smoothstep( 150.0, 900.0, reach ) );
+		color = mix( color, grass * light, smoothstep( 110.0, 130.0, reach ) );
+		color = mix( color, mix( trees * light, horizon, 0.5 ), smoothstep( 150.0, 900.0, reach ) );
 	}
 	gl_FragColor = vec4( color, 1.0 );
 }
@@ -92,17 +112,26 @@ void main() {
 
 /**
  * What is seen through the open door: a clouded sky, far treelines, and the concrete apron
- * with its lead-in line running out to the grass. All of it is one shader on one shell around the camera, with no
+ * with its lead-in line running out to the grass, at any hour (see `SkyLook`) and wet or dry. All of it is one shader on one shell around the camera, with no
  * textures to load, and it is only paid for on the pixels the door leaves open.
  *
  * @param doorZ where the door stands: the lead-in line runs out from there.
  */
-export function buildOutdoors(doorZ: Meters): { object: Mesh; dispose: () => void } {
+export function buildOutdoors(doorZ: Meters): {
+  object: Mesh;
+  /** The hour's look, and whether rain has wetted the apron. */
+  setSky: (sky: SkyLook, wet: boolean) => void;
+  dispose: () => void;
+} {
   const geometry = new SphereGeometry(1, 32, 16);
   const material = new ShaderMaterial({
     uniforms: {
-      zenith: { value: ZENITH },
-      horizon: { value: HORIZON },
+      zenith: { value: DAY_SKY.zenith.clone() },
+      horizon: { value: DAY_SKY.horizon.clone() },
+      floodlight: { value: FLOODLIGHT },
+      light: { value: 1 },
+      stars: { value: 0 },
+      wet: { value: 0 },
       apron: { value: APRON },
       trees: { value: TREES },
       grass: { value: GRASS },
@@ -118,8 +147,16 @@ export function buildOutdoors(doorZ: Meters): { object: Mesh; dispose: () => voi
   object.frustumCulled = false;
   // After the hall, so the pixels the hall covers are never shaded.
   object.renderOrder = 1;
+  const { uniforms } = material;
   return {
     object,
+    setSky: (sky, wet) => {
+      uniforms.zenith?.value.copy(sky.zenith);
+      uniforms.horizon?.value.copy(sky.horizon);
+      if (uniforms.light) uniforms.light.value = sky.light;
+      if (uniforms.stars) uniforms.stars.value = sky.stars;
+      if (uniforms.wet) uniforms.wet.value = wet ? 1 : 0;
+    },
     dispose: () => {
       geometry.dispose();
       material.dispose();

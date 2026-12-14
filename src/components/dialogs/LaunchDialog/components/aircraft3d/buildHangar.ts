@@ -13,8 +13,9 @@ import type { AircraftModel, HangarLight, HangarScene } from '@/types/aircraftMo
 import type { Meters } from '@/types/units';
 import { buildAircraft } from './buildAircraft';
 import { type PairedLamp, pairLamps } from './hangarLamps';
-import { HORIZON, buildOutdoors } from './outdoors';
+import { buildOutdoors } from './outdoors';
 import { onDisc } from './sampling';
+import { DAY_SKY, type SkyLook } from './skyLook';
 import { leafTravel, splitDoor } from './splitDoor';
 
 // The lookup tables three.js needs to shade rectangular lights.
@@ -35,11 +36,10 @@ const LAMP_FACE = { radius: 0.4, radiance: 40 };
  * and the offsets that keep a surface from shadowing itself.
  */
 const LAMP_SHADOW = { mapPx: 2048, near: 2, far: 60, bias: -0.0004, normalBias: 0.03 };
-/** Overcast daylight: the sky seen through the door, and what it sends into the hall. */
-const SKY = new Color('#c5d2e0');
+/** What a midday sky sends into the hall through the open door. */
 const DAYLIGHT_RADIANCE = 9;
 
-export const HANGAR_SKY = HORIZON;
+export const HANGAR_SKY = DAY_SKY.horizon;
 
 export interface BuiltHangar {
   /** Centred on the hall, floor at y = 0, the door towards negative z. */
@@ -48,6 +48,8 @@ export interface BuiltHangar {
   size: { width: Meters; depth: Meters; height: Meters };
   /** 0 is shut, 1 fully open. Moves the leaves and lets the daylight in. */
   setDoor: (open: number) => void;
+  /** The hour outside (see `SkyLook`) and whether the apron is wet. */
+  setSky: (sky: SkyLook, wet: boolean) => void;
   /**
    * Lamps are lit in pairs to keep a moving frame cheap (see `pairLamps`). For a still picture
    * built from many frames, each numbered frame instead lights from one real lamp of every pair,
@@ -198,7 +200,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
   }
 
   // Daylight: the sky as one soft light the size of the opening, shining into the hall.
-  const daylight = new RectAreaLight(SKY, 0, opening.width, opening.height);
+  const daylight = new RectAreaLight(DAY_SKY.daylight.clone(), 0, opening.width, opening.height);
   daylight.position.set(0, opening.height / 2, opening.z);
   local.add(daylight);
   disposables.push(daylight);
@@ -215,11 +217,20 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
   object.add(outdoors.object);
   disposables.push(outdoors);
 
+  let doorOpen = 0;
+  let skyLight = DAY_SKY.light;
   const setDoor = (open: number) => {
+    doorOpen = open;
     for (const leaf of leaves) leaf.mesh.position.x = leaf.travel * (1 - open);
-    daylight.intensity = DAYLIGHT_RADIANCE * open;
+    daylight.intensity = DAYLIGHT_RADIANCE * skyLight * open;
   };
   setDoor(0);
+  const setSky = (sky: SkyLook, wet: boolean) => {
+    outdoors.setSky(sky, wet);
+    daylight.color.copy(sky.daylight);
+    skyLight = sky.light;
+    setDoor(doorOpen);
+  };
 
   const refreshLampShadows = () => {
     for (const { spot } of pairs) spot.shadow.needsUpdate = true;
@@ -247,6 +258,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     object,
     size: { width: maxX - minX, depth: maxZ - minZ, height: maxY },
     setDoor,
+    setSky,
     sampleLamps,
     setLampShadows,
     refreshLampShadows,

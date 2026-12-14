@@ -22,6 +22,7 @@ import {
 } from './cameraPresets';
 import { pixelRatioFor } from './pixelBudget';
 import { withinPixel } from './sampling';
+import { DAY_SKY, skyAt } from './skyLook';
 import { StillFramePass } from './stillFrame';
 
 const FIELD_OF_VIEW: Degrees = 30;
@@ -70,6 +71,10 @@ interface Aircraft3DViewProps {
    * soft shading kept while the camera moves, and the lamps' shadows on the aircraft itself.
    */
   highDetail?: boolean;
+  /** The sun's height where and when the flight starts; midday when left out. */
+  sunAltitude?: Degrees;
+  /** Rain has wetted the apron outside. */
+  wetApron?: boolean;
   /** The view the camera glides to; a new `request` sends it there again. */
   view?: { preset: CameraPreset; request: number };
   /** Called once the aircraft is on screen. */
@@ -88,9 +93,15 @@ function Scene({
   hangar: xplaneHangar,
   doorOpen = false,
   highDetail = false,
+  sunAltitude,
+  wetApron = false,
   view,
   onReady,
 }: Aircraft3DViewProps) {
+  const sky = useMemo(
+    () => (sunAltitude === undefined ? DAY_SKY : skyAt(sunAltitude)),
+    [sunAltitude]
+  );
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const getState = useThree((state) => state.get);
@@ -328,6 +339,8 @@ function Scene({
           aircraft={aircraft?.object ?? null}
           lampSampler={lampSampler}
           lampShadows={highDetail}
+          sky={sky}
+          wet={wetApron}
           onChanged={sceneChanged}
         />
       ) : (
