@@ -1791,6 +1791,9 @@
       "extrasNote": "Each one costs ye frame rate.",
       "reflection": "Deck reflection",
       "reflectionHint": "The vessel mirrored in the sealed deck.",
+      "walk": "Walk the deck",
+      "walkStop": "Stop walkin'",
+      "walkHint": "W A S D to walk, drag to look about, Shift to hurry, C to duck",
       "views": {
         "front": "Bow",
         "side": "Broadside",

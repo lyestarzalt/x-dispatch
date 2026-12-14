@@ -1791,6 +1791,9 @@
       "extrasNote": "Każdy kosztuje klatki.",
       "reflection": "Odbicie w posadzce",
       "reflectionHint": "Samolot odbity w lakierowanej posadzce.",
+      "walk": "Obejdź samolot",
+      "walkStop": "Zakończ spacer",
+      "walkHint": "W A S D – chodzenie, przeciągnij – rozglądanie, Shift – szybciej, C – kucnięcie",
       "views": {
         "front": "Przód",
         "side": "Bok",

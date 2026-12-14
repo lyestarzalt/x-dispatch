@@ -1791,6 +1791,9 @@
       "extrasNote": "Chacun coûte des images par seconde.",
       "reflection": "Reflet au sol",
       "reflectionHint": "L'avion reflété dans le sol verni.",
+      "walk": "Faire le tour à pied",
+      "walkStop": "Arrêter la visite",
+      "walkHint": "W A S D pour marcher, glisser pour regarder, Maj pour presser le pas, C pour s'accroupir",
       "views": {
         "front": "Avant",
         "side": "Côté",

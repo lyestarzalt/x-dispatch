@@ -1791,6 +1791,9 @@
       "extrasNote": "Ognuno costa fotogrammi.",
       "reflection": "Riflesso sul pavimento",
       "reflectionHint": "L'aereo riflesso nel pavimento sigillato.",
+      "walk": "Cammina intorno",
+      "walkStop": "Smetti di camminare",
+      "walkHint": "W A S D per camminare, trascina per guardare, Maiusc per affrettarti, C per abbassarti",
       "views": {
         "front": "Fronte",
         "side": "Lato",

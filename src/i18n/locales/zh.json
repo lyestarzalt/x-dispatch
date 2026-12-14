@@ -1791,6 +1791,9 @@
       "extrasNote": "每一项都会降低帧率。",
       "reflection": "地面反射",
       "reflectionHint": "飞机倒映在密封地面上。",
+      "walk": "步行查看",
+      "walkStop": "停止步行",
+      "walkHint": "W A S D 行走，拖动环顾，Shift 加快，C 蹲下",
       "views": {
         "front": "正面",
         "side": "侧面",

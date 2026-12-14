@@ -1791,6 +1791,9 @@
       "extrasNote": "Cada uno cuesta fotogramas.",
       "reflection": "Reflejo en el suelo",
       "reflectionHint": "El avión reflejado en el suelo sellado.",
+      "walk": "Caminar alrededor",
+      "walkStop": "Dejar de caminar",
+      "walkHint": "W A S D para caminar, arrastra para mirar, Mayús para ir rápido, C para agacharte",
       "views": {
         "front": "Frente",
         "side": "Lado",

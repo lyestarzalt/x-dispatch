@@ -1791,6 +1791,9 @@
       "extrasNote": "Each one costs frame rate.",
       "reflection": "Floor reflection",
       "reflectionHint": "The aircraft mirrored in the sealed floor.",
+      "walk": "Walk around",
+      "walkStop": "Stop walking",
+      "walkHint": "W A S D to walk, drag to look, Shift to hurry, C to crouch",
       "views": {
         "front": "Front",
         "side": "Side",

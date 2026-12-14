@@ -1,6 +1,6 @@
 import { type ReactNode, Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DoorClosed, DoorOpen, RotateCcw, Sparkles } from 'lucide-react';
+import { DoorClosed, DoorOpen, Footprints, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import tzlookup from 'tz-lookup';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
 import { Button } from '@/components/ui/button';
@@ -66,6 +66,12 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
     if (preset === 'outside') setDoorOpen(true);
     setView((last) => ({ preset, request: (last?.request ?? 0) + 1 }));
   };
+  // On foot the camera is the pilot's own; leaving puts it back where the preview opens.
+  const [walking, setWalking] = useState(false);
+  const toggleWalking = () => {
+    if (walking) lookFrom(OPENING_VIEW);
+    setWalking(!walking);
+  };
   const toggleDoor = () => {
     // Shutting the door on a camera standing outside would leave it facing a wall.
     if (doorOpen && view?.preset === 'outside') lookFrom(OPENING_VIEW);
@@ -109,6 +115,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
               sunAltitude={sunAltitude}
               wetApron={wetApron}
               view={view}
+              walking={walking}
               onReady={onReady}
             />
           </Suspense>
@@ -128,7 +135,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm" className="min-w-0">
-                <Sparkles className="h-4 w-4" />
+                <SlidersHorizontal className="h-4 w-4" />
                 <span className="truncate">{t('launcher.preview.extras')}</span>
               </Button>
             </PopoverTrigger>
@@ -154,32 +161,46 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
       )}
       {!busy && (
         <div className="absolute top-3 right-3 flex max-w-[calc(100%-1.5rem)] min-w-0 gap-1">
-          {VIEW_BUTTONS.filter((preset) => preset !== 'outside' || hangar).map((preset) => (
-            <Button
-              key={preset}
-              variant="outline"
-              size="xs"
-              className="min-w-0 backdrop-blur-sm"
-              onClick={() => lookFrom(preset)}
-            >
-              <span className="truncate">{t(`launcher.preview.views.${preset}`)}</span>
-            </Button>
-          ))}
           <Button
-            variant="outline"
-            size="icon-sm"
-            className="shrink-0 backdrop-blur-sm"
-            aria-label={t('launcher.preview.views.reset')}
-            title={t('launcher.preview.views.reset')}
-            onClick={() => lookFrom(OPENING_VIEW)}
+            variant={walking ? 'default' : 'outline'}
+            size="xs"
+            className="min-w-0 backdrop-blur-sm"
+            onClick={toggleWalking}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <Footprints className="h-3.5 w-3.5" />
+            <span className="truncate">
+              {walking ? t('launcher.preview.walkStop') : t('launcher.preview.walk')}
+            </span>
           </Button>
+          {!walking &&
+            VIEW_BUTTONS.filter((preset) => preset !== 'outside' || hangar).map((preset) => (
+              <Button
+                key={preset}
+                variant="outline"
+                size="xs"
+                className="min-w-0 backdrop-blur-sm"
+                onClick={() => lookFrom(preset)}
+              >
+                <span className="truncate">{t(`launcher.preview.views.${preset}`)}</span>
+              </Button>
+            ))}
+          {!walking && (
+            <Button
+              variant="outline"
+              size="icon-sm"
+              className="shrink-0 backdrop-blur-sm"
+              aria-label={t('launcher.preview.views.reset')}
+              title={t('launcher.preview.views.reset')}
+              onClick={() => lookFrom(OPENING_VIEW)}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </Button>
+          )}
         </div>
       )}
       {!busy && (
         <p className="text-muted-foreground pointer-events-none absolute bottom-3 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate text-xs">
-          {t('launcher.preview.hint')}
+          {walking ? t('launcher.preview.walkHint') : t('launcher.preview.hint')}
         </p>
       )}
     </div>

@@ -9,6 +9,7 @@ import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
 import { FloorShadow } from './FloorShadow';
 import { Hangar, hangarSizeFor } from './Hangar';
+import { WalkAround } from './WalkAround';
 import { XPlaneHangar } from './XPlaneHangar';
 import { type BuiltAircraft, buildAircraft } from './buildAircraft';
 import {
@@ -32,6 +33,11 @@ const WIDEST_FIELD_OF_VIEW: Degrees = 65;
 const WALL_CLEARANCE: Meters = 9;
 /** The camera starts where a person standing on the hangar floor would see the aircraft from. */
 const EYE_HEIGHT: Meters = 1.7;
+/** On foot the lens is a person's own view, and comes close enough to read a placard. */
+const WALKING_FIELD_OF_VIEW: Degrees = 60;
+const WALKING_NEAR: Meters = 0.1;
+/** How close to a wall a person on foot gets: clear of the columns that stand out from it. */
+const WALL_STANDOFF: Meters = 2;
 /** The steepest the camera looks down from: nearly overhead. */
 const STEEPEST_PHI: Radians = 0.25;
 /** The roof's trusses hang down to about this share of the hall's height. */
@@ -79,6 +85,8 @@ interface Aircraft3DViewProps {
   wetApron?: boolean;
   /** The view the camera glides to; a new `request` sends it there again. */
   view?: { preset: CameraPreset; request: number };
+  /** The camera is a person walking round the aircraft (see `WalkAround`). */
+  walking?: boolean;
   /** Called once the aircraft is on screen. */
   onReady?: () => void;
 }
@@ -99,6 +107,7 @@ function Scene({
   sunAltitude,
   wetApron = false,
   view,
+  walking = false,
   onReady,
 }: Aircraft3DViewProps) {
   const sky = useMemo(
@@ -257,6 +266,17 @@ function Scene({
     [distance, targetY, ceiling, doorDistance]
   );
   const outsideAt = outsideRadius(cameraFrame);
+  // On foot: the floor between the walls, and the aircraft to walk round.
+  const walkable = useMemo(() => {
+    const [width, depth] = xplaneHangar
+      ? [
+          xplaneHangar.structure.boundsMax[0] - xplaneHangar.structure.boundsMin[0],
+          xplaneHangar.structure.boundsMax[2] - xplaneHangar.structure.boundsMin[2],
+        ]
+      : [hangar.width, hangar.depth];
+    return { halfWidth: width / 2 - WALL_STANDOFF, halfDepth: depth / 2 - WALL_STANDOFF };
+  }, [xplaneHangar, hangar.width, hangar.depth]);
+  const obstacles = useMemo(() => (aircraft ? [aircraft.object] : []), [aircraft]);
   // Where the last glide ended. The controls are let go of for the whole glide and taken up
   // again only once their limits for the place arrived at are in force.
   const [stand, setStand] = useState({ outside: false, arrivals: 0 });
@@ -311,27 +331,37 @@ function Scene({
     <>
       <PerspectiveCamera
         makeDefault
-        fov={fieldOfView}
-        near={reach * 0.02}
+        fov={walking ? WALKING_FIELD_OF_VIEW : fieldOfView}
+        near={walking ? WALKING_NEAR : reach * 0.02}
         far={Math.max(reach * 12, outsideAt === null ? 0 : outsideAt * 2.5)}
         position={[Math.sin(azimuth) * distance, EYE_HEIGHT, -Math.cos(azimuth) * distance]}
       />
-      <OrbitControls
-        makeDefault
-        onChange={sceneChanged}
-        enablePan={false}
-        target={[0, targetY, 0]}
-        minDistance={
-          outside && doorDistance !== null
-            ? doorDistance + DOOR_CLEARANCE
-            : Math.min(reach * 0.35, maxDistance / 2)
-        }
-        maxDistance={outside && outsideAt !== null ? outsideAt * 1.3 : maxDistance}
-        minAzimuthAngle={outside ? Math.PI - OUTSIDE_SWING : -Infinity}
-        maxAzimuthAngle={outside ? -Math.PI + OUTSIDE_SWING : Infinity}
-        minPolarAngle={STEEPEST_PHI}
-        maxPolarAngle={outside ? Math.PI / 2 : lowestAngle}
-      />
+      {walking && (
+        <WalkAround
+          obstacles={obstacles}
+          halfWidth={walkable.halfWidth}
+          halfDepth={walkable.halfDepth}
+          onMoved={sceneChanged}
+        />
+      )}
+      {!walking && (
+        <OrbitControls
+          makeDefault
+          onChange={sceneChanged}
+          enablePan={false}
+          target={[0, targetY, 0]}
+          minDistance={
+            outside && doorDistance !== null
+              ? doorDistance + DOOR_CLEARANCE
+              : Math.min(reach * 0.35, maxDistance / 2)
+          }
+          maxDistance={outside && outsideAt !== null ? outsideAt * 1.3 : maxDistance}
+          minAzimuthAngle={outside ? Math.PI - OUTSIDE_SWING : -Infinity}
+          maxAzimuthAngle={outside ? -Math.PI + OUTSIDE_SWING : Infinity}
+          minPolarAngle={STEEPEST_PHI}
+          maxPolarAngle={outside ? Math.PI / 2 : lowestAngle}
+        />
+      )}
 
       {/* The hangar's surface scans load on their own; the aircraft does not wait for them. */}
       {xplaneHangar ? (

@@ -1791,6 +1791,9 @@
       "extrasNote": "Cada um custa fotogramas.",
       "reflection": "Reflexo no chão",
       "reflectionHint": "O avião refletido no chão selado.",
+      "walk": "Andar à volta",
+      "walkStop": "Parar de andar",
+      "walkHint": "W A S D para andar, arraste para olhar, Shift para apressar, C para agachar",
       "views": {
         "front": "Frente",
         "side": "Lado",

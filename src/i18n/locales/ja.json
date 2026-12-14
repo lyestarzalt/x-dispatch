@@ -1791,6 +1791,9 @@
       "extrasNote": "どれもフレームレートが下がります。",
       "reflection": "床の映り込み",
       "reflectionHint": "磨かれた床に機体が映ります。",
+      "walk": "歩いて見る",
+      "walkStop": "歩くのをやめる",
+      "walkHint": "W A S D で歩く、ドラッグで見回す、Shift で早足、C でしゃがむ",
       "views": {
         "front": "正面",
         "side": "側面",
