@@ -176,6 +176,32 @@ export const ANALYTICS_FLIGHT_REJECTIONS = [
 ] as const;
 export const ANALYTICS_DIALOG_TIME_BUCKETS = ['under_10s', '10_60s', '1_5m', 'over_5m'] as const;
 
+/**
+ * The middle frame time of the 3D aircraft preview while it was turned: 60 fps is under 20 ms,
+ * 30 fps under 35 ms. `none` when the view was never moved.
+ */
+export const ANALYTICS_FRAME_TIME_BUCKETS = [
+  'none',
+  'under_20ms',
+  '20_35ms',
+  '35_50ms',
+  'over_50ms',
+] as const;
+
+/** Who made the graphics card; `software` is a view drawn without one. */
+export const ANALYTICS_GPU_VENDORS = [
+  'apple',
+  'nvidia',
+  'amd',
+  'intel',
+  'software',
+  'other',
+  'unknown',
+] as const;
+
+/** How many pixels the 3D preview draws each frame, in millions. */
+export const ANALYTICS_PIXEL_BUCKETS = ['under_1mp', '1_2mp', '2_4mp', 'over_4mp'] as const;
+
 /** Add-on types the installer recognises. */
 export const ANALYTICS_ADDON_TYPES = [
   'aircraft',
@@ -465,6 +491,9 @@ export type AnalyticsLaunchFailureReason = (typeof ANALYTICS_LAUNCH_FAILURE_REAS
 export type AnalyticsPortHolder = (typeof ANALYTICS_PORT_HOLDERS)[number];
 export type AnalyticsFlightRejection = (typeof ANALYTICS_FLIGHT_REJECTIONS)[number];
 export type AnalyticsDialogTimeBucket = (typeof ANALYTICS_DIALOG_TIME_BUCKETS)[number];
+export type AnalyticsFrameTimeBucket = (typeof ANALYTICS_FRAME_TIME_BUCKETS)[number];
+export type AnalyticsGpuVendor = (typeof ANALYTICS_GPU_VENDORS)[number];
+export type AnalyticsPixelBucket = (typeof ANALYTICS_PIXEL_BUCKETS)[number];
 export type AnalyticsStartupBucket = (typeof ANALYTICS_STARTUP_BUCKETS)[number];
 export type AnalyticsStepBucket = (typeof ANALYTICS_STEP_BUCKETS)[number];
 export type AnalyticsRescanKind = (typeof ANALYTICS_RESCAN_KINDS)[number];
@@ -480,10 +509,16 @@ export type AnalyticsWeatherPreset = (typeof ANALYTICS_WEATHER_PRESETS)[number];
 
 /** Airport idents and aircraft type designators: 2-7 uppercase letters/digits, e.g. EGLL, A320. */
 const CODE_PATTERN = /^[A-Z0-9]{2,7}$/;
+/**
+ * A hardware model name, already cut down to the letters such a name is made of (see
+ * `gpuModel`): no slash, colon or quote, so never a path, and no longer than 48.
+ */
+const MODEL_PATTERN = /^[A-Za-z0-9 .+()-]{2,48}$/;
 
 type Rule =
   | { kind: 'enum'; values: readonly string[]; optional?: boolean }
   | { kind: 'code'; optional?: boolean }
+  | { kind: 'model'; optional?: boolean }
   | { kind: 'boolean' }
   | { kind: 'count'; optional?: boolean };
 
@@ -558,6 +593,33 @@ const EVENT_SCHEMA = {
     /** A launch was tried and failed before the dialog was closed. */
     launch_failed: { kind: 'boolean' },
     time_open: oneOf(ANALYTICS_DIALOG_TIME_BUCKETS),
+  },
+  /**
+   * The 3D aircraft preview was left (back to the picture, dialog closed, flight started or the
+   * app quit): what it showed, how fast it drew and which of its options were on. One per visit
+   * to the 3D view, however many aircraft were looked at. Since 2.25.
+   */
+  preview_3d_closed: {
+    /** `no_model`: the aircraft has no exterior object; `failed`: the view could not be drawn. */
+    outcome: oneOf(['shown', 'no_model', 'failed']),
+    hangar: oneOf(['xplane', 'built']),
+    /** From asking for the first aircraft to it being on screen. */
+    load_time: oneOf(ANALYTICS_STEP_BUCKETS),
+    frame_time: oneOf(ANALYTICS_FRAME_TIME_BUCKETS),
+    /** The graphics card dropped the view at least once. */
+    context_lost: { kind: 'boolean' },
+    high_detail: { kind: 'boolean' },
+    reflection: { kind: 'boolean' },
+    depth_of_field: { kind: 'boolean' },
+    lights: { kind: 'boolean' },
+    walked: { kind: 'boolean' },
+    picture_saved: { kind: 'boolean' },
+    time_open: oneOf(ANALYTICS_DIALOG_TIME_BUCKETS),
+    /** The graphics card that drew it: a frame time means little without it. */
+    gpu_vendor: oneOf(ANALYTICS_GPU_VENDORS),
+    gpu_model: { kind: 'model', optional: true },
+    /** The size of the frame drawn, which the frame time follows. */
+    pixels: oneOf(ANALYTICS_PIXEL_BUCKETS),
   },
   /** Airport panel tab switched to. */
   airport_tab_opened: { tab: oneOf(['info', 'start', 'proc']) },
@@ -811,6 +873,11 @@ function checkValue(
       const code = value.trim().toUpperCase();
       return { ok: CODE_PATTERN.test(code), value: code };
     }
+    case 'model':
+      if (rule.optional && (value === null || value === undefined)) {
+        return { ok: true, value: null };
+      }
+      return { ok: typeof value === 'string' && MODEL_PATTERN.test(value), value: value as string };
   }
 }
 

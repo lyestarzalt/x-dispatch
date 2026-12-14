@@ -12,7 +12,12 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { scanAircraftDirectory } from './acfParser';
+import {
+  acfObjects,
+  isExteriorAcfObject,
+  isGlassAcfObject,
+  scanAircraftDirectory,
+} from './acfParser';
 
 vi.mock('@/lib/utils/logger', () => {
   const noop = () => {};
@@ -172,5 +177,49 @@ describe('engine type', () => {
     const list = await scanAircraftDirectory(TEMP_ROOT);
     expect(list.find((a) => a.name === 'King Air')?.engineType).toBe('TRB_FRE');
     expect(list.find((a) => a.name === 'Glider')?.engineType).toBe('');
+  });
+});
+
+describe('3D objects attached in the .acf', () => {
+  // Lines of Laminar's Cessna 172 SP (X-Plane 12), with one offset changed to check the unit.
+  const CESSNA = [
+    'P _obja/0/_obj_flags 6157',
+    'P _obja/0/_v10_att_file_stl ../Cessna_172SP_cockpit.obj',
+    'P _obja/21/_obj_flags 1080',
+    'P _obja/21/_v10_att_file_stl fuselage.obj',
+    'P _obja/21/_v10_att_x_acf_prt_ref 0.000000000',
+    'P _obja/21/_v10_att_y_acf_prt_ref 1.000000000',
+    'P _obja/21/_v10_att_z_acf_prt_ref -10.000000000',
+    'P _obja/26/_obj_flags 8194',
+    'P _obja/26/_v10_att_file_stl glass_out.obj',
+    'P _obja/27/_obj_flags 3',
+    'P _obja/27/_v10_att_file_stl glass_inn.obj',
+    'P _obja/40/_obj_flags 0',
+    'P acf/_name Cessna 172 SP',
+  ].join('\r\n');
+
+  it('lists each object with its file and its offset in metres', () => {
+    const objects = acfObjects(CESSNA);
+    expect(objects.map((o) => o.file)).toEqual([
+      '../Cessna_172SP_cockpit.obj',
+      'fuselage.obj',
+      'glass_out.obj',
+      'glass_inn.obj',
+    ]);
+    const fuselage = objects[1];
+    expect(fuselage?.offset[0]).toBe(0);
+    expect(fuselage?.offset[1]).toBeCloseTo(0.3048, 6);
+    expect(fuselage?.offset[2]).toBeCloseTo(-3.048, 6);
+  });
+
+  it('keeps the fuselage and outer glass as exterior, drops cockpit objects', () => {
+    const exterior = acfObjects(CESSNA).filter(isExteriorAcfObject);
+    expect(exterior.map((o) => o.file)).toEqual(['fuselage.obj', 'glass_out.obj']);
+  });
+
+  it('knows the outer glass from the paint, though its OBJ does not say so', () => {
+    // 8194 is also what the Lancair Evolution, the Citation X and the 737 give their panes.
+    const glass = acfObjects(CESSNA).filter(isGlassAcfObject);
+    expect(glass.map((o) => o.file)).toEqual(['glass_out.obj']);
   });
 });

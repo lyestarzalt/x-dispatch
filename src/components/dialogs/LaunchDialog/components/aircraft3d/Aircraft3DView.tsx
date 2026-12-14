@@ -1,0 +1,644 @@
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { type EffectComposer as EffectChain, ToneMappingMode } from 'postprocessing';
+import {
+  Group,
+  Spherical,
+  PerspectiveCamera as ThreePerspectiveCamera,
+  Vector2,
+  Vector3,
+} from 'three';
+import { toDegrees, toRadians } from '@/lib/utils/geomath/sphere';
+import logger from '@/lib/utils/loggerRenderer';
+import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
+import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
+import { FloorShadow } from './FloorShadow';
+import { Hangar, hangarSizeFor } from './Hangar';
+import { WalkAround } from './WalkAround';
+import { XPlaneHangar } from './XPlaneHangar';
+import { type BuiltLamps, buildAircraftLamps } from './aircraftLamps';
+import { type BuiltAircraft, buildAircraft } from './buildAircraft';
+import {
+  type CameraFrame,
+  type CameraPose,
+  type CameraPreset,
+  QUARTER_AZIMUTH,
+  outsideRadius,
+  poseBetween,
+  presetPose,
+} from './cameraPresets';
+import { trimEffectChain } from './effectChain';
+import { flashAt } from './lampGlow';
+import { LENS_RADIUS, throughLens } from './lens';
+import { pictureRatioFor, pixelRatioFor } from './pixelBudget';
+import { type PreviewStats, noteCard, noteFrame } from './previewStats';
+import { onDisc, withinPixel } from './sampling';
+import { DAY_SKY, skyAt } from './skyLook';
+import { StillFramePass } from './stillFrame';
+
+const FIELD_OF_VIEW: Degrees = 30;
+/** The widest the lens opens when a wall keeps the camera from stepping back far enough. */
+const WIDEST_FIELD_OF_VIEW: Degrees = 65;
+/** The camera stays this far inside the hangar's walls, clear of the steel frames. */
+const WALL_CLEARANCE: Meters = 9;
+/** The camera starts where a person standing on the hangar floor would see the aircraft from. */
+const EYE_HEIGHT: Meters = 1.7;
+/** On foot the lens is a person's own view, and comes close enough to read a placard. */
+const WALKING_FIELD_OF_VIEW: Degrees = 60;
+const WALKING_NEAR: Meters = 0.1;
+/** How close to a wall a person on foot gets: clear of the columns that stand out from it. */
+const WALL_STANDOFF: Meters = 2;
+/** The steepest the camera looks down from: nearly overhead. */
+const STEEPEST_PHI: Radians = 0.25;
+/** The roof's trusses hang down to about this share of the hall's height. */
+const TRUSS_HEIGHT_SHARE = 0.55;
+/** How long the camera takes to glide to a preset. */
+const GLIDE_S: Seconds = 0.7;
+/** Outside, the camera keeps to the apron in front of the door: this far either side of head-on. */
+const OUTSIDE_SWING: Radians = 0.5;
+/** Outside, the camera comes no closer than this beyond the door. */
+const DOOR_CLEARANCE: Meters = 3;
+/** Draw a frame only when the camera or the scene changed. */
+const FRAME_LOOP = 'demand';
+/** Edges are smoothed by the effect chain's own multisampled buffer. */
+const GL_OPTIONS = { antialias: false, powerPreference: 'high-performance' } as const;
+const AO_QUALITY = 'high';
+/** Only the floor shadow's one-off bake draws shadow maps (see `FloorShadow`): softly. */
+const SHADOW_KIND = 'percentage';
+/** The part of the occlusion pass this view drives (the package ships no types). */
+interface OcclusionPass {
+  enabled: boolean;
+  configuration: { intensity: number; aoSamples: number };
+}
+/** After the effect chain has drawn the frame (it draws at priority 1). */
+const AFTER_EFFECTS = 2;
+/** How long the camera must be still before the full-quality frame is drawn. */
+const SETTLE_MS: Milliseconds = 220;
+const AO_INTENSITY = 3.2;
+/** Rays per pixel of the soft shading at rest: what `AO_QUALITY` sets. */
+const AO_SAMPLES: number = 64;
+/**
+ * And while the camera moves in high detail, where a quarter of them shade a frame that is on
+ * screen for a sixtieth of a second.
+ */
+const AO_SAMPLES_MOVING: number = 16;
+/** The shading fades in over this long once the camera rests, so it does not flash on. */
+const AO_FADE_MS: Milliseconds = 250;
+
+interface Aircraft3DViewProps {
+  model: AircraftModel;
+  /** X-Plane's own hangar; without it the preview builds one. */
+  hangar?: HangarScene | null;
+  /** The hangar door, when the hangar is X-Plane's. */
+  doorOpen?: boolean;
+  /** The hangar's own lamps are on, when the hangar is X-Plane's. */
+  hangarLit?: boolean;
+  /**
+   * Everything on, for a graphics card with room to spare: the screen's full pixel ratio, the
+   * soft shading kept while the camera moves, and the lamps' shadows on the aircraft itself.
+   */
+  highDetail?: boolean;
+  /** The hangar floor mirrors the aircraft. */
+  floorReflection?: boolean;
+  /** The still picture is taken through a wide-open lens (see `throughLens`). */
+  depthOfField?: boolean;
+  /** The aircraft's navigation, beacon, landing and taxi lamps are lit. */
+  lightsOn?: boolean;
+  /** The sun's height where and when the flight starts; midday when left out. */
+  sunAltitude?: Degrees;
+  /** Rain has wetted the apron outside. */
+  wetApron?: boolean;
+  /** The view the camera glides to; a new `request` sends it there again. */
+  view?: { preset: CameraPreset; request: number };
+  /** The camera is a person walking round the aircraft (see `WalkAround`). */
+  walking?: boolean;
+  /** Called once the aircraft is on screen. */
+  onReady?: () => void;
+  /** A new `request` takes the view as a picture, 4K on its long side, once it has settled. */
+  picture?: { request: number };
+  /** The picture as a PNG, or null when the canvas could not give one. */
+  onPicture?: (png: Blob | null) => void;
+  /** Filled with what the visit measures (see `PreviewStats`). */
+  stats?: PreviewStats;
+}
+
+interface SceneProps extends Aircraft3DViewProps {
+  /** The picture asked for is being drawn at its own size: hand it over once it has settled. */
+  takingPicture: boolean;
+}
+
+/** How far from the middle of the hall the camera can go before it nears a wall. */
+function roomAround(hangar: HangarScene): Meters {
+  const [minX, , minZ] = hangar.structure.boundsMin;
+  const [maxX, , maxZ] = hangar.structure.boundsMax;
+  return Math.min(maxX - minX, maxZ - minZ) / 2 - WALL_CLEARANCE;
+}
+
+function Scene({
+  model,
+  hangar: xplaneHangar,
+  doorOpen = false,
+  hangarLit = true,
+  highDetail = false,
+  floorReflection = false,
+  depthOfField = false,
+  lightsOn = false,
+  sunAltitude,
+  wetApron = false,
+  view,
+  walking = false,
+  onReady,
+  onPicture,
+  stats,
+  takingPicture,
+}: SceneProps) {
+  const sky = useMemo(
+    () => (sunAltitude === undefined ? DAY_SKY : skyAt(sunAltitude)),
+    [sunAltitude]
+  );
+  const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+  const getState = useThree((state) => state.get);
+  const [aircraft, setAircraft] = useState<BuiltAircraft | null>(null);
+
+  // A frame with ambient occlusion costs about twice one without (measured on the 737: 29 ms
+  // against 11 ms), so the camera moves without it and it fades back in once the camera rests.
+  // In high detail it stays on throughout.
+  // All of it is done on the pass itself: a React update here redrew the whole scene, and taking
+  // the pass out of the chain rebuilt its shaders, and either froze the view at every pause.
+  // Once the shading is back, the still picture is gathered (see `StillFramePass`).
+  const occlusion = useRef<OcclusionPass | null>(null);
+  const effects = useRef<EffectChain | null>(null);
+  const fade = useRef(1);
+  /** The camera has been still long enough for the still picture to be gathered. */
+  const resting = useRef(false);
+  // Read through a ref, so switching detail does not make `sceneChanged` new and with it
+  // everything that depends on it, the aircraft's build included.
+  const detail = useRef(highDetail);
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const still = useMemo(() => new StillFramePass(), []);
+  const lampSampler = useRef<((sample: number | null) => void) | null>(null);
+  const awaited = useRef(false);
+  const bufferSize = useMemo(() => new Vector2(), []);
+  const focusOn = useMemo(() => new Vector3(), []);
+  const lens = useRef({ open: false, walking: false, targetY: 0 });
+  /** The aircraft's lamps while they are lit, for their beacons and strobes to flash. */
+  const litLamps = useRef<BuiltLamps | null>(null);
+  useEffect(() => () => still.dispose(), [still]);
+
+  // What goes wrong on the graphics card is not a React error, so it is reported from here: a
+  // shader that fails to build is a fault in the preview (once per visit is enough to find it),
+  // a dropped context is the card's or the system's doing and is only counted.
+  useEffect(() => {
+    let reported = false;
+    const { gl: renderer } = getState();
+    renderer.debug.onShaderError = (context, program) => {
+      if (reported) return;
+      reported = true;
+      const reason = context.getProgramInfoLog(program)?.slice(0, 400) ?? '';
+      logger.renderer.error('3D preview shader failed', new Error(`Shader failed: ${reason}`), {
+        gpu: stats?.renderer ?? null,
+      });
+    };
+    if (stats) noteCard(stats, renderer.getContext());
+    const canvas = renderer.domElement;
+    const lost = () => {
+      if (stats) stats.contextLost = true;
+      logger.renderer.warn('3D preview lost its graphics context');
+    };
+    canvas.addEventListener('webglcontextlost', lost);
+    return () => {
+      renderer.debug.onShaderError = null;
+      canvas.removeEventListener('webglcontextlost', lost);
+    };
+  }, [getState, stats]);
+
+  /** The camera or the scene changed: back to plain frames until it has been still a moment. */
+  const sceneChanged = useCallback(() => {
+    resting.current = false;
+    if (occlusion.current) {
+      if (detail.current) occlusion.current.configuration.aoSamples = AO_SAMPLES_MOVING;
+      else occlusion.current.enabled = false;
+    }
+    if (still.gathering) {
+      still.stop();
+      const { camera } = getState();
+      if (camera instanceof ThreePerspectiveCamera) camera.clearViewOffset();
+      lampSampler.current?.(null);
+    }
+    if (settle.current) clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      const pass = occlusion.current;
+      if (!pass) return;
+      resting.current = true;
+      pass.configuration.aoSamples = AO_SAMPLES;
+      if (!pass.enabled) {
+        fade.current = 0;
+        pass.configuration.intensity = 0;
+        pass.enabled = true;
+      }
+      invalidate();
+    }, SETTLE_MS);
+  }, [invalidate, getState, still]);
+  // The picture: the frame that completes the still, at the size the canvas was given for it.
+  const pictureDue = useRef(false);
+  useEffect(() => {
+    pictureDue.current = takingPicture;
+    // The canvas changes size for the picture and back, and neither draws a frame by itself:
+    // the still is gathered afresh at the new size.
+    sceneChanged();
+    invalidate();
+  }, [takingPicture, sceneChanged, invalidate]);
+  // A view that goes away with a picture still owed says so, or its button would wait for ever.
+  useEffect(
+    () => () => {
+      if (pictureDue.current) onPicture?.(null);
+    },
+    [onPicture]
+  );
+  useFrame(() => {
+    if (!pictureDue.current || !still.complete) return;
+    pictureDue.current = false;
+    gl.domElement.toBlob((png) => onPicture?.(png), 'image/png');
+  }, AFTER_EFFECTS);
+
+  // Switching detail: the shading comes back at full strength if it was mid-fade or off.
+  useEffect(() => {
+    detail.current = highDetail;
+    const pass = occlusion.current;
+    if (pass && highDetail) {
+      fade.current = 1;
+      pass.configuration.intensity = AO_INTENSITY;
+      pass.enabled = true;
+    }
+    sceneChanged();
+    invalidate();
+  }, [highDetail, sceneChanged, invalidate]);
+  useEffect(
+    () => () => {
+      if (settle.current) clearTimeout(settle.current);
+    },
+    []
+  );
+  useFrame(({ camera }, deltaS) => {
+    const pass = occlusion.current;
+    // The soft shading is the one effect that reads the scene's depth.
+    if (effects.current) trimEffectChain(effects.current, still, pass?.enabled ?? false);
+    const flashing = litLamps.current?.flashes ? litLamps.current : null;
+    const now = flashAt(performance.now() / 1000);
+    // Moving, the flashes are simply drawn; at rest they stay out of the frames gathered and
+    // are laid over the still picture afterwards (see `StillFramePass`).
+    flashing?.setFlash(now.beacon, now.strobe);
+    if (stats && !resting.current) {
+      noteFrame(stats, deltaS, gl.domElement.width * gl.domElement.height);
+    }
+    if (!pass || !resting.current) return;
+    flashing?.setFlash(false, false);
+    if (fade.current < 1) {
+      fade.current = Math.min(1, fade.current + (deltaS * 1000) / AO_FADE_MS);
+      pass.configuration.intensity = AO_INTENSITY * fade.current;
+      invalidate();
+      return;
+    }
+    // A frame nobody here asked for means something in the scene changed: gather again.
+    if (!still.gathering || (still.complete && !awaited.current)) still.start();
+    awaited.current = false;
+    if (still.complete) {
+      if (!flashing) return;
+      const missing = ([0, 1] as const).find((index) => !still.hasFlash(index));
+      if (missing !== undefined) {
+        flashing.setFlash(missing === 0, missing === 1);
+        still.captureFlash(missing);
+        awaited.current = true;
+        invalidate();
+        return;
+      }
+      still.showFlashes(now.beacon, now.strobe);
+      return;
+    }
+    if (camera instanceof ThreePerspectiveCamera) {
+      const { x: widthPx, y: heightPx } = gl.getDrawingBufferSize(bufferSize);
+      const [x, y] = withinPixel(still.frames);
+      camera.setViewOffset(widthPx, heightPx, x, y, widthPx, heightPx);
+      // Focused on the aircraft; on foot the eye has no one thing to focus on, so no lens.
+      if (lens.current.open && !lens.current.walking) {
+        const focus = camera.position.distanceTo(focusOn.set(0, lens.current.targetY, 0));
+        throughLens(camera, ...onDisc(still.frames, LENS_RADIUS), focus);
+      }
+    }
+    lampSampler.current?.(still.frames);
+    awaited.current = true;
+    invalidate();
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    let built: BuiltAircraft | null = null;
+    void buildAircraft(model, gl.capabilities.getMaxAnisotropy()).then((result) => {
+      if (cancelled) {
+        result.dispose();
+        return;
+      }
+      built = result;
+      setAircraft(result);
+      sceneChanged();
+      invalidate();
+      onReady?.();
+    });
+    return () => {
+      cancelled = true;
+      built?.dispose();
+      setAircraft(null);
+    };
+  }, [model, gl, invalidate, onReady, sceneChanged]);
+
+  const lamps = useMemo(
+    () => (lightsOn ? buildAircraftLamps(model.lights) : null),
+    [lightsOn, model.lights]
+  );
+  useEffect(() => {
+    litLamps.current = lamps;
+    sceneChanged();
+    invalidate();
+    return () => {
+      litLamps.current = null;
+      lamps?.dispose();
+    };
+  }, [lamps, sceneChanged, invalidate]);
+  // A frame at each moment a beacon or a strobe comes on or goes off.
+  useEffect(() => {
+    if (!lamps?.flashes) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const next = () => {
+      awaited.current = true;
+      invalidate();
+      timer = setTimeout(next, flashAt(performance.now() / 1000).forS * 1000 + 1);
+    };
+    next();
+    return () => clearTimeout(timer);
+  }, [lamps, invalidate]);
+  // The aircraft with its lamps, as one thing to place and to keep out of the room's reflections.
+  const parked = useMemo(() => new Group(), []);
+  useEffect(() => {
+    if (!aircraft) return;
+    parked.add(aircraft.object);
+    return () => void parked.remove(aircraft.object);
+  }, [parked, aircraft]);
+  useEffect(() => {
+    if (!lamps) return;
+    parked.add(lamps.object);
+    return () => void parked.remove(lamps.object);
+  }, [parked, lamps]);
+
+  const [minX, minY, minZ] = model.boundsMin;
+  const [maxX, maxY, maxZ] = model.boundsMax;
+  const span = maxX - minX;
+  const height = maxY - minY;
+  const length = maxZ - minZ;
+  // The hangar, the lights and the camera all scale from the aircraft's longer side.
+  const reach = Math.max(span, length);
+  const hangar = hangarSizeFor(reach, height);
+  // The fuselage, not the fin, is what the camera turns about.
+  const targetY = height * 0.3;
+  // Opening or closing the lens, or what it focuses on, takes the still picture again.
+  useEffect(() => {
+    lens.current = { open: depthOfField, walking, targetY };
+    sceneChanged();
+    invalidate();
+  }, [depthOfField, walking, targetY, sceneChanged, invalidate]);
+  // In X-Plane's hangar the camera stays between the walls, whose steel frames would block it.
+  const room = xplaneHangar ? roomAround(xplaneHangar) : Infinity;
+  const maxDistance = Math.min(reach * 1.7, room);
+  // The camera may drop below the aircraft's middle, down to knee height, never under the floor.
+  const lowestAngle = Math.PI / 2 + Math.asin(Math.max(0, targetY - 0.4) / maxDistance);
+  const framingDistance = reach * 1.2;
+  const distance = Math.min(framingDistance, maxDistance);
+  // Standing closer than the framing distance, the lens widens to keep the whole aircraft in.
+  const fieldOfView = Math.min(
+    WIDEST_FIELD_OF_VIEW,
+    toDegrees(2 * Math.atan((Math.tan(toRadians(FIELD_OF_VIEW) / 2) * framingDistance) / distance))
+  );
+  const azimuth = toRadians(QUARTER_AZIMUTH);
+
+  // Presets: the camera glides there with the controls let go of, so the two never fight.
+  // Outside the door the controls get more room and a narrower swing, kept to the apron.
+  const doorDistance = xplaneHangar
+    ? (xplaneHangar.structure.boundsMax[2] - xplaneHangar.structure.boundsMin[2]) / 2
+    : null;
+  const ceiling = xplaneHangar ? xplaneHangar.structure.boundsMax[1] * TRUSS_HEIGHT_SHARE : null;
+  const cameraFrame: CameraFrame = useMemo(
+    () => ({
+      distance,
+      eyeHeight: EYE_HEIGHT,
+      targetY,
+      steepestPhi: STEEPEST_PHI,
+      ceiling,
+      doorDistance,
+    }),
+    [distance, targetY, ceiling, doorDistance]
+  );
+  const outsideAt = outsideRadius(cameraFrame);
+  // On foot: the floor between the walls, and the aircraft to walk round.
+  const walkable = useMemo(() => {
+    const [width, depth] = xplaneHangar
+      ? [
+          xplaneHangar.structure.boundsMax[0] - xplaneHangar.structure.boundsMin[0],
+          xplaneHangar.structure.boundsMax[2] - xplaneHangar.structure.boundsMin[2],
+        ]
+      : [hangar.width, hangar.depth];
+    return { halfWidth: width / 2 - WALL_STANDOFF, halfDepth: depth / 2 - WALL_STANDOFF };
+  }, [xplaneHangar, hangar.width, hangar.depth]);
+  const obstacles = useMemo(() => (aircraft ? [aircraft.object] : []), [aircraft]);
+  // The lamps' own shadows wait for the floor shadow of the aircraft on show (see `FloorShadow`),
+  // which is gathered once per aircraft and again each time the hangar's lamps come back on.
+  const lit = hangarLit || !xplaneHangar;
+  const bake = useMemo(() => ({ aircraft, lit }), [aircraft, lit]);
+  const [gathered, setGathered] = useState<object | null>(null);
+  const shadowGathered = useCallback(() => setGathered(bake), [bake]);
+  // Where the last glide ended. The controls are let go of for the whole glide and taken up
+  // again only once their limits for the place arrived at are in force.
+  const [stand, setStand] = useState({ outside: false, arrivals: 0 });
+  const { outside } = stand;
+  useEffect(() => {
+    const { controls } = getState();
+    if (controls && 'enabled' in controls) controls.enabled = true;
+  }, [stand, getState]);
+  const glide = useRef<{ from: CameraPose; to: CameraPose; elapsedS: Seconds } | null>(null);
+  const glideTo = useRef<CameraPreset | null>(null);
+  const target = useMemo(() => new Vector3(), []);
+  const offset = useMemo(() => new Vector3(), []);
+  const spherical = useMemo(() => new Spherical(), []);
+  const request = view?.request;
+  const preset = view?.preset;
+  useEffect(() => {
+    if (request === undefined || !preset) return;
+    const { camera, controls } = getState();
+    target.set(0, targetY, 0);
+    spherical.setFromVector3(offset.copy(camera.position).sub(target));
+    const to = presetPose(preset, cameraFrame);
+    glide.current = {
+      from: { theta: spherical.theta, phi: spherical.phi, radius: spherical.radius },
+      to,
+      elapsedS: 0,
+    };
+    glideTo.current = preset;
+    if (controls && 'enabled' in controls) controls.enabled = false;
+    invalidate();
+    // Only a new request starts a glide: the frame changing under it does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request]);
+  useFrame((state, deltaS) => {
+    const move = glide.current;
+    if (!move) return;
+    move.elapsedS += deltaS;
+    const done = move.elapsedS >= GLIDE_S;
+    const pose = done ? move.to : poseBetween(move.from, move.to, move.elapsedS / GLIDE_S);
+    target.set(0, targetY, 0);
+    spherical.set(pose.radius, pose.phi, pose.theta);
+    state.camera.position.setFromSpherical(spherical).add(target);
+    state.camera.lookAt(target);
+    sceneChanged();
+    invalidate();
+    if (!done) return;
+    glide.current = null;
+    const arrivedOutside = glideTo.current === 'outside' && outsideAt !== null;
+    setStand((last) => ({ outside: arrivedOutside, arrivals: last.arrivals + 1 }));
+  });
+
+  return (
+    <>
+      <PerspectiveCamera
+        makeDefault
+        fov={walking ? WALKING_FIELD_OF_VIEW : fieldOfView}
+        near={walking ? WALKING_NEAR : reach * 0.02}
+        far={Math.max(reach * 12, outsideAt === null ? 0 : outsideAt * 2.5)}
+        position={[Math.sin(azimuth) * distance, EYE_HEIGHT, -Math.cos(azimuth) * distance]}
+      />
+      {walking && (
+        <WalkAround
+          obstacles={obstacles}
+          halfWidth={walkable.halfWidth}
+          halfDepth={walkable.halfDepth}
+          onMoved={sceneChanged}
+        />
+      )}
+      {!walking && (
+        <OrbitControls
+          makeDefault
+          onChange={sceneChanged}
+          enablePan={false}
+          target={[0, targetY, 0]}
+          minDistance={
+            outside && doorDistance !== null
+              ? doorDistance + DOOR_CLEARANCE
+              : Math.min(reach * 0.35, maxDistance / 2)
+          }
+          maxDistance={outside && outsideAt !== null ? outsideAt * 1.3 : maxDistance}
+          minAzimuthAngle={outside ? Math.PI - OUTSIDE_SWING : -Infinity}
+          maxAzimuthAngle={outside ? -Math.PI + OUTSIDE_SWING : Infinity}
+          minPolarAngle={STEEPEST_PHI}
+          maxPolarAngle={outside ? Math.PI / 2 : lowestAngle}
+        />
+      )}
+
+      {/* The hangar's surface scans load on their own; the aircraft does not wait for them. */}
+      {xplaneHangar ? (
+        <XPlaneHangar
+          scene={xplaneHangar}
+          doorOpen={doorOpen}
+          lampsOn={hangarLit}
+          captureHeight={targetY}
+          aircraft={aircraft ? parked : null}
+          lampSampler={lampSampler}
+          lampShadows={lit && highDetail && gathered === bake}
+          floorReflection={floorReflection}
+          sky={sky}
+          wet={wetApron}
+          onChanged={sceneChanged}
+        />
+      ) : (
+        <Suspense fallback={null}>
+          <Hangar {...hangar} />
+        </Suspense>
+      )}
+
+      {aircraft && (
+        <>
+          {/* Centred on the hangar's lead-in line, wheels on the floor. */}
+          <primitive object={parked} position={[-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2]} />
+          {/* Mounted with the aircraft, so each aircraft gets its own bake. */}
+          {lit && <FloorShadow reach={reach} onGathered={shadowGathered} />}
+        </>
+      )}
+
+      <EffectComposer ref={effects} multisampling={4} enableNormalPass={false}>
+        {/* Soft shading in the gear bays and wing roots: the costliest effect, so only at rest. */}
+        <N8AO
+          ref={occlusion}
+          halfRes
+          aoRadius={reach * 0.035}
+          distanceFalloff={1}
+          intensity={AO_INTENSITY}
+          quality={AO_QUALITY}
+        />
+        <Bloom mipmapBlur luminanceThreshold={1.4} intensity={0.12} />
+        <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+        <Vignette offset={0.25} darkness={0.5} />
+        <primitive object={still} />
+      </EffectComposer>
+    </>
+  );
+}
+
+/**
+ * The aircraft parked in a hangar, turned with the mouse. Draws only when something changes, so an
+ * idle preview costs nothing.
+ */
+export default function Aircraft3DView(props: Aircraft3DViewProps) {
+  // The canvas takes its pixel ratio as a prop and applies it again on every render, so the
+  // budget is worked out here, from the size of the frame the canvas fills.
+  const frame = useRef<HTMLDivElement>(null);
+  const { highDetail = false, picture, onPicture } = props;
+  const [size, setSize] = useState({ widthPx: 1, heightPx: 1 });
+  // A picture is drawn at its own pixel ratio, then the preview goes back to its budget.
+  const [takingPicture, setTakingPicture] = useState(false);
+  const [pictureAsked, setPictureAsked] = useState(picture?.request);
+  if (picture?.request !== pictureAsked) {
+    setPictureAsked(picture?.request);
+    setTakingPicture(true);
+  }
+  const pictureTaken = useCallback(
+    (png: Blob | null) => {
+      setTakingPicture(false);
+      onPicture?.(png);
+    },
+    [onPicture]
+  );
+  const pixelRatio = takingPicture
+    ? pictureRatioFor(size.widthPx, size.heightPx)
+    : pixelRatioFor(size.widthPx, size.heightPx, window.devicePixelRatio, highDetail);
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const fit = () => setSize({ widthPx: element.clientWidth, heightPx: element.clientHeight });
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={frame} className="h-full w-full">
+      <Canvas
+        frameloop={FRAME_LOOP}
+        shadows={SHADOW_KIND}
+        dpr={pixelRatio}
+        gl={GL_OPTIONS}
+        className="h-full w-full"
+      >
+        <Scene {...props} onPicture={pictureTaken} takingPicture={takingPicture} />
+      </Canvas>
+    </div>
+  );
+}

@@ -49,3 +49,6 @@ export type Seconds = Brand<number, 'seconds'>;
 export type Milliseconds = Brand<number, 'milliseconds'>;
 /** A tone or carrier frequency in hertz (a navaid's channel is in MHz or kHz, see `formatFrequency`). */
 export type Hertz = Brand<number, 'hertz'>;
+
+/** Luminous intensity of a light in one direction. */
+export type Candela = Brand<number, 'candela'>;

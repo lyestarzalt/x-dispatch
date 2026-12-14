@@ -76,7 +76,14 @@ export {
 } from './useAppQuery';
 
 // Launch dialog hooks
-export { useAircraftList, useWeatherPresets, useAircraftImage, launchKeys } from './useLaunchQuery';
+export {
+  useAircraftList,
+  useWeatherPresets,
+  useAircraftImage,
+  useAircraftModel,
+  useHangarScene,
+  launchKeys,
+} from './useLaunchQuery';
 
 // Gateway hooks
 export { useGatewayReleasePacks, useGatewayUpdateCheck } from './useGatewayQuery';

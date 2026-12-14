@@ -3,7 +3,9 @@ import * as path from 'path';
 import { mapWithConcurrency } from '@/lib/utils/async';
 import { isDirEntry, isFileEntry } from '@/lib/utils/fsEntries';
 import logger from '@/lib/utils/logger';
+import { METERS_PER_FOOT } from '@/lib/utils/units/constants';
 import type { Aircraft, Livery } from '@/types/aircraft';
+import type { Meters } from '@/types/units';
 
 /** Parallel .acf reads; the files are large, so a small pool overlaps disk
  * I/O without holding many multi-MB strings in memory at once. */
@@ -379,6 +381,75 @@ export function acfXPlaneVersion(content: string): number | null {
   if (!match) return null;
   const major = Math.floor(Number(match[1]) / 100);
   return major > 0 ? major : null;
+}
+
+/** One 3D object attached to an aircraft in its `.acf` (Plane Maker's "Misc Objects"). */
+export interface AcfObject {
+  /** The OBJ file, relative to the aircraft's `objects/` folder. */
+  file: string;
+  /** Where the object's origin sits in aircraft space (x right wing, y up, z tail). */
+  offset: [Meters, Meters, Meters];
+  /** Raw `_obj_flags` bit field. */
+  flags: number;
+}
+
+/**
+ * Bits of `_obj_flags`, read off Laminar's Cessna 172 and Boeing 737-800 (not from documentation):
+ * the cockpit and cabin objects carry bit 1, the broken-airframe pieces carry bit 512. The outer
+ * panes carry bit 8192 on those two and on the Lancair Evolution and the Citation X (all 8194).
+ */
+const OBJECT_FLAG_INTERIOR = 1;
+const OBJECT_FLAG_BROKEN_ONLY = 512;
+const OBJECT_FLAG_GLASS = 8192;
+
+/** The 3D objects an `.acf` attaches (`P _obja/<n>/...` lines), in file order. */
+export function acfObjects(content: string): AcfObject[] {
+  const byIndex = new Map<string, Record<string, string>>();
+  let lineStart = 0;
+  while (lineStart < content.length) {
+    let lineEnd = content.indexOf('\n', lineStart);
+    if (lineEnd === -1) lineEnd = content.length;
+    if (content.startsWith('P _obja/', lineStart)) {
+      const match = content
+        .slice(lineStart, lineEnd)
+        .trimEnd()
+        .match(/^P _obja\/(\d+)\/(\S+)\s+(.*)$/);
+      const [, index, key, value] = match ?? [];
+      if (index !== undefined && key !== undefined && value !== undefined) {
+        const entry = byIndex.get(index) ?? {};
+        entry[key] = value;
+        byIndex.set(index, entry);
+      }
+    }
+    lineStart = lineEnd + 1;
+  }
+  const objects: AcfObject[] = [];
+  for (const entry of byIndex.values()) {
+    const file = entry._v10_att_file_stl;
+    if (!file) continue;
+    objects.push({
+      file: file.replace(/\\/g, '/'),
+      offset: [
+        numProp(entry, '_v10_att_x_acf_prt_ref') * METERS_PER_FOOT,
+        numProp(entry, '_v10_att_y_acf_prt_ref') * METERS_PER_FOOT,
+        numProp(entry, '_v10_att_z_acf_prt_ref') * METERS_PER_FOOT,
+      ],
+      flags: intProp(entry, '_obj_flags'),
+    });
+  }
+  return objects;
+}
+
+/** Seen from outside on an intact aircraft: neither cockpit/cabin nor a broken-airframe piece. */
+export function isExteriorAcfObject(object: AcfObject): boolean {
+  return (
+    (object.flags & OBJECT_FLAG_INTERIOR) === 0 && (object.flags & OBJECT_FLAG_BROKEN_ONLY) === 0
+  );
+}
+
+/** Window glass. Most aircraft say so here only: their OBJ has no `BLEND_GLASS` line. */
+export function isGlassAcfObject(object: AcfObject): boolean {
+  return (object.flags & OBJECT_FLAG_GLASS) !== 0;
 }
 
 async function scanLiveries(acfDir: string, acfBasename: string): Promise<Livery[]> {

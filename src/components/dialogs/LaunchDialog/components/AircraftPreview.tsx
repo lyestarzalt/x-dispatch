@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   ArrowRight,
+  Box,
   Folder,
   Fuel,
   Image as ImageIcon,
@@ -13,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Slider } from '@/components/ui/slider';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { aircraftStudio, aircraftVersionLabel } from '@/lib/utils/aircraftStudio';
 import { formatWeight } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/helpers';
@@ -20,6 +22,7 @@ import { useAircraftImage } from '@/queries';
 import { useLaunchStore } from '@/stores/launchStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { Livery } from '@/types/aircraft';
+import { Aircraft3DPreview } from './aircraft3d/Aircraft3DPreview';
 import {
   LIVERY_GAP,
   LIVERY_PADDING,
@@ -120,6 +123,10 @@ export function AircraftPreview() {
   const setSelectedLivery = useLaunchStore((s) => s.setSelectedLivery);
   const thumbWidth = useLaunchStore((s) => s.liveryThumbWidth);
   const setThumbWidth = useLaunchStore((s) => s.setLiveryThumbWidth);
+  const show3d = useLaunchStore((s) => s.preview3d);
+  const setShow3d = useLaunchStore((s) => s.setPreview3d);
+  // The model is read from the X-Plane folder on this computer, so a remote browser has no 3D view.
+  const canShow3d = !window.appAPI?.isRemoteClient;
 
   // TanStack Query for main aircraft image (fallback)
   const { data: aircraftImage } = useAircraftImage(selectedAircraft?.previewImage ?? null);
@@ -253,8 +260,41 @@ export function AircraftPreview() {
 
         {/* Preview Image with Nav Buttons */}
         <div className="relative min-h-0 flex-1">
-          {currentLivery && (
-            <LiveryPreview livery={currentLivery} fallbackImage={aircraftImage ?? undefined} />
+          {currentLivery &&
+            (show3d && canShow3d ? (
+              <Aircraft3DPreview
+                acfPath={selectedAircraft.path}
+                liveryName={currentLivery.name}
+                fallback={
+                  <LiveryPreview
+                    livery={currentLivery}
+                    fallbackImage={aircraftImage ?? undefined}
+                  />
+                }
+              />
+            ) : (
+              <LiveryPreview livery={currentLivery} fallbackImage={aircraftImage ?? undefined} />
+            ))}
+
+          {canShow3d && (
+            <ToggleGroup
+              type="single"
+              variant="subtle"
+              size="xs"
+              className="absolute right-3 bottom-3 backdrop-blur-sm"
+              value={show3d ? '3d' : 'picture'}
+              // ToggleGroup yields '' when the active item is clicked again: keep the current view.
+              onValueChange={(value) => value && setShow3d(value === '3d')}
+            >
+              <ToggleGroupItem value="picture">
+                <ImageIcon />
+                <span className="truncate">{t('launcher.preview.picture')}</span>
+              </ToggleGroupItem>
+              <ToggleGroupItem value="3d">
+                <Box />
+                <span className="truncate">{t('launcher.preview.model3d')}</span>
+              </ToggleGroupItem>
+            </ToggleGroup>
           )}
 
           {/* Previous/Next Buttons */}

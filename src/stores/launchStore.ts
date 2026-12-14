@@ -22,6 +22,14 @@ import {
 } from '@/components/dialogs/LaunchDialog/weatherTypes';
 import type { Aircraft } from '@/types/aircraft';
 
+/**
+ * What the 3D preview can draw on top of its base look, each at a cost in frame rate:
+ * full resolution with lamp shadows, and the aircraft mirrored in the floor. Depth of field
+ * and the aircraft's own lights cost nothing, and are a matter of taste.
+ */
+export const PREVIEW_EXTRAS = ['highDetail', 'reflection', 'depthOfField', 'lights'] as const;
+export type PreviewExtra = (typeof PREVIEW_EXTRAS)[number];
+
 interface LaunchState {
   // Selection
   selectedAircraftPath: string | null;
@@ -61,8 +69,13 @@ interface LaunchState {
   /** Width of a livery thumbnail in the picker, in CSS pixels (persisted). */
   liveryThumbWidth: number;
 
+  /** The costly extras switched on in the 3D preview; none until asked for (persisted). */
+  previewExtras: PreviewExtra[];
+
   // UI State
   isLaunching: boolean;
+  /** The preview shows the 3D model, not the picture. Back to the picture on close and on launch. */
+  preview3d: boolean;
   launchError: string | null;
 
   // Actions
@@ -97,7 +110,9 @@ interface LaunchState {
   setShowFavoritesOnly: (value: boolean) => void;
   toggleFavorite: (path: string) => void;
   setLiveryThumbWidth: (width: number) => void;
+  setPreviewExtra: (extra: PreviewExtra, on: boolean) => void;
   setIsLaunching: (value: boolean) => void;
+  setPreview3d: (on: boolean) => void;
   setLaunchError: (error: string | null) => void;
   resetConfig: () => void;
 }
@@ -120,6 +135,7 @@ const DEFAULT_CONFIG = {
   filterEngineType: 'all' as EngineType,
   showFavoritesOnly: false,
   isLaunching: false,
+  preview3d: false,
   launchError: null,
 };
 
@@ -132,6 +148,7 @@ export const useLaunchStore = create<LaunchState>()(
       lastAircraftByType: {},
       favorites: [],
       liveryThumbWidth: LIVERY_THUMB_WIDTH.default,
+      previewExtras: [],
 
       addLogbookEntry: (entry) =>
         set((state) => ({
@@ -389,8 +406,15 @@ export const useLaunchStore = create<LaunchState>()(
         })),
 
       setLiveryThumbWidth: (width) => set({ liveryThumbWidth: clampLiveryThumbWidth(width) }),
+      setPreviewExtra: (extra, on) =>
+        set((state) => ({
+          previewExtras: PREVIEW_EXTRAS.filter((each) =>
+            each === extra ? on : state.previewExtras.includes(each)
+          ),
+        })),
 
       setIsLaunching: (value) => set({ isLaunching: value }),
+      setPreview3d: (on) => set({ preview3d: on }),
 
       setLaunchError: (error) => set({ launchError: error }),
 
@@ -404,6 +428,7 @@ export const useLaunchStore = create<LaunchState>()(
         lastAircraftByType: state.lastAircraftByType,
         favorites: state.favorites,
         liveryThumbWidth: state.liveryThumbWidth,
+        previewExtras: state.previewExtras,
         selectedAircraftPath: state.selectedAircraftPath,
         selectedLivery: state.selectedLivery,
         tankPercentages: state.tankPercentages,
@@ -549,9 +574,20 @@ export const useLaunchStore = create<LaunchState>()(
           state.liveryThumbWidth = clampLiveryThumbWidth(state.liveryThumbWidth);
         }
 
+        // v10 → v11: high-detail 3D preview, off until asked for
+        if (version < 11) {
+          state.previewHighDetail = state.previewHighDetail === true;
+        }
+
+        // v11 → v12: the preview's extras as one list, so a new one needs no new field
+        if (version < 12) {
+          state.previewExtras = state.previewHighDetail === true ? ['highDetail'] : [];
+          delete state.previewHighDetail;
+        }
+
         return state as unknown as LaunchState;
       },
-      version: 10,
+      version: 12,
     }
   )
 );
