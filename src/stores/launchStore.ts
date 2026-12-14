@@ -24,9 +24,10 @@ import type { Aircraft } from '@/types/aircraft';
 
 /**
  * What the 3D preview can draw on top of its base look, each at a cost in frame rate:
- * full resolution with lamp shadows, and the aircraft mirrored in the floor.
+ * full resolution with lamp shadows, and the aircraft mirrored in the floor. Depth of field
+ * costs nothing, and is a matter of taste.
  */
-export const PREVIEW_EXTRAS = ['highDetail', 'reflection'] as const;
+export const PREVIEW_EXTRAS = ['highDetail', 'reflection', 'depthOfField'] as const;
 export type PreviewExtra = (typeof PREVIEW_EXTRAS)[number];
 
 interface LaunchState {

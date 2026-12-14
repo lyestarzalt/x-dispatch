@@ -21,8 +21,9 @@ import {
   poseBetween,
   presetPose,
 } from './cameraPresets';
+import { LENS_RADIUS, throughLens } from './lens';
 import { pixelRatioFor } from './pixelBudget';
-import { withinPixel } from './sampling';
+import { onDisc, withinPixel } from './sampling';
 import { DAY_SKY, skyAt } from './skyLook';
 import { StillFramePass } from './stillFrame';
 
@@ -79,6 +80,8 @@ interface Aircraft3DViewProps {
   highDetail?: boolean;
   /** The hangar floor mirrors the aircraft. */
   floorReflection?: boolean;
+  /** The still picture is taken through a wide-open lens (see `throughLens`). */
+  depthOfField?: boolean;
   /** The sun's height where and when the flight starts; midday when left out. */
   sunAltitude?: Degrees;
   /** Rain has wetted the apron outside. */
@@ -104,6 +107,7 @@ function Scene({
   doorOpen = false,
   highDetail = false,
   floorReflection = false,
+  depthOfField = false,
   sunAltitude,
   wetApron = false,
   view,
@@ -137,6 +141,8 @@ function Scene({
   const lampSampler = useRef<((sample: number | null) => void) | null>(null);
   const awaited = useRef(false);
   const bufferSize = useMemo(() => new Vector2(), []);
+  const focusOn = useMemo(() => new Vector3(), []);
+  const lens = useRef({ open: false, walking: false, targetY: 0 });
   useEffect(() => () => still.dispose(), [still]);
 
   /** The camera or the scene changed: back to plain frames until it has been still a moment. */
@@ -197,6 +203,11 @@ function Scene({
       const { x: widthPx, y: heightPx } = gl.getDrawingBufferSize(bufferSize);
       const [x, y] = withinPixel(still.frames);
       camera.setViewOffset(widthPx, heightPx, x, y, widthPx, heightPx);
+      // Focused on the aircraft; on foot the eye has no one thing to focus on, so no lens.
+      if (lens.current.open && !lens.current.walking) {
+        const focus = camera.position.distanceTo(focusOn.set(0, lens.current.targetY, 0));
+        throughLens(camera, ...onDisc(still.frames, LENS_RADIUS), focus);
+      }
     }
     lampSampler.current?.(still.frames);
     awaited.current = true;
@@ -234,6 +245,12 @@ function Scene({
   const hangar = hangarSizeFor(reach, height);
   // The fuselage, not the fin, is what the camera turns about.
   const targetY = height * 0.3;
+  // Opening or closing the lens, or what it focuses on, takes the still picture again.
+  useEffect(() => {
+    lens.current = { open: depthOfField, walking, targetY };
+    sceneChanged();
+    invalidate();
+  }, [depthOfField, walking, targetY, sceneChanged, invalidate]);
   // In X-Plane's hangar the camera stays between the walls, whose steel frames would block it.
   const room = xplaneHangar ? roomAround(xplaneHangar) : Infinity;
   const maxDistance = Math.min(reach * 1.7, room);

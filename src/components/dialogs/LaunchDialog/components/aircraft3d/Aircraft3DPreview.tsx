@@ -81,6 +81,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
   const setExtra = useLaunchStore((s) => s.setPreviewExtra);
   const highDetail = extras.includes('highDetail');
   const floorReflection = extras.includes('reflection');
+  const depthOfField = extras.includes('depthOfField');
   const [shownModel, setShownModel] = useState<unknown>(null);
   const onReady = useCallback(() => setShownModel(model ?? null), [model]);
 
@@ -112,6 +113,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
               doorOpen={doorOpen}
               highDetail={highDetail}
               floorReflection={floorReflection}
+              depthOfField={depthOfField}
               sunAltitude={sunAltitude}
               wetApron={wetApron}
               view={view}
@@ -140,7 +142,6 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
               </Button>
             </PopoverTrigger>
             <PopoverContent side="top" align="start" className="space-y-3 p-3">
-              <p className="text-muted-foreground text-xs">{t('launcher.preview.extrasNote')}</p>
               {PREVIEW_EXTRAS.map((extra) => (
                 <label key={extra} className="flex cursor-pointer items-center gap-3">
                   <span className="min-w-0 flex-1">
