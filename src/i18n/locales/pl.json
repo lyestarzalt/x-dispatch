@@ -2845,7 +2845,7 @@
       "title": "Pomóż ulepszyć X-Dispatch",
       "description": "Udostępniaj anonimowe dane o użytkowaniu, abyśmy wiedzieli, z których funkcji korzystasz i na czym się skupić. Domyślnie wyłączone – możesz to zmienić w każdej chwili w Ustawienia > Wsparcie.",
       "collectedTitle": "Co jest udostępniane",
-      "collected": "Z jakich funkcji, ustawień i opcji lotu korzystasz, jak działa aplikacja (czas uruchamiania, rozmiar okna, błędy), a także wersja aplikacji i X-Plane, system i region.",
+      "collected": "Z jakich funkcji, ustawień i opcji lotu korzystasz, jak działa aplikacja (czas uruchamiania, rozmiar okna, błędy), a także wersja aplikacji i X-Plane, system, karta graficzna i region.",
       "notCollectedTitle": "Nigdy nie udostępniane",
       "notCollected": "Twój adres IP, ścieżki plików, nazwy aplikacji towarzyszących, identyfikator SimBrief ani nic, co wpisujesz.",
       "privacyLink": "Polityka prywatności",

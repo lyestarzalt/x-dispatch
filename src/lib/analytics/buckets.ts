@@ -3,6 +3,7 @@ import {
   type AnalyticsDialogTimeBucket,
   type AnalyticsFmsFormat,
   type AnalyticsFrameTimeBucket,
+  type AnalyticsPixelBucket,
   type AnalyticsScaleBucket,
   type AnalyticsStartupBucket,
   type AnalyticsStepBucket,
@@ -36,6 +37,14 @@ export function frameTimeBucket(ms: number | null): AnalyticsFrameTimeBucket {
   if (ms < 35) return '20_35ms';
   if (ms < 50) return '35_50ms';
   return 'over_50ms';
+}
+
+/** The pixels the 3D preview draws each frame. */
+export function pixelBucket(pixels: number): AnalyticsPixelBucket {
+  if (pixels < 1e6) return 'under_1mp';
+  if (pixels < 2e6) return '1_2mp';
+  if (pixels < 4e6) return '2_4mp';
+  return 'over_4mp';
 }
 
 /** Window width in DIPs (CSS pixels). */

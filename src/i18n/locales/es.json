@@ -2845,7 +2845,7 @@
       "title": "Ayuda a mejorar X-Dispatch",
       "description": "Comparte datos de uso anónimos para que sepamos qué funciones se usan y en qué centrarnos. Está desactivado salvo que lo actives y puedes cambiarlo cuando quieras en Ajustes > Soporte.",
       "collectedTitle": "Qué se comparte",
-      "collected": "Qué funciones, ajustes y opciones de vuelo usas, cómo funciona la app (tiempo de inicio, tamaño de ventana, errores), además de la versión de la app y de X-Plane, el sistema y la región.",
+      "collected": "Qué funciones, ajustes y opciones de vuelo usas, cómo funciona la app (tiempo de inicio, tamaño de ventana, errores), además de la versión de la app y de X-Plane, el sistema, la tarjeta gráfica y la región.",
       "notCollectedTitle": "Nunca se comparte",
       "notCollected": "Tu dirección IP, rutas de archivos, nombres de apps complementarias, ID de SimBrief ni nada de lo que escribas.",
       "privacyLink": "Política de privacidad",

@@ -2845,7 +2845,7 @@
       "title": "Help make X-Dispatch shipshape",
       "description": "Share anonymous usage data so we know which parts o' the ship be used and where to put the crew to work. It stays furled unless ye hoist it, and ye can change yer mind any time in Settings > Support.",
       "collectedTitle": "What be shared",
-      "collected": "Which features, settings an' flight options ye use, how the app sails (startup time, window size, errors), plus app an' X-Plane version, OS an' home waters.",
+      "collected": "Which features, settings an' flight options ye use, how the app sails (startup time, window size, errors), plus app an' X-Plane version, OS, graphics card an' home waters.",
       "notCollectedTitle": "Never shared",
       "notCollected": "Yer IP address, file paths, companion app names, SimBrief ID or anythin' ye type.",
       "privacyLink": "Privacy articles",

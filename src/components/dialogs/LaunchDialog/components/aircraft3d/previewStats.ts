@@ -11,14 +11,26 @@ export interface PreviewStats {
   frameMs: Milliseconds[];
   /** The graphics card dropped the view. */
   contextLost: boolean;
+  /** The graphics card as the browser names it, when it does. */
+  renderer: string | null;
+  /** How many pixels the last frame noted was drawn at. */
+  pixels: number;
 }
 
 export function createPreviewStats(): PreviewStats {
-  return { frameMs: [], contextLost: false };
+  return { frameMs: [], contextLost: false, renderer: null, pixels: 0 };
+}
+
+/** Notes the graphics card drawing the view, as the browser names it. */
+export function noteCard(stats: PreviewStats, context: WebGLRenderingContext): void {
+  const names = context.getExtension('WEBGL_debug_renderer_info');
+  const name: unknown = names ? context.getParameter(names.UNMASKED_RENDERER_WEBGL) : null;
+  stats.renderer = typeof name === 'string' ? name : null;
 }
 
 /** Notes the time since the frame before, when both belong to one movement. */
-export function noteFrame(stats: PreviewStats, deltaS: Seconds): void {
+export function noteFrame(stats: PreviewStats, deltaS: Seconds, pixels: number): void {
+  stats.pixels = pixels;
   if (deltaS <= 0 || deltaS > LONGEST_FRAME_S || stats.frameMs.length >= MOST_SAMPLES) return;
   stats.frameMs.push(deltaS * 1000);
 }

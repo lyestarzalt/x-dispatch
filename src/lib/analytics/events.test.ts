@@ -313,6 +313,9 @@ describe('tablet access events', () => {
       walked: false,
       picture_saved: true,
       time_open: 'under_10s',
+      gpu_vendor: 'nvidia',
+      gpu_model: 'NVIDIA GeForce RTX 3070',
+      pixels: '2_4mp',
     };
     expect(sanitizeEvent('preview_3d_closed', visit)?.properties).toEqual(visit);
     expect(sanitizeEvent('preview_3d_closed', { ...visit, frame_time: 31.4 })).toBeNull();

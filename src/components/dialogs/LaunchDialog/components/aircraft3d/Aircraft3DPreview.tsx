@@ -26,7 +26,13 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { usePageHide } from '@/hooks/usePageHide';
-import { dialogTimeBucket, frameTimeBucket, stepBucket } from '@/lib/analytics/buckets';
+import {
+  dialogTimeBucket,
+  frameTimeBucket,
+  pixelBucket,
+  stepBucket,
+} from '@/lib/analytics/buckets';
+import { gpuModel, gpuVendor } from '@/lib/analytics/gpu';
 import { sunAltitudeAt } from '@/lib/solar/phase';
 import { trackEvent, useAircraftModel, useHangarScene } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
@@ -145,6 +151,9 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
       walked: seen.walked,
       picture_saved: saved,
       time_open: dialogTimeBucket(elapsedMs),
+      gpu_vendor: gpuVendor(stats.renderer),
+      gpu_model: gpuModel(stats.renderer),
+      pixels: pixelBucket(stats.pixels),
     });
   }, [stats, visitOpenedAt]);
   useEffect(() => reportVisit, [reportVisit]);

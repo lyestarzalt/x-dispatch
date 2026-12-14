@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
+import { type EffectComposer as EffectChain, ToneMappingMode } from 'postprocessing';
 import {
   Group,
   Spherical,
@@ -29,10 +29,11 @@ import {
   poseBetween,
   presetPose,
 } from './cameraPresets';
+import { trimEffectChain } from './effectChain';
 import { flashAt } from './lampGlow';
 import { LENS_RADIUS, throughLens } from './lens';
 import { pictureRatioFor, pixelRatioFor } from './pixelBudget';
-import { type PreviewStats, noteFrame } from './previewStats';
+import { type PreviewStats, noteCard, noteFrame } from './previewStats';
 import { onDisc, withinPixel } from './sampling';
 import { DAY_SKY, skyAt } from './skyLook';
 import { StillFramePass } from './stillFrame';
@@ -162,6 +163,7 @@ function Scene({
   // the pass out of the chain rebuilt its shaders, and either froze the view at every pause.
   // Once the shading is back, the still picture is gathered (see `StillFramePass`).
   const occlusion = useRef<OcclusionPass | null>(null);
+  const effects = useRef<EffectChain | null>(null);
   const fade = useRef(1);
   /** The camera has been still long enough for the still picture to be gathered. */
   const resting = useRef(false);
@@ -189,8 +191,11 @@ function Scene({
       if (reported) return;
       reported = true;
       const reason = context.getProgramInfoLog(program)?.slice(0, 400) ?? '';
-      logger.renderer.error('3D preview shader failed', new Error(`Shader failed: ${reason}`));
+      logger.renderer.error('3D preview shader failed', new Error(`Shader failed: ${reason}`), {
+        gpu: stats?.renderer ?? null,
+      });
     };
+    if (stats) noteCard(stats, renderer.getContext());
     const canvas = renderer.domElement;
     const lost = () => {
       if (stats) stats.contextLost = true;
@@ -268,12 +273,16 @@ function Scene({
   );
   useFrame(({ camera }, deltaS) => {
     const pass = occlusion.current;
+    // The soft shading is the one effect that reads the scene's depth.
+    if (effects.current) trimEffectChain(effects.current, still, pass?.enabled ?? false);
     const flashing = litLamps.current?.flashes ? litLamps.current : null;
     const now = flashAt(performance.now() / 1000);
     // Moving, the flashes are simply drawn; at rest they stay out of the frames gathered and
     // are laid over the still picture afterwards (see `StillFramePass`).
     flashing?.setFlash(now.beacon, now.strobe);
-    if (stats && !resting.current) noteFrame(stats, deltaS);
+    if (stats && !resting.current) {
+      noteFrame(stats, deltaS, gl.domElement.width * gl.domElement.height);
+    }
     if (!pass || !resting.current) return;
     flashing?.setFlash(false, false);
     if (fade.current < 1) {
@@ -553,7 +562,7 @@ function Scene({
         </>
       )}
 
-      <EffectComposer multisampling={4} enableNormalPass={false}>
+      <EffectComposer ref={effects} multisampling={4} enableNormalPass={false}>
         {/* Soft shading in the gear bays and wing roots: the costliest effect, so only at rest. */}
         <N8AO
           ref={occlusion}
