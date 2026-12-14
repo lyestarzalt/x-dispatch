@@ -294,6 +294,9 @@ function Scene({
     return { halfWidth: width / 2 - WALL_STANDOFF, halfDepth: depth / 2 - WALL_STANDOFF };
   }, [xplaneHangar, hangar.width, hangar.depth]);
   const obstacles = useMemo(() => (aircraft ? [aircraft.object] : []), [aircraft]);
+  // The lamps' own shadows wait for the floor shadow of the aircraft on show (see `FloorShadow`).
+  const [shadowFor, setShadowFor] = useState<BuiltAircraft | null>(null);
+  const shadowGathered = useCallback(() => setShadowFor(aircraft), [aircraft]);
   // Where the last glide ended. The controls are let go of for the whole glide and taken up
   // again only once their limits for the place arrived at are in force.
   const [stand, setStand] = useState({ outside: false, arrivals: 0 });
@@ -388,7 +391,7 @@ function Scene({
           captureHeight={targetY}
           aircraft={aircraft?.object ?? null}
           lampSampler={lampSampler}
-          lampShadows={highDetail}
+          lampShadows={highDetail && shadowFor === aircraft}
           floorReflection={floorReflection}
           sky={sky}
           wet={wetApron}
@@ -408,7 +411,7 @@ function Scene({
             position={[-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2]}
           />
           {/* Mounted with the aircraft, so each aircraft gets its own bake. */}
-          <FloorShadow reach={reach} />
+          <FloorShadow reach={reach} onGathered={shadowGathered} />
         </>
       )}
 

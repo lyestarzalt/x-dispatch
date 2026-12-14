@@ -1,5 +1,6 @@
-import { memo } from 'react';
+import { type ElementRef, memo, useRef } from 'react';
 import { AccumulativeShadows, RandomizedLight } from '@react-three/drei';
+import { useFrame } from '@react-three/fiber';
 import type { Meters } from '@/types/units';
 
 /**
@@ -20,6 +21,11 @@ const LIFT: Meters = 0.012;
 interface FloorShadowProps {
   /** The aircraft's longer side. */
   reach: Meters;
+  /**
+   * Called once the shadow is gathered. Until then each of its lights holds a shadow texture
+   * in every material, which leaves no room for the lamps' own shadows (16 textures in all).
+   */
+  onGathered?: () => void;
 }
 
 /**
@@ -28,9 +34,18 @@ interface FloorShadowProps {
  * over the first frames after the aircraft arrives, from lights placed where the lamps hang, and
  * kept as a picture on the floor: after that it costs nothing to draw.
  */
-export const FloorShadow = memo(function FloorShadow({ reach }: FloorShadowProps) {
+export const FloorShadow = memo(function FloorShadow({ reach, onGathered }: FloorShadowProps) {
+  const shadows = useRef<ElementRef<typeof AccumulativeShadows>>(null);
+  const told = useRef(false);
+  useFrame(() => {
+    // `count` is the frames gathered so far; the frame after the last, its lights are put away.
+    if (told.current || (shadows.current?.count ?? 0) < FRAMES) return;
+    told.current = true;
+    onGathered?.();
+  });
   return (
     <AccumulativeShadows
+      ref={shadows}
       temporal
       frames={FRAMES}
       resolution={SHADOW_PX}
