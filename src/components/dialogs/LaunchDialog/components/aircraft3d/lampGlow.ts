@@ -83,6 +83,18 @@ export interface LampCard {
 }
 
 /**
+ * A landing or taxi light aimed more steeply than this at the ground is a retractable one folded
+ * away (the 737's, under its wing roots, face the floor until they swing out). The preview does
+ * not swing them out, and a folded lamp is dark.
+ */
+const STOWED_AIM_Y = -0.85;
+
+/** Whether a lamp is folded away, facing the ground (see `STOWED_AIM_Y`). */
+export function isStowed({ kind, direction }: AircraftLight): boolean {
+  return (kind === 'landing' || kind === 'taxi') && !!direction && direction[1] < STOWED_AIM_Y;
+}
+
+/**
  * What to draw for the lamps. A lamp declared on its own is one card, heart and glare. An LED
  * lamp is declared diode by diode (the RV-10's landing lights are fifteen a side, 2 to 5 cm
  * apart): every diode keeps its own heart where the aircraft puts it, and the lamp gets one
@@ -92,6 +104,7 @@ export interface LampCard {
 export function lampCards(lights: AircraftLight[]): LampCard[] {
   const lamps: AircraftLight[][] = [];
   for (const light of lights) {
+    if (isStowed(light)) continue;
     const lamp = lamps.find((diodes) => diodes[0] && sameLamp(diodes[0], light));
     if (lamp) lamp.push(light);
     else lamps.push([light]);

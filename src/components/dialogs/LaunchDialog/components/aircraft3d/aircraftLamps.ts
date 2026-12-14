@@ -38,6 +38,12 @@ const BEAM_EDGE = 0.12;
  * airliner's landing and taxi lights are within it.
  */
 const MOST_BEAMS = 8;
+/**
+ * A landing light is made to be seen from miles away: at the exposure the hall's own lamps are
+ * drawn at, one would burn the floor white as far as the door. A camera cannot hold both, so the
+ * beams are drawn five stops down, the brightest thing on the floor without burning it.
+ */
+const BEAM_SHARE = 1 / 32;
 /** Which of the two flashing sets a card belongs to: 0 steady, 1 beacon, 2 strobe. */
 const FLASH_SET: Partial<Record<LampCard['kind'], number>> = { beacon: 1, strobe: 2 };
 
@@ -103,7 +109,7 @@ function beamOf(card: LampCard): SpotLight | null {
   const brightest = Math.max(...card.color, 1e-6);
   const spot = new SpotLight(
     new Color(...card.color).multiplyScalar(1 / brightest),
-    card.intensity * EXPOSURE,
+    card.intensity * EXPOSURE * BEAM_SHARE,
     0,
     Math.min(Math.acos(Math.min(1, Math.max(0, card.coneCos))), WIDEST_BEAM),
     BEAM_EDGE_SOFTNESS
@@ -117,9 +123,9 @@ function beamOf(card: LampCard): SpotLight | null {
 /**
  * The aircraft's lamps lit: glowing cards that always face the camera (see `lampCards`), in each
  * lamp's own colour, bright enough at the heart to bloom, and dimmed from outside its beam. All
- * of them are one draw. The landing and taxi lights also light the hall, at the candela the
- * aircraft gives them on the scale the hangar's own lamps use, and without shadows: the beam
- * leaves a lamp set inside the wing as if its lens were open. Position lights, beacons and
+ * of them are one draw. The landing and taxi lights also light the hall, from the candela the
+ * aircraft gives them (see `BEAM_SHARE`), and without shadows: the beam leaves a lamp set inside
+ * the wing as if its lens were open. A lamp folded away stays dark (see `isStowed`). Position lights, beacons and
  * strobes are thousands of times weaker and light nothing.
  */
 export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {

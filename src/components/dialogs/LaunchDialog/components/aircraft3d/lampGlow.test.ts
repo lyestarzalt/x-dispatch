@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AircraftLight } from '@/types/aircraftModel';
-import { flashAt, glowOf, lampCards } from './lampGlow';
+import { flashAt, glowOf, isStowed, lampCards } from './lampGlow';
 
 const lamp = (given: Partial<AircraftLight>): AircraftLight => ({
   kind: 'landing',
@@ -75,5 +75,26 @@ describe('lampCards', () => {
     ]);
     expect(cards).toHaveLength(4);
     expect(cards.every((card) => card.heart > 0 && card.glare > 0)).toBe(true);
+  });
+});
+
+describe('isStowed', () => {
+  // The 737-800's retractable landing light under the left wing root, folded: 738lights.obj.
+  const folded = lamp({ intensity: 765000, direction: [-0.39, -0.92, -0.07] });
+  // Its fixed one in the wing root, aimed down the runway.
+  const fixed = lamp({ intensity: 765000, direction: [-0.03, -0.06, -1] });
+
+  it('tells a landing light folded to face the ground from one aimed ahead', () => {
+    expect(isStowed(folded)).toBe(true);
+    expect(isStowed(fixed)).toBe(false);
+  });
+
+  it('leaves alone a lamp that shines down by design or all round', () => {
+    expect(isStowed(lamp({ kind: 'beacon', direction: [0, -1, 0] }))).toBe(false);
+    expect(isStowed(lamp({ direction: null, coneCos: -1 }))).toBe(false);
+  });
+
+  it('draws nothing for a folded lamp', () => {
+    expect(lampCards([folded, fixed])).toHaveLength(1);
   });
 });
