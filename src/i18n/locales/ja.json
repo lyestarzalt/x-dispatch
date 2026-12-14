@@ -1786,7 +1786,15 @@
       "openDoor": "格納庫の扉を開く",
       "closeDoor": "格納庫の扉を閉じる",
       "highDetail": "高精細",
-      "highDetailHint": "フル解像度と機体へのランプの影。高性能なグラフィックカードが必要です。"
+      "highDetailHint": "フル解像度と機体へのランプの影。高性能なグラフィックカードが必要です。",
+      "views": {
+        "front": "正面",
+        "side": "側面",
+        "rear": "後方",
+        "top": "上面",
+        "outside": "屋外",
+        "reset": "視点をリセット"
+      }
     },
     "specs": {
       "emptyWeight": "空虚重量",

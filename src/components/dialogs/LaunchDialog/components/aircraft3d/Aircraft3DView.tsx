@@ -3,27 +3,44 @@ import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
-import { PerspectiveCamera as ThreePerspectiveCamera, Vector2 } from 'three';
+import { Spherical, PerspectiveCamera as ThreePerspectiveCamera, Vector2, Vector3 } from 'three';
 import { toDegrees, toRadians } from '@/lib/utils/geomath/sphere';
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
-import type { Degrees, Meters, Milliseconds } from '@/types/units';
+import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
 import { FloorShadow } from './FloorShadow';
 import { Hangar, hangarSizeFor } from './Hangar';
 import { XPlaneHangar } from './XPlaneHangar';
 import { type BuiltAircraft, buildAircraft } from './buildAircraft';
+import {
+  type CameraFrame,
+  type CameraPose,
+  type CameraPreset,
+  QUARTER_AZIMUTH,
+  outsideRadius,
+  poseBetween,
+  presetPose,
+} from './cameraPresets';
 import { pixelRatioFor } from './pixelBudget';
 import { withinPixel } from './sampling';
 import { StillFramePass } from './stillFrame';
 
-/** Where the camera starts: off the nose. 0 looks at the nose head-on. */
-const START_AZIMUTH: Degrees = 35;
 const FIELD_OF_VIEW: Degrees = 30;
 /** The widest the lens opens when a wall keeps the camera from stepping back far enough. */
 const WIDEST_FIELD_OF_VIEW: Degrees = 65;
 /** The camera stays this far inside the hangar's walls, clear of the steel frames. */
-const WALL_CLEARANCE: Meters = 5;
+const WALL_CLEARANCE: Meters = 9;
 /** The camera starts where a person standing on the hangar floor would see the aircraft from. */
 const EYE_HEIGHT: Meters = 1.7;
+/** The steepest the camera looks down from: nearly overhead. */
+const STEEPEST_PHI: Radians = 0.25;
+/** The roof's trusses hang down to about this share of the hall's height. */
+const TRUSS_HEIGHT_SHARE = 0.55;
+/** How long the camera takes to glide to a preset. */
+const GLIDE_S: Seconds = 0.7;
+/** Outside, the camera keeps to the apron in front of the door: this far either side of head-on. */
+const OUTSIDE_SWING: Radians = 0.5;
+/** Outside, the camera comes no closer than this beyond the door. */
+const DOOR_CLEARANCE: Meters = 3;
 /** Draw a frame only when the camera or the scene changed. */
 const FRAME_LOOP = 'demand';
 /** Edges are smoothed by the effect chain's own multisampled buffer. */
@@ -53,6 +70,8 @@ interface Aircraft3DViewProps {
    * soft shading kept while the camera moves, and the lamps' shadows on the aircraft itself.
    */
   highDetail?: boolean;
+  /** The view the camera glides to; a new `request` sends it there again. */
+  view?: { preset: CameraPreset; request: number };
   /** Called once the aircraft is on screen. */
   onReady?: () => void;
 }
@@ -69,6 +88,7 @@ function Scene({
   hangar: xplaneHangar,
   doorOpen = false,
   highDetail = false,
+  view,
   onReady,
 }: Aircraft3DViewProps) {
   const gl = useThree((state) => state.gl);
@@ -203,7 +223,75 @@ function Scene({
     WIDEST_FIELD_OF_VIEW,
     toDegrees(2 * Math.atan((Math.tan(toRadians(FIELD_OF_VIEW) / 2) * framingDistance) / distance))
   );
-  const azimuth = toRadians(START_AZIMUTH);
+  const azimuth = toRadians(QUARTER_AZIMUTH);
+
+  // Presets: the camera glides there with the controls let go of, so the two never fight.
+  // Outside the door the controls get more room and a narrower swing, kept to the apron.
+  const doorDistance = xplaneHangar
+    ? (xplaneHangar.structure.boundsMax[2] - xplaneHangar.structure.boundsMin[2]) / 2
+    : null;
+  const ceiling = xplaneHangar ? xplaneHangar.structure.boundsMax[1] * TRUSS_HEIGHT_SHARE : null;
+  const cameraFrame: CameraFrame = useMemo(
+    () => ({
+      distance,
+      eyeHeight: EYE_HEIGHT,
+      targetY,
+      steepestPhi: STEEPEST_PHI,
+      ceiling,
+      doorDistance,
+    }),
+    [distance, targetY, ceiling, doorDistance]
+  );
+  const outsideAt = outsideRadius(cameraFrame);
+  // Where the last glide ended. The controls are let go of for the whole glide and taken up
+  // again only once their limits for the place arrived at are in force.
+  const [stand, setStand] = useState({ outside: false, arrivals: 0 });
+  const { outside } = stand;
+  useEffect(() => {
+    const { controls } = getState();
+    if (controls && 'enabled' in controls) controls.enabled = true;
+  }, [stand, getState]);
+  const glide = useRef<{ from: CameraPose; to: CameraPose; elapsedS: Seconds } | null>(null);
+  const glideTo = useRef<CameraPreset | null>(null);
+  const target = useMemo(() => new Vector3(), []);
+  const offset = useMemo(() => new Vector3(), []);
+  const spherical = useMemo(() => new Spherical(), []);
+  const request = view?.request;
+  const preset = view?.preset;
+  useEffect(() => {
+    if (request === undefined || !preset) return;
+    const { camera, controls } = getState();
+    target.set(0, targetY, 0);
+    spherical.setFromVector3(offset.copy(camera.position).sub(target));
+    const to = presetPose(preset, cameraFrame);
+    glide.current = {
+      from: { theta: spherical.theta, phi: spherical.phi, radius: spherical.radius },
+      to,
+      elapsedS: 0,
+    };
+    glideTo.current = preset;
+    if (controls && 'enabled' in controls) controls.enabled = false;
+    invalidate();
+    // Only a new request starts a glide: the frame changing under it does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request]);
+  useFrame((state, deltaS) => {
+    const move = glide.current;
+    if (!move) return;
+    move.elapsedS += deltaS;
+    const done = move.elapsedS >= GLIDE_S;
+    const pose = done ? move.to : poseBetween(move.from, move.to, move.elapsedS / GLIDE_S);
+    target.set(0, targetY, 0);
+    spherical.set(pose.radius, pose.phi, pose.theta);
+    state.camera.position.setFromSpherical(spherical).add(target);
+    state.camera.lookAt(target);
+    sceneChanged();
+    invalidate();
+    if (!done) return;
+    glide.current = null;
+    const arrivedOutside = glideTo.current === 'outside' && outsideAt !== null;
+    setStand((last) => ({ outside: arrivedOutside, arrivals: last.arrivals + 1 }));
+  });
 
   return (
     <>
@@ -211,7 +299,7 @@ function Scene({
         makeDefault
         fov={fieldOfView}
         near={reach * 0.02}
-        far={reach * 12}
+        far={Math.max(reach * 12, outsideAt === null ? 0 : outsideAt * 2.5)}
         position={[Math.sin(azimuth) * distance, EYE_HEIGHT, -Math.cos(azimuth) * distance]}
       />
       <OrbitControls
@@ -219,10 +307,16 @@ function Scene({
         onChange={sceneChanged}
         enablePan={false}
         target={[0, targetY, 0]}
-        minDistance={Math.min(reach * 0.35, maxDistance / 2)}
-        maxDistance={maxDistance}
-        minPolarAngle={0.25}
-        maxPolarAngle={lowestAngle}
+        minDistance={
+          outside && doorDistance !== null
+            ? doorDistance + DOOR_CLEARANCE
+            : Math.min(reach * 0.35, maxDistance / 2)
+        }
+        maxDistance={outside && outsideAt !== null ? outsideAt * 1.3 : maxDistance}
+        minAzimuthAngle={outside ? Math.PI - OUTSIDE_SWING : -Infinity}
+        maxAzimuthAngle={outside ? -Math.PI + OUTSIDE_SWING : Infinity}
+        minPolarAngle={STEEPEST_PHI}
+        maxPolarAngle={outside ? Math.PI / 2 : lowestAngle}
       />
 
       {/* The hangar's surface scans load on their own; the aircraft does not wait for them. */}

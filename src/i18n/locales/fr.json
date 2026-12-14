@@ -1786,7 +1786,15 @@
       "openDoor": "Ouvrir la porte du hangar",
       "closeDoor": "Fermer la porte du hangar",
       "highDetail": "Haute qualité",
-      "highDetailHint": "Pleine résolution et ombres des lampes sur l'avion. Demande une carte graphique puissante."
+      "highDetailHint": "Pleine résolution et ombres des lampes sur l'avion. Demande une carte graphique puissante.",
+      "views": {
+        "front": "Avant",
+        "side": "Côté",
+        "rear": "Arrière",
+        "top": "Dessus",
+        "outside": "Extérieur",
+        "reset": "Réinitialiser la vue"
+      }
     },
     "specs": {
       "emptyWeight": "Masse à vide",

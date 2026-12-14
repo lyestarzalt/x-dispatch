@@ -1786,7 +1786,15 @@
       "openDoor": "Hangartor öffnen",
       "closeDoor": "Hangartor schließen",
       "highDetail": "Hohe Details",
-      "highDetailHint": "Volle Auflösung und Lampenschatten auf dem Flugzeug. Braucht eine starke Grafikkarte."
+      "highDetailHint": "Volle Auflösung und Lampenschatten auf dem Flugzeug. Braucht eine starke Grafikkarte.",
+      "views": {
+        "front": "Vorne",
+        "side": "Seite",
+        "rear": "Hinten",
+        "top": "Oben",
+        "outside": "Außen",
+        "reset": "Ansicht zurücksetzen"
+      }
     },
     "specs": {
       "emptyWeight": "Leergewicht",

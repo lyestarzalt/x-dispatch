@@ -1786,7 +1786,15 @@
       "openDoor": "Open the hangar hatch",
       "closeDoor": "Batten the hangar hatch",
       "highDetail": "Fine detail",
-      "highDetailHint": "Full sharpness an' lamp shadows on the vessel. Needs a mighty graphics card, arr."
+      "highDetailHint": "Full sharpness an' lamp shadows on the vessel. Needs a mighty graphics card, arr.",
+      "views": {
+        "front": "Bow",
+        "side": "Broadside",
+        "rear": "Stern",
+        "top": "Crow's nest",
+        "outside": "Outside",
+        "reset": "Reset yer view"
+      }
     },
     "specs": {
       "emptyWeight": "Bare",

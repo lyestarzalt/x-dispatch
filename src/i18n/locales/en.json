@@ -1786,7 +1786,15 @@
       "openDoor": "Open hangar door",
       "closeDoor": "Close hangar door",
       "highDetail": "High detail",
-      "highDetailHint": "Full resolution and lamp shadows on the aircraft. Needs a strong graphics card."
+      "highDetailHint": "Full resolution and lamp shadows on the aircraft. Needs a strong graphics card.",
+      "views": {
+        "front": "Front",
+        "side": "Side",
+        "rear": "Rear",
+        "top": "Top",
+        "outside": "Outside",
+        "reset": "Reset view"
+      }
     },
     "specs": {
       "emptyWeight": "Empty",

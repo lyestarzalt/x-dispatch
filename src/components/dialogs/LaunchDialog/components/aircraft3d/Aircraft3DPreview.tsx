@@ -1,12 +1,19 @@
 import { type ReactNode, Suspense, lazy, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DoorClosed, DoorOpen, Sparkles } from 'lucide-react';
+import { DoorClosed, DoorOpen, RotateCcw, Sparkles } from 'lucide-react';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Toggle } from '@/components/ui/toggle';
 import { useAircraftModel, useHangarScene } from '@/queries';
 import { useLaunchStore } from '@/stores/launchStore';
+import type { CameraPreset } from './cameraPresets';
+
+/** The views offered as buttons, in the order shown; `outside` needs X-Plane's hangar. */
+const VIEW_BUTTONS = ['front', 'side', 'rear', 'top', 'outside'] as const;
+
+/** The view the preview opens on, and the one the reset button goes back to. */
+const OPENING_VIEW: CameraPreset = 'quarter';
 
 // three.js and the scene are loaded only when a pilot first asks for the 3D view.
 const Aircraft3DView = lazy(() => import('./Aircraft3DView'));
@@ -28,6 +35,17 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
   // never builds the stand-in hangar first and swaps.
   const { data: hangar, isPending: hangarPending } = useHangarScene(true);
   const [doorOpen, setDoorOpen] = useState(false);
+  const [view, setView] = useState<{ preset: CameraPreset; request: number }>();
+  const lookFrom = (preset: CameraPreset) => {
+    // The outside view looks in through the door, so the door opens for it.
+    if (preset === 'outside') setDoorOpen(true);
+    setView((last) => ({ preset, request: (last?.request ?? 0) + 1 }));
+  };
+  const toggleDoor = () => {
+    // Shutting the door on a camera standing outside would leave it facing a wall.
+    if (doorOpen && view?.preset === 'outside') lookFrom(OPENING_VIEW);
+    setDoorOpen(!doorOpen);
+  };
   const highDetail = useLaunchStore((s) => s.previewHighDetail);
   const setHighDetail = useLaunchStore((s) => s.setPreviewHighDetail);
   const [shownModel, setShownModel] = useState<unknown>(null);
@@ -60,6 +78,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
               hangar={hangar}
               doorOpen={doorOpen}
               highDetail={highDetail}
+              view={view}
               onReady={onReady}
             />
           </Suspense>
@@ -69,12 +88,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
       {!busy && (
         <div className="absolute bottom-3 left-3 flex max-w-[40%] min-w-0 gap-2">
           {hangar && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="min-w-0"
-              onClick={() => setDoorOpen((open) => !open)}
-            >
+            <Button variant="outline" size="sm" className="min-w-0" onClick={toggleDoor}>
               {doorOpen ? <DoorClosed className="h-4 w-4" /> : <DoorOpen className="h-4 w-4" />}
               <span className="truncate">
                 {doorOpen ? t('launcher.preview.closeDoor') : t('launcher.preview.openDoor')}
@@ -92,6 +106,31 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
             <Sparkles />
             <span className="truncate">{t('launcher.preview.highDetail')}</span>
           </Toggle>
+        </div>
+      )}
+      {!busy && (
+        <div className="absolute top-3 right-3 flex max-w-[calc(100%-1.5rem)] min-w-0 gap-1">
+          {VIEW_BUTTONS.filter((preset) => preset !== 'outside' || hangar).map((preset) => (
+            <Button
+              key={preset}
+              variant="outline"
+              size="xs"
+              className="min-w-0 backdrop-blur-sm"
+              onClick={() => lookFrom(preset)}
+            >
+              <span className="truncate">{t(`launcher.preview.views.${preset}`)}</span>
+            </Button>
+          ))}
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="shrink-0 backdrop-blur-sm"
+            aria-label={t('launcher.preview.views.reset')}
+            title={t('launcher.preview.views.reset')}
+            onClick={() => lookFrom(OPENING_VIEW)}
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </Button>
         </div>
       )}
       {!busy && (

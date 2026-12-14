@@ -1786,7 +1786,15 @@
       "openDoor": "Abrir puerta del hangar",
       "closeDoor": "Cerrar puerta del hangar",
       "highDetail": "Alto detalle",
-      "highDetailHint": "Resolución completa y sombras de las lámparas sobre el avión. Requiere una tarjeta gráfica potente."
+      "highDetailHint": "Resolución completa y sombras de las lámparas sobre el avión. Requiere una tarjeta gráfica potente.",
+      "views": {
+        "front": "Frente",
+        "side": "Lado",
+        "rear": "Atrás",
+        "top": "Arriba",
+        "outside": "Exterior",
+        "reset": "Restablecer vista"
+      }
     },
     "specs": {
       "emptyWeight": "Peso vacío",

@@ -1786,7 +1786,15 @@
       "openDoor": "Otwórz wrota hangaru",
       "closeDoor": "Zamknij wrota hangaru",
       "highDetail": "Wysoka jakość",
-      "highDetailHint": "Pełna rozdzielczość i cienie lamp na samolocie. Wymaga mocnej karty graficznej."
+      "highDetailHint": "Pełna rozdzielczość i cienie lamp na samolocie. Wymaga mocnej karty graficznej.",
+      "views": {
+        "front": "Przód",
+        "side": "Bok",
+        "rear": "Tył",
+        "top": "Góra",
+        "outside": "Z zewnątrz",
+        "reset": "Resetuj widok"
+      }
     },
     "specs": {
       "emptyWeight": "Masa własna",
