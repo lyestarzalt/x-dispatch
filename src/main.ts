@@ -2976,6 +2976,26 @@ function registerIpcHandlers() {
     }
   });
 
+  handle('launcher:getApronScenery', async (_, belt: unknown) => {
+    const xplanePath = dataManager.getXPlanePath();
+    if (!xplanePath) return null;
+    const startedAt = Date.now();
+    try {
+      const { loadApronScenery, DEFAULT_SCENERY_DIR, TREE_BELTS } =
+        await import('./lib/aircraftModel/loadApronScenery');
+      const known = TREE_BELTS.find((name) => name === belt);
+      if (!known) return null;
+      const scenery = await loadApronScenery(path.resolve(xplanePath, DEFAULT_SCENERY_DIR), known);
+      logger.launcher.info(
+        `3D preview apron (${known}): ${scenery ? `${Math.round(scenery.triangleCount)} triangles in ${scenery.parts.length} parts` : 'not in this installation'} in ${Date.now() - startedAt} ms`
+      );
+      return scenery;
+    } catch (error) {
+      logger.launcher.warn('3D preview apron failed:', error);
+      return null;
+    }
+  });
+
   // X-Plane API handlers (REST + WebSocket)
   // REST goes through main process to avoid CORS issues with localhost
   handle('xplaneService:setPort', async (_, port: unknown) => {

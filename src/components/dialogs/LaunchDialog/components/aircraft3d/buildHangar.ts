@@ -13,9 +13,11 @@ import {
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import type { AircraftModel, HangarLight, HangarScene } from '@/types/aircraftModel';
 import type { Meters } from '@/types/units';
+import { buildApronLamps } from './apronLamps';
+import { buildBirds } from './birds';
 import { buildAircraft } from './buildAircraft';
 import { type PairedLamp, pairLamps } from './hangarLamps';
-import { buildOutdoors } from './outdoors';
+import { type FallingUniforms, type OutsideAir, buildOutdoors } from './outdoors';
 import { onDisc } from './sampling';
 import type { SkyLook } from './skyLook';
 import { leafTravel, splitDoor } from './splitDoor';
@@ -78,6 +80,12 @@ export interface BuiltHangar {
   setDoor: (open: number) => void;
   /** The hour outside (see `SkyLook`) and whether the apron is wet. */
   setSky: (sky: SkyLook, wet: boolean) => void;
+  /** The wind, the rain and the snow outside. */
+  setAir: (air: OutsideAir) => void;
+  /** The rain and snow outside, for the apron's scenery to draw over itself. */
+  falling: FallingUniforms;
+  /** Moves what moves outside (cloud, rain, birds) on to this many seconds. */
+  setTime: (seconds: number) => void;
   /**
    * Lamps are lit in pairs to keep a moving frame cheap (see `pairLamps`). For a still picture
    * built from many frames, each numbered frame instead lights from one real lamp of every pair,
@@ -278,6 +286,24 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
   const outdoors = buildOutdoors(-size.depth / 2, size);
   object.add(outdoors.object);
   disposables.push(outdoors);
+  const birds = buildBirds(-size.depth / 2);
+  object.add(birds.object);
+  disposables.push(birds);
+  const taxiLamps = buildApronLamps(-size.depth / 2);
+  object.add(taxiLamps.object);
+  disposables.push(taxiLamps);
+  // Birds stay down in rain and snow.
+  let fairWeather = true;
+  let lastSky: SkyLook | null = null;
+  const setAir = (air: OutsideAir) => {
+    outdoors.setAir(air);
+    fairWeather = air.rain === 0 && air.snow === 0;
+    if (lastSky) birds.setSky(lastSky, fairWeather);
+  };
+  const setTime = (seconds: number) => {
+    outdoors.setTime(seconds);
+    birds.setTime(seconds);
+  };
 
   // The sun: one beam across the whole hall, shut out by the hall itself except at the door.
   // Its shadow map is drawn only when the sun, the door or the aircraft changes.
@@ -325,6 +351,9 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
   };
   const setSky = (sky: SkyLook, wet: boolean) => {
     outdoors.setSky(sky, wet);
+    lastSky = sky;
+    birds.setSky(sky, fairWeather);
+    taxiLamps.setSky(sky);
     // What the door looks out at: sky above the horizon, lit apron below it.
     const height = Math.max(0, sky.sunDirection[1]);
     daylight.color
@@ -384,6 +413,9 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     sampleLamps,
     setLampShadows,
     letSunIn,
+    setAir,
+    setTime,
+    falling: outdoors.falling,
     refreshLampShadows,
     setLamps,
     lampFaces,

@@ -82,6 +82,7 @@ export {
   useAircraftImage,
   useAircraftModel,
   useHangarScene,
+  useApronScenery,
   launchKeys,
 } from './useLaunchQuery';
 

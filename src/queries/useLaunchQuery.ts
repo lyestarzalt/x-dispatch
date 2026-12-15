@@ -10,6 +10,7 @@ export const launchKeys = {
   aircraftModel: (path: string, livery: string) =>
     ['launch', 'aircraftModel', path, livery] as const,
   hangarScene: ['launch', 'hangarScene'] as const,
+  apronScenery: (belt: string) => ['launch', 'apronScenery', belt] as const,
 };
 
 /** The installed aircraft, scanned from the X-Plane folder. */
@@ -69,6 +70,21 @@ export function useHangarScene(enabled: boolean) {
   return useQuery({
     queryKey: launchKeys.hangarScene,
     queryFn: (): Promise<HangarScene | null> => window.launcherAPI.getHangarScene(),
+    enabled,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+}
+
+/**
+ * What stands outside X-Plane's hangar in the 3D preview (parked aircraft, equipment, trees of
+ * the given belt), read once per belt and kept for the session. Null when the installation has
+ * none of it.
+ */
+export function useApronScenery(belt: string, enabled: boolean) {
+  return useQuery({
+    queryKey: launchKeys.apronScenery(belt),
+    queryFn: (): Promise<AircraftModel | null> => window.launcherAPI.getApronScenery(belt),
     enabled,
     staleTime: Infinity,
     gcTime: Infinity,

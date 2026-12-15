@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultWeatherConfig } from '@/components/dialogs/LaunchDialog/weatherTypes';
-import { cloudCover, flightInstant, isWetWeather } from './flightConditions';
+import { cloudCover, flightInstant, isWetWeather, outsideAir } from './flightConditions';
 import { FEW_CLOUDS } from './skyLook';
 
 describe('flightInstant', () => {
@@ -54,5 +54,35 @@ describe('isWetWeather', () => {
   it('follows the ground state of custom weather', () => {
     const custom = { ...base.custom, terrain_state: 'lightly_puddly' as const };
     expect(isWetWeather({ ...base, mode: 'custom', custom })).toBe(true);
+  });
+});
+
+describe('outsideAir', () => {
+  const base = createDefaultWeatherConfig();
+
+  it('is still and dry in live weather, which is not known here', () => {
+    expect(outsideAir({ ...base, mode: 'real' }, 0)).toEqual({ rain: 0, snow: 0, wind: [0, 0] });
+  });
+
+  it('rains in rain and snows on snowy ground', () => {
+    expect(outsideAir({ ...base, mode: 'preset', preset: 'rainy' }, 0).rain).toBe(0.5);
+    const snowy = outsideAir({ ...base, mode: 'preset', preset: 'snowy' }, 0);
+    expect(snowy.rain).toBe(0);
+    expect(snowy.snow).toBeGreaterThan(0);
+  });
+
+  it('blows the wind away from where it comes from, as the aircraft sees it', () => {
+    const wind = [
+      { ...base.custom.wind[0]!, altitude_ft: 0, speed_kts: 19.4384, direction_deg: 270 },
+    ];
+    const custom = { ...base.custom, wind };
+    // From the west, nose north: it blows towards the right wing, +x.
+    const north = outsideAir({ ...base, mode: 'custom', custom }, 0).wind;
+    expect(north[0]).toBeCloseTo(10);
+    expect(north[1]).toBeCloseTo(0);
+    // Nose west, into the wind: it blows towards the tail, +z.
+    const west = outsideAir({ ...base, mode: 'custom', custom }, 270).wind;
+    expect(west[0]).toBeCloseTo(0);
+    expect(west[1]).toBeCloseTo(10);
   });
 });

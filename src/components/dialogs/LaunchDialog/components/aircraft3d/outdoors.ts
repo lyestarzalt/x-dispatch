@@ -10,6 +10,7 @@ import {
   RGBAFormat,
   ShaderMaterial,
   SphereGeometry,
+  Vector2,
   Vector3,
 } from 'three';
 import { toRadians } from '@/lib/utils/geomath/sphere';
@@ -18,12 +19,28 @@ import { PHASE_GLSL, SKY_VIEW, SUN_RADIUS } from './atmosphere';
 import type { SkyLook } from './skyLook';
 
 /** How much of the light that falls on them these send back, by colour. */
-const APRON = new Color('#8d9094');
+export const APRON = new Color('#8d9094');
 const TREES = new Color('#5f6b62');
-const GRASS = new Color('#7f8a6c');
+export const GRASS = new Color('#7f8a6c');
 const TAXI_LINE = new Color('#c9a227');
+/** Taxiway lights after dark: green along the lead-in line, blue round the apron's edge. */
+export const LEAD_IN_LIGHT = new Color('#3dff7a');
+export const EDGE_LIGHT = new Color('#3a6bff');
+/** A green light every so often along the lead-in line. */
+export const LEAD_IN_LIGHT_SPACING: Meters = 15;
+/** A blue light every so often round the apron's edge, as an angle seen from the door. */
+export const EDGE_LIGHT_SPACING_RAD = 0.08;
+/**
+ * The cloud layer is drawn a unit overhead; this turns the wind's metres into that unit, a few
+ * times faster than a layer at 1500 m would drift, so that it is seen to move at all.
+ */
+const CLOUD_DRIFT = 3 / 1500;
 /** The sodium floodlights on the hangar's front wall, seen on the apron once it is dark. */
 const FLOODLIGHT = new Color('#ffb46a');
+/** The apron runs this far out from the door; grass beyond. */
+export const APRON_REACH: Meters = 195;
+/** The camera sees this far, past the last of the trees round the apron. */
+export const SCENERY_REACH: Meters = 900;
 /** Concrete apron slabs are cast in squares about this size. */
 const SLAB: Meters = 7.5;
 /**
@@ -43,8 +60,42 @@ void main() {
 	gl_Position.z = gl_Position.w;
 }
 `;
+/**
+ * Rain and snow as every outdoor surface draws them over itself: streaks or flakes laid out on
+ * the picture, not in the world, so they join up across the sky, the ground and what stands on
+ * it, and the hall's inside stays dry.
+ */
+export const FALLING_GLSL = /* glsl */ `
+uniform float time;
+uniform float rain;
+uniform float snow;
+uniform float slant;
+float fallingHash( vec2 cell ) {
+	return fract( sin( dot( cell, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+}
+// How bright the streak or flake over this pixel is; each column of the picture has its own.
+float fallingGlint() {
+	vec2 at = gl_FragCoord.xy + vec2( gl_FragCoord.y * slant, 0.0 );
+	if ( snow > 0.0 ) {
+		vec2 cell = vec2( at.x / 14.0, ( at.y + time * ( 60.0 + 40.0 * fallingHash( vec2( floor( at.x / 14.0 ), 5.0 ) ) ) ) / 14.0 );
+		vec2 within = fract( cell ) - 0.5 + 0.3 * ( vec2( fallingHash( floor( cell ) ), fallingHash( floor( cell ) + 9.0 ) ) - 0.5 );
+		return 0.5 * step( fallingHash( floor( cell ) + 2.0 ), 0.25 * snow ) * ( 1.0 - smoothstep( 0.05, 0.16, length( within ) ) );
+	}
+	if ( rain <= 0.0 ) return 0.0;
+	float column = floor( at.x / 3.0 );
+	float fall = fract( ( at.y + time * ( 1100.0 + 500.0 * fallingHash( vec2( column, 1.0 ) ) ) ) / 260.0 + fallingHash( vec2( column, 2.0 ) ) );
+	return 0.12 * step( fallingHash( vec2( column, 3.0 ) ), 0.35 * rain ) * smoothstep( 0.0, 0.04, fall ) * ( 1.0 - smoothstep( 0.04, 0.22, fall ) );
+}
+`;
+/** The uniforms `FALLING_GLSL` reads; one set is shared by everything drawn outdoors. */
+export type FallingUniforms = Record<'time' | 'rain' | 'snow' | 'slant', { value: number }>;
+/** Snow lying on the grass. */
+const SNOW = new Color('#dfe4ea');
 const FRAGMENT = /* glsl */ `
 #define SLAB ${SLAB.toFixed(1)}
+#define APRON_REACH ${APRON_REACH.toFixed(1)}
+#define LEAD_IN_SPACING ${LEAD_IN_LIGHT_SPACING.toFixed(1)}
+#define EDGE_SPACING ${EDGE_LIGHT_SPACING_RAD.toFixed(3)}
 #define TABLE_WIDTH ${SKY_VIEW.width.toFixed(1)}
 #define TABLE_HEIGHT ${SKY_VIEW.height.toFixed(1)}
 #define DISC_SINE ${DISC_SINE.toFixed(6)}
@@ -62,11 +113,16 @@ uniform float dark;
 uniform vec3 apron;
 uniform vec3 trees;
 uniform vec3 grass;
+uniform vec3 snowCover;
 uniform vec3 taxiLine;
 uniform float doorZ;
 uniform vec3 hall;
 uniform vec3 floodlight;
 uniform float wet;
+uniform vec2 drift;
+${FALLING_GLSL}
+uniform vec3 leadInLight;
+uniform vec3 edgeLight;
 varying vec3 vDirection;
 ${PHASE_GLSL}
 // How much of a pixel a line covers, fading out where it gets thinner than a pixel.
@@ -130,7 +186,7 @@ void main() {
 		color = clearSky( direction );
 		// Flat-bottomed cloud on a layer overhead: scattered when there is little of it, a deck
 		// from horizon to horizon when the sky is covered.
-		vec2 overhead = direction.xz / ( direction.y + 0.08 );
+		vec2 overhead = direction.xz / ( direction.y + 0.08 ) - drift;
 		float puff = 0.6 * noise( overhead * 0.9 ) + 0.3 * noise( overhead * 2.3 + 4.0 ) + 0.1 * noise( overhead * 6.1 );
 		float from = mix( 0.85, -0.4, cover );
 		float clouded = smoothstep( from, from + 0.35, puff ) * mix( smoothstep( 0.0, 0.12, direction.y ), 1.0, cover );
@@ -177,14 +233,47 @@ void main() {
 		float pool = dark * exp( - length( ground - vec2( 0.0, doorZ ) ) / 11.0 );
 		lit += color * floodlight * 0.22 * pool;
 		color = mix( lit, horizon, sheet * ( 0.06 + 0.5 * glance ) );
+		// After dark, taxiway lights: green down the lead-in line, blue round the apron's edge.
+		// Each is a point with a small glow on the concrete round it.
+		if ( dark > 0.35 ) {
+			vec2 fromDoor = ground - vec2( 0.0, doorZ );
+			float outM = length( fromDoor );
+			vec2 onLine = vec2( ground.x, ( fract( fromDoor.y / LEAD_IN_SPACING ) - 0.5 ) * LEAD_IN_SPACING );
+			float toLine = length( onLine ) + step( 0.0, fromDoor.y ) * 1e3 + step( APRON_REACH, outM ) * 1e3;
+			float bearing = atan( fromDoor.x, - fromDoor.y );
+			float spoke = EDGE_SPACING;
+			float toEdge = length( vec2( outM - APRON_REACH, ( fract( bearing / spoke ) - 0.5 ) * spoke * outM ) );
+			float lamps = smoothstep( 0.35, 0.6, dark ) * near;
+			color += leadInLight * lamps * ( 2.0 * exp( - toLine * toLine * 30.0 ) + 0.05 * exp( - toLine * 1.6 ) );
+			color += edgeLight * smoothstep( 0.35, 0.6, dark ) * ( 3.0 * exp( - toEdge * toEdge * 12.0 ) + 0.08 * exp( - toEdge * 1.2 ) );
+		}
 		// Grass beyond the apron, then haze up to the trees.
 		vec3 open = ( onGround + ambient ) / 3.1415927;
-		color = mix( color, grass * open, smoothstep( 110.0, 130.0, reach ) );
+		color = mix( color, mix( grass, snowCover, step( 0.001, snow ) ) * open, smoothstep( APRON_REACH - 15.0, APRON_REACH, length( ground - vec2( 0.0, doorZ ) ) ) );
 		color = mix( color, mix( trees * open, horizon, 0.5 ), smoothstep( 150.0, 900.0, reach ) );
+	}
+	// Rain and snow fall between the eye and everything out there: first as a veil that takes
+	// the distance away, then as streaks or flakes, each column of the picture with its own.
+	float falling = max( rain, snow );
+	if ( falling > 0.0 ) {
+		color = mix( color, horizon, 0.45 * falling * smoothstep( -0.3, 0.05, direction.y ) );
+		color += ( ambient / 3.1415927 + cloud ) * fallingGlint();
 	}
 	gl_FragColor = vec4( color, 1.0 );
 }
 `;
+
+/** What the air outside is doing: all of it only moves the picture, none of it lights it. */
+export interface OutsideAir {
+  /** How hard it rains, 0 to 1. */
+  rain: number;
+  /** How hard it snows, 0 to 1. */
+  snow: number;
+  /** Where the wind blows to over the ground, metres a second: x across the door, z into the hall. */
+  wind: [number, number];
+}
+
+export const STILL_AIR: OutsideAir = { rain: 0, snow: 0, wind: [0, 0] };
 
 /** One of the sky's tables as a texture the shader reads between the cells of. */
 function tableTexture(): DataTexture {
@@ -226,8 +315,19 @@ export function buildOutdoors(
   object: Mesh;
   /** The hour's look, and whether rain has wetted the apron. */
   setSky: (sky: SkyLook, wet: boolean) => void;
+  setAir: (air: OutsideAir) => void;
+  /** Moves the cloud and the rain on to this many seconds after the hall was built. */
+  setTime: (seconds: number) => void;
+  /** The rain and snow, for whatever else is drawn out there (see `FALLING_GLSL`). */
+  falling: FallingUniforms;
   dispose: () => void;
 } {
+  const falling: FallingUniforms = {
+    time: { value: 0 },
+    rain: { value: 0 },
+    snow: { value: 0 },
+    slant: { value: 0 },
+  };
   const geometry = new SphereGeometry(1, 32, 16);
   const air = tableTexture();
   const haze = tableTexture();
@@ -245,9 +345,14 @@ export function buildOutdoors(
       dark: { value: 0 },
       floodlight: { value: FLOODLIGHT },
       wet: { value: 0 },
+      ...falling,
+      drift: { value: new Vector2(0, 0) },
+      leadInLight: { value: LEAD_IN_LIGHT },
+      edgeLight: { value: EDGE_LIGHT },
       apron: { value: APRON },
       trees: { value: TREES },
       grass: { value: GRASS },
+      snowCover: { value: SNOW },
       taxiLine: { value: TAXI_LINE },
       doorZ: { value: doorZ },
       hall: { value: new Vector3(hall.width / 2, hall.height, hall.depth) },
@@ -262,8 +367,21 @@ export function buildOutdoors(
   // After the hall, so the pixels the hall covers are never shaded.
   object.renderOrder = 1;
   const { uniforms } = material;
+  let wind: [number, number] = [0, 0];
   return {
     object,
+    falling,
+    setAir: (air) => {
+      wind = air.wind;
+      falling.rain.value = air.rain;
+      falling.snow.value = air.snow;
+      // Rain leans with the wind across the picture, up to about 20 degrees.
+      falling.slant.value = Math.max(-0.36, Math.min(0.36, air.wind[0] / 25));
+    },
+    setTime: (seconds) => {
+      falling.time.value = seconds;
+      uniforms.drift?.value.set(wind[0] * seconds * CLOUD_DRIFT, wind[1] * seconds * CLOUD_DRIFT);
+    },
     setSky: (sky, wet) => {
       fill(air, sky.air);
       fill(haze, sky.haze);

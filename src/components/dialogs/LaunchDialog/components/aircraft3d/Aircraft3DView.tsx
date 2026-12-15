@@ -32,6 +32,7 @@ import {
 import { trimEffectChain } from './effectChain';
 import { flashAt } from './lampGlow';
 import { LENS_RADIUS, throughLens } from './lens';
+import { type OutsideAir, SCENERY_REACH } from './outdoors';
 import { pictureRatioFor, pixelRatioFor } from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
 import { onDisc, withinPixel } from './sampling';
@@ -91,6 +92,8 @@ interface Aircraft3DViewProps {
   model: AircraftModel;
   /** X-Plane's own hangar; without it the preview builds one. */
   hangar?: HangarScene | null;
+  /** What stands outside X-Plane's hangar; left out, the apron is bare. */
+  apron?: AircraftModel | null;
   /** The hangar door, when the hangar is X-Plane's. */
   doorOpen?: boolean;
   /** The hangar's own lamps are on, when the hangar is X-Plane's. */
@@ -110,6 +113,8 @@ interface Aircraft3DViewProps {
   sun?: SunPlace;
   /** How much of the sky is cloud, 0 to 1; a few clouds when left out. */
   cloudCover?: number;
+  /** The wind, rain and snow outside; still and dry when left out. */
+  air?: OutsideAir;
   /** Rain has wetted the apron outside. */
   wetApron?: boolean;
   /** The view the camera glides to; a new `request` sends it there again. */
@@ -141,6 +146,7 @@ function roomAround(hangar: HangarScene): Meters {
 function Scene({
   model,
   hangar: xplaneHangar,
+  apron,
   doorOpen = false,
   hangarLit = true,
   highDetail = false,
@@ -150,6 +156,7 @@ function Scene({
   sun,
   cloudCover,
   wetApron = false,
+  air,
   view,
   walking = false,
   onReady,
@@ -513,7 +520,7 @@ function Scene({
         makeDefault
         fov={walking ? WALKING_FIELD_OF_VIEW : fieldOfView}
         near={walking ? WALKING_NEAR : reach * 0.02}
-        far={Math.max(reach * 12, outsideAt === null ? 0 : outsideAt * 2.5)}
+        far={Math.max(reach * 12, SCENERY_REACH)}
         position={[Math.sin(azimuth) * distance, EYE_HEIGHT, -Math.cos(azimuth) * distance]}
       />
       {walking && (
@@ -554,9 +561,12 @@ function Scene({
           lampSampler={lampSampler}
           lampShadows={lit && highDetail && gathered === bake}
           sunShadows={gathered === bake}
+          apron={apron}
           floorReflection={floorReflection}
           sky={sky}
           wet={wetApron}
+          air={air}
+          frozen={resting}
           onChanged={sceneChanged}
         />
       ) : (

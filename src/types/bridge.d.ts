@@ -350,6 +350,9 @@ declare global {
         liveryName: string
       ) => Promise<import('@/types/aircraftModel').AircraftModel | null>;
       getHangarScene: () => Promise<import('@/types/aircraftModel').HangarScene | null>;
+      getApronScenery: (
+        belt: string
+      ) => Promise<import('@/types/aircraftModel').AircraftModel | null>;
     };
     flightPlanAPI: {
       /** The plan every device shows; null until a renderer has pushed one. */

@@ -115,7 +115,7 @@ function decodeDds(data: Uint8Array): Texture | null {
   return texture;
 }
 
-async function decodeTexture(
+export async function decodeTexture(
   source: AircraftModelTexture,
   srgb: boolean,
   anisotropy: number

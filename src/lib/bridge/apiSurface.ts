@@ -312,6 +312,7 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       getAircraftModel: (acfPath: string, liveryName: string) =>
         t.invoke('launcher:getAircraftModel', acfPath, liveryName),
       getHangarScene: () => t.invoke('launcher:getHangarScene'),
+      getApronScenery: (belt: string) => t.invoke('launcher:getApronScenery', belt),
     },
 
     flightPlanAPI: {
