@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The real sun in the 3D aircraft preview.** It stands where it will at your stand or runway at the hour you chose, shines in through the open hangar door and throws the aircraft's shadow across the floor.
+
+### Changed
+
+- **The sky behind the hangar door now comes from a model of the atmosphere instead of a painted gradient.** Its colours at noon, dusk and night, the sun's disc, the hangar's shadow on the apron and the cloud cover of the chosen weather all follow from it.
+
 ## [2.25.0] - 2026-12-14
 
 ### Added

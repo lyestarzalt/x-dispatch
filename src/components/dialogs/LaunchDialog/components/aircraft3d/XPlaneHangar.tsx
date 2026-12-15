@@ -16,7 +16,7 @@ import { ConcreteFloor } from './ConcreteFloor';
 import { type BuiltHangar, HANGAR_SKY, buildHangar } from './buildHangar';
 import { type Radiance, adapt, exposureFor, meanRadiance } from './metering';
 import { clearReflectionRoom, setReflectionRoom } from './roomReflections';
-import { DAY_SKY, type SkyLook } from './skyLook';
+import type { SkyLook } from './skyLook';
 
 /** How long the door takes to run from shut to open. */
 const DOOR_TRAVEL_S: Seconds = 3;
@@ -42,11 +42,13 @@ interface XPlaneHangarProps {
   aircraft: Object3D | null;
   /** Filled with the hangar's lamp sampler (see `BuiltHangar.sampleLamps`) while it stands. */
   lampSampler?: { current: ((sample: number | null) => void) | null };
-  /** The hour outside and whether the apron is wet; midday and dry when left out. */
-  sky?: SkyLook;
+  /** The hour outside, and whether the apron is wet (dry when left out). */
+  sky: SkyLook;
   wet?: boolean;
   /** The lamps shadow the aircraft itself (see `BuiltHangar.setLampShadows`). */
   lampShadows?: boolean;
+  /** The sun may shine in through the door (see `BuiltHangar.letSunIn`). */
+  sunShadows?: boolean;
   /** The floor mirrors the aircraft (see `ConcreteFloor`). */
   floorReflection?: boolean;
   /** Called on every frame in which the hall's light or door changed. */
@@ -71,8 +73,9 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   aircraft,
   lampSampler,
   lampShadows = false,
+  sunShadows = false,
   floorReflection = false,
-  sky = DAY_SKY,
+  sky,
   wet = false,
   onChanged,
 }: XPlaneHangarProps) {
@@ -152,9 +155,10 @@ export const XPlaneHangar = memo(function XPlaneHangar({
 
   useEffect(() => {
     hangar?.setLampShadows(lampShadows);
+    hangar?.letSunIn(sunShadows);
     onChanged?.();
     invalidate();
-  }, [hangar, lampShadows, onChanged, invalidate]);
+  }, [hangar, lampShadows, sunShadows, onChanged, invalidate]);
 
   const door = useRef(doorOpen ? 1 : 0);
   const stale = useRef(true);
@@ -250,6 +254,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
               width={hangar.size.width}
               depth={hangar.size.depth}
               reflective={floorReflection}
+              sunShadow={sunShadows}
               onReady={markStale}
             />
           </Suspense>

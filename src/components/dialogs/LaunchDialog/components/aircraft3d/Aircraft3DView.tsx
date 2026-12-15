@@ -35,7 +35,7 @@ import { LENS_RADIUS, throughLens } from './lens';
 import { pictureRatioFor, pixelRatioFor } from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
 import { onDisc, withinPixel } from './sampling';
-import { DAY_SKY, skyAt } from './skyLook';
+import { type SunPlace, daySky, skyAt } from './skyLook';
 import { StillFramePass } from './stillFrame';
 
 const FIELD_OF_VIEW: Degrees = 30;
@@ -106,8 +106,10 @@ interface Aircraft3DViewProps {
   depthOfField?: boolean;
   /** The aircraft's navigation, beacon, landing and taxi lamps are lit. */
   lightsOn?: boolean;
-  /** The sun's height where and when the flight starts; midday when left out. */
-  sunAltitude?: Degrees;
+  /** Where the sun stands where and when the flight starts; a clear afternoon when left out. */
+  sun?: SunPlace;
+  /** How much of the sky is cloud, 0 to 1; a few clouds when left out. */
+  cloudCover?: number;
   /** Rain has wetted the apron outside. */
   wetApron?: boolean;
   /** The view the camera glides to; a new `request` sends it there again. */
@@ -145,7 +147,8 @@ function Scene({
   floorReflection = false,
   depthOfField = false,
   lightsOn = false,
-  sunAltitude,
+  sun,
+  cloudCover,
   wetApron = false,
   view,
   walking = false,
@@ -154,10 +157,7 @@ function Scene({
   stats,
   takingPicture,
 }: SceneProps) {
-  const sky = useMemo(
-    () => (sunAltitude === undefined ? DAY_SKY : skyAt(sunAltitude)),
-    [sunAltitude]
-  );
+  const sky = useMemo(() => (sun ? skyAt(sun, cloudCover) : daySky()), [sun, cloudCover]);
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const getState = useThree((state) => state.get);
@@ -553,6 +553,7 @@ function Scene({
           aircraft={aircraft ? parked : null}
           lampSampler={lampSampler}
           lampShadows={lit && highDetail && gathered === bake}
+          sunShadows={gathered === bake}
           floorReflection={floorReflection}
           sky={sky}
           wet={wetApron}
