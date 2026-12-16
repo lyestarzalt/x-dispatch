@@ -21,11 +21,16 @@ export function createPreviewStats(): PreviewStats {
   return { frameMs: [], contextLost: false, renderer: null, pixels: 0 };
 }
 
-/** Notes the graphics card drawing the view, as the browser names it. */
-export function noteCard(stats: PreviewStats, context: WebGLRenderingContext): void {
+/** The graphics card drawing into this context, as the browser names it, when it does. */
+export function cardName(context: WebGLRenderingContext): string | null {
   const names = context.getExtension('WEBGL_debug_renderer_info');
   const name: unknown = names ? context.getParameter(names.UNMASKED_RENDERER_WEBGL) : null;
-  stats.renderer = typeof name === 'string' ? name : null;
+  return typeof name === 'string' ? name : null;
+}
+
+/** Notes the graphics card drawing the view, as the browser names it. */
+export function noteCard(stats: PreviewStats, context: WebGLRenderingContext): void {
+  stats.renderer = cardName(context);
 }
 
 /** Notes the time since the frame before, when both belong to one movement. */

@@ -1,6 +1,6 @@
 import { DataUtils } from 'three';
 import type { Nits, Seconds } from '@/types/units';
-import { nitsInScene } from './photometry';
+import { SCENE_PER_NIT, nitsInScene } from './photometry';
 
 /** Linear red, green, blue. */
 export type Radiance = [number, number, number];
@@ -9,10 +9,12 @@ export type Radiance = [number, number, number];
 const LUMA = [0.2126, 0.7152, 0.0722] as const;
 /** The brightness a camera's meter puts the scene's average at: middle grey. */
 const MIDDLE_GREY = 0.18;
+/** The reflected-light meter constant most camera makers use, in cd s / m² ISO. */
+const METER_CONSTANT = 12.5;
 /**
  * The darkest scene the camera can still bring up to middle grey: a hand-held camera at its
  * longest exposure and highest gain, 1/30 s at f/2.8 and ISO 3200 (EV 2.9 at ISO 100, with the
- * usual meter constant of 12.5). Anything darker is drawn darker, as night is.
+ * meter constant above). Anything darker is drawn darker, as night is.
  */
 const DARKEST_METERED: Nits = 0.92;
 /** The eye's time to get used to a change of light. */
@@ -84,6 +86,16 @@ export function meteredLuminance(seen: Float32Array, exposure: number): number {
  */
 export function exposureFor(metered: number): number {
   return MIDDLE_GREY / Math.max(metered, nitsInScene(DARKEST_METERED));
+}
+
+/** The scene brightness an exposure brings to middle grey, in real units: `exposureFor` undone. */
+export function exposedLuminance(exposure: number): Nits {
+  return MIDDLE_GREY / (exposure * SCENE_PER_NIT);
+}
+
+/** A scene brightness as a photographer's exposure value at ISO 100. */
+export function ev100(sceneLuminance: Nits): number {
+  return Math.log2((sceneLuminance * 100) / METER_CONSTANT);
 }
 
 /**

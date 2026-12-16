@@ -2,6 +2,8 @@ import { DataUtils } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   adapt,
+  ev100,
+  exposedLuminance,
   exposureFor,
   luminance,
   meanRadiance,
@@ -77,5 +79,12 @@ describe('metering', () => {
     const up = Math.log2(adapt(1, 256, 0.3));
     const down = -Math.log2(adapt(256, 1, 0.3) / 256);
     expect(up).toBeCloseTo(down, 6);
+  });
+
+  it('reads an exposure back as the brightness it exposes for, and as EV at ISO 100', () => {
+    expect(exposedLuminance(exposureFor(nitsInScene(4000)))).toBeCloseTo(4000, 6);
+    // EV 0 is 0.125 cd/m² with the meter constant 12.5; each stop doubles it.
+    expect(ev100(0.125)).toBeCloseTo(0, 9);
+    expect(ev100(4000)).toBeCloseTo(Math.log2(32000), 9);
   });
 });

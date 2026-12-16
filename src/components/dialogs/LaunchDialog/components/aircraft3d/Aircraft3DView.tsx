@@ -14,10 +14,13 @@ import { errorMessage } from '@/lib/utils/errors';
 import { toRadians } from '@/lib/utils/geomath/sphere';
 import logger from '@/lib/utils/loggerRenderer';
 import { smoothstep } from '@/lib/utils/math';
+import { useDebugStore } from '@/stores/debugStore';
+import { ALL_PREVIEW_PARTS, usePreviewDebugStore } from '@/stores/previewDebugStore';
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
 import { AutoExposure } from './AutoExposure';
 import { FloorShadow } from './FloorShadow';
+import { FrameProbe } from './FrameProbe';
 import { Hangar, hangarSizeFor } from './Hangar';
 import { WalkAround } from './WalkAround';
 import { XPlaneHangar } from './XPlaneHangar';
@@ -189,6 +192,10 @@ function Scene({
   const invalidate = useThree((state) => state.invalidate);
   const getState = useThree((state) => state.get);
   const [aircraft, setAircraft] = useState<BuiltAircraft | null>(null);
+  // The developer panel's 3D tab: while it is open it measures the frames and may take parts out.
+  const probed = useDebugStore((state) => state.detached.some((panel) => panel.id === '3d'));
+  const chosenParts = usePreviewDebugStore((state) => state.switches);
+  const parts = probed ? chosenParts : ALL_PREVIEW_PARTS;
 
   // A frame with ambient occlusion costs about twice one without (measured on the 737: 29 ms
   // against 11 ms), so the camera moves without it and it fades back in once the camera rests.
@@ -259,14 +266,15 @@ function Scene({
     }
     if (settle.current) clearTimeout(settle.current);
     settle.current = setTimeout(() => {
-      const pass = occlusion.current;
-      if (!pass) return;
       resting.current = true;
-      pass.configuration.aoSamples = AO_SAMPLES;
-      if (!pass.enabled) {
-        fade.current = 0;
-        pass.configuration.intensity = 0;
-        pass.enabled = true;
+      const pass = occlusion.current;
+      if (pass) {
+        pass.configuration.aoSamples = AO_SAMPLES;
+        if (!pass.enabled) {
+          fade.current = 0;
+          pass.configuration.intensity = 0;
+          pass.enabled = true;
+        }
       }
       invalidate();
     }, SETTLE_MS);
@@ -351,6 +359,11 @@ function Scene({
     },
     []
   );
+  // A part taken out or put back changes the effect chain: the frame is drawn again from moving.
+  useEffect(() => {
+    sceneChanged();
+    invalidate();
+  }, [parts.occlusion, parts.glare, sceneChanged, invalidate]);
   useFrame(({ camera }, deltaS) => {
     const pass = occlusion.current;
     // The soft shading is the one effect that reads the scene's depth.
@@ -363,9 +376,9 @@ function Scene({
     if (stats && !resting.current) {
       noteFrame(stats, deltaS, gl.domElement.width * gl.domElement.height);
     }
-    if (!pass || !resting.current) return;
+    if (!resting.current) return;
     flashing?.setFlash(false, false);
-    if (fade.current < 1) {
+    if (pass && fade.current < 1) {
       fade.current = Math.min(1, fade.current + (deltaS * 1000) / AO_FADE_MS);
       pass.configuration.intensity = AO_INTENSITY * fade.current;
       invalidate();
@@ -651,7 +664,7 @@ function Scene({
           lampShadows={lit && highDetail && gathered === bake}
           sunShadows={gathered === bake}
           apron={apron}
-          floorReflection={floorReflection}
+          floorReflection={floorReflection && parts.floorMirror}
           sky={sky}
           wet={wetApron}
           air={air}
@@ -675,19 +688,24 @@ function Scene({
       )}
 
       <AutoExposure dueRef={lightChanged} onChanged={sceneChanged} />
+      {probed && <FrameProbe onMoving={sceneChanged} />}
       <EffectComposer ref={effects} multisampling={4} enableNormalPass={false}>
         {/* Soft shading in the gear bays and wing roots: the costliest effect, so only at rest. */}
-        <N8AO
-          ref={occlusion}
-          halfRes
-          aoRadius={reach * 0.035}
-          distanceFalloff={1}
-          intensity={AO_INTENSITY}
-          quality={AO_QUALITY}
-        />
+        {parts.occlusion && (
+          <N8AO
+            ref={occlusion}
+            halfRes
+            aoRadius={reach * 0.035}
+            distanceFalloff={1}
+            intensity={AO_INTENSITY}
+            quality={AO_QUALITY}
+          />
+        )}
         {/* The lens's own glare: a little of all the light, spread round where it falls, so that
             only what is far brighter than its surroundings (a lamp, the sun) shows a halo. */}
-        <Bloom mipmapBlur luminanceThreshold={0} luminanceSmoothing={0} intensity={LENS_GLARE} />
+        {parts.glare && (
+          <Bloom mipmapBlur luminanceThreshold={0} luminanceSmoothing={0} intensity={LENS_GLARE} />
+        )}
         <ToneMapping mode={ToneMappingMode.NEUTRAL} />
         <Vignette offset={0.25} darkness={0.5} />
         <primitive object={still} />
