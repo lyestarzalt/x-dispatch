@@ -20,6 +20,7 @@ import {
 import { DDSLoader } from 'three/examples/jsm/loaders/DDSLoader.js';
 import type { AircraftModel, AircraftModelTexture } from '@/types/aircraftModel';
 import { aimReflectionsAtRoom } from './roomReflections';
+import { spotCoordsPerPixel } from './spotCoordsPerPixel';
 
 /** Long side of a decoded PNG texture in pixels (DDS files arrive already cut to size). */
 const MAX_PNG_PX = 2048;
@@ -64,6 +65,7 @@ function patchShader(material: MeshPhysicalMaterial, patches: ShaderPatch[]): vo
 }
 
 const ROOM_REFLECTIONS: ShaderPatch = { name: 'room-reflections', apply: aimReflectionsAtRoom };
+const SPOT_COORDS_PER_PIXEL: ShaderPatch = { name: 'spot-per-pixel', apply: spotCoordsPerPixel };
 
 export interface BuiltAircraft {
   object: Group;
@@ -227,7 +229,7 @@ export async function buildAircraft(
       side: part.doubleSided ? DoubleSide : FrontSide,
       alphaTest: part.glass ? 0 : 0.5,
     });
-    const patches: ShaderPatch[] = [];
+    const patches: ShaderPatch[] = [SPOT_COORDS_PER_PIXEL];
     if (part.glass && map) patches.push(GLASS_TINT);
     if (normalMap && !part.glass) {
       material.normalMap = normalMap;

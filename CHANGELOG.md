@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The 3D preview no longer stutters in High detail while you turn the camera.** The hangar lamps' shadows took a third of each frame on Macs; they now take half as much, with the same picture.
 - **The 3D preview's outside view no longer rises above the hangar roof.** Turned from far out on the apron, the camera could climb over the hall and look down through its frame.
 
 ## [2.26.0] - 2026-12-16
