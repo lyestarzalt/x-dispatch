@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
+import { Slider } from '@/components/ui/slider';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { usePageHide } from '@/hooks/usePageHide';
@@ -46,8 +47,15 @@ import { normalize360 } from '@/lib/utils/math';
 import { trackEvent, useAircraftModel, useApronScenery, useHangarScene } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
 import { PREVIEW_EXTRAS, useLaunchStore } from '@/stores/launchStore';
+import type { Degrees } from '@/types/units';
 import { getHoursInTimezone } from '../SunArc';
-import type { CameraPreset } from './cameraPresets';
+import {
+  type CameraPreset,
+  LENS_RANGE,
+  NATURAL_LENS,
+  openingView,
+  roomInHall,
+} from './cameraPresets';
 import { cloudCover, flightInstant, isWetWeather, outsideAir } from './flightConditions';
 import { createPreviewStats, medianFrameMs } from './previewStats';
 import { type TraceProgress, canTracePictures } from './traceSupport';
@@ -56,8 +64,8 @@ import { type TraceProgress, canTracePictures } from './traceSupport';
 const VIEW_BUTTONS = ['front', 'side', 'rear', 'top', 'outside'] as const;
 
 const FALLBACK_TIME_ZONE = 'UTC';
-/** The view the preview opens on, and the one the reset button goes back to. */
-const OPENING_VIEW: CameraPreset = 'quarter';
+/** The view inside the hall: the one the preview opens on when the hall has room for it. */
+const INSIDE_VIEW: CameraPreset = 'quarter';
 
 // three.js and the scene are loaded only when a pilot first asks for the 3D view.
 const Aircraft3DView = lazy(() => import('./Aircraft3DView'));
@@ -113,16 +121,31 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
     if (preset === 'outside') setDoorOpen(true);
     setView((last) => ({ preset, request: (last?.request ?? 0) + 1 }));
   };
+  // The view this aircraft is first shown from, and the one the reset button goes back to: an
+  // airliner too big for the hall to be seen whole in is shown from out on the apron.
+  const opening = useMemo(() => {
+    if (!model || !hangar) return INSIDE_VIEW;
+    const [minX, , minZ] = model.boundsMin;
+    const [maxX, , maxZ] = model.boundsMax;
+    const hall = hangar.structure;
+    const room = roomInHall(
+      hall.boundsMax[0] - hall.boundsMin[0],
+      hall.boundsMax[2] - hall.boundsMin[2]
+    );
+    return openingView(Math.max(maxX - minX, maxZ - minZ), room);
+  }, [model, hangar]);
+  // The lens set by hand; none, and the view picks the one that keeps the aircraft whole.
+  const [lens, setLens] = useState<Degrees>();
   // On foot the camera is the pilot's own; leaving puts it back where the preview opens.
   const [walking, setWalking] = useState(false);
   const toggleWalking = () => {
     visit.current.walked = true;
-    if (walking) lookFrom(OPENING_VIEW);
+    if (walking) lookFrom(opening);
     setWalking(!walking);
   };
   const toggleDoor = () => {
     // Shutting the door on a camera standing outside would leave it facing a wall.
-    if (doorOpen && view?.preset === 'outside') lookFrom(OPENING_VIEW);
+    if (doorOpen && view?.preset === 'outside') lookFrom(INSIDE_VIEW);
     setDoorOpen(!doorOpen);
   };
   const extras = useLaunchStore((s) => s.previewExtras);
@@ -186,9 +209,21 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
   useEffect(() => reportVisit, [reportVisit]);
   usePageHide(reportVisit);
 
+  // Another aircraft goes to its own opening view; another livery of the same one stays put.
+  // Kept out of `onReady`, whose identity the view builds the aircraft by.
+  const openedFor = useRef<string | null>(null);
+  const goToOpening = useRef(() => {});
+  useEffect(() => {
+    goToOpening.current = () => {
+      if (openedFor.current === acfPath) return;
+      openedFor.current = acfPath;
+      if (opening !== INSIDE_VIEW || view?.preset === 'outside') lookFrom(opening);
+    };
+  });
   const onReady = useCallback(() => {
     visit.current.loadMs ??= performance.now() - visitOpenedAt;
     setShownModel(model ?? null);
+    goToOpening.current();
   }, [model, visitOpenedAt]);
 
   // The view as a PNG, 4K on its long side, handed to the system's save dialog.
@@ -254,6 +289,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
             <Aircraft3DView
               model={model}
               hangar={hangar}
+              chosenLens={lens}
               apron={apron}
               doorOpen={doorOpen}
               hangarLit={hangarLit}
@@ -322,6 +358,38 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
                   />
                 </label>
               ))}
+              <div className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {t('launcher.preview.lens')}
+                  </span>
+                  <span className="xp-value shrink-0">
+                    {lens === undefined
+                      ? t('launcher.preview.lensAuto')
+                      : t('launcher.preview.lensValue', { degrees: lens })}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    className="shrink-0"
+                    disabled={lens === undefined}
+                    onClick={() => setLens(undefined)}
+                  >
+                    {t('launcher.preview.lensAuto')}
+                  </Button>
+                </div>
+                <Slider
+                  min={LENS_RANGE.min}
+                  max={LENS_RANGE.max}
+                  step={1}
+                  value={[lens ?? NATURAL_LENS]}
+                  onValueChange={([degrees]) => setLens(degrees)}
+                  aria-label={t('launcher.preview.lens')}
+                />
+                <span className="text-muted-foreground block text-xs">
+                  {t('launcher.preview.lensHint')}
+                </span>
+              </div>
             </PopoverContent>
           </Popover>
         </div>
@@ -402,7 +470,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
               className="shrink-0 backdrop-blur-sm"
               aria-label={t('launcher.preview.views.reset')}
               title={t('launcher.preview.views.reset')}
-              onClick={() => lookFrom(OPENING_VIEW)}
+              onClick={() => lookFrom(opening)}
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </Button>

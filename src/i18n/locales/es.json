@@ -1817,7 +1817,11 @@
         "top": "Arriba",
         "outside": "Exterior",
         "reset": "Restablecer vista"
-      }
+      },
+      "lens": "Campo de visión",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Estrecho aplana el avión, amplio muestra más del hangar."
     },
     "specs": {
       "emptyWeight": "Peso vacío",

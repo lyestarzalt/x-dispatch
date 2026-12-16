@@ -1817,7 +1817,11 @@
         "top": "上面",
         "outside": "屋外",
         "reset": "視点をリセット"
-      }
+      },
+      "lens": "視野角",
+      "lensAuto": "自動",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "狭いと機体が平坦に、広いと格納庫が広く写ります。"
     },
     "specs": {
       "emptyWeight": "空虚重量",

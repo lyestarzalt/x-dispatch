@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Set the field of view in the 3D preview.** A slider under Extras narrows or widens the lens; Auto goes back to the one that keeps the whole aircraft in view.
+
+### Changed
+
+- **Airliners now open seen from the apron in the 3D preview instead of through a wide lens inside the hangar.** The hall is too small to step back in, which stretched long aircraft.
+
 ## [2.26.0] - 2026-12-16
 
 ### Added

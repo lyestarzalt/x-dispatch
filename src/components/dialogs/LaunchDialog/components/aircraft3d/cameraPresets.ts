@@ -18,8 +18,10 @@ export interface CameraPose {
 }
 
 export interface CameraFrame {
-  /** How far back the whole aircraft is in view. */
+  /** How far back the camera stands inside: where the whole aircraft is in view, or at the wall. */
   distance: Meters;
+  /** How far back the whole aircraft is in view through the natural lens. */
+  framing: Meters;
   /** Height of the camera above the floor for the views taken standing. */
   eyeHeight: Meters;
   /** Height of the point the camera turns around. */
@@ -32,15 +34,59 @@ export interface CameraFrame {
   doorDistance: Meters | null;
 }
 
+/** The lens an aircraft is framed through when the camera has room to step back. */
+export const NATURAL_LENS: Degrees = 30;
+/** The widest the lens opens when a wall keeps the camera from stepping back far enough. */
+export const WIDEST_LENS: Degrees = 65;
+/** The lenses a pilot may set by hand, from a long one to the widest. */
+export const LENS_RANGE: { min: Degrees; max: Degrees } = { min: 15, max: WIDEST_LENS };
+/** Past this the lens stretches what is near its edges: wingtips, nose and tail. */
+const CRAMPED_LENS: Degrees = 42;
+/** The camera stays this far inside the hangar's walls, clear of the steel frames. */
+const WALL_CLEARANCE: Meters = 9;
+
 /** Off the nose, as the preview opens. 0 is head-on. */
 export const QUARTER_AZIMUTH: Degrees = 35;
 /** How far out on the apron the outside view stands. */
 const OUTSIDE_STANDOFF: Meters = 14;
 const HEAD_ON: Radians = Math.PI;
 
-/** How far from the aircraft the outside view stands, or null without a door. */
+/**
+ * How far from the aircraft the outside view stands, or null without a door: a little way out
+ * on the apron, and farther for an aircraft that needs it to be seen whole.
+ */
 export function outsideRadius(frame: CameraFrame): Meters | null {
-  return frame.doorDistance === null ? null : frame.doorDistance + OUTSIDE_STANDOFF;
+  if (frame.doorDistance === null) return null;
+  return Math.max(frame.doorDistance + OUTSIDE_STANDOFF, frame.framing);
+}
+
+/** How far back the whole of an aircraft is in view through the natural lens. */
+export function framingDistance(reach: Meters): Meters {
+  return reach * 1.2;
+}
+
+/**
+ * The lens that keeps the whole aircraft in view from `from`: the natural one with room to
+ * step back to the framing distance, wider when a wall keeps the camera closer.
+ */
+export function lensToFrame(framing: Meters, from: Meters): Degrees {
+  const natural = Math.tan(toRadians(NATURAL_LENS) / 2);
+  return Math.min(WIDEST_LENS, toDegrees(2 * Math.atan((natural * framing) / from)));
+}
+
+/** How far from the middle of a hall the camera can go before it nears a wall. */
+export function roomInHall(width: Meters, depth: Meters): Meters {
+  return Math.min(width, depth) / 2 - WALL_CLEARANCE;
+}
+
+/**
+ * The view an aircraft is first shown from: inside the hall, unless its walls keep the camera
+ * so close that the lens would bend the aircraft, which is then seen from out on the apron.
+ */
+export function openingView(reach: Meters, room: Meters | null): CameraPreset {
+  if (room === null) return 'quarter';
+  const framing = framingDistance(reach);
+  return lensToFrame(framing, Math.min(framing, room)) > CRAMPED_LENS ? 'outside' : 'quarter';
 }
 
 function standing(theta: Radians, radius: Meters, frame: CameraFrame): CameraPose {

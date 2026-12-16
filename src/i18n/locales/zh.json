@@ -1817,7 +1817,11 @@
         "top": "俯视",
         "outside": "室外",
         "reset": "重置视角"
-      }
+      },
+      "lens": "视野",
+      "lensAuto": "自动",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "窄角使飞机更平，广角可看到更多机库。"
     },
     "specs": {
       "emptyWeight": "空重",

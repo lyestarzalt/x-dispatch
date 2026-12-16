@@ -11,8 +11,9 @@ import {
   Vector3,
 } from 'three';
 import { errorMessage } from '@/lib/utils/errors';
-import { toDegrees, toRadians } from '@/lib/utils/geomath/sphere';
+import { toRadians } from '@/lib/utils/geomath/sphere';
 import logger from '@/lib/utils/loggerRenderer';
+import { smoothstep } from '@/lib/utils/math';
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
 import { FloorShadow } from './FloorShadow';
@@ -27,9 +28,12 @@ import {
   type CameraPose,
   type CameraPreset,
   QUARTER_AZIMUTH,
+  framingDistance,
+  lensToFrame,
   outsideRadius,
   poseBetween,
   presetPose,
+  roomInHall,
 } from './cameraPresets';
 import { trimEffectChain } from './effectChain';
 import { flashAt } from './lampGlow';
@@ -43,11 +47,6 @@ import { StillFramePass } from './stillFrame';
 import type { TraceProgress } from './traceSupport';
 import { tracePicture } from './tracedPicture';
 
-const FIELD_OF_VIEW: Degrees = 30;
-/** The widest the lens opens when a wall keeps the camera from stepping back far enough. */
-const WIDEST_FIELD_OF_VIEW: Degrees = 65;
-/** The camera stays this far inside the hangar's walls, clear of the steel frames. */
-const WALL_CLEARANCE: Meters = 9;
 /** The camera starts where a person standing on the hangar floor would see the aircraft from. */
 const EYE_HEIGHT: Meters = 1.7;
 /** On foot the lens is a person's own view, and comes close enough to read a placard. */
@@ -96,6 +95,8 @@ interface Aircraft3DViewProps {
   model: AircraftModel;
   /** X-Plane's own hangar; without it the preview builds one. */
   hangar?: HangarScene | null;
+  /** The lens set by hand; left out, the one that keeps the whole aircraft in view. */
+  chosenLens?: Degrees;
   /** What stands outside X-Plane's hangar; left out, the apron is bare. */
   apron?: AircraftModel | null;
   /** The hangar door, when the hangar is X-Plane's. */
@@ -146,12 +147,13 @@ interface SceneProps extends Aircraft3DViewProps {
 function roomAround(hangar: HangarScene): Meters {
   const [minX, , minZ] = hangar.structure.boundsMin;
   const [maxX, , maxZ] = hangar.structure.boundsMax;
-  return Math.min(maxX - minX, maxZ - minZ) / 2 - WALL_CLEARANCE;
+  return roomInHall(maxX - minX, maxZ - minZ);
 }
 
 function Scene({
   model,
   hangar: xplaneHangar,
+  chosenLens,
   apron,
   doorOpen = false,
   hangarLit = true,
@@ -469,13 +471,8 @@ function Scene({
   const maxDistance = Math.min(reach * 1.7, room);
   // The camera may drop below the aircraft's middle, down to knee height, never under the floor.
   const lowestAngle = Math.PI / 2 + Math.asin(Math.max(0, targetY - 0.4) / maxDistance);
-  const framingDistance = reach * 1.2;
-  const distance = Math.min(framingDistance, maxDistance);
-  // Standing closer than the framing distance, the lens widens to keep the whole aircraft in.
-  const fieldOfView = Math.min(
-    WIDEST_FIELD_OF_VIEW,
-    toDegrees(2 * Math.atan((Math.tan(toRadians(FIELD_OF_VIEW) / 2) * framingDistance) / distance))
-  );
+  const framing = framingDistance(reach);
+  const distance = Math.min(framing, maxDistance);
   const azimuth = toRadians(QUARTER_AZIMUTH);
 
   // Presets: the camera glides there with the controls let go of, so the two never fight.
@@ -487,13 +484,14 @@ function Scene({
   const cameraFrame: CameraFrame = useMemo(
     () => ({
       distance,
+      framing,
       eyeHeight: EYE_HEIGHT,
       targetY,
       steepestPhi: STEEPEST_PHI,
       ceiling,
       doorDistance,
     }),
-    [distance, targetY, ceiling, doorDistance]
+    [distance, framing, targetY, ceiling, doorDistance]
   );
   const outsideAt = outsideRadius(cameraFrame);
   // On foot: the floor between the walls, and the aircraft to walk round.
@@ -517,11 +515,27 @@ function Scene({
   // again only once their limits for the place arrived at are in force.
   const [stand, setStand] = useState({ outside: false, arrivals: 0 });
   const { outside } = stand;
+  // The lens: the pilot's own when one is set, or the one that keeps the whole aircraft in view
+  // from where the camera stands, wider inside a hall too small to step back in.
+  const lensAt = (onApron: boolean): Degrees =>
+    chosenLens ?? lensToFrame(framing, onApron && outsideAt !== null ? outsideAt : distance);
+  const fieldOfView = lensAt(outside);
+  // A change of lens takes the still picture again.
+  useEffect(() => {
+    sceneChanged();
+    invalidate();
+  }, [fieldOfView, sceneChanged, invalidate]);
   useEffect(() => {
     const { controls } = getState();
     if (controls && 'enabled' in controls) controls.enabled = true;
   }, [stand, getState]);
-  const glide = useRef<{ from: CameraPose; to: CameraPose; elapsedS: Seconds } | null>(null);
+  const glide = useRef<{
+    from: CameraPose;
+    to: CameraPose;
+    /** The lens turns with the glide, so it never jumps on arrival. */
+    lens: { from: Degrees; to: Degrees };
+    elapsedS: Seconds;
+  } | null>(null);
   const glideTo = useRef<CameraPreset | null>(null);
   const target = useMemo(() => new Vector3(), []);
   const offset = useMemo(() => new Vector3(), []);
@@ -537,6 +551,10 @@ function Scene({
     glide.current = {
       from: { theta: spherical.theta, phi: spherical.phi, radius: spherical.radius },
       to,
+      lens: {
+        from: (camera as ThreePerspectiveCamera).fov,
+        to: lensAt(preset === 'outside'),
+      },
       elapsedS: 0,
     };
     glideTo.current = preset;
@@ -550,7 +568,11 @@ function Scene({
     if (!move) return;
     move.elapsedS += deltaS;
     const done = move.elapsedS >= GLIDE_S;
-    const pose = done ? move.to : poseBetween(move.from, move.to, move.elapsedS / GLIDE_S);
+    const share = done ? 1 : move.elapsedS / GLIDE_S;
+    const pose = done ? move.to : poseBetween(move.from, move.to, share);
+    const eye = state.camera as ThreePerspectiveCamera;
+    eye.fov = move.lens.from + (move.lens.to - move.lens.from) * smoothstep(share);
+    eye.updateProjectionMatrix();
     target.set(0, targetY, 0);
     spherical.set(pose.radius, pose.phi, pose.theta);
     state.camera.position.setFromSpherical(spherical).add(target);

@@ -1817,7 +1817,11 @@
         "top": "Crow's nest",
         "outside": "Outside",
         "reset": "Reset yer view"
-      }
+      },
+      "lens": "Spyglass width",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Narrow flattens the ship, wide shows more o' the hall."
     },
     "specs": {
       "emptyWeight": "Bare",

@@ -1817,7 +1817,11 @@
         "top": "Góra",
         "outside": "Z zewnątrz",
         "reset": "Resetuj widok"
-      }
+      },
+      "lens": "Pole widzenia",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Wąskie spłaszcza samolot, szerokie pokazuje więcej hangaru."
     },
     "specs": {
       "emptyWeight": "Masa własna",

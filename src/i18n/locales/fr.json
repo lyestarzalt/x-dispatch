@@ -1817,7 +1817,11 @@
         "top": "Dessus",
         "outside": "Extérieur",
         "reset": "Réinitialiser la vue"
-      }
+      },
+      "lens": "Champ de vision",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Étroit aplatit l'avion, large montre plus du hangar."
     },
     "specs": {
       "emptyWeight": "Masse à vide",

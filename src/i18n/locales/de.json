@@ -1817,7 +1817,11 @@
         "top": "Oben",
         "outside": "Außen",
         "reset": "Ansicht zurücksetzen"
-      }
+      },
+      "lens": "Sichtfeld",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Eng wirkt flacher, weit zeigt mehr von der Halle."
     },
     "specs": {
       "emptyWeight": "Leergewicht",

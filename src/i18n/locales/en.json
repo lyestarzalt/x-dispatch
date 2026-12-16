@@ -1817,7 +1817,11 @@
         "top": "Top",
         "outside": "Outside",
         "reset": "Reset view"
-      }
+      },
+      "lens": "Field of view",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Narrow flattens the aircraft, wide takes in more of the hall."
     },
     "specs": {
       "emptyWeight": "Empty",

@@ -1817,7 +1817,11 @@
         "top": "Topo",
         "outside": "Exterior",
         "reset": "Repor vista"
-      }
+      },
+      "lens": "Campo de visão",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Estreito achata a aeronave, largo mostra mais do hangar."
     },
     "specs": {
       "emptyWeight": "Peso vazio",
