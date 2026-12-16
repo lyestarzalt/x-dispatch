@@ -194,7 +194,6 @@ export function solidCopy(
  * the shortcuts the preview draws with. It is traced on a second renderer made for the one
  * picture and thrown away after, so the preview's own drawing is left as it was.
  *
- * @param skyGain how much brighter the sky lights the hall than it is drawn outside the door
  * @returns the picture as a PNG; null when it was called off or the canvas could not give one
  * @throws when this computer has no WebGPU, or the tracer fails
  */
@@ -203,12 +202,11 @@ export async function tracePicture(
   scene: Scene,
   camera: PerspectiveCamera,
   options: {
-    skyGain: number;
     onProgress?: (progress: TraceProgress) => void;
     signal?: AbortSignal;
   }
 ): Promise<Blob | null> {
-  const { skyGain, onProgress, signal } = options;
+  const { onProgress, signal } = options;
   // All that is read from the preview is read now, in the frame that drew it: its picture is
   // gone from the canvas once the frame is handed over, and the scene may move on.
   const { width, height } = gl.domElement;
@@ -222,7 +220,6 @@ export async function tracePicture(
   // The sky lights the hall and shows in its paint, but is not itself traced into the picture:
   // a panorama is too coarse to look at, so the preview's own picture shows through there.
   traced.environment = panorama;
-  traced.environmentIntensity = skyGain;
   traced.background = null;
   const eye = camera.clone();
   camera.getWorldPosition(eye.position);

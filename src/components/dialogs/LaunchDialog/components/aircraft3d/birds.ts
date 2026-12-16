@@ -8,6 +8,7 @@ import {
   Vector3,
 } from 'three';
 import type { Meters } from '@/types/units';
+import { APRON } from './outdoors';
 import type { SkyLook } from './skyLook';
 
 /**
@@ -25,6 +26,8 @@ const FLOCK = {
 };
 /** Birds fly by day: they are gone once the sun is this far under the horizon (its sine). */
 const ROOSTING_SUN = -0.05;
+/** How much of the light on them a gull's or a pigeon's grey underside sends back. */
+const FEATHERS = 0.3;
 
 const VERTEX = /* glsl */ `
 attribute vec4 bird;
@@ -110,11 +113,15 @@ export function buildBirds(doorZ: Meters): {
   return {
     object,
     setSky: (sky, flying) => {
-      // Nearly a silhouette: a little of the sky's light, and of the haze they are seen through.
+      // Seen from below, a bird shows its underside, lit by what the ground sends back up: dark
+      // feathers lit by sunlit concrete, nearly a silhouette against the sky.
+      const height = Math.max(0, sky.sunDirection[1]);
       uniforms.color?.value
-        .copy(sky.ambient)
-        .multiplyScalar(0.02)
-        .add(sky.lowSky.clone().multiplyScalar(0.12));
+        .copy(sky.sun)
+        .multiplyScalar(height)
+        .add(sky.ambient)
+        .multiply(APRON)
+        .multiplyScalar(FEATHERS / Math.PI);
       object.visible = flying && sky.sunDirection[1] > ROOSTING_SUN;
     },
     setTime: (seconds) => {

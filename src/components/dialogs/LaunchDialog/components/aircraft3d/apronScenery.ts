@@ -50,6 +50,7 @@ uniform vec3 sunDirection;
 uniform vec3 sun;
 uniform vec3 ambient;
 uniform vec3 lowSky;
+uniform vec3 apronAlbedo;
 uniform float upright;
 varying vec2 vUv;
 varying vec3 vNormal;
@@ -61,8 +62,10 @@ void main() {
 	vec3 normal = normalize( vNormal );
 	if ( ! gl_FrontFacing && upright < 0.5 ) normal = - normal;
 	float facing = max( dot( normal, sunDirection ), 0.0 ) * step( 0.0, sunDirection.y );
-	// The sky lights what faces up more than what faces down.
-	vec3 light = ( sun * facing + ambient * ( 0.55 + 0.45 * normal.y ) ) / 3.1415927;
+	// A face sees as much of the sky above as it faces up, and of the ground below as it faces
+	// down; the ground sends back what the concrete reflects of the sun and sky on it.
+	vec3 fromGround = apronAlbedo * ( sun * max( sunDirection.y, 0.0 ) + ambient );
+	vec3 light = ( sun * facing + ambient * ( 0.5 + 0.5 * normal.y ) + fromGround * ( 0.5 - 0.5 * normal.y ) ) / 3.1415927;
 	vec3 color = paint.rgb * light;
 	// Distance fades into the sky near the horizon, as the ground does.
 	float away = length( vWorld - cameraPosition );
@@ -145,6 +148,7 @@ export async function buildApron(
     sun: { value: new Color(0, 0, 0) },
     ambient: { value: new Color(0, 0, 0) },
     lowSky: { value: new Color(0, 0, 0) },
+    apronAlbedo: { value: APRON },
     apronShade: { value: new Color(0, 0, 0) },
     grassShade: { value: new Color(0, 0, 0) },
     doorZ: { value: doorZ },

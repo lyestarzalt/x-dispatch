@@ -24,7 +24,7 @@ import type { Meters, Seconds } from '@/types/units';
 import { ConcreteFloor } from './ConcreteFloor';
 import { type BuiltApron, buildApron } from './apronScenery';
 import { type BuiltHangar, HANGAR_SKY, buildHangar } from './buildHangar';
-import { type Radiance, adapt, exposureFor, meanRadiance } from './metering';
+import { type Radiance, meanRadiance } from './metering';
 import { type OutsideAir, STILL_AIR } from './outdoors';
 import { clearReflectionRoom, setReflectionRoom } from './roomReflections';
 import type { SkyLook } from './skyLook';
@@ -38,7 +38,7 @@ const REFLECTION_PX = 256;
 /** While the door moves, the reflections are taken again every this many frames. */
 const REFLECTION_EVERY = 6;
 const SCENE_BACKGROUND = 'background';
-/** Side of each face of the light meter's view of the hall, in pixels. */
+/** Side of each face of the view of the hall its haze takes its colour from, in pixels. */
 const METER_PX = 8;
 const CUBE_FACES = [0, 1, 2, 3, 4, 5];
 /** Dust in the air of a big hall: the far wall is a tenth veiled, the aircraft hardly at all. */
@@ -75,6 +75,8 @@ interface XPlaneHangarProps {
   floorReflection?: boolean;
   /** Called on every frame in which the hall's light or door changed. */
   onChanged?: () => void;
+  /** Set when the light changed, for the camera's exposure to be metered again. */
+  lightChanged?: { current: boolean };
 }
 
 function easeInOut(x: number): number {
@@ -103,6 +105,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   air = STILL_AIR,
   frozen,
   onChanged,
+  lightChanged,
 }: XPlaneHangarProps) {
   const gl = useThree((state) => state.gl);
   const world = useThree((state) => state.scene);
@@ -178,7 +181,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     const target = new WebGLCubeRenderTarget(REFLECTION_PX, { type: HalfFloatType });
     return { target, camera: new CubeCamera(0.5, 1000, target), filter: new PMREMGenerator(gl) };
   }, [gl]);
-  // The light meter: a tiny view of the whole hall, read back to set the exposure and the haze.
+  // A tiny view of the whole hall, read back for the colour of its haze.
   const meter = useMemo(() => {
     const target = new WebGLCubeRenderTarget(METER_PX, { type: HalfFloatType });
     return {
@@ -188,15 +191,13 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     };
   }, []);
   const haze = useMemo(() => new FogExp2(0x000000, HAZE_DENSITY), []);
-  const exposure = useRef<number | null>(null);
   useEffect(() => {
     world.fog = haze;
     return () => {
       world.fog = null;
-      gl.toneMappingExposure = 1;
       meter.target.dispose();
     };
-  }, [world, gl, haze, meter]);
+  }, [world, haze, meter]);
   const reflections = useRef<WebGLRenderTarget | null>(null);
   useEffect(
     () => () => {
@@ -221,8 +222,9 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   const frame = useRef(0);
   const markStale = useCallback(() => {
     stale.current = true;
+    if (lightChanged) lightChanged.current = true;
     invalidate();
-  }, [invalidate]);
+  }, [invalidate, lightChanged]);
   useEffect(markStale, [hangar, aircraft, captureHeight, doorOpen, floorReflection, markStale]);
   // The lamps switched: the hall's light changed, so the reflections and the meter with it.
   useEffect(() => {
@@ -260,8 +262,8 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       world.environment = reflections.current.texture;
       previous?.dispose();
     };
-    // Measures the light in the hall, as a camera's meter would: the haze takes its colour and
-    // the exposure its goal. The lamps' own faces are left out, since they would swamp it.
+    // The dust in the hall's air is lit by the light all round it: the haze takes the hall's
+    // average colour. The lamps' own faces are left out: the dust is lit by what they light.
     const meterLight = () => {
       if (aircraft) aircraft.visible = false;
       hangar.lampFaces.visible = false;
@@ -275,10 +277,6 @@ export const XPlaneHangar = memo(function XPlaneHangar({
         meanRadiance(meter.pixels).forEach((value, channel) => (sum[channel]! += value / 6));
       }
       haze.color.setRGB(...sum);
-      const goal = exposureFor(sum);
-      // The first reading sets the exposure outright; later ones are adapted to.
-      if (exposure.current === null) gl.toneMappingExposure = goal;
-      exposure.current = goal;
     };
 
     const goal = doorOpen ? 1 : 0;
@@ -292,6 +290,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       if (frame.current++ % REFLECTION_EVERY === 0) {
         takeReflections();
         meterLight();
+        if (lightChanged) lightChanged.current = true;
       }
       stale.current = true;
     } else if (stale.current) {
@@ -302,11 +301,9 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       // After the captures, which hide the aircraft: its shadow is drawn with it in place.
       hangar.refreshLampShadows();
       stale.current = false;
-    } else if (exposure.current === null || gl.toneMappingExposure === exposure.current) {
+      if (lightChanged) lightChanged.current = true;
+    } else {
       return;
-    }
-    if (exposure.current !== null) {
-      gl.toneMappingExposure = adapt(gl.toneMappingExposure, exposure.current, deltaS);
     }
     onChanged?.();
     invalidate();

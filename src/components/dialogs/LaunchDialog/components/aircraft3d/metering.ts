@@ -1,15 +1,20 @@
 import { DataUtils } from 'three';
-import type { Seconds } from '@/types/units';
+import type { Nits, Seconds } from '@/types/units';
+import { nitsInScene } from './photometry';
 
 /** Linear red, green, blue. */
 export type Radiance = [number, number, number];
 
 /** Rec. 709 weights: how bright each primary looks. */
 const LUMA = [0.2126, 0.7152, 0.0722] as const;
-/** The brightness the average of the scene is exposed to, as a camera's meter does. */
-const MIDDLE_GREY = 0.17;
-/** The meter never corrects by more than this: a dark hall stays darker than a daylit one. */
-const EXPOSURE_RANGE = [0.6, 1.8] as const;
+/** The brightness a camera's meter puts the scene's average at: middle grey. */
+const MIDDLE_GREY = 0.18;
+/**
+ * The darkest scene the camera can still bring up to middle grey: a hand-held camera at its
+ * longest exposure and highest gain, 1/30 s at f/2.8 and ISO 3200 (EV 2.9 at ISO 100, with the
+ * usual meter constant of 12.5). Anything darker is drawn darker, as night is.
+ */
+const DARKEST_METERED: Nits = 0.92;
 /** The eye's time to get used to a change of light. */
 const ADAPTATION_S: Seconds = 0.7;
 
@@ -31,18 +36,78 @@ export function luminance(radiance: Radiance): number {
 }
 
 /**
- * The exposure that brings a scene of this mean radiance to middle grey, kept halfway (in stops)
- * between no correction and a full one so that opening the door still reads as more light.
+ * How far above middle grey the sensor saturates: ISO 12232 sets a camera's speed so that
+ * saturation is 78/10 of the exposure that gives middle grey (about three stops).
  */
-export function exposureFor(mean: Radiance): number {
-  const level = luminance(mean);
-  if (!(level > 0)) return 1;
-  const half = Math.sqrt(MIDDLE_GREY / level);
-  return Math.min(EXPOSURE_RANGE[1], Math.max(EXPOSURE_RANGE[0], half));
+const SATURATION = 78 / 10;
+/** Rounds of the camera's exposure loop: it settles well within this many. */
+const EXPOSURE_ROUNDS = 12;
+
+/** The luminance of each RGBA half-float pixel, in scene units. */
+export function pixelLuminances(samples: Uint16Array[]): Float32Array {
+  const count = samples.reduce((sum, pixels) => sum + Math.floor(pixels.length / 4), 0);
+  const seen = new Float32Array(count);
+  let at = 0;
+  for (const pixels of samples) {
+    for (let i = 0; i + 3 < pixels.length; i += 4) {
+      seen[at++] = Math.max(
+        0,
+        luminance([
+          DataUtils.fromHalfFloat(pixels[i] ?? 0),
+          DataUtils.fromHalfFloat(pixels[i + 1] ?? 0),
+          DataUtils.fromHalfFloat(pixels[i + 2] ?? 0),
+        ])
+      );
+    }
+  }
+  return seen;
 }
 
-/** Moves a value towards its goal as the eye adapts: most of the way in `ADAPTATION_S`. */
+/**
+ * The scene's average brightness as the camera's sensor reads it at this exposure: the plain
+ * mean, which the meter constant in `DARKEST_METERED` is defined for, with every pixel brighter
+ * than the sensor can hold counted as full (see `SATURATION`). A lamp's face in view adds what a
+ * white patch of its size would, as it does in a camera that meters on its own sensor.
+ */
+export function meteredLuminance(seen: Float32Array, exposure: number): number {
+  if (seen.length === 0) return 0;
+  const full = (SATURATION * MIDDLE_GREY) / exposure;
+  let sum = 0;
+  for (const value of seen) sum += Math.min(value, full);
+  return sum / seen.length;
+}
+
+/**
+ * The exposure that brings a scene of this metered brightness, in scene units, to middle grey:
+ * fully, as a camera's automatic exposure does, down to the darkest scene the camera can (see
+ * `DARKEST_METERED`).
+ */
+export function exposureFor(metered: number): number {
+  return MIDDLE_GREY / Math.max(metered, nitsInScene(DARKEST_METERED));
+}
+
+/**
+ * The exposure a camera's automatic exposure settles on for these pixels: it meters at one
+ * exposure, sets the next from the reading, and meters again, as the clipped highlights count for
+ * less each time the exposure rises. It starts from the mean with nothing clipped, the darkest
+ * exposure, and rises to where the reading and the exposure agree.
+ */
+export function settledExposure(seen: Float32Array): number {
+  let exposure = exposureFor(meteredLuminance(seen, 0));
+  for (let round = 0; round < EXPOSURE_ROUNDS; round++) {
+    const next = exposureFor(meteredLuminance(seen, exposure));
+    if (Math.abs(Math.log2(next / exposure)) < 0.01) return next;
+    exposure = next;
+  }
+  return exposure;
+}
+
+/**
+ * Moves an exposure towards its goal as the eye adapts: most of the way in `ADAPTATION_S`,
+ * evenly in stops, so a door opened on daylight takes as long to get used to as one shut on it.
+ */
 export function adapt(current: number, goal: number, deltaS: Seconds): number {
-  const next = goal + (current - goal) * Math.exp(-deltaS / ADAPTATION_S);
-  return Math.abs(next - goal) < 0.002 ? goal : next;
+  const stops = Math.log2(goal / current);
+  const next = goal / 2 ** (stops * Math.exp(-deltaS / ADAPTATION_S));
+  return Math.abs(Math.log2(next / goal)) < 0.01 ? goal : next;
 }

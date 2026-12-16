@@ -1,17 +1,16 @@
 import { Color } from 'three';
 import type { Degrees } from '@/types/units';
 import { type Direction, type Rgb, SKY_VIEW, directionAt, skyView, sunlight } from './atmosphere';
+import { SOLAR_ILLUMINANCE, luxInScene } from './photometry';
 
 /**
- * Daylight is a million times brighter than a moonless night, and a screen shows a few hundred
- * to one. As the eye does, the picture takes up most of that change itself: this share of it,
- * counted in stops. What is left is how much darker dusk and night are drawn than day.
+ * How dark the outdoors is, as a share from 0 at midday to nearly 1 at night (see `SkyLook.dark`):
+ * the light on the ground as a power of its midday figure. Taxiway lights and floodlights switch
+ * on by it. It says when it is dark, not how the picture is drawn.
  */
-const EYE_ADAPTS = 0.78;
+const DARKNESS_POWER = 0.22;
 /** Level ground under a clear sky with the sun 60 degrees up, the sun above the air being 1. */
 const MIDDAY_ON_GROUND = 0.78;
-/** What a clear midday is drawn at: sunlit concrete comes out just under white. */
-const MIDDAY_DRAWN = 8;
 /** Starlight and airglow on the ground on a moonless night, on the same scale, and its colour. */
 const NIGHT_ON_GROUND = 1.2e-7;
 const NIGHT_TINT: Rgb = [0.55, 0.7, 1];
@@ -41,8 +40,10 @@ export interface SunPlace {
 
 /**
  * How the outdoors looks at one moment: the sun, the sky and the cloud, all from one model of
- * the air (see `atmosphere.ts`) and all on the scale they are drawn at, so that what lights the
- * apron, what comes in through the door and what the paint reflects agree with each other.
+ * the air (see `atmosphere.ts`) and all in their real figures on the preview's one scale (see
+ * `SCENE_PER_NIT`): light falling on a surface in lux, the sky's own brightness in cd/m². So
+ * what lights the apron, what comes in through the door, what the paint reflects and the hall's
+ * lamps all agree, and the camera's exposure alone decides how bright the picture is.
  * Colours are linear.
  */
 export interface SkyLook {
@@ -69,19 +70,12 @@ export interface SkyLook {
   cover: number;
   /** The sky with no sun in it: starlight. */
   night: Color;
-  /** How much of the stars shows, 0 to 1. */
-  stars: number;
-  /** How much darker than midday the ground is drawn, 0 at midday to nearly 1 at night. */
+  /** How dark it is outdoors, 0 at midday to nearly 1 at night (see `DARKNESS_POWER`). */
   dark: number;
 }
 
 function luma(color: Rgb): number {
   return color[0] * LUMA[0] + color[1] * LUMA[1] + color[2] * LUMA[2];
-}
-
-/** Stars come out as the sun passes 2 degrees below the horizon and are all there by 12. */
-function starsAt(sunAltitude: Degrees): number {
-  return Math.min(1, Math.max(0, (-sunAltitude - 2) / 10));
 }
 
 /**
@@ -107,8 +101,8 @@ export function skyAt(sun: SunPlace, cover: number = FEW_CLOUDS): SkyLook {
   ) as Rgb;
   const night = NIGHT_TINT.map((tint) => (tint * NIGHT_ON_GROUND) / Math.PI) as Rgb;
   const onGround = luma(direct) * height + luma(ambient) + NIGHT_ON_GROUND;
-  // One exposure for everything outdoors, so the colours keep their balance.
-  const drawn = MIDDAY_DRAWN * (MIDDAY_ON_GROUND / onGround) ** EYE_ADAPTS;
+  // The model's unit is the sun above the air: its real figure, on the preview's scale.
+  const drawn = luxInScene(SOLAR_ILLUMINANCE);
   const color = (value: Rgb, plus: Rgb = [0, 0, 0]) =>
     new Color(
       ((value[0] as number) + plus[0]) * drawn,
@@ -137,8 +131,7 @@ export function skyAt(sun: SunPlace, cover: number = FEW_CLOUDS): SkyLook {
     cloud: color(cloud, night),
     cover,
     night: color(night),
-    stars: starsAt(sun.altitude),
-    dark: 1 - (onGround / MIDDAY_ON_GROUND) ** (1 - EYE_ADAPTS),
+    dark: 1 - Math.min(1, onGround / MIDDAY_ON_GROUND) ** DARKNESS_POWER,
   };
 }
 

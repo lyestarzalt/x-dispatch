@@ -16,13 +16,13 @@ import logger from '@/lib/utils/loggerRenderer';
 import { smoothstep } from '@/lib/utils/math';
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
+import { AutoExposure } from './AutoExposure';
 import { FloorShadow } from './FloorShadow';
 import { Hangar, hangarSizeFor } from './Hangar';
 import { WalkAround } from './WalkAround';
 import { XPlaneHangar } from './XPlaneHangar';
 import { type BuiltLamps, buildAircraftLamps } from './aircraftLamps';
 import { type BuiltAircraft, buildAircraft } from './buildAircraft';
-import { DAYLIGHT_INDOORS } from './buildHangar';
 import {
   type CameraFrame,
   type CameraPose,
@@ -72,6 +72,13 @@ const FRAME_LOOP = 'demand';
 /** Edges are smoothed by the effect chain's own multisampled buffer. */
 const GL_OPTIONS = { antialias: false, powerPreference: 'high-performance' } as const;
 const AO_QUALITY = 'high';
+/**
+ * How much of the light a camera lens scatters round where it falls, spread over every scale up
+ * to the whole picture so that it fades away from the light as a lens's glare does. Taken from
+ * all of the picture alike, so it is the same at any exposure: only what is far brighter than its
+ * surroundings (a lamp, the sun) shows a halo.
+ */
+const LENS_GLARE = 0.005;
 /** Only the floor shadow's one-off bake draws shadow maps (see `FloorShadow`): softly. */
 const SHADOW_KIND = 'percentage';
 /** The part of the occlusion pass this view drives (the package ships no types). */
@@ -206,6 +213,8 @@ function Scene({
   const lens = useRef({ open: false, walking: false, targetY: 0 });
   /** The aircraft's lamps while they are lit, for their beacons and strobes to flash. */
   const litLamps = useRef<BuiltLamps | null>(null);
+  // Set when the light changed, for the camera's exposure to be metered again (see `AutoExposure`).
+  const lightChanged = useRef(true);
   useEffect(() => () => still.dispose(), [still]);
 
   // What goes wrong on the graphics card is not a React error, so it is reported from here: a
@@ -313,7 +322,6 @@ function Scene({
     leaving.current = new AbortController();
     const stops = [leaving.current.signal, ...(picture.calledOff ? [picture.calledOff] : [])];
     tracePicture(gl, scene, camera as ThreePerspectiveCamera, {
-      skyGain: DAYLIGHT_INDOORS,
       // Nothing more is said of a picture that was given up while the tracer winds down.
       onProgress: (progress) => owed.current && onPictureProgress?.(progress),
       signal: AbortSignal.any(stops),
@@ -421,6 +429,7 @@ function Scene({
   );
   useEffect(() => {
     litLamps.current = lamps;
+    lightChanged.current = true;
     sceneChanged();
     invalidate();
     return () => {
@@ -648,6 +657,7 @@ function Scene({
           air={air}
           frozen={resting}
           onChanged={sceneChanged}
+          lightChanged={lightChanged}
         />
       ) : (
         <Suspense fallback={null}>
@@ -664,6 +674,7 @@ function Scene({
         </>
       )}
 
+      <AutoExposure dueRef={lightChanged} onChanged={sceneChanged} />
       <EffectComposer ref={effects} multisampling={4} enableNormalPass={false}>
         {/* Soft shading in the gear bays and wing roots: the costliest effect, so only at rest. */}
         <N8AO
@@ -674,7 +685,9 @@ function Scene({
           intensity={AO_INTENSITY}
           quality={AO_QUALITY}
         />
-        <Bloom mipmapBlur luminanceThreshold={1.4} intensity={0.12} />
+        {/* The lens's own glare: a little of all the light, spread round where it falls, so that
+            only what is far brighter than its surroundings (a lamp, the sun) shows a halo. */}
+        <Bloom mipmapBlur luminanceThreshold={0} luminanceSmoothing={0} intensity={LENS_GLARE} />
         <ToneMapping mode={ToneMappingMode.NEUTRAL} />
         <Vignette offset={0.25} darkness={0.5} />
         <primitive object={still} />

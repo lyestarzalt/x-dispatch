@@ -12,85 +12,81 @@ import {
   Vector2,
 } from 'three';
 import type { AircraftLight } from '@/types/aircraftModel';
-import { BEAM_EDGE_SOFTNESS, EXPOSURE, WIDEST_BEAM } from './buildHangar';
-import { type LampCard, lampCards } from './lampGlow';
+import { type LampBeam, type LampCard, lampBeams, lampCards } from './lampGlow';
+import {
+  BEAM_EDGE_SOFTNESS,
+  BRIGHTEST_STORED,
+  POINT_LAMP_GLSL,
+  candelaInScene,
+  intensityColor,
+  spotCone,
+} from './photometry';
 
 /**
- * A lamp sits on the skin, so its glow is drawn nearer the eye than the lamp itself, by the
- * glow's own radius and at least this much: the skin around it does not cut the glow in half,
+ * A lamp sits on the skin, so its disc is drawn nearer the eye than the lamp itself, by the
+ * disc's own radius and at least this much: the skin around it does not cut the disc in half,
  * and a wing in front still hides it.
  */
 const LEAST_LIFT_M = 0.25;
 /**
  * An aimed lamp can sit deep behind its lens (the 737's wing-root landing lights), and shows only
- * from in front, where little else stands in the way: its glow comes this far forward.
+ * from in front, where little else stands in the way: its disc comes this far forward.
  */
 const AIMED_LIFT_M = 2;
-/**
- * Seen from outside its beam a lamp still shows its lit lens, this much of its full glow, down
- * to nothing from side-on. X-Plane's light table gives the beam alone; this is the preview's.
- */
-const LENS_SHARE = 0.12;
-/** The beam's edge is soft over this much of the cosine. */
-const BEAM_EDGE = 0.12;
 /**
  * Every lamp that lights the hall is paid for on every pixel, so only the strongest few do: an
  * airliner's landing and taxi lights are within it.
  */
 const MOST_BEAMS = 8;
-/**
- * A landing light is made to be seen from miles away: at the exposure the hall's own lamps are
- * drawn at, one would burn the floor white as far as the door. A camera cannot hold both, so the
- * beams are drawn five stops down, the brightest thing on the floor without burning it.
- */
-const BEAM_SHARE = 1 / 32;
 /** Which of the two flashing sets a card belongs to: 0 steady, 1 beacon, 2 strobe. */
 const FLASH_SET: Partial<Record<LampCard['kind'], number>> = { beacon: 1, strobe: 2 };
 
 const VERTEX = /* glsl */ `
   attribute vec3 centre;
-  attribute vec3 tint;
+  attribute vec3 intensity;
   attribute vec4 beam;
-  attribute float reach;
-  attribute vec2 shape;
+  attribute vec2 edge;
+  attribute float lens;
   attribute float flashSet;
   uniform vec2 flashing;
+  uniform float bufferHeight;
   varying vec2 vAt;
-  varying vec3 vTint;
-  varying vec2 vShape;
+  varying vec3 vLuminance;
+  ${POINT_LAMP_GLSL}
 
   void main() {
-    vec4 world = modelMatrix * vec4(centre, 1.0);
+    vec4 world = modelMatrix * vec4( centre, 1.0 );
     float seen = flashSet < 0.5 ? 1.0 : flashSet < 1.5 ? flashing.x : flashing.y;
-    float lift = max(${LEAST_LIFT_M}, reach);
-    // A beam of cosine -1 shines all round.
-    if (beam.w > -1.0) {
-      lift = max(lift, ${AIMED_LIFT_M}.0);
-      float facing = dot(normalize(cameraPosition - world.xyz), normalize(mat3(modelMatrix) * beam.xyz));
-      float inBeam = smoothstep(beam.w - ${BEAM_EDGE}, beam.w, facing);
-      seen *= max(inBeam, ${LENS_SHARE} * smoothstep(0.0, 0.5, facing));
+    float lift = LEAST_LIFT;
+    // A beam of cosine -1 shines all round; an aimed one gives its candela inside its cone,
+    // fading out at the cone's edge as its light on the floor does.
+    if ( beam.w > -1.0 ) {
+      lift = AIMED_LIFT;
+      float facing = dot( normalize( cameraPosition - world.xyz ), normalize( mat3( modelMatrix ) * beam.xyz ) );
+      seen *= smoothstep( edge.x, edge.y, facing );
     }
     vec4 eye = viewMatrix * world;
-    eye.xyz *= max(0.5, 1.0 - lift / length(eye.xyz));
-    eye.xy += position.xy * 2.0 * reach;
+    float depth = length( eye.xyz );
+    float radius = lampDisc( lens, depth, projectionMatrix[ 1 ][ 1 ] );
+    lift = max( lift, radius );
+    // Brought nearer, the disc would look larger and give the eye more light than the lamp:
+    // its luminance comes down by the square of how much nearer, so the candela stays the same.
+    float nearer = max( 0.5, 1.0 - lift / depth );
+    eye.xyz *= nearer;
+    eye.xy += position.xy * 2.0 * radius;
     vAt = position.xy * 2.0;
-    vTint = tint * seen;
-    vShape = shape;
+    vLuminance = min( intensity * seen * nearer * nearer / ( 3.1415927 * radius * radius ), vec3( BRIGHTEST ) );
     gl_Position = projectionMatrix * eye;
   }
 `;
 
 const FRAGMENT = /* glsl */ `
   varying vec2 vAt;
-  varying vec3 vTint;
-  varying vec2 vShape;
+  varying vec3 vLuminance;
 
   void main() {
-    float r = length(vAt);
-    // A small hot heart, a soft glare round it, and nothing at the rim of the card.
-    float heart = exp(-r * r * 90.0);
-    float glare = 0.08 * exp(-r * 5.0) * (1.0 - smoothstep(0.7, 1.0, r));
-    gl_FragColor = vec4(vTint * (heart * vShape.x + glare * vShape.y), 1.0);
+    if ( length( vAt ) > 1.0 ) discard;
+    gl_FragColor = vec4( vLuminance, 1.0 );
   }
 `;
 
@@ -103,30 +99,29 @@ export interface BuiltLamps {
   dispose: () => void;
 }
 
-/** The beam a landing or taxi light throws on what is in front of it. */
-function beamOf(card: LampCard): SpotLight | null {
-  if (!card.direction || card.glare === 0) return null;
-  const brightest = Math.max(...card.color, 1e-6);
+/** The beam a landing or taxi light throws on what is in front of it, at its own candela. */
+function beamOf(lamp: LampBeam): SpotLight {
+  const brightest = Math.max(...lamp.color, 1e-6);
   const spot = new SpotLight(
-    new Color(...card.color).multiplyScalar(1 / brightest),
-    card.intensity * EXPOSURE * BEAM_SHARE,
+    new Color(...lamp.color).multiplyScalar(1 / brightest),
+    candelaInScene(lamp.intensity),
     0,
-    Math.min(Math.acos(Math.min(1, Math.max(0, card.coneCos))), WIDEST_BEAM),
+    spotCone(lamp.coneCos).angle,
     BEAM_EDGE_SOFTNESS
   );
-  const [x, y, z] = card.position;
+  const [x, y, z] = lamp.position;
   spot.position.set(x, y, z);
-  spot.target.position.set(x + card.direction[0], y + card.direction[1], z + card.direction[2]);
+  spot.target.position.set(x + lamp.direction[0], y + lamp.direction[1], z + lamp.direction[2]);
   return spot;
 }
 
 /**
- * The aircraft's lamps lit: glowing cards that always face the camera (see `lampCards`), in each
- * lamp's own colour, bright enough at the heart to bloom, and dimmed from outside its beam. All
- * of them are one draw. The landing and taxi lights also light the hall, from the candela the
- * aircraft gives them (see `BEAM_SHARE`), and without shadows: the beam leaves a lamp set inside
- * the wing as if its lens were open. A lamp folded away stays dark (see `isStowed`). Position lights, beacons and
- * strobes are thousands of times weaker and light nothing.
+ * The aircraft's lamps lit: each a disc the size of its lens that always faces the camera (see
+ * `lampCards`), in its own colour, at the candela the aircraft declares for it, and dark from
+ * outside its beam. All of them are one draw. The landing and taxi lights also light the hall at
+ * that candela, without shadows: the beam leaves a lamp set inside the wing as if its lens were
+ * open. A lamp folded away stays dark (see `isStowed`). Position lights, beacons and strobes are
+ * thousands of times weaker and light nothing.
  */
 export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
   const cards = lampCards(lights);
@@ -138,53 +133,56 @@ export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
   geometry.instanceCount = cards.length;
 
   const centre = new Float32Array(cards.length * 3);
-  const tint = new Float32Array(cards.length * 3);
+  const intensity = new Float32Array(cards.length * 3);
   const beam = new Float32Array(cards.length * 4);
-  const reach = new Float32Array(cards.length);
-  const shape = new Float32Array(cards.length * 2);
+  const edge = new Float32Array(cards.length * 2);
+  const lens = new Float32Array(cards.length);
   const flashSet = new Float32Array(cards.length);
   cards.forEach((lamp, i) => {
-    const brightest = Math.max(...lamp.color, 1e-6);
     centre.set(lamp.position, i * 3);
-    tint.set(
-      lamp.color.map((channel) => channel / brightest),
-      i * 3
-    );
+    intensity.set(intensityColor(lamp.color, lamp.intensity), i * 3);
     beam.set([...(lamp.direction ?? [0, 0, 0]), lamp.direction ? lamp.coneCos : -1], i * 4);
-    reach[i] = lamp.radius;
-    shape.set([lamp.heart, lamp.glare], i * 2);
+    const { coneCos, penumbraCos } = spotCone(lamp.coneCos);
+    edge.set([coneCos, penumbraCos], i * 2);
+    lens[i] = lamp.radius;
     flashSet[i] = FLASH_SET[lamp.kind] ?? 0;
   });
   geometry.setAttribute('centre', new InstancedBufferAttribute(centre, 3));
-  geometry.setAttribute('tint', new InstancedBufferAttribute(tint, 3));
+  geometry.setAttribute('intensity', new InstancedBufferAttribute(intensity, 3));
   geometry.setAttribute('beam', new InstancedBufferAttribute(beam, 4));
-  geometry.setAttribute('reach', new InstancedBufferAttribute(reach, 1));
-  geometry.setAttribute('shape', new InstancedBufferAttribute(shape, 2));
+  geometry.setAttribute('edge', new InstancedBufferAttribute(edge, 2));
+  geometry.setAttribute('lens', new InstancedBufferAttribute(lens, 1));
   geometry.setAttribute('flashSet', new InstancedBufferAttribute(flashSet, 1));
 
   const flashing = new Uniform(new Vector2(1, 1));
+  const bufferHeight = new Uniform(1);
   const material = new ShaderMaterial({
-    uniforms: { flashing },
+    uniforms: { flashing, bufferHeight },
+    defines: {
+      LEAST_LIFT: LEAST_LIFT_M.toFixed(2),
+      AIMED_LIFT: AIMED_LIFT_M.toFixed(2),
+      BRIGHTEST: BRIGHTEST_STORED.toFixed(1),
+    },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     blending: AdditiveBlending,
     transparent: true,
     depthWrite: false,
-    toneMapped: false,
   });
-  const glows = new Mesh(geometry, material);
+  const discs = new Mesh(geometry, material);
   // The cards are placed in the shader, so the geometry's own bounds say nothing.
-  glows.frustumCulled = false;
+  discs.frustumCulled = false;
+  // The disc's size in pixels needs the height of what is drawn into.
+  const size = new Vector2();
+  discs.onBeforeRender = (renderer) => {
+    const target = renderer.getRenderTarget();
+    bufferHeight.value = target ? target.height : renderer.getDrawingBufferSize(size).y;
+  };
   const object = new Group();
-  object.add(glows);
+  object.add(discs);
 
-  const beams = cards
-    .filter((lamp) => lamp.kind === 'landing' || lamp.kind === 'taxi')
-    .sort((a, b) => b.intensity - a.intensity)
-    .slice(0, MOST_BEAMS)
-    .map(beamOf)
-    .filter((beam) => beam !== null);
-  for (const beam of beams) object.add(beam, beam.target);
+  const beams = lampBeams(lights).slice(0, MOST_BEAMS).map(beamOf);
+  for (const spot of beams) object.add(spot, spot.target);
 
   return {
     object,
@@ -194,7 +192,7 @@ export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
       geometry.dispose();
       card.dispose();
       material.dispose();
-      beams.forEach((beam) => beam.dispose());
+      beams.forEach((spot) => spot.dispose());
     },
   };
 }
