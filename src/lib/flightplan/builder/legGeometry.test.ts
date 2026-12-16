@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { magneticToTrue, trueToMagnetic } from '@/lib/magvar';
 import { parseCIFP } from '@/lib/parsers/nav/cifpParser';
 import type { Degrees } from '@/lib/utils/geomath';
@@ -1195,6 +1195,15 @@ describe('a heading-to-intercept leg whose published turn is the long way round'
 // turn to heading 115 to intercept the 085 course to BNA, then BJA. Each drawn leg carries the
 // distance and course a chart writes on it, also the legs that have no fix of their own.
 describe('the distance and course written on each drawn procedure leg', () => {
+  // A magnetic course is turned to true with the variation of the day, which creeps (2.18° here
+  // until mid-December 2026, 2.19° after). The figures below are those of this date.
+  beforeAll(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-23T12:00:00Z'));
+  });
+  afterAll(() => {
+    vi.useRealTimers();
+  });
   const ALR = { latitude: 36.690997222, longitude: 3.215480556 };
   const BNA = { latitude: 36.651297222, longitude: 3.591522222 };
   const BJA = { latitude: 36.714569444, longitude: 5.080397222 };
