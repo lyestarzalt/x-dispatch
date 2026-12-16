@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.26.0] - 2026-12-16
+
 ### Added
 
 - **The real sun in the 3D aircraft preview.** It stands where it will at your stand or runway at the hour you chose, shines in through the open hangar door and throws the aircraft's shadow across the floor.
@@ -1304,7 +1306,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.25.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.26.0...HEAD
+[2.26.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.25.0...v2.26.0
 [2.25.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.23.0...v2.24.0
 [2.23.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.22.0...v2.23.0
