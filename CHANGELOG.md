@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Airliners now open seen from the apron in the 3D preview instead of through a wide lens inside the hangar.** The hall is too small to step back in, which stretched long aircraft.
-- **The 3D preview now lights the scene at real light levels instead of boosted ones.** Daylight, hangar lamps, floodlights and aircraft lights each have their real brightness and the camera exposes for what it sees, so a nose by the open door no longer glows white.
+- **The 3D preview now lights the scene at real light levels instead of boosted ones.** Daylight, hangar lamps, floodlights and aircraft lights each have their real brightness and the camera exposes for what it sees, so a nose by the open door no longer glows white and the hangar floor no longer looks wet.
 
 ### Fixed
 

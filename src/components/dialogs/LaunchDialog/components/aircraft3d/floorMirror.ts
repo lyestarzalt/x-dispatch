@@ -1,13 +1,16 @@
 import {
   type Camera,
+  DepthTexture,
   HalfFloatType,
   LinearFilter,
   LinearMipmapLinearFilter,
   Matrix4,
+  NearestFilter,
   type Object3D,
   PerspectiveCamera,
   Plane,
   type Scene,
+  Vector2,
   Vector3,
   Vector4,
   type WebGLProgramParametersWithUniforms,
@@ -15,23 +18,14 @@ import {
   type WebGLRenderer,
 } from 'three';
 
-/** Side of the mirrored picture, in pixels. */
-const MIRROR_PX = 1024;
 /**
- * A rough patch of floor reads the mirrored picture this many sizes down, which blurs it: the
- * sealer is glossy where it pooled and dull where the concrete shows through.
+ * The mirrored picture is drawn at this share of the view's width and height: the floor shows
+ * it blurred wherever it is not glossy, and a quarter of the pixels is enough for that.
  */
-const BLUR_LEVELS = 4;
-/** How far the floor's grain bends the reflection, as a share of the picture. */
-const RIPPLE = 0.04;
-/**
- * How fast the reflection fades as the view turns from glancing to straight down. A bare
- * surface falls with the fifth power; a floor under a coat of sealer holds on longer.
- */
-const GLANCE_FALLOFF = 3;
+const MIRROR_SHARE = 0.5;
+/** It never has more pixels than this, so a large window costs no more than a small one. */
+const MOST_MIRROR_PX = 1024 * 1024;
 const UP = new Vector3(0, 1, 0);
-/** Maps clip space (-1 to 1) onto a texture (0 to 1). */
-const TO_TEXTURE = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 
 export interface FloorMirror {
   /** Given to the floor's material as `onBeforeCompile`: adds the reflection to its shading. */
@@ -41,20 +35,39 @@ export interface FloorMirror {
   dispose: () => void;
 }
 
+/** The mirrored picture's size for a view of this size, in pixels. */
+export function mirrorSize(width: number, height: number): { width: number; height: number } {
+  const share = Math.min(MIRROR_SHARE, Math.sqrt(MOST_MIRROR_PX / Math.max(1, width * height)));
+  return {
+    width: Math.max(1, Math.round(width * share)),
+    height: Math.max(1, Math.round(height * share)),
+  };
+}
+
 /**
  * A level floor as a mirror. The scene is drawn once more from the camera's mirror image under
- * the floor, and the floor adds that picture to its own light the way a sealed surface does:
- * faint looking straight down, strong at a glancing angle, blurred where the surface is rough.
+ * the floor, and that picture is the light the floor reflects: the material's own physically
+ * based shading weighs it, by the angle and the roughness, as it would any reflected light.
+ * A rough floor blurs it by the spread of its microfacets over the distance the light still has
+ * to go below the floor, read from the mirrored picture's depth: sharp where a tyre stands on
+ * the floor, softer up the fuselage.
  */
 export function createFloorMirror(): FloorMirror {
-  const target = new WebGLRenderTarget(MIRROR_PX, MIRROR_PX, {
+  const depth = new DepthTexture(1, 1);
+  depth.minFilter = NearestFilter;
+  depth.magFilter = NearestFilter;
+  const target = new WebGLRenderTarget(1, 1, {
     type: HalfFloatType,
     minFilter: LinearMipmapLinearFilter,
     magFilter: LinearFilter,
     generateMipmaps: true,
+    depthTexture: depth,
   });
-  const textureMatrix = new Matrix4();
   const mirrored = new PerspectiveCamera();
+  const unproject = new Matrix4();
+  const texels = new Vector2(1, 1);
+  const lens = new Vector2(1, 1);
+  const drawn = new Vector2();
   const eye = new Vector3();
   const ahead = new Vector3();
   const onFloor = new Vector3();
@@ -66,24 +79,45 @@ export function createFloorMirror(): FloorMirror {
   return {
     patch(shader) {
       shader.uniforms.floorMirror = { value: target.texture };
-      shader.uniforms.floorMirrorMatrix = { value: textureMatrix };
+      shader.uniforms.floorMirrorDepth = { value: depth };
+      shader.uniforms.floorMirrorView = { value: mirrored.matrixWorldInverse };
+      shader.uniforms.floorMirrorProjection = { value: mirrored.projectionMatrix };
+      shader.uniforms.floorMirrorUnproject = { value: unproject };
+      shader.uniforms.floorMirrorTexels = { value: texels };
+      shader.uniforms.floorMirrorLens = { value: lens };
       shader.vertexShader =
-        `uniform mat4 floorMirrorMatrix;\nvarying vec4 vFloorMirror;\n${shader.vertexShader}`.replace(
+        `uniform mat4 floorMirrorView;\nvarying vec3 vFloorMirror;\n${shader.vertexShader}`.replace(
           '#include <project_vertex>',
-          '#include <project_vertex>\nvFloorMirror = floorMirrorMatrix * vec4( transformed, 1.0 );'
+          '#include <project_vertex>\nvFloorMirror = ( floorMirrorView * modelMatrix * vec4( transformed, 1.0 ) ).xyz;'
         );
-      shader.fragmentShader =
-        `uniform sampler2D floorMirror;\nvarying vec4 vFloorMirror;\n${shader.fragmentShader}`.replace(
-          '#include <lights_fragment_end>',
-          /* glsl */ `#include <lights_fragment_end>
-        {
-          vec2 at = vFloorMirror.xy / vFloorMirror.w + ( normal.xy - nonPerturbedNormal.xy ) * ${RIPPLE.toFixed(3)};
-          vec3 seen = textureLod( floorMirror, at, material.roughness * ${BLUR_LEVELS.toFixed(1)} ).rgb;
-          float facing = saturate( dot( geometryNormal, geometryViewDir ) );
-          float glance = 0.04 + 0.96 * pow( 1.0 - facing, ${GLANCE_FALLOFF.toFixed(1)} );
-          reflectedLight.indirectSpecular = mix( reflectedLight.indirectSpecular, seen * glance, 1.0 - material.roughness * material.roughness );
-        }`
-        );
+      shader.fragmentShader = `uniform sampler2D floorMirror;
+uniform sampler2D floorMirrorDepth;
+uniform mat4 floorMirrorProjection;
+uniform mat4 floorMirrorUnproject;
+uniform vec2 floorMirrorTexels;
+uniform vec2 floorMirrorLens;
+varying vec3 vFloorMirror;
+${shader.fragmentShader}`.replace(
+        '#include <lights_fragment_end>',
+        /* glsl */ `{
+          vec4 onFloor = floorMirrorProjection * vec4( vFloorMirror, 1.0 );
+          vec2 at = onFloor.xy / onFloor.w * 0.5 + 0.5;
+          // Where the reflected ray meets the scene, in the mirrored camera's view.
+          float z = texture2D( floorMirrorDepth, at ).r * 2.0 - 1.0;
+          vec4 hit = floorMirrorUnproject * vec4( at * 2.0 - 1.0, z, 1.0 );
+          hit.xyz /= hit.w;
+          float beyond = distance( hit.xyz, vFloorMirror );
+          // Picture widths per metre at that distance from the camera.
+          vec2 perMetre = floorMirrorLens / max( -hit.z, 1e-3 );
+          // The grain of the floor tilts the reflected ray twice as far as it tilts the surface.
+          at += ( normal.xy - nonPerturbedNormal.xy ) * 2.0 * beyond * perMetre;
+          // A GGX microfacet lobe spreads the reflected ray by about twice its alpha.
+          float alpha = material.roughness * material.roughness;
+          float spread = 2.0 * alpha * beyond * perMetre.y * floorMirrorTexels.y;
+          radiance = textureLod( floorMirror, at, log2( max( 1.0, 2.0 * spread ) ) ).rgb;
+        }
+        #include <lights_fragment_end>`
+      );
     },
 
     capture(gl, scene, camera, floor) {
@@ -91,6 +125,12 @@ export function createFloorMirror(): FloorMirror {
       eye.setFromMatrixPosition(camera.matrixWorld);
       // A camera under the floor sees no reflection in it.
       if (eye.y <= onFloor.y) return;
+      gl.getDrawingBufferSize(drawn);
+      const size = mirrorSize(drawn.x, drawn.y);
+      if (target.width !== size.width || target.height !== size.height) {
+        target.setSize(size.width, size.height);
+      }
+      texels.set(size.width, size.height);
       rotation.extractRotation(camera.matrixWorld);
       ahead.set(0, 0, -1).applyMatrix4(rotation).add(eye);
       // The camera and the point it looks at, both mirrored in the floor.
@@ -101,17 +141,14 @@ export function createFloorMirror(): FloorMirror {
       mirrored.updateMatrixWorld();
       mirrored.matrixWorldInverse.copy(mirrored.matrixWorld).invert();
       mirrored.projectionMatrix.copy(camera.projectionMatrix);
-      textureMatrix
-        .copy(TO_TEXTURE)
-        .multiply(mirrored.projectionMatrix)
-        .multiply(mirrored.matrixWorldInverse)
-        .multiply(floor.matrixWorld);
+      const projection = mirrored.projectionMatrix.elements;
+      // Half the picture per unit of distance across, per unit of depth.
+      lens.set((projection[0] ?? 1) / 2, (projection[5] ?? 1) / 2);
 
       // Nothing under the floor is drawn: the near plane is tilted to lie in the floor
       // (Lengyel, "Oblique View Frustum Depth Projection and Clipping").
       plane.setFromNormalAndCoplanarPoint(UP, onFloor).applyMatrix4(mirrored.matrixWorldInverse);
       clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
-      const projection = mirrored.projectionMatrix.elements;
       corner.set(
         (Math.sign(clip.x) + (projection[8] ?? 0)) / (projection[0] ?? 1),
         (Math.sign(clip.y) + (projection[9] ?? 0)) / (projection[5] ?? 1),
@@ -123,6 +160,7 @@ export function createFloorMirror(): FloorMirror {
       projection[6] = clip.y;
       projection[10] = clip.z + 1;
       projection[14] = clip.w;
+      unproject.copy(mirrored.projectionMatrix).invert();
 
       const drawnTo = gl.getRenderTarget();
       const shadowsFollowed = gl.shadowMap.autoUpdate;
@@ -138,6 +176,7 @@ export function createFloorMirror(): FloorMirror {
 
     dispose() {
       target.dispose();
+      depth.dispose();
     },
   };
 }
