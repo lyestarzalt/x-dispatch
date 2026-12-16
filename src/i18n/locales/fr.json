@@ -1788,6 +1788,15 @@
       "lampsOn": "Allumer le hangar",
       "lampsOff": "Éteindre le hangar",
       "savePicture": "Enregistrer une image",
+      "pictureQuick": "Image rapide",
+      "pictureTraced": "Image en lancer de rayons",
+      "tracing": {
+        "building": "Préparation de la scène",
+        "compiling": "Préparation de la carte graphique",
+        "rendering": "Calcul de la lumière",
+        "denoising": "Nettoyage de l'image",
+        "percent": "{{percent}} %"
+      },
       "highDetail": "Haute qualité",
       "highDetailHint": "Pleine résolution et ombres des lampes sur l'avion. Demande une carte graphique puissante.",
       "extras": "Extras",

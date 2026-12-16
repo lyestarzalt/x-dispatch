@@ -90,6 +90,17 @@ function manualEntries() {
         'models. No OpenAP code is shipped; the figures carry this notice.\n\n' +
         read(path.join(root, 'scripts', 'notices', 'OpenAP.txt')),
     },
+    {
+      name: 'Intel Open Image Denoise weights',
+      version: undefined,
+      license: 'Apache-2.0',
+      repository: 'https://github.com/RenderKit/oidn-weights',
+      text:
+        'The trained denoising filter in src/assets/denoiser/ (rt_hdr_alb_nrm.tza) is from ' +
+        'Intel Open Image Denoise and is used unchanged to clean up ray-traced pictures of the ' +
+        '3D aircraft preview.\n\n' +
+        read(path.join(root, 'scripts', 'notices', 'OIDN-weights.txt')),
+    },
   ];
 }
 

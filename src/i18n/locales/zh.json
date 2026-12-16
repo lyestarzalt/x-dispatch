@@ -1788,6 +1788,15 @@
       "lampsOn": "打开机库照明",
       "lampsOff": "关闭机库照明",
       "savePicture": "保存图片",
+      "pictureQuick": "快速图片",
+      "pictureTraced": "光线追踪图片",
+      "tracing": {
+        "building": "正在准备场景",
+        "compiling": "正在准备显卡",
+        "rendering": "正在计算光线",
+        "denoising": "正在清理图片",
+        "percent": "{{percent}}%"
+      },
       "highDetail": "高细节",
       "highDetailHint": "全分辨率和灯光在飞机上的阴影。需要性能强劲的显卡。",
       "extras": "附加效果",

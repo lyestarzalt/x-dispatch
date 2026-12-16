@@ -1788,6 +1788,15 @@
       "lampsOn": "Hallenlicht an",
       "lampsOff": "Hallenlicht aus",
       "savePicture": "Bild speichern",
+      "pictureQuick": "Schnelles Bild",
+      "pictureTraced": "Raytracing-Bild",
+      "tracing": {
+        "building": "Szene wird vorbereitet",
+        "compiling": "Grafikkarte wird vorbereitet",
+        "rendering": "Licht wird berechnet",
+        "denoising": "Bild wird bereinigt",
+        "percent": "{{percent}} %"
+      },
       "highDetail": "Hohe Details",
       "highDetailHint": "Volle Auflösung und Lampenschatten auf dem Flugzeug. Braucht eine starke Grafikkarte.",
       "extras": "Extras",

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The real sun in the 3D aircraft preview.** It stands where it will at your stand or runway at the hour you chose, shines in through the open hangar door and throws the aircraft's shadow across the floor.
 - **An airfield outside the hangar door in the 3D preview.** Parked aircraft, ramp vehicles, hangars, a control tower and woods come from your own X-Plane, with birds by day, taxiway lights after dark, and the rain or snow of the weather you chose.
+- **Ray-traced pictures of the 3D preview.** The camera button offers a second, slower picture in which light is followed as it bounces round the hangar, for true soft shadows and reflections; it takes about half a minute.
 
 ### Changed
 

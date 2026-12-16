@@ -22,7 +22,14 @@ import {
 import tzlookup from 'tz-lookup';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Progress } from '@/components/ui/progress';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { usePageHide } from '@/hooks/usePageHide';
@@ -43,6 +50,7 @@ import { getHoursInTimezone } from '../SunArc';
 import type { CameraPreset } from './cameraPresets';
 import { cloudCover, flightInstant, isWetWeather, outsideAir } from './flightConditions';
 import { createPreviewStats, medianFrameMs } from './previewStats';
+import { type TraceProgress, canTracePictures } from './traceSupport';
 
 /** The views offered as buttons, in the order shown; `outside` needs X-Plane's hangar. */
 const VIEW_BUTTONS = ['front', 'side', 'rear', 'top', 'outside'] as const;
@@ -134,6 +142,14 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
     reported: false,
   });
   const [pictureSaved, setPictureSaved] = useState(false);
+  const [canTrace, setCanTrace] = useState(false);
+  useEffect(() => {
+    let asked = true;
+    void canTracePictures().then((can) => asked && setCanTrace(can));
+    return () => {
+      asked = false;
+    };
+  }, []);
   const latest = useRef({ extras, builtHangar: false, noModel: false, pictureSaved: false });
   useEffect(() => {
     latest.current = {
@@ -176,15 +192,29 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
   }, [model, visitOpenedAt]);
 
   // The view as a PNG, 4K on its long side, handed to the system's save dialog.
-  const [picture, setPicture] = useState<{ request: number }>();
+  const [picture, setPicture] = useState<{
+    request: number;
+    traced?: boolean;
+    calledOff?: AbortSignal;
+  }>();
   const [takingPicture, setTakingPicture] = useState(false);
-  const takePicture = () => {
+  // A traced picture takes a while: how far along it is, and the means to call it off.
+  const [tracing, setTracing] = useState<TraceProgress | null>(null);
+  const callOff = useRef<AbortController | null>(null);
+  const takePicture = (traced = false) => {
     setTakingPicture(true);
-    setPicture((last) => ({ request: (last?.request ?? 0) + 1 }));
+    callOff.current = traced ? new AbortController() : null;
+    setTracing(traced ? { stage: 'building', done: null } : null);
+    setPicture((last) => ({
+      request: (last?.request ?? 0) + 1,
+      traced,
+      calledOff: callOff.current?.signal,
+    }));
   };
   const savePicture = useCallback(
     (png: Blob | null) => {
       setTakingPicture(false);
+      setTracing(null);
       if (!png) return;
       const name =
         acfPath
@@ -240,6 +270,7 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
               onReady={onReady}
               picture={picture}
               onPicture={savePicture}
+              onPictureProgress={setTracing}
               stats={stats}
             />
           </Suspense>
@@ -295,6 +326,30 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
           </Popover>
         </div>
       )}
+      {tracing && (
+        <div className="bg-popover/80 absolute inset-x-0 bottom-0 flex min-w-0 items-center gap-3 px-3 py-1.5 backdrop-blur-sm">
+          <span className="text-muted-foreground min-w-0 truncate text-xs">
+            {t(`launcher.preview.tracing.${tracing.stage}`)}
+          </span>
+          <Progress
+            className="h-1 min-w-0 flex-1"
+            value={tracing.done === null ? 0 : Math.round(tracing.done * 100)}
+          />
+          {tracing.done !== null && (
+            <span className="text-muted-foreground w-9 shrink-0 text-right font-mono text-xs">
+              {t('launcher.preview.tracing.percent', { percent: Math.round(tracing.done * 100) })}
+            </span>
+          )}
+          <Button
+            variant="ghost"
+            size="xs"
+            className="shrink-0"
+            onClick={() => callOff.current?.abort()}
+          >
+            {t('common.cancel')}
+          </Button>
+        </div>
+      )}
       {!busy && (
         <div className="absolute top-3 right-3 flex max-w-[calc(100%-1.5rem)] min-w-0 gap-1">
           <Button
@@ -320,17 +375,50 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
                 <span className="truncate">{t(`launcher.preview.views.${preset}`)}</span>
               </Button>
             ))}
-          <Button
-            variant="outline"
-            size="icon-sm"
-            className="shrink-0 backdrop-blur-sm"
-            aria-label={t('launcher.preview.savePicture')}
-            title={t('launcher.preview.savePicture')}
-            disabled={takingPicture}
-            onClick={takePicture}
-          >
-            {takingPicture ? <Spinner className="size-3.5" /> : <Camera className="h-3.5 w-3.5" />}
-          </Button>
+          {canTrace ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  className="shrink-0 backdrop-blur-sm"
+                  aria-label={t('launcher.preview.savePicture')}
+                  title={t('launcher.preview.savePicture')}
+                  disabled={takingPicture}
+                >
+                  {takingPicture ? (
+                    <Spinner className="size-3.5" />
+                  ) : (
+                    <Camera className="h-3.5 w-3.5" />
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => takePicture()}>
+                  {t('launcher.preview.pictureQuick')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => takePicture(true)}>
+                  {t('launcher.preview.pictureTraced')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button
+              variant="outline"
+              size="icon-sm"
+              className="shrink-0 backdrop-blur-sm"
+              aria-label={t('launcher.preview.savePicture')}
+              title={t('launcher.preview.savePicture')}
+              disabled={takingPicture}
+              onClick={() => takePicture()}
+            >
+              {takingPicture ? (
+                <Spinner className="size-3.5" />
+              ) : (
+                <Camera className="h-3.5 w-3.5" />
+              )}
+            </Button>
+          )}
           {!walking && (
             <Button
               variant="outline"

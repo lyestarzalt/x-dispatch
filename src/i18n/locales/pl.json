@@ -1788,6 +1788,15 @@
       "lampsOn": "Włącz światła hangaru",
       "lampsOff": "Wyłącz światła hangaru",
       "savePicture": "Zapisz obraz",
+      "pictureQuick": "Szybki obraz",
+      "pictureTraced": "Obraz ze śledzeniem promieni",
+      "tracing": {
+        "building": "Przygotowywanie sceny",
+        "compiling": "Przygotowywanie karty graficznej",
+        "rendering": "Obliczanie światła",
+        "denoising": "Oczyszczanie obrazu",
+        "percent": "{{percent}}%"
+      },
       "highDetail": "Wysoka jakość",
       "highDetailHint": "Pełna rozdzielczość i cienie lamp na samolocie. Wymaga mocnej karty graficznej.",
       "extras": "Dodatki",

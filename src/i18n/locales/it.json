@@ -1788,6 +1788,15 @@
       "lampsOn": "Accendi luci hangar",
       "lampsOff": "Spegni luci hangar",
       "savePicture": "Salva immagine",
+      "pictureQuick": "Immagine rapida",
+      "pictureTraced": "Immagine in ray tracing",
+      "tracing": {
+        "building": "Preparazione della scena",
+        "compiling": "Preparazione della scheda grafica",
+        "rendering": "Calcolo della luce",
+        "denoising": "Pulizia dell'immagine",
+        "percent": "{{percent}}%"
+      },
       "highDetail": "Alto dettaglio",
       "highDetailHint": "Risoluzione piena e ombre delle lampade sull'aereo. Richiede una scheda grafica potente.",
       "extras": "Extra",
