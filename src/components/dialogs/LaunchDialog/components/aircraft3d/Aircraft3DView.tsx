@@ -24,7 +24,7 @@ import { FrameProbe } from './FrameProbe';
 import { Hangar, hangarSizeFor } from './Hangar';
 import { WalkAround } from './WalkAround';
 import { XPlaneHangar } from './XPlaneHangar';
-import { type BuiltLamps, buildAircraftLamps } from './aircraftLamps';
+import { type BuiltLamps, LAMP_LAYER, buildAircraftLamps } from './aircraftLamps';
 import { type BuiltAircraft, buildAircraft } from './buildAircraft';
 import {
   type CameraFrame,
@@ -70,6 +70,8 @@ const OUTSIDE_SWING: Radians = 0.5;
 const OUTSIDE_STEP_BACK = 1.3;
 /** Outside, the camera comes no closer than this beyond the door. */
 const DOOR_CLEARANCE: Meters = 3;
+/** The view sees the default layer and the aircraft's lamp discs, which the floor mirror leaves out. */
+const VIEW_LAYERS = 1 | (1 << LAMP_LAYER);
 /** Draw a frame only when the camera or the scene changed. */
 const FRAME_LOOP = 'demand';
 /** Edges are smoothed by the effect chain's own multisampled buffer. */
@@ -391,7 +393,9 @@ function Scene({
       if (!flashing) return;
       const missing = ([0, 1] as const).find((index) => !still.hasFlash(index));
       if (missing !== undefined) {
-        flashing.setFlash(missing === 0, missing === 1);
+        // Drawn twice: without the flash, then with it (see `StillFramePass`).
+        const lit = still.flashLit(missing);
+        flashing.setFlash(lit && missing === 0, lit && missing === 1);
         still.captureFlash(missing);
         awaited.current = true;
         invalidate();
@@ -619,6 +623,7 @@ function Scene({
     <>
       <PerspectiveCamera
         makeDefault
+        layers-mask={VIEW_LAYERS}
         fov={walking ? WALKING_FIELD_OF_VIEW : fieldOfView}
         near={walking ? WALKING_NEAR : reach * 0.02}
         far={Math.max(reach * 12, SCENERY_REACH)}

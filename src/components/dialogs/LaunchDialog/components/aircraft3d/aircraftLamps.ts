@@ -90,6 +90,15 @@ const FRAGMENT = /* glsl */ `
   }
 `;
 
+/**
+ * The lamp discs live on this layer alone, which the view's camera turns on and the floor
+ * mirror's does not. A disc is a lens a few centimetres across at up to millions of cd/m²: the
+ * mirror's blur would spread it over the floor in blocks, where its light belongs to nothing.
+ * The landing and taxi beams stay on the default layer, so the floor reflects them through its
+ * own shading. (The sun's shade uses layer 2, see `buildHangar`.)
+ */
+export const LAMP_LAYER = 3;
+
 export interface BuiltLamps {
   object: Group;
   /** Some of the lamps flash (see `flashAt`). */
@@ -172,6 +181,7 @@ export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
   const discs = new Mesh(geometry, material);
   // The cards are placed in the shader, so the geometry's own bounds say nothing.
   discs.frustumCulled = false;
+  discs.layers.set(LAMP_LAYER);
   // The disc's size in pixels needs the height of what is drawn into.
   const size = new Vector2();
   discs.onBeforeRender = (renderer) => {
