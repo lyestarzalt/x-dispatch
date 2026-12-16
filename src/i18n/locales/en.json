@@ -1795,7 +1795,8 @@
         "compiling": "Preparing the graphics card",
         "rendering": "Tracing light",
         "denoising": "Cleaning up the picture",
-        "percent": "{{percent}}%"
+        "percent": "{{percent}}%",
+        "wait": "Please wait, this takes about half a minute. The view is locked until the picture is ready."
       },
       "highDetail": "High detail",
       "highDetailHint": "Full resolution and lamp shadows on the aircraft. Needs a strong graphics card.",

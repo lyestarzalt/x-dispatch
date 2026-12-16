@@ -1795,7 +1795,8 @@
         "compiling": "グラフィックカードを準備中",
         "rendering": "光を計算中",
         "denoising": "画像を仕上げ中",
-        "percent": "{{percent}}%"
+        "percent": "{{percent}}%",
+        "wait": "30秒ほどお待ちください。画像が完成するまで視点は固定されます。"
       },
       "highDetail": "高精細",
       "highDetailHint": "フル解像度と機体へのランプの影。高性能なグラフィックカードが必要です。",

@@ -70,6 +70,8 @@ interface WalkAroundProps {
   halfDepth: Meters;
   /** Called on every frame in which the view moved. */
   onMoved: () => void;
+  /** The walker stands still and the keys do nothing, as while a picture is being traced. */
+  locked?: boolean;
 }
 
 /**
@@ -77,7 +79,13 @@ interface WalkAroundProps {
  * pace with the keys, looking round by dragging. The aircraft is solid, so it is walked round,
  * or under where a wing or a tail is high enough, and bending down gets under more of it.
  */
-export function WalkAround({ obstacles, halfWidth, halfDepth, onMoved }: WalkAroundProps) {
+export function WalkAround({
+  obstacles,
+  halfWidth,
+  halfDepth,
+  onMoved,
+  locked = false,
+}: WalkAroundProps) {
   const getState = useThree((state) => state.get);
   const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
@@ -95,6 +103,11 @@ export function WalkAround({ obstacles, halfWidth, halfDepth, onMoved }: WalkAro
     turned: true,
   });
   const held = useRef(new Set<string>());
+  const stood = useRef(locked);
+  useEffect(() => {
+    stood.current = locked;
+    if (locked) held.current.clear();
+  }, [locked]);
 
   // Starts where the camera stood, on the floor, facing the aircraft.
   useEffect(() => {
@@ -127,6 +140,7 @@ export function WalkAround({ obstacles, halfWidth, halfDepth, onMoved }: WalkAro
     const onKey = (event: KeyboardEvent) => {
       if (!HANDLED.has(event.code) || typingInto(event.target)) return;
       event.preventDefault();
+      if (stood.current) return;
       if (event.type === 'keydown') keys.add(event.code);
       else keys.delete(event.code);
       invalidate();

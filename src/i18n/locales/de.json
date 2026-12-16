@@ -1795,7 +1795,8 @@
         "compiling": "Grafikkarte wird vorbereitet",
         "rendering": "Licht wird berechnet",
         "denoising": "Bild wird bereinigt",
-        "percent": "{{percent}} %"
+        "percent": "{{percent}} %",
+        "wait": "Bitte warten, das dauert etwa eine halbe Minute. Die Ansicht ist gesperrt, bis das Bild fertig ist."
       },
       "highDetail": "Hohe Details",
       "highDetailHint": "Volle Auflösung und Lampenschatten auf dem Flugzeug. Braucht eine starke Grafikkarte.",

@@ -326,30 +326,6 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
           </Popover>
         </div>
       )}
-      {tracing && (
-        <div className="bg-popover/80 absolute inset-x-0 bottom-0 flex min-w-0 items-center gap-3 px-3 py-1.5 backdrop-blur-sm">
-          <span className="text-muted-foreground min-w-0 truncate text-xs">
-            {t(`launcher.preview.tracing.${tracing.stage}`)}
-          </span>
-          <Progress
-            className="h-1 min-w-0 flex-1"
-            value={tracing.done === null ? 0 : Math.round(tracing.done * 100)}
-          />
-          {tracing.done !== null && (
-            <span className="text-muted-foreground w-9 shrink-0 text-right font-mono text-xs">
-              {t('launcher.preview.tracing.percent', { percent: Math.round(tracing.done * 100) })}
-            </span>
-          )}
-          <Button
-            variant="ghost"
-            size="xs"
-            className="shrink-0"
-            onClick={() => callOff.current?.abort()}
-          >
-            {t('common.cancel')}
-          </Button>
-        </div>
-      )}
       {!busy && (
         <div className="absolute top-3 right-3 flex max-w-[calc(100%-1.5rem)] min-w-0 gap-1">
           <Button
@@ -437,6 +413,43 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
         <p className="text-muted-foreground pointer-events-none absolute bottom-3 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate text-xs">
           {walking ? t('launcher.preview.walkHint') : t('launcher.preview.hint')}
         </p>
+      )}
+      {/* Over everything while a picture is traced: the view is not to be turned meanwhile. */}
+      {tracing && (
+        <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center p-3 backdrop-blur-sm">
+          <div
+            role="status"
+            className="bg-popover border-border flex w-72 max-w-full min-w-0 flex-col gap-3 rounded-lg border p-4"
+          >
+            <div className="flex min-w-0 items-baseline justify-between gap-3">
+              <span className="text-foreground min-w-0 truncate text-sm">
+                {t(`launcher.preview.tracing.${tracing.stage}`)}
+              </span>
+              {tracing.done !== null && (
+                <span className="text-muted-foreground shrink-0 font-mono text-xs">
+                  {t('launcher.preview.tracing.percent', {
+                    percent: Math.round(tracing.done * 100),
+                  })}
+                </span>
+              )}
+            </div>
+            <Progress
+              className="h-1"
+              value={tracing.done === null ? 0 : Math.round(tracing.done * 100)}
+            />
+            <p className="text-muted-foreground line-clamp-2 text-xs">
+              {t('launcher.preview.tracing.wait')}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-end"
+              onClick={() => callOff.current?.abort()}
+            >
+              {t('common.cancel')}
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );

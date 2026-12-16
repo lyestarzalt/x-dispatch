@@ -1795,7 +1795,8 @@
         "compiling": "Préparation de la carte graphique",
         "rendering": "Calcul de la lumière",
         "denoising": "Nettoyage de l'image",
-        "percent": "{{percent}} %"
+        "percent": "{{percent}} %",
+        "wait": "Patientez, cela prend environ une demi-minute. La vue est verrouillée jusqu'à ce que l'image soit prête."
       },
       "highDetail": "Haute qualité",
       "highDetailHint": "Pleine résolution et ombres des lampes sur l'avion. Demande une carte graphique puissante.",
