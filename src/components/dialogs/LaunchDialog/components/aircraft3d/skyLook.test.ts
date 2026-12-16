@@ -1,28 +1,68 @@
+import type { Color } from 'three';
 import { describe, expect, it } from 'vitest';
-import { DAY_SKY, skyAt } from './skyLook';
+import { daySky, skyAt } from './skyLook';
+
+const luma = (color: Color) => 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
+const at = (altitude: number, cover?: number) => skyAt({ altitude, bearing: 0 }, cover);
 
 describe('skyAt', () => {
-  it('is full night with the sun well below the horizon, stars out', () => {
-    const night = skyAt(-30);
+  it('points at the sun: ahead of the nose is -z, the right wing +x, up +y', () => {
+    const ahead = skyAt({ altitude: 30, bearing: 0 }).sunDirection;
+    expect(ahead[2]).toBeLessThan(0);
+    expect(ahead[0]).toBeCloseTo(0);
+    expect(ahead[1]).toBeCloseTo(0.5);
+    expect(skyAt({ altitude: 30, bearing: 90 }).sunDirection[0]).toBeGreaterThan(0.8);
+    expect(skyAt({ altitude: -10, bearing: 0 }).sunDirection[1]).toBeLessThan(0);
+  });
+
+  it('draws sunlit ground brighter than the sky above it at midday', () => {
+    const day = at(60, 0);
+    const sunlitConcrete =
+      (0.55 * (luma(day.sun) * Math.sin(Math.PI / 3) + luma(day.ambient))) / Math.PI;
+    expect(sunlitConcrete).toBeGreaterThan(luma(day.lowSky));
+    expect(sunlitConcrete).toBeGreaterThan(0.6);
+    expect(sunlitConcrete).toBeLessThan(1.6);
+  });
+
+  it('has no sunlight at night, the stars out, and the ground drawn far darker', () => {
+    const night = at(-30);
+    expect(night.sun.getHex()).toBe(0);
     expect(night.stars).toBe(1);
-    expect(night.light).toBeLessThan(0.05);
-    expect(skyAt(-12)).toEqual(night);
+    expect(night.dark).toBeGreaterThan(0.9);
+    expect(luma(night.ambient)).toBeGreaterThan(0);
+    expect(luma(night.ambient)).toBeLessThan(luma(at(60).ambient) * 0.5);
+    expect(at(60).stars).toBe(0);
+    expect(at(60, 0).dark).toBeCloseTo(0, 1);
   });
 
-  it('is full day from 20 degrees up, no stars', () => {
-    expect(skyAt(20)).toEqual(DAY_SKY);
-    expect(skyAt(60).light).toBe(1);
-    expect(skyAt(60).stars).toBe(0);
+  it('darkens the ground steadily as the sun goes down', () => {
+    const darks = [60, 20, 5, 0, -4, -8, -14].map((altitude) => at(altitude).dark);
+    expect(darks).toEqual([...darks].sort((a, b) => a - b));
   });
 
-  it('brightens steadily as the sun climbs', () => {
-    const lights = [-12, -8, -4, 0, 3, 10, 20].map((altitude) => skyAt(altitude).light);
-    expect(lights).toEqual([...lights].sort((a, b) => a - b));
+  it('lights shade on a clear afternoon blue, and not as blue as the sky itself', () => {
+    const { ambient } = skyAt({ altitude: 35, bearing: 180 }, 0);
+    expect(ambient.b).toBeGreaterThan(ambient.r);
+    expect(ambient.b / ambient.r).toBeLessThan(2.5);
   });
 
-  it('warms the horizon at sunrise and sunset', () => {
-    const { horizon } = skyAt(-1);
-    expect(horizon.r).toBeGreaterThan(horizon.b);
-    expect(DAY_SKY.horizon.b).toBeGreaterThan(DAY_SKY.horizon.r);
+  it('turns the sunlight orange near the horizon', () => {
+    const low = at(2, 0).sun;
+    const high = at(60, 0).sun;
+    expect(low.r / low.b).toBeGreaterThan((high.r / high.b) * 3);
+  });
+
+  it('takes the sun away under a full deck of cloud and greys the light', () => {
+    const overcast = at(40, 1);
+    const clear = at(40, 0);
+    expect(overcast.sun.getHex()).toBe(0);
+    expect(overcast.cover).toBe(1);
+    // Cloud light is close to white; a clear sky's is blue.
+    expect(overcast.ambient.b / overcast.ambient.r).toBeLessThan(clear.ambient.b / clear.ambient.r);
+  });
+
+  it('keeps one midday look for when nothing is known', () => {
+    expect(daySky()).toBe(daySky());
+    expect(daySky().sunDirection[1]).toBeGreaterThan(0.5);
   });
 });

@@ -1,15 +1,55 @@
-import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry } from 'three';
+import {
+  BackSide,
+  ClampToEdgeWrapping,
+  Color,
+  DataTexture,
+  DataUtils,
+  HalfFloatType,
+  LinearFilter,
+  Mesh,
+  RGBAFormat,
+  ShaderMaterial,
+  SphereGeometry,
+  Vector2,
+  Vector3,
+} from 'three';
+import { toRadians } from '@/lib/utils/geomath/sphere';
 import type { Meters } from '@/types/units';
-import { DAY_SKY, type SkyLook } from './skyLook';
+import { PHASE_GLSL, SKY_VIEW, SUN_RADIUS } from './atmosphere';
+import type { SkyLook } from './skyLook';
 
-const APRON = new Color('#8d9094');
+/** How much of the light that falls on them these send back, by colour. */
+export const APRON = new Color('#8d9094');
 const TREES = new Color('#5f6b62');
-const GRASS = new Color('#7f8a6c');
+export const GRASS = new Color('#7f8a6c');
 const TAXI_LINE = new Color('#c9a227');
+/** Taxiway lights after dark: green along the lead-in line, blue round the apron's edge. */
+export const LEAD_IN_LIGHT = new Color('#3dff7a');
+export const EDGE_LIGHT = new Color('#3a6bff');
+/** A green light every so often along the lead-in line. */
+export const LEAD_IN_LIGHT_SPACING: Meters = 15;
+/** A blue light every so often round the apron's edge, as an angle seen from the door. */
+export const EDGE_LIGHT_SPACING_RAD = 0.08;
+/**
+ * The cloud layer is drawn a unit overhead; this turns the wind's metres into that unit, a few
+ * times faster than a layer at 1500 m would drift, so that it is seen to move at all.
+ */
+const CLOUD_DRIFT = 3 / 1500;
 /** The sodium floodlights on the hangar's front wall, seen on the apron once it is dark. */
 const FLOODLIGHT = new Color('#ffb46a');
+/** The apron runs this far out from the door; grass beyond. */
+export const APRON_REACH: Meters = 195;
+/** The camera sees this far, past the last of the trees round the apron. */
+export const SCENERY_REACH: Meters = 900;
 /** Concrete apron slabs are cast in squares about this size. */
 const SLAB: Meters = 7.5;
+/**
+ * The sun's disc is thousands of times brighter than anything else in the picture; it is drawn
+ * no brighter than this, which is still enough for it to glow.
+ */
+const BRIGHTEST_DISC = 60;
+/** The sine of the angle the disc's edge is from its middle. */
+const DISC_SINE = Math.sin(toRadians(SUN_RADIUS));
 
 const VERTEX = /* glsl */ `
 varying vec3 vDirection;
@@ -20,21 +60,71 @@ void main() {
 	gl_Position.z = gl_Position.w;
 }
 `;
+/**
+ * Rain and snow as every outdoor surface draws them over itself: streaks or flakes laid out on
+ * the picture, not in the world, so they join up across the sky, the ground and what stands on
+ * it, and the hall's inside stays dry.
+ */
+export const FALLING_GLSL = /* glsl */ `
+uniform float time;
+uniform float rain;
+uniform float snow;
+uniform float slant;
+float fallingHash( vec2 cell ) {
+	return fract( sin( dot( cell, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+}
+// How bright the streak or flake over this pixel is; each column of the picture has its own.
+float fallingGlint() {
+	vec2 at = gl_FragCoord.xy + vec2( gl_FragCoord.y * slant, 0.0 );
+	if ( snow > 0.0 ) {
+		vec2 cell = vec2( at.x / 14.0, ( at.y + time * ( 60.0 + 40.0 * fallingHash( vec2( floor( at.x / 14.0 ), 5.0 ) ) ) ) / 14.0 );
+		vec2 within = fract( cell ) - 0.5 + 0.3 * ( vec2( fallingHash( floor( cell ) ), fallingHash( floor( cell ) + 9.0 ) ) - 0.5 );
+		return 0.5 * step( fallingHash( floor( cell ) + 2.0 ), 0.25 * snow ) * ( 1.0 - smoothstep( 0.05, 0.16, length( within ) ) );
+	}
+	if ( rain <= 0.0 ) return 0.0;
+	float column = floor( at.x / 3.0 );
+	float fall = fract( ( at.y + time * ( 1100.0 + 500.0 * fallingHash( vec2( column, 1.0 ) ) ) ) / 260.0 + fallingHash( vec2( column, 2.0 ) ) );
+	return 0.12 * step( fallingHash( vec2( column, 3.0 ) ), 0.35 * rain ) * smoothstep( 0.0, 0.04, fall ) * ( 1.0 - smoothstep( 0.04, 0.22, fall ) );
+}
+`;
+/** The uniforms `FALLING_GLSL` reads; one set is shared by everything drawn outdoors. */
+export type FallingUniforms = Record<'time' | 'rain' | 'snow' | 'slant', { value: number }>;
+/** Snow lying on the grass. */
+const SNOW = new Color('#dfe4ea');
 const FRAGMENT = /* glsl */ `
 #define SLAB ${SLAB.toFixed(1)}
-uniform vec3 zenith;
-uniform vec3 horizon;
+#define APRON_REACH ${APRON_REACH.toFixed(1)}
+#define LEAD_IN_SPACING ${LEAD_IN_LIGHT_SPACING.toFixed(1)}
+#define EDGE_SPACING ${EDGE_LIGHT_SPACING_RAD.toFixed(3)}
+#define TABLE_WIDTH ${SKY_VIEW.width.toFixed(1)}
+#define TABLE_HEIGHT ${SKY_VIEW.height.toFixed(1)}
+#define DISC_SINE ${DISC_SINE.toFixed(6)}
+#define BRIGHTEST_DISC ${BRIGHTEST_DISC.toFixed(1)}
+uniform sampler2D airTable;
+uniform sampler2D hazeTable;
+uniform vec3 sunDirection;
+uniform vec3 sun;
+uniform vec3 ambient;
+uniform vec3 cloud;
+uniform vec3 night;
+uniform float cover;
+uniform float stars;
+uniform float dark;
 uniform vec3 apron;
 uniform vec3 trees;
 uniform vec3 grass;
+uniform vec3 snowCover;
 uniform vec3 taxiLine;
 uniform float doorZ;
+uniform vec3 hall;
 uniform vec3 floodlight;
-uniform float light;
-uniform float stars;
 uniform float wet;
+uniform vec2 drift;
+${FALLING_GLSL}
+uniform vec3 leadInLight;
+uniform vec3 edgeLight;
 varying vec3 vDirection;
-
+${PHASE_GLSL}
 // How much of a pixel a line covers, fading out where it gets thinner than a pixel.
 float stroke( float distance, float halfWidth, float pixel ) {
 	return clamp( ( halfWidth - distance ) / pixel + 0.5, 0.0, 1.0 ) * min( 1.0, 2.0 * halfWidth / pixel );
@@ -57,28 +147,67 @@ float treeline( float around, float height, float base, float rise, float grain 
 	float top = base + rise * ( 0.6 * noise( vec2( around * grain, 1.0 ) ) + 0.4 * noise( vec2( around * grain * 3.7, 7.0 ) ) );
 	return 1.0 - smoothstep( top - fwidth( height ), top + fwidth( height ), height );
 }
+// The clear sky in a direction above the horizon, read from the two tables (see skyView).
+vec3 clearSky( vec3 direction ) {
+	float up = sqrt( clamp( asin( direction.y ) / 1.5707963, 0.0, 1.0 ) );
+	vec2 flatView = normalize( direction.xz + vec2( 0.0, 1e-5 ) );
+	vec2 flatSun = normalize( sunDirection.xz + vec2( 0.0, -1e-5 ) );
+	float round = acos( clamp( dot( flatView, flatSun ), -1.0, 1.0 ) ) / 3.1415927;
+	vec2 cell = vec2(
+		( round * ( TABLE_WIDTH - 1.0 ) + 0.5 ) / TABLE_WIDTH,
+		clamp( up, 0.5 / TABLE_HEIGHT, 1.0 - 0.5 / TABLE_HEIGHT ) );
+	float cosine = dot( direction, sunDirection );
+	return texture2D( airTable, cell ).rgb + texture2D( hazeTable, cell ).rgb * hazePhase( cosine ) + night;
+}
+// Whether the hangar stands between a point on the ground and the sun: 1 in the open, 0 in its shadow.
+float clearOfHall( vec2 ground ) {
+	if ( sunDirection.y <= 0.0 ) return 1.0;
+	vec3 from = vec3( ground.x, 0.0, ground.y );
+	vec3 low = vec3( - hall.x, 0.0, doorZ );
+	vec3 high = vec3( hall.x, hall.y, doorZ + hall.z );
+	vec3 towards = sunDirection + vec3( 1e-5 );
+	vec3 one = ( low - from ) / towards;
+	vec3 other = ( high - from ) / towards;
+	vec3 near = min( one, other );
+	vec3 far = max( one, other );
+	float inside = min( far.x, min( far.y, far.z ) ) - max( max( near.x, max( near.y, near.z ) ), 0.0 );
+	// The sun is a disc, so the edge of the shadow is soft, more so the further it is thrown.
+	return 1.0 - smoothstep( 0.0, 0.6, inside );
+}
 
 void main() {
 	vec3 direction = normalize( vDirection );
+	// The sky just above the horizon in this direction: what distance fades into.
+	vec3 horizon = clearSky( normalize( vec3( direction.x, 0.03, direction.z ) ) );
+	horizon = mix( horizon, cloud, cover );
+	vec3 onGround = sun * max( sunDirection.y, 0.0 );
 	vec3 color;
 	if ( direction.y >= 0.0 ) {
-		color = mix( horizon, zenith, pow( direction.y, 0.45 ) );
-		// Flat-bottomed cloud on a layer overhead, thinning out towards the horizon.
-		vec2 overhead = direction.xz / ( direction.y + 0.08 );
-		float cloud = 0.6 * noise( overhead * 0.9 ) + 0.3 * noise( overhead * 2.3 + 4.0 ) + 0.1 * noise( overhead * 6.1 );
-		float clouded = smoothstep( 0.45, 0.8, cloud ) * smoothstep( 0.0, 0.12, direction.y );
+		color = clearSky( direction );
+		// Flat-bottomed cloud on a layer overhead: scattered when there is little of it, a deck
+		// from horizon to horizon when the sky is covered.
+		vec2 overhead = direction.xz / ( direction.y + 0.08 ) - drift;
+		float puff = 0.6 * noise( overhead * 0.9 ) + 0.3 * noise( overhead * 2.3 + 4.0 ) + 0.1 * noise( overhead * 6.1 );
+		float from = mix( 0.85, -0.4, cover );
+		float clouded = smoothstep( from, from + 0.35, puff ) * mix( smoothstep( 0.0, 0.12, direction.y ), 1.0, cover );
 		// Stars between the clouds: the sky cut into cells by bearing and height, a few of them
 		// holding a point of light at their middle.
 		vec2 onSky = vec2( atan( direction.x, direction.z ), asin( direction.y ) ) * 110.0;
 		float point = 1.0 - smoothstep( 0.0, 0.16, length( fract( onSky ) - 0.5 ) );
 		float lit = step( 0.985, hash( floor( onSky ) ) ) * hash( floor( onSky ) + 3.0 );
-		color += vec3( 0.5 ) * stars * point * lit * ( 1.0 - clouded );
-		// Cloud takes the colour of the light at the horizon, a little brighter.
-		color = mix( color, horizon * 1.15 + vec3( 0.12 * light ), 0.55 * clouded );
+		color += vec3( 0.5 ) * stars * point * lit;
+		// The sun's own disc, dimmed and reddened by the air like the light it gives.
+		float fromSun = length( cross( direction, sunDirection ) );
+		float edge = max( fwidth( fromSun ), 1e-6 );
+		float disc = ( 1.0 - smoothstep( DISC_SINE - edge, DISC_SINE + edge, fromSun ) ) * step( 0.0, dot( direction, sunDirection ) );
+		color += min( sun / ( 3.1415927 * DISC_SINE * DISC_SINE ), vec3( BRIGHTEST_DISC ) ) * disc;
+		// Thin cloud lets some of the sky through; its underside is uneven.
+		color = mix( color, cloud * ( 0.85 + 0.3 * puff ), mix( 0.6, 1.0, cover ) * clouded );
 		// Two lines of trees: a far one hazed almost into the sky, a nearer, darker one below it.
+		vec3 leaves = trees * ( onGround + ambient ) / 3.1415927;
 		float around = atan( direction.x, direction.z );
-		color = mix( color, mix( trees * light, horizon, 0.6 ), treeline( around, direction.y, 0.006, 0.006, 60.0 ) );
-		color = mix( color, mix( trees * light, horizon, 0.25 ), treeline( around, direction.y, 0.002, 0.004, 140.0 ) );
+		color = mix( color, mix( leaves, horizon, 0.6 ), treeline( around, direction.y, 0.006, 0.006, 60.0 ) );
+		color = mix( color, mix( leaves, horizon, 0.25 ), treeline( around, direction.y, 0.002, 0.004, 140.0 ) );
 	} else {
 		// Below the horizon the ray meets the apron: slabs, their joints, and the lead-in line.
 		float reach = cameraPosition.y / - direction.y;
@@ -94,49 +223,139 @@ void main() {
 		color = mix( color, apron * 0.5, joint * 0.8 );
 		float line = stroke( abs( ground.x ), 0.075, pixel.x ) * step( ground.y, doorZ );
 		color = mix( color, taxiLine, line );
+		// Lit by the sun, where the hangar does not shade it, and by the whole sky.
+		vec3 light = ( onGround * clearOfHall( ground ) + ambient ) / 3.1415927;
 		// Rain leaves the concrete darker, with sheets of water that mirror the sky at a low angle.
 		float sheet = wet * ( 0.35 + 0.65 * smoothstep( 0.35, 0.65, noise( ground * 0.12 ) ) );
 		float glance = pow( 1.0 - clamp( - direction.y, 0.0, 1.0 ), 5.0 );
 		vec3 lit = color * mix( 1.0, 0.55, wet ) * light;
 		// After dark the floodlights over the door light the apron in front of it.
-		float pool = ( 1.0 - light ) * exp( - length( ground - vec2( 0.0, doorZ ) ) / 11.0 );
+		float pool = dark * exp( - length( ground - vec2( 0.0, doorZ ) ) / 11.0 );
 		lit += color * floodlight * 0.22 * pool;
 		color = mix( lit, horizon, sheet * ( 0.06 + 0.5 * glance ) );
+		// After dark, taxiway lights: green down the lead-in line, blue round the apron's edge.
+		// Each is a point with a small glow on the concrete round it.
+		if ( dark > 0.35 ) {
+			vec2 fromDoor = ground - vec2( 0.0, doorZ );
+			float outM = length( fromDoor );
+			vec2 onLine = vec2( ground.x, ( fract( fromDoor.y / LEAD_IN_SPACING ) - 0.5 ) * LEAD_IN_SPACING );
+			float toLine = length( onLine ) + step( 0.0, fromDoor.y ) * 1e3 + step( APRON_REACH, outM ) * 1e3;
+			float bearing = atan( fromDoor.x, - fromDoor.y );
+			float spoke = EDGE_SPACING;
+			float toEdge = length( vec2( outM - APRON_REACH, ( fract( bearing / spoke ) - 0.5 ) * spoke * outM ) );
+			float lamps = smoothstep( 0.35, 0.6, dark ) * near;
+			color += leadInLight * lamps * ( 2.0 * exp( - toLine * toLine * 30.0 ) + 0.05 * exp( - toLine * 1.6 ) );
+			color += edgeLight * smoothstep( 0.35, 0.6, dark ) * ( 3.0 * exp( - toEdge * toEdge * 12.0 ) + 0.08 * exp( - toEdge * 1.2 ) );
+		}
 		// Grass beyond the apron, then haze up to the trees.
-		color = mix( color, grass * light, smoothstep( 110.0, 130.0, reach ) );
-		color = mix( color, mix( trees * light, horizon, 0.5 ), smoothstep( 150.0, 900.0, reach ) );
+		vec3 open = ( onGround + ambient ) / 3.1415927;
+		color = mix( color, mix( grass, snowCover, step( 0.001, snow ) ) * open, smoothstep( APRON_REACH - 15.0, APRON_REACH, length( ground - vec2( 0.0, doorZ ) ) ) );
+		color = mix( color, mix( trees * open, horizon, 0.5 ), smoothstep( 150.0, 900.0, reach ) );
+	}
+	// Rain and snow fall between the eye and everything out there: first as a veil that takes
+	// the distance away, then as streaks or flakes, each column of the picture with its own.
+	float falling = max( rain, snow );
+	if ( falling > 0.0 ) {
+		color = mix( color, horizon, 0.45 * falling * smoothstep( -0.3, 0.05, direction.y ) );
+		color += ( ambient / 3.1415927 + cloud ) * fallingGlint();
 	}
 	gl_FragColor = vec4( color, 1.0 );
 }
 `;
 
+/** What the air outside is doing: all of it only moves the picture, none of it lights it. */
+export interface OutsideAir {
+  /** How hard it rains, 0 to 1. */
+  rain: number;
+  /** How hard it snows, 0 to 1. */
+  snow: number;
+  /** Where the wind blows to over the ground, metres a second: x across the door, z into the hall. */
+  wind: [number, number];
+}
+
+export const STILL_AIR: OutsideAir = { rain: 0, snow: 0, wind: [0, 0] };
+
+/** One of the sky's tables as a texture the shader reads between the cells of. */
+function tableTexture(): DataTexture {
+  const texture = new DataTexture(
+    new Uint16Array(SKY_VIEW.width * SKY_VIEW.height * 4),
+    SKY_VIEW.width,
+    SKY_VIEW.height,
+    RGBAFormat,
+    HalfFloatType
+  );
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearFilter;
+  texture.wrapS = ClampToEdgeWrapping;
+  texture.wrapT = ClampToEdgeWrapping;
+  return texture;
+}
+
+function fill(texture: DataTexture, cells: Float32Array): void {
+  const data = texture.image.data as Uint16Array;
+  for (let i = 0; i < cells.length; i++) data[i] = DataUtils.toHalfFloat(cells[i] ?? 0);
+  texture.needsUpdate = true;
+}
+
 /**
- * What is seen through the open door: a clouded sky, far treelines, and the concrete apron
- * with its lead-in line running out to the grass, at any hour (see `SkyLook`) and wet or dry. All of it is one shader on one shell around the camera, with no
- * textures to load, and it is only paid for on the pixels the door leaves open.
+ * What is seen through the open door: the sky with its sun and cloud, far treelines, and the
+ * concrete apron with its lead-in line running out to the grass, the hangar's shadow across it,
+ * at any hour (see `SkyLook`) and wet or dry. All of it is one shader on one shell around the
+ * camera. The sky is read from two small tables filled when the hour changes, so a pixel of
+ * sky costs two texture reads, and it is only paid for on the pixels the door leaves open.
  *
- * @param doorZ where the door stands: the lead-in line runs out from there.
+ * @param doorZ where the door stands: the lead-in line runs out from there, and the hall
+ *   stretches back from it.
+ * @param hall the hall's size: across the door, floor to ridge, front to back.
  */
-export function buildOutdoors(doorZ: Meters): {
+export function buildOutdoors(
+  doorZ: Meters,
+  hall: { width: Meters; height: Meters; depth: Meters }
+): {
   object: Mesh;
   /** The hour's look, and whether rain has wetted the apron. */
   setSky: (sky: SkyLook, wet: boolean) => void;
+  setAir: (air: OutsideAir) => void;
+  /** Moves the cloud and the rain on to this many seconds after the hall was built. */
+  setTime: (seconds: number) => void;
+  /** The rain and snow, for whatever else is drawn out there (see `FALLING_GLSL`). */
+  falling: FallingUniforms;
   dispose: () => void;
 } {
+  const falling: FallingUniforms = {
+    time: { value: 0 },
+    rain: { value: 0 },
+    snow: { value: 0 },
+    slant: { value: 0 },
+  };
   const geometry = new SphereGeometry(1, 32, 16);
+  const air = tableTexture();
+  const haze = tableTexture();
   const material = new ShaderMaterial({
     uniforms: {
-      zenith: { value: DAY_SKY.zenith.clone() },
-      horizon: { value: DAY_SKY.horizon.clone() },
-      floodlight: { value: FLOODLIGHT },
-      light: { value: 1 },
+      airTable: { value: air },
+      hazeTable: { value: haze },
+      sunDirection: { value: new Vector3(0, 1, 0) },
+      sun: { value: new Color(0, 0, 0) },
+      ambient: { value: new Color(0, 0, 0) },
+      cloud: { value: new Color(0, 0, 0) },
+      night: { value: new Color(0, 0, 0) },
+      cover: { value: 0 },
       stars: { value: 0 },
+      dark: { value: 0 },
+      floodlight: { value: FLOODLIGHT },
       wet: { value: 0 },
+      ...falling,
+      drift: { value: new Vector2(0, 0) },
+      leadInLight: { value: LEAD_IN_LIGHT },
+      edgeLight: { value: EDGE_LIGHT },
       apron: { value: APRON },
       trees: { value: TREES },
       grass: { value: GRASS },
+      snowCover: { value: SNOW },
       taxiLine: { value: TAXI_LINE },
       doorZ: { value: doorZ },
+      hall: { value: new Vector3(hall.width / 2, hall.height, hall.depth) },
     },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -148,18 +367,39 @@ export function buildOutdoors(doorZ: Meters): {
   // After the hall, so the pixels the hall covers are never shaded.
   object.renderOrder = 1;
   const { uniforms } = material;
+  let wind: [number, number] = [0, 0];
   return {
     object,
+    falling,
+    setAir: (air) => {
+      wind = air.wind;
+      falling.rain.value = air.rain;
+      falling.snow.value = air.snow;
+      // Rain leans with the wind across the picture, up to about 20 degrees.
+      falling.slant.value = Math.max(-0.36, Math.min(0.36, air.wind[0] / 25));
+    },
+    setTime: (seconds) => {
+      falling.time.value = seconds;
+      uniforms.drift?.value.set(wind[0] * seconds * CLOUD_DRIFT, wind[1] * seconds * CLOUD_DRIFT);
+    },
     setSky: (sky, wet) => {
-      uniforms.zenith?.value.copy(sky.zenith);
-      uniforms.horizon?.value.copy(sky.horizon);
-      if (uniforms.light) uniforms.light.value = sky.light;
+      fill(air, sky.air);
+      fill(haze, sky.haze);
+      uniforms.sunDirection?.value.set(...sky.sunDirection);
+      uniforms.sun?.value.copy(sky.sun);
+      uniforms.ambient?.value.copy(sky.ambient);
+      uniforms.cloud?.value.copy(sky.cloud);
+      uniforms.night?.value.copy(sky.night);
+      if (uniforms.cover) uniforms.cover.value = sky.cover;
       if (uniforms.stars) uniforms.stars.value = sky.stars;
+      if (uniforms.dark) uniforms.dark.value = sky.dark;
       if (uniforms.wet) uniforms.wet.value = wet ? 1 : 0;
     },
     dispose: () => {
       geometry.dispose();
       material.dispose();
+      air.dispose();
+      haze.dispose();
     },
   };
 }

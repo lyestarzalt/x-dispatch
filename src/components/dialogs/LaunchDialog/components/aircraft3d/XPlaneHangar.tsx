@@ -1,4 +1,13 @@
-import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type RefObject,
+  Suspense,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   CubeCamera,
@@ -10,14 +19,18 @@ import {
   WebGLCubeRenderTarget,
   type WebGLRenderTarget,
 } from 'three';
-import type { HangarScene } from '@/types/aircraftModel';
+import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 import type { Meters, Seconds } from '@/types/units';
 import { ConcreteFloor } from './ConcreteFloor';
+import { type BuiltApron, buildApron } from './apronScenery';
 import { type BuiltHangar, HANGAR_SKY, buildHangar } from './buildHangar';
 import { type Radiance, adapt, exposureFor, meanRadiance } from './metering';
+import { type OutsideAir, STILL_AIR } from './outdoors';
 import { clearReflectionRoom, setReflectionRoom } from './roomReflections';
-import { DAY_SKY, type SkyLook } from './skyLook';
+import type { SkyLook } from './skyLook';
 
+/** The most the outdoors moves on between two frames. */
+const MOST_OUTSIDE_STEP_S: Seconds = 0.1;
 /** How long the door takes to run from shut to open. */
 const DOOR_TRAVEL_S: Seconds = 3;
 /** Side of each face of the reflection capture, in pixels. */
@@ -42,11 +55,22 @@ interface XPlaneHangarProps {
   aircraft: Object3D | null;
   /** Filled with the hangar's lamp sampler (see `BuiltHangar.sampleLamps`) while it stands. */
   lampSampler?: { current: ((sample: number | null) => void) | null };
-  /** The hour outside and whether the apron is wet; midday and dry when left out. */
-  sky?: SkyLook;
+  /** The hour outside, and whether the apron is wet (dry when left out). */
+  sky: SkyLook;
   wet?: boolean;
+  /** The wind, rain and snow outside; still and dry when left out. */
+  air?: OutsideAir;
+  /**
+   * True while the view rests and its still picture is gathered: what moves outside holds
+   * still then, as in a photograph, so the frames gathered agree.
+   */
+  frozen?: RefObject<boolean>;
   /** The lamps shadow the aircraft itself (see `BuiltHangar.setLampShadows`). */
   lampShadows?: boolean;
+  /** What stands outside on the apron (see `buildApron`); it arrives after the hall. */
+  apron?: AircraftModel | null;
+  /** The sun may shine in through the door (see `BuiltHangar.letSunIn`). */
+  sunShadows?: boolean;
   /** The floor mirrors the aircraft (see `ConcreteFloor`). */
   floorReflection?: boolean;
   /** Called on every frame in which the hall's light or door changed. */
@@ -71,9 +95,13 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   aircraft,
   lampSampler,
   lampShadows = false,
+  sunShadows = false,
+  apron,
   floorReflection = false,
-  sky = DAY_SKY,
+  sky,
   wet = false,
+  air = STILL_AIR,
+  frozen,
   onChanged,
 }: XPlaneHangarProps) {
   const gl = useThree((state) => state.gl);
@@ -98,6 +126,37 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       setHangar(null);
     };
   }, [scene, gl]);
+
+  // The apron's scenery joins the hall once both are there.
+  const [outside, setOutside] = useState<BuiltApron | null>(null);
+  useEffect(() => {
+    if (!hangar || !apron) return;
+    let cancelled = false;
+    let built: BuiltApron | null = null;
+    void buildApron(
+      apron,
+      gl.capabilities.getMaxAnisotropy(),
+      -hangar.size.depth / 2,
+      hangar.size,
+      hangar.falling
+    ).then((result) => {
+      if (cancelled) {
+        result.dispose();
+        return;
+      }
+      built = result;
+      hangar.object.add(result.object);
+      setOutside(result);
+    });
+    return () => {
+      cancelled = true;
+      if (built) {
+        hangar.object.remove(built.object);
+        built.dispose();
+      }
+      setOutside(null);
+    };
+  }, [hangar, apron, gl]);
 
   // Mirror reflections are aimed at this hall's walls, and the lamp sampler is handed out.
   useEffect(() => {
@@ -152,9 +211,10 @@ export const XPlaneHangar = memo(function XPlaneHangar({
 
   useEffect(() => {
     hangar?.setLampShadows(lampShadows);
+    hangar?.letSunIn(sunShadows);
     onChanged?.();
     invalidate();
-  }, [hangar, lampShadows, onChanged, invalidate]);
+  }, [hangar, lampShadows, sunShadows, onChanged, invalidate]);
 
   const door = useRef(doorOpen ? 1 : 0);
   const stale = useRef(true);
@@ -172,11 +232,24 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   // A new hour or new weather outside: the reflections and the light meter are taken again.
   useEffect(() => {
     hangar?.setSky(sky, wet);
+    outside?.setSky(sky, wet);
     markStale();
-  }, [hangar, sky, wet, markStale]);
+  }, [hangar, outside, sky, wet, markStale]);
+
+  useEffect(() => {
+    hangar?.setAir(air);
+    invalidate();
+  }, [hangar, air, invalidate]);
+  const outsideClock = useRef(0);
 
   useFrame((_, deltaS) => {
     if (!hangar) return;
+    // The outdoors moves on only with frames drawn while the view is live, and never by more
+    // than a tenth of a second, so nothing jumps after a pause.
+    if (!frozen?.current) {
+      outsideClock.current += Math.min(deltaS, MOST_OUTSIDE_STEP_S);
+      hangar.setTime(outsideClock.current);
+    }
     const takeReflections = () => {
       if (aircraft) aircraft.visible = false;
       capture.camera.position.set(0, captureHeight, 0);
@@ -250,6 +323,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
               width={hangar.size.width}
               depth={hangar.size.depth}
               reflective={floorReflection}
+              sunShadow={sunShadows}
               onReady={markStale}
             />
           </Suspense>

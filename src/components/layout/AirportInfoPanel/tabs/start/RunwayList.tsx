@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { metersToFeet, runwayLengthFeet } from '@/lib/utils/geomath';
+import { calculateBearing, metersToFeet, runwayLengthFeet } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
 import { useAppStore } from '@/stores/appStore';
 import type { Runway } from '@/types/apt';
@@ -127,6 +127,8 @@ export function RunwayList({
               {[e1, e2].map((end, endIndex) => {
                 const globalEndIndex = originalIndex * 2 + endIndex;
                 const isSelected = selectedIndex === globalEndIndex;
+                // The aircraft lines up towards the other end.
+                const far = endIndex === 0 ? e2 : e1;
 
                 return (
                   <Button
@@ -138,6 +140,12 @@ export function RunwayList({
                         name: end.name,
                         latitude: end.latitude,
                         longitude: end.longitude,
+                        heading: calculateBearing(
+                          end.latitude,
+                          end.longitude,
+                          far.latitude,
+                          far.longitude
+                        ),
                         index: globalEndIndex,
                         xplaneIndex: `${runway.startRow ?? originalIndex}_${endIndex}`,
                       })

@@ -13,6 +13,8 @@ export interface AircraftModelPart {
   uvs: Float32Array;
   doubleSided: boolean;
   glass: boolean;
+  /** A picture cut out by its alpha, like a tree drawn on crossed cards. */
+  cutout?: boolean;
   /** Keys into `AircraftModel.textures`. */
   texture: string | null;
   normalMap: string | null;

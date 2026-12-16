@@ -9,6 +9,7 @@ import floorNormal from '../../../../../../assets/hangar/hangar_concrete_floor_n
 import { floorMarkings } from './floorMarkings';
 import { createFloorMirror } from './floorMirror';
 import { CONCRETE_GRADE, FLOOR_TILE_M, regraded, tiled } from './scanTextures';
+import { sunShadowOnly } from './sunShadowOnly';
 
 const SEALED_CONCRETE = '#c9ced4';
 /** Tells the renderer the mirrored floor's shading apart from the plain one's. */
@@ -22,6 +23,8 @@ interface ConcreteFloorProps {
   depth: Meters;
   /** The floor mirrors what stands on it, at the cost of drawing the scene twice (see `createFloorMirror`). */
   reflective?: boolean;
+  /** The floor takes the sun's shadow (see `BuiltHangar.letSunIn`). */
+  sunShadow?: boolean;
   /** Called once the floor is in the scene (its scans load on their own). */
   onReady?: () => void;
 }
@@ -30,7 +33,13 @@ interface ConcreteFloorProps {
  * A sealed concrete floor at y = 0 from a surface scan. X-Plane's hangar comes with a flat
  * tile picture meant to be seen from the air, so the preview lays this one in its place.
  */
-export function ConcreteFloor({ width, depth, reflective, onReady }: ConcreteFloorProps) {
+export function ConcreteFloor({
+  width,
+  depth,
+  reflective,
+  sunShadow = false,
+  onReady,
+}: ConcreteFloorProps) {
   const scans = useTexture({ floorColor, floorNormal, floorArm });
   const textures = useMemo(() => {
     const concrete = regraded(scans.floorColor, CONCRETE_GRADE);
@@ -56,6 +65,7 @@ export function ConcreteFloor({ width, depth, reflective, onReady }: ConcreteFlo
     const markings = floorMarkings(width, depth);
     return (shader: WebGLProgramParametersWithUniforms) => {
       markings(shader);
+      sunShadowOnly(shader);
       mirror?.patch(shader);
     };
   }, [width, depth, mirror]);
@@ -64,7 +74,7 @@ export function ConcreteFloor({ width, depth, reflective, onReady }: ConcreteFlo
   });
 
   return (
-    <mesh ref={floor} rotation-x={-Math.PI / 2}>
+    <mesh ref={floor} rotation-x={-Math.PI / 2} receiveShadow={sunShadow}>
       <planeGeometry args={[width, depth]} />
       <meshStandardMaterial
         key={mirror ? MIRROR_SHADING : PLAIN_SHADING}

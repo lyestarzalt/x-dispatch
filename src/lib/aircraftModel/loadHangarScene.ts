@@ -45,14 +45,14 @@ function decodeLight(light: Obj8Light): Omit<HangarLight, 'position'> | null {
 }
 
 /** Turns a vector by a placement's heading: clockwise from north seen from above, z south. */
-function turn(x: number, z: number, heading: number): [number, number] {
+export function turn(x: number, z: number, heading: number): [number, number] {
   const angle = toRadians(heading);
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   return [x * cos - z * sin, x * sin + z * cos];
 }
 
-function emptyModel(textures: AircraftModel['textures']): AircraftModel {
+export function emptyModel(textures: AircraftModel['textures']): AircraftModel {
   return {
     parts: [],
     lights: [],
@@ -63,7 +63,7 @@ function emptyModel(textures: AircraftModel['textures']): AircraftModel {
   };
 }
 
-function addParts(
+export function addParts(
   model: AircraftModel,
   obj: Obj8Model,
   placement: AgpPlacement,

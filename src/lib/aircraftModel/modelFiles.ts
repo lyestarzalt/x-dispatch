@@ -28,12 +28,13 @@ export interface TextureStore {
 /**
  * Reads the textures OBJ files name, each once. A texture is looked for under each of `roots` in
  * turn (a livery folder before the aircraft's own), `.dds` before `.png` as in X-Plane, and never
- * outside `guardRoot`.
+ * outside `guardRoot`. A DDS is cut down to `maxPx` on its long side.
  */
 export function createTextureStore(
   baseDir: string,
   roots: string[],
-  guardRoot: string
+  guardRoot: string,
+  maxPx: number = MAX_TEXTURE_PX
 ): TextureStore {
   const textures: Record<string, AircraftModelTexture> = {};
   const missing = new Set<string>();
@@ -44,7 +45,7 @@ export function createTextureStore(
         if (!isInside(guardRoot, file)) continue;
         const data = await readIfFile(file);
         if (!data) continue;
-        return { format, data: format === 'dds' ? trimDdsToSize(data, MAX_TEXTURE_PX) : data };
+        return { format, data: format === 'dds' ? trimDdsToSize(data, maxPx) : data };
       }
     }
     return null;

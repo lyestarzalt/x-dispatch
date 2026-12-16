@@ -26,6 +26,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { usePageHide } from '@/hooks/usePageHide';
+import { treeBeltAt } from '@/lib/aircraftModel/treeBelt';
 import {
   dialogTimeBucket,
   frameTimeBucket,
@@ -33,13 +34,14 @@ import {
   stepBucket,
 } from '@/lib/analytics/buckets';
 import { gpuModel, gpuVendor } from '@/lib/analytics/gpu';
-import { sunAltitudeAt } from '@/lib/solar/phase';
-import { trackEvent, useAircraftModel, useHangarScene } from '@/queries';
+import { sunPosition } from '@/lib/map/solar/solarPosition';
+import { normalize360 } from '@/lib/utils/math';
+import { trackEvent, useAircraftModel, useApronScenery, useHangarScene } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
 import { PREVIEW_EXTRAS, useLaunchStore } from '@/stores/launchStore';
 import { getHoursInTimezone } from '../SunArc';
 import type { CameraPreset } from './cameraPresets';
-import { flightInstant, isWetWeather } from './flightConditions';
+import { cloudCover, flightInstant, isWetWeather, outsideAir } from './flightConditions';
 import { createPreviewStats, medianFrameMs } from './previewStats';
 
 /** The views offered as buttons, in the order shown; `outside` needs X-Plane's hangar. */
@@ -76,18 +78,27 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
   const timeOfDay = useLaunchStore((s) => s.timeOfDay);
   const useRealWorldTime = useLaunchStore((s) => s.useRealWorldTime);
   const wetApron = useLaunchStore((s) => isWetWeather(s.weatherConfig));
+  const clouds = useLaunchStore((s) => cloudCover(s.weatherConfig));
+  // The aircraft stands on the heading of its stand or runway, so the sun is where it will be
+  // out of the windscreen. With no stand chosen it faces north.
+  const heading = startPosition?.heading ?? 0;
   const latitude = startPosition?.latitude ?? airport?.latitude;
   const longitude = startPosition?.longitude ?? airport?.longitude;
+  // The trees outside are those of the latitude; the aircraft does not wait for the apron.
+  const { data: apron } = useApronScenery(treeBeltAt(latitude ?? 45), Boolean(hangar));
+  const weatherConfig = useLaunchStore((s) => s.weatherConfig);
+  const air = useMemo(() => outsideAir(weatherConfig, heading), [weatherConfig, heading]);
   const [openedAtMs] = useState(() => Date.now());
-  const sunAltitude = useMemo(() => {
+  const sun = useMemo(() => {
     if (latitude === undefined || longitude === undefined) return undefined;
     const localHourNow = getHoursInTimezone(
       new Date(openedAtMs),
       tzlookup(latitude, longitude) || FALLBACK_TIME_ZONE
     );
     const atMs = flightInstant(timeOfDay, useRealWorldTime, openedAtMs, localHourNow);
-    return sunAltitudeAt(atMs, latitude, longitude);
-  }, [latitude, longitude, timeOfDay, useRealWorldTime, openedAtMs]);
+    const { altitude, azimuth } = sunPosition(atMs, latitude, longitude);
+    return { altitude, bearing: normalize360(azimuth - heading) };
+  }, [latitude, longitude, heading, timeOfDay, useRealWorldTime, openedAtMs]);
   const [view, setView] = useState<{ preset: CameraPreset; request: number }>();
   const lookFrom = (preset: CameraPreset) => {
     // The outside view looks in through the door, so the door opens for it.
@@ -213,14 +224,17 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
             <Aircraft3DView
               model={model}
               hangar={hangar}
+              apron={apron}
               doorOpen={doorOpen}
               hangarLit={hangarLit}
               highDetail={highDetail}
               floorReflection={floorReflection}
               depthOfField={depthOfField}
               lightsOn={lightsOn}
-              sunAltitude={sunAltitude}
+              sun={sun}
+              cloudCover={clouds}
               wetApron={wetApron}
+              air={air}
               view={view}
               walking={walking}
               onReady={onReady}

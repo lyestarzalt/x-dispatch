@@ -1,0 +1,227 @@
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  CustomBlending,
+  DoubleSide,
+  FrontSide,
+  Group,
+  Matrix3,
+  Mesh,
+  MinEquation,
+  OneFactor,
+  ShaderMaterial,
+  type Texture,
+  Vector3,
+} from 'three';
+import type { AircraftModel } from '@/types/aircraftModel';
+import type { Meters } from '@/types/units';
+import { decodeTexture } from './buildAircraft';
+import { APRON, APRON_REACH, FALLING_GLSL, type FallingUniforms, GRASS } from './outdoors';
+import type { SkyLook } from './skyLook';
+
+/** Below this the sun's shadows run off to the horizon and are left out. */
+const LOWEST_SHADOW_SUN = 0.05;
+/** Shadows lie this far above the ground, so the two never fight over a pixel. */
+const SHADOW_LIFT: Meters = 0.03;
+/** A wet apron is darker (see `outdoors`). */
+const WET_DARKENS = 0.55;
+
+const LIT_VERTEX = /* glsl */ `
+uniform mat3 uvTransform;
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vWorld;
+void main() {
+	vUv = ( uvTransform * vec3( uv, 1.0 ) ).xy;
+	vNormal = normal;
+	vec4 world = modelMatrix * vec4( position, 1.0 );
+	vWorld = world.xyz;
+	gl_Position = projectionMatrix * viewMatrix * world;
+}
+`;
+/**
+ * Lit by the same sun and sky as the apron under it (see `outdoors`), and by nothing else: the
+ * hall's lamps do not reach out here, so none of the scene's lights is paid for.
+ */
+const LIT_FRAGMENT = /* glsl */ `
+uniform sampler2D map;
+uniform vec3 sunDirection;
+uniform vec3 sun;
+uniform vec3 ambient;
+uniform vec3 lowSky;
+uniform float upright;
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vWorld;
+${FALLING_GLSL}
+void main() {
+	vec4 paint = texture2D( map, vUv );
+	if ( paint.a < 0.5 ) discard;
+	vec3 normal = normalize( vNormal );
+	if ( ! gl_FrontFacing && upright < 0.5 ) normal = - normal;
+	float facing = max( dot( normal, sunDirection ), 0.0 ) * step( 0.0, sunDirection.y );
+	// The sky lights what faces up more than what faces down.
+	vec3 light = ( sun * facing + ambient * ( 0.55 + 0.45 * normal.y ) ) / 3.1415927;
+	vec3 color = paint.rgb * light;
+	// Distance fades into the sky near the horizon, as the ground does.
+	float away = length( vWorld - cameraPosition );
+	color = mix( color, lowSky, 0.6 * smoothstep( 150.0, 900.0, away ) );
+	// Rain or snow in the air between: a veil that thickens with distance, then what falls.
+	color = mix( color, lowSky, 0.45 * max( rain, snow ) * smoothstep( 20.0, 260.0, away ) );
+	gl_FragColor = vec4( color + ambient / 3.1415927 * 1.6 * fallingGlint(), 1.0 );
+}
+`;
+/**
+ * The same triangles laid flat on the ground along the sun's rays. A shadow is drawn as the
+ * colour of shaded ground, kept only where it is darker than what is there: two shadows that
+ * overlap then darken the ground once, with no stencil and no shadow map.
+ */
+const SHADOW_VERTEX = /* glsl */ `
+uniform mat3 uvTransform;
+uniform vec3 sunDirection;
+varying vec2 vUv;
+varying vec3 vGround;
+void main() {
+	vUv = ( uvTransform * vec3( uv, 1.0 ) ).xy;
+	vec4 world = modelMatrix * vec4( position, 1.0 );
+	vec3 ground = world.xyz - sunDirection * ( world.y / max( sunDirection.y, 0.02 ) );
+	ground.y = ${SHADOW_LIFT.toFixed(3)};
+	vGround = ground;
+	gl_Position = projectionMatrix * viewMatrix * vec4( ground, 1.0 );
+}
+`;
+const SHADOW_FRAGMENT = /* glsl */ `
+uniform sampler2D map;
+uniform vec3 apronShade;
+uniform vec3 grassShade;
+uniform vec3 lowSky;
+uniform float doorZ;
+uniform vec3 hall;
+varying vec2 vUv;
+varying vec3 vGround;
+void main() {
+	if ( texture2D( map, vUv ).a < 0.5 ) discard;
+	// Not on the hall's own floor, which has its own shadows.
+	if ( abs( vGround.x ) < hall.x && vGround.z > doorZ && vGround.z < doorZ + hall.z ) discard;
+	float outM = length( vGround.xz - vec2( 0.0, doorZ ) );
+	vec3 color = mix( apronShade, grassShade, smoothstep( ${(APRON_REACH - 15).toFixed(1)}, ${APRON_REACH.toFixed(1)}, outM ) );
+	float away = length( vGround - cameraPosition );
+	gl_FragColor = vec4( mix( color, lowSky, 0.5 * smoothstep( 150.0, 900.0, away ) ), 1.0 );
+}
+`;
+
+export interface BuiltApron {
+  object: Group;
+  /** The hour's look, and whether rain has wetted the apron. */
+  setSky: (sky: SkyLook, wet: boolean) => void;
+  dispose: () => void;
+}
+
+/**
+ * What stands outside the hangar (see `loadApronScenery`), as a few meshes with one cheap
+ * material each and their shadows on the ground.
+ *
+ * @param doorZ where the door stands; the scenery's own origin is the middle of the door
+ * @param hall the hall's size: across the door, floor to ridge, front to back
+ * @param falling the rain and snow of the outdoors it stands in (see `FALLING_GLSL`)
+ */
+export async function buildApron(
+  model: AircraftModel,
+  anisotropy: number,
+  doorZ: Meters,
+  hall: { width: Meters; height: Meters; depth: Meters },
+  falling: FallingUniforms
+): Promise<BuiltApron> {
+  const object = new Group();
+  object.position.z = doorZ;
+  const shadows = new Group();
+  // After the sky and the ground, which are drawn last of the solid things (see `outdoors`).
+  shadows.renderOrder = 2;
+  object.add(shadows);
+  const disposables: { dispose: () => void }[] = [];
+  const shared = {
+    sunDirection: { value: new Vector3(0, 1, 0) },
+    sun: { value: new Color(0, 0, 0) },
+    ambient: { value: new Color(0, 0, 0) },
+    lowSky: { value: new Color(0, 0, 0) },
+    apronShade: { value: new Color(0, 0, 0) },
+    grassShade: { value: new Color(0, 0, 0) },
+    doorZ: { value: doorZ },
+    hall: { value: new Vector3(hall.width / 2, hall.height, hall.depth) },
+  };
+  const maps = new Map<string, Promise<Texture | null>>();
+  const mapFor = (key: string): Promise<Texture | null> => {
+    const source = model.textures[key];
+    if (!source) return Promise.resolve(null);
+    let pending = maps.get(key);
+    if (!pending) {
+      pending = decodeTexture(source, true, anisotropy).catch(() => null);
+      maps.set(key, pending);
+    }
+    return pending;
+  };
+
+  for (const part of model.parts) {
+    const map = part.texture ? await mapFor(part.texture) : null;
+    if (!map) continue;
+    map.updateMatrix();
+    const uvTransform = { value: new Matrix3().copy(map.matrix) };
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(part.positions, 3));
+    geometry.setAttribute('normal', new BufferAttribute(part.normals, 3));
+    geometry.setAttribute('uv', new BufferAttribute(part.uvs, 2));
+    const lit = new ShaderMaterial({
+      uniforms: {
+        ...shared,
+        ...falling,
+        map: { value: map },
+        uvTransform,
+        upright: { value: part.cutout ? 1 : 0 },
+      },
+      vertexShader: LIT_VERTEX,
+      fragmentShader: LIT_FRAGMENT,
+      side: part.doubleSided ? DoubleSide : FrontSide,
+    });
+    object.add(new Mesh(geometry, lit));
+    const shade = new ShaderMaterial({
+      uniforms: { ...shared, map: { value: map }, uvTransform },
+      vertexShader: SHADOW_VERTEX,
+      fragmentShader: SHADOW_FRAGMENT,
+      side: DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      blending: CustomBlending,
+      blendEquation: MinEquation,
+      blendSrc: OneFactor,
+      blendDst: OneFactor,
+    });
+    const shadow = new Mesh(geometry, shade);
+    // Laid out along the sun's rays, the triangles are nowhere near where the mesh's box is.
+    shadow.frustumCulled = false;
+    shadow.renderOrder = 2;
+    shadows.add(shadow);
+    disposables.push(geometry, lit, shade);
+  }
+
+  return {
+    object,
+    setSky: (sky, wet) => {
+      shared.sunDirection.value.set(...sky.sunDirection);
+      shared.sun.value.copy(sky.sun);
+      shared.ambient.value.copy(sky.ambient);
+      shared.lowSky.value.copy(sky.lowSky);
+      const shade = (wet ? WET_DARKENS : 1) / Math.PI;
+      shared.apronShade.value.copy(APRON).multiply(sky.ambient).multiplyScalar(shade);
+      shared.grassShade.value
+        .copy(GRASS)
+        .multiply(sky.ambient)
+        .multiplyScalar(1 / Math.PI);
+      shadows.visible = sky.sunDirection[1] > LOWEST_SHADOW_SUN && sky.cover < 1;
+    },
+    dispose: () => {
+      for (const item of disposables) item.dispose();
+      for (const pending of maps.values()) void pending.then((map) => map?.dispose());
+    },
+  };
+}
