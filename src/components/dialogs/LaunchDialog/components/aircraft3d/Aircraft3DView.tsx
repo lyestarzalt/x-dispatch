@@ -10,6 +10,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { errorMessage } from '@/lib/utils/errors';
 import { toDegrees, toRadians } from '@/lib/utils/geomath/sphere';
 import logger from '@/lib/utils/loggerRenderer';
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
@@ -20,6 +21,7 @@ import { WalkAround } from './WalkAround';
 import { XPlaneHangar } from './XPlaneHangar';
 import { type BuiltLamps, buildAircraftLamps } from './aircraftLamps';
 import { type BuiltAircraft, buildAircraft } from './buildAircraft';
+import { DAYLIGHT_INDOORS } from './buildHangar';
 import {
   type CameraFrame,
   type CameraPose,
@@ -38,6 +40,8 @@ import { type PreviewStats, noteCard, noteFrame } from './previewStats';
 import { onDisc, withinPixel } from './sampling';
 import { type SunPlace, daySky, skyAt } from './skyLook';
 import { StillFramePass } from './stillFrame';
+import type { TraceProgress } from './traceSupport';
+import { tracePicture } from './tracedPicture';
 
 const FIELD_OF_VIEW: Degrees = 30;
 /** The widest the lens opens when a wall keeps the camera from stepping back far enough. */
@@ -124,9 +128,11 @@ interface Aircraft3DViewProps {
   /** Called once the aircraft is on screen. */
   onReady?: () => void;
   /** A new `request` takes the view as a picture, 4K on its long side, once it has settled. */
-  picture?: { request: number };
+  picture?: { request: number; traced?: boolean; calledOff?: AbortSignal };
   /** The picture as a PNG, or null when the canvas could not give one. */
   onPicture?: (png: Blob | null) => void;
+  /** How far along a traced picture is (see `tracePicture`). */
+  onPictureProgress?: (progress: TraceProgress) => void;
   /** Filled with what the visit measures (see `PreviewStats`). */
   stats?: PreviewStats;
 }
@@ -160,7 +166,9 @@ function Scene({
   view,
   walking = false,
   onReady,
+  picture,
   onPicture,
+  onPictureProgress,
   stats,
   takingPicture,
 }: SceneProps) {
@@ -251,6 +259,8 @@ function Scene({
   }, [invalidate, getState, still]);
   // The picture: the frame that completes the still, at the size the canvas was given for it.
   const pictureDue = useRef(false);
+  const tracing = useRef<AbortController | null>(null);
+  useEffect(() => () => tracing.current?.abort(), []);
   useEffect(() => {
     pictureDue.current = takingPicture;
     // The canvas changes size for the picture and back, and neither draws a frame by itself:
@@ -265,10 +275,29 @@ function Scene({
     },
     [onPicture]
   );
-  useFrame(() => {
+  useFrame(({ scene, camera }) => {
     if (!pictureDue.current || !still.complete) return;
     pictureDue.current = false;
-    gl.domElement.toBlob((png) => onPicture?.(png), 'image/png');
+    if (!picture?.traced) {
+      gl.domElement.toBlob((png) => onPicture?.(png), 'image/png');
+      return;
+    }
+    const calledOff = new AbortController();
+    tracing.current = calledOff;
+    picture.calledOff?.addEventListener('abort', () => calledOff.abort());
+    tracePicture(gl, scene, camera as ThreePerspectiveCamera, {
+      skyGain: DAYLIGHT_INDOORS,
+      onProgress: onPictureProgress,
+      signal: calledOff.signal,
+    })
+      .catch((error: unknown) => {
+        logger.renderer.warn('3D preview: traced picture failed', errorMessage(error));
+        return null;
+      })
+      .then((png) => {
+        tracing.current = null;
+        onPicture?.(png);
+      });
   }, AFTER_EFFECTS);
 
   // Switching detail: the shading comes back at full strength if it was mid-fade or off.

@@ -47,7 +47,7 @@ const LAMP_SHADOW = { mapPx: 2048, near: 2, far: 60, bias: -0.0004, normalBias: 
  * outdoors does. So the daylight that comes in through the door counts for this much more in
  * the hall than the same sky is drawn at outside; without it the lamps would drown it.
  */
-const DAYLIGHT_INDOORS = 13;
+export const DAYLIGHT_INDOORS = 13;
 /**
  * The same for the sun's own beam. Less than the sky's, so that its patch on the floor is bright
  * without burning out to white.

@@ -1788,6 +1788,15 @@
       "lampsOn": "格納庫の照明を点ける",
       "lampsOff": "格納庫の照明を消す",
       "savePicture": "画像を保存",
+      "pictureQuick": "クイック画像",
+      "pictureTraced": "レイトレース画像",
+      "tracing": {
+        "building": "シーンを準備中",
+        "compiling": "グラフィックカードを準備中",
+        "rendering": "光を計算中",
+        "denoising": "画像を仕上げ中",
+        "percent": "{{percent}}%"
+      },
       "highDetail": "高精細",
       "highDetailHint": "フル解像度と機体へのランプの影。高性能なグラフィックカードが必要です。",
       "extras": "追加効果",

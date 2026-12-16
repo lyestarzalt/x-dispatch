@@ -1788,6 +1788,15 @@
       "lampsOn": "Encender luces del hangar",
       "lampsOff": "Apagar luces del hangar",
       "savePicture": "Guardar imagen",
+      "pictureQuick": "Imagen rápida",
+      "pictureTraced": "Imagen con trazado de rayos",
+      "tracing": {
+        "building": "Preparando la escena",
+        "compiling": "Preparando la tarjeta gráfica",
+        "rendering": "Trazando la luz",
+        "denoising": "Limpiando la imagen",
+        "percent": "{{percent}} %"
+      },
       "highDetail": "Alto detalle",
       "highDetailHint": "Resolución completa y sombras de las lámparas sobre el avión. Requiere una tarjeta gráfica potente.",
       "extras": "Extras",

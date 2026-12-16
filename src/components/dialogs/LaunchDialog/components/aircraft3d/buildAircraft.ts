@@ -41,7 +41,7 @@ const GLASS_ROUGHNESS = 0.04;
  * polished and leaves rubber, fabric and bare metal alone.
  */
 const LACQUER_ROUGHNESS = 0.06;
-const LACQUER_FROM_GLOSS = [0.45, 0.8] as const;
+export const LACQUER_FROM_GLOSS = [0.45, 0.8] as const;
 
 export interface BuildOptions {
   /** The clear coat over glossy paint. Off for buildings. */
@@ -127,6 +127,18 @@ export async function decodeTexture(
   texture.anisotropy = anisotropy;
   texture.needsUpdate = true;
   return texture;
+}
+
+/**
+ * Under this key in its `userData`, a material says its normal map is packed X-Plane's way, for
+ * whatever reads the material without running its shader (see `createTracedMaterials`).
+ */
+export const XPLANE_PACKING = 'xplanePacking';
+export interface XPlanePacking {
+  /** Blue is metalness. */
+  metalness: boolean;
+  /** Gloss shows as a coat of lacquer. */
+  lacquer: boolean;
 }
 
 /**
@@ -226,6 +238,10 @@ export async function buildAircraft(
       }
       if (part.normalMetalness) material.metalnessMap = normalMap;
       patches.push(XPLANE_NORMAL_PACKING);
+      material.userData[XPLANE_PACKING] = {
+        metalness: part.normalMetalness,
+        lacquer,
+      } satisfies XPlanePacking;
     }
     if (roomReflections) patches.push(ROOM_REFLECTIONS);
     patchShader(material, patches);
