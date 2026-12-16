@@ -21,6 +21,7 @@ declare module 'three-gpu-pathtracer/webgpu' {
     frameBudget: number;
     targetFrameTime: number;
     dynamicLowRes: boolean;
+    pause: boolean;
     renderDelay: number;
     fadeDuration: number;
     readonly complete: boolean;

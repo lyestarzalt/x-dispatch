@@ -259,45 +259,65 @@ function Scene({
   }, [invalidate, getState, still]);
   // The picture: the frame that completes the still, at the size the canvas was given for it.
   const pictureDue = useRef(false);
-  const tracing = useRef<AbortController | null>(null);
-  useEffect(() => () => tracing.current?.abort(), []);
+  // A picture has been asked for and not yet handed over, or given up.
+  const owed = useRef(false);
+  const handOver = useCallback(
+    (png: Blob | null) => {
+      if (!owed.current) return;
+      owed.current = false;
+      pictureDue.current = false;
+      onPicture?.(png);
+    },
+    [onPicture]
+  );
   useEffect(() => {
     pictureDue.current = takingPicture;
+    owed.current = takingPicture;
     // The canvas changes size for the picture and back, and neither draws a frame by itself:
     // the still is gathered afresh at the new size.
     sceneChanged();
     invalidate();
   }, [takingPicture, sceneChanged, invalidate]);
-  // A view that goes away with a picture still owed says so, or its button would wait for ever.
+  // Called off, the picture is given up at once, wherever it had got to: the still not yet
+  // gathered, the tracer still being built, or half traced. The tracer stops when it next looks.
+  useEffect(() => {
+    const calledOff = picture?.calledOff;
+    if (!calledOff) return;
+    const giveUp = () => handOver(null);
+    if (calledOff.aborted) giveUp();
+    calledOff.addEventListener('abort', giveUp);
+    return () => calledOff.removeEventListener('abort', giveUp);
+  }, [picture, handOver]);
+  // A view that goes away with a picture still owed says so, or its button would wait for ever;
+  // and a tracer at work is told to stop.
+  const leaving = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
-      if (pictureDue.current) onPicture?.(null);
+      leaving.current?.abort();
+      handOver(null);
     },
-    [onPicture]
+    [handOver]
   );
   useFrame(({ scene, camera }) => {
     if (!pictureDue.current || !still.complete) return;
     pictureDue.current = false;
     if (!picture?.traced) {
-      gl.domElement.toBlob((png) => onPicture?.(png), 'image/png');
+      gl.domElement.toBlob(handOver, 'image/png');
       return;
     }
-    const calledOff = new AbortController();
-    tracing.current = calledOff;
-    picture.calledOff?.addEventListener('abort', () => calledOff.abort());
+    leaving.current = new AbortController();
+    const stops = [leaving.current.signal, ...(picture.calledOff ? [picture.calledOff] : [])];
     tracePicture(gl, scene, camera as ThreePerspectiveCamera, {
       skyGain: DAYLIGHT_INDOORS,
-      onProgress: onPictureProgress,
-      signal: calledOff.signal,
+      // Nothing more is said of a picture that was given up while the tracer winds down.
+      onProgress: (progress) => owed.current && onPictureProgress?.(progress),
+      signal: AbortSignal.any(stops),
     })
       .catch((error: unknown) => {
         logger.renderer.warn('3D preview: traced picture failed', errorMessage(error));
         return null;
       })
-      .then((png) => {
-        tracing.current = null;
-        onPicture?.(png);
-      });
+      .then(handOver);
   }, AFTER_EFFECTS);
 
   // Switching detail: the shading comes back at full strength if it was mid-fade or off.

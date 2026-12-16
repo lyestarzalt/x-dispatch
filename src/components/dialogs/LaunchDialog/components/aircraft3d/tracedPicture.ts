@@ -26,6 +26,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import type { Milliseconds } from '@/types/units';
 import { SCENERY_REACH } from './outdoors';
 import type { TraceProgress } from './traceSupport';
 import { createTracedMaterials } from './tracedMaterials';
@@ -51,6 +52,8 @@ const SURROUNDINGS_PX = { width: 4096, height: 2048, face: 1024 };
 
 /** A traced lamp hangs this far below where it is drawn from, and is this big. */
 const LAMP = { clearOfFitting: 0.6, radius: 0.25 };
+/** A tracer that is called off is left this long to finish what it has in hand. */
+const WIND_DOWN_MS: Milliseconds = 600;
 const UNWRAP_VERTEX = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -228,59 +231,64 @@ export async function tracePicture(
   eye.updateProjectionMatrix();
   eye.updateMatrixWorld(true);
 
-  const [{ WebGPURenderer }, { WebGPUPathTracer, OIDNDenoiser }, { initUNetFromURL }, weights] =
-    await Promise.all([
-      import('three/webgpu'),
-      import('three-gpu-pathtracer/webgpu'),
-      import('oidn-webgpu'),
-      import('@/assets/denoiser/rt_hdr_alb_nrm.tza?url'),
-    ]);
-  const canvas = document.createElement('canvas');
-  const renderer = new WebGPURenderer({
-    canvas,
-    antialias: false,
-    alpha: true,
-    trackTimestamp: true,
-  });
-  await renderer.init();
-  if (!(renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend) {
-    renderer.dispose();
-    panorama.dispose();
-    materials.dispose();
-    throw new Error('WebGPU is not available');
-  }
-  renderer.setPixelRatio(1);
-  renderer.setSize(size.width, size.height, false);
-  renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = NeutralToneMapping;
-  renderer.toneMappingExposure = exposure;
-
-  const tracer = new WebGPUPathTracer(renderer);
-  tracer.maxSamples = SAMPLES;
-  tracer.maxBounces = BOUNCES;
-  tracer.targetFrameTime = FRAME.targetMs;
-  tracer.frameBudget = FRAME.untimedSteps;
-  tracer.dynamicLowRes = false;
-  tracer.renderDelay = 0;
-  tracer.fadeDuration = 0;
-  const denoiser = new OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: weights.default });
-  // A denoiser that fails is done without: the picture is finished with the grain left in.
-  denoiser.addEventListener('error', () => tracer.setDenoiser(null));
-  tracer.setDenoiser(denoiser);
-  tracer.addEventListener('progress', (event) => {
-    onProgress?.({ stage: event.stage, done: event.progress });
-  });
-  const putAway = () => {
-    tracer.dispose();
-    renderer.dispose();
-    panorama.dispose();
-    materials.dispose();
-  };
+  // Whatever was made so far is put away on every way out, called off or not.
+  const made: { dispose: () => void }[] = [panorama, materials];
+  const calledOff = () => signal?.aborted ?? false;
   try {
+    if (calledOff()) return null;
+    const [{ WebGPURenderer }, { WebGPUPathTracer, OIDNDenoiser }, { initUNetFromURL }, weights] =
+      await Promise.all([
+        import('three/webgpu'),
+        import('three-gpu-pathtracer/webgpu'),
+        import('oidn-webgpu'),
+        import('@/assets/denoiser/rt_hdr_alb_nrm.tza?url'),
+      ]);
+    if (calledOff()) return null;
+    const canvas = document.createElement('canvas');
+    const renderer = new WebGPURenderer({
+      canvas,
+      antialias: false,
+      alpha: true,
+      trackTimestamp: true,
+    });
+    made.push(renderer);
+    await renderer.init();
+    if (calledOff()) return null;
+    if (!(renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend) {
+      throw new Error('WebGPU is not available');
+    }
+    renderer.setPixelRatio(1);
+    renderer.setSize(size.width, size.height, false);
+    renderer.setClearColor(0x000000, 0);
+    renderer.toneMapping = NeutralToneMapping;
+    renderer.toneMappingExposure = exposure;
+
+    const tracer = new WebGPUPathTracer(renderer);
+    made.push(tracer);
+    tracer.maxSamples = SAMPLES;
+    tracer.maxBounces = BOUNCES;
+    tracer.targetFrameTime = FRAME.targetMs;
+    tracer.frameBudget = FRAME.untimedSteps;
+    tracer.dynamicLowRes = false;
+    tracer.renderDelay = 0;
+    tracer.fadeDuration = 0;
+    const denoiser = new OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: weights.default });
+    // A denoiser that fails is done without: the picture is finished with the grain left in.
+    denoiser.addEventListener('error', () => tracer.setDenoiser(null));
+    tracer.setDenoiser(denoiser);
+    tracer.addEventListener('progress', (event) => {
+      onProgress?.({ stage: event.stage, done: event.progress });
+    });
     await tracer.setScene(traced, eye);
+    if (calledOff()) return null;
     return await new Promise<Blob | null>((resolve) => {
       const step = () => {
-        if (signal?.aborted) return resolve(null);
+        if (calledOff()) {
+          // The tracer reads its counts back from the card a few times a second: it is given
+          // a moment to finish the read in hand before it is put away, or that read fails loose.
+          tracer.pause = true;
+          return void setTimeout(() => resolve(null), WIND_DOWN_MS);
+        }
         tracer.renderSample();
         if (!tracer.complete) return void requestAnimationFrame(step);
         // A WebGPU canvas keeps its picture only until the frame is handed over: it is laid
@@ -300,6 +308,7 @@ export async function tracePicture(
       step();
     });
   } finally {
-    putAway();
+    for (const thing of made.reverse()) thing.dispose();
+    void drawn.then((backdrop) => backdrop.close());
   }
 }
