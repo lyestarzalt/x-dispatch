@@ -9,14 +9,19 @@ import floorNormal from '../../../../../../assets/hangar/hangar_concrete_floor_n
 import { floorMarkings } from './floorMarkings';
 import { createFloorMirror } from './floorMirror';
 import { CONCRETE_GRADE, FLOOR_TILE_M, regraded, tiled } from './scanTextures';
-import { sunShadowOnly } from './sunShadowOnly';
+import { noShadows, sunShadowOnly } from './sunShadowOnly';
 
 const SEALED_CONCRETE = '#c9ced4';
-/** Tells the renderer the mirrored floor's shading apart from the plain one's. */
-const MIRROR_SHADING = 'floor-mirror';
-const PLAIN_SHADING = 'floor';
-const mirrorShading = () => MIRROR_SHADING;
-const plainShading = () => PLAIN_SHADING;
+/**
+ * Tells the renderer the floor's shadings apart: with or without the mirror, and with or
+ * without the sun's shadow. One function per shading, so the material keeps a stable one.
+ */
+const SHADINGS = {
+  floor: () => 'floor',
+  'floor-sun': () => 'floor-sun',
+  'floor-mirror': () => 'floor-mirror',
+  'floor-mirror-sun': () => 'floor-mirror-sun',
+} as const;
 
 interface ConcreteFloorProps {
   width: Meters;
@@ -65,10 +70,14 @@ export function ConcreteFloor({
     const markings = floorMarkings(width, depth);
     return (shader: WebGLProgramParametersWithUniforms) => {
       markings(shader);
-      sunShadowOnly(shader);
+      // Without the sun the floor reads no shadow map: the bake's eight would push the
+      // mirrored floor past the 16 textures a material may hold.
+      if (sunShadow) sunShadowOnly(shader);
+      else noShadows(shader);
       mirror?.patch(shader);
     };
-  }, [width, depth, mirror]);
+  }, [width, depth, mirror, sunShadow]);
+  const shadingKey = `floor${mirror ? '-mirror' : ''}${sunShadow ? '-sun' : ''}` as const;
   useFrame(({ gl, scene, camera }) => {
     if (mirror && floor.current) mirror.capture(gl, scene, camera, floor.current);
   });
@@ -77,14 +86,14 @@ export function ConcreteFloor({
     <mesh ref={floor} rotation-x={-Math.PI / 2} receiveShadow={sunShadow}>
       <planeGeometry args={[width, depth]} />
       <meshStandardMaterial
-        key={mirror ? MIRROR_SHADING : PLAIN_SHADING}
+        key={shadingKey}
         map={textures.map}
         normalMap={textures.normalMap}
         roughnessMap={textures.arm}
         color={SEALED_CONCRETE}
         metalness={0}
         onBeforeCompile={shading}
-        customProgramCacheKey={mirror ? mirrorShading : plainShading}
+        customProgramCacheKey={SHADINGS[shadingKey]}
       />
     </mesh>
   );
