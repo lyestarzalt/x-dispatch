@@ -1795,7 +1795,8 @@
         "compiling": "正在准备显卡",
         "rendering": "正在计算光线",
         "denoising": "正在清理图片",
-        "percent": "{{percent}}%"
+        "percent": "{{percent}}%",
+        "wait": "请稍候，大约需要半分钟。图片完成前视角将被锁定。"
       },
       "highDetail": "高细节",
       "highDetailHint": "全分辨率和灯光在飞机上的阴影。需要性能强劲的显卡。",

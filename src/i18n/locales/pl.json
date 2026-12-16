@@ -1795,7 +1795,8 @@
         "compiling": "Przygotowywanie karty graficznej",
         "rendering": "Obliczanie światła",
         "denoising": "Oczyszczanie obrazu",
-        "percent": "{{percent}}%"
+        "percent": "{{percent}}%",
+        "wait": "Poczekaj, to potrwa około pół minuty. Widok jest zablokowany, dopóki obraz nie będzie gotowy."
       },
       "highDetail": "Wysoka jakość",
       "highDetailHint": "Pełna rozdzielczość i cienie lamp na samolocie. Wymaga mocnej karty graficznej.",

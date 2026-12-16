@@ -1795,7 +1795,8 @@
         "compiling": "Preparazione della scheda grafica",
         "rendering": "Calcolo della luce",
         "denoising": "Pulizia dell'immagine",
-        "percent": "{{percent}}%"
+        "percent": "{{percent}}%",
+        "wait": "Attendi, ci vuole circa mezzo minuto. La vista resta bloccata finché l'immagine non è pronta."
       },
       "highDetail": "Alto dettaglio",
       "highDetailHint": "Risoluzione piena e ombre delle lampade sull'aereo. Richiede una scheda grafica potente.",

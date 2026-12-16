@@ -1795,7 +1795,8 @@
         "compiling": "Readyin' the graphics card",
         "rendering": "Chasin' the light",
         "denoising": "Swabbin' the portrait",
-        "percent": "{{percent}}%"
+        "percent": "{{percent}}%",
+        "wait": "Hold fast, 'tis about half a minute. The view be locked till the portrait be ready."
       },
       "highDetail": "Fine detail",
       "highDetailHint": "Full sharpness an' lamp shadows on the vessel. Needs a mighty graphics card, arr.",

@@ -558,6 +558,7 @@ function Scene({
           halfWidth={walkable.halfWidth}
           halfDepth={walkable.halfDepth}
           onMoved={sceneChanged}
+          locked={takingPicture && Boolean(picture?.traced)}
         />
       )}
       {!walking && (

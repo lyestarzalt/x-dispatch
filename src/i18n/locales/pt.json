@@ -1795,7 +1795,8 @@
         "compiling": "A preparar a placa gráfica",
         "rendering": "A calcular a luz",
         "denoising": "A limpar a imagem",
-        "percent": "{{percent}}%"
+        "percent": "{{percent}}%",
+        "wait": "Aguarde, demora cerca de meio minuto. A vista fica bloqueada até a imagem estar pronta."
       },
       "highDetail": "Alto detalhe",
       "highDetailHint": "Resolução total e sombras das lâmpadas no avião. Requer uma placa gráfica potente.",
