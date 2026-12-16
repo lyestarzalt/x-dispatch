@@ -130,3 +130,11 @@ export function poseBetween(from: CameraPose, to: CameraPose, t: number): Camera
     radius: from.radius + (to.radius - from.radius) * eased,
   };
 }
+
+/**
+ * The steepest the camera may look down from at `radius` without rising above `ceiling`: the
+ * angle from straight above. Flat along the horizon when even that is too high.
+ */
+export function steepestUnder(ceiling: Meters, targetY: Meters, radius: Meters): Radians {
+  return Math.acos(Math.min(1, Math.max(0, (ceiling - targetY) / radius)));
+}

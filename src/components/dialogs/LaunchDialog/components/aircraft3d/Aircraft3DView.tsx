@@ -34,6 +34,7 @@ import {
   poseBetween,
   presetPose,
   roomInHall,
+  steepestUnder,
 } from './cameraPresets';
 import { trimEffectChain } from './effectChain';
 import { flashAt } from './lampGlow';
@@ -62,6 +63,8 @@ const TRUSS_HEIGHT_SHARE = 0.55;
 const GLIDE_S: Seconds = 0.7;
 /** Outside, the camera keeps to the apron in front of the door: this far either side of head-on. */
 const OUTSIDE_SWING: Radians = 0.5;
+/** Outside, the camera may step back this much farther than where the view opens. */
+const OUTSIDE_STEP_BACK = 1.3;
 /** Outside, the camera comes no closer than this beyond the door. */
 const DOOR_CLEARANCE: Meters = 3;
 /** Draw a frame only when the camera or the scene changed. */
@@ -494,6 +497,11 @@ function Scene({
     [distance, framing, targetY, ceiling, doorDistance]
   );
   const outsideAt = outsideRadius(cameraFrame);
+  // On the apron the camera stays below the roof, which is built to be seen from inside only.
+  const steepestOutside =
+    outsideAt !== null && ceiling !== null
+      ? Math.max(STEEPEST_PHI, steepestUnder(ceiling, targetY, outsideAt * OUTSIDE_STEP_BACK))
+      : STEEPEST_PHI;
   // On foot: the floor between the walls, and the aircraft to walk round.
   const walkable = useMemo(() => {
     const [width, depth] = xplaneHangar
@@ -614,10 +622,10 @@ function Scene({
               ? doorDistance + DOOR_CLEARANCE
               : Math.min(reach * 0.35, maxDistance / 2)
           }
-          maxDistance={outside && outsideAt !== null ? outsideAt * 1.3 : maxDistance}
+          maxDistance={outside && outsideAt !== null ? outsideAt * OUTSIDE_STEP_BACK : maxDistance}
           minAzimuthAngle={outside ? Math.PI - OUTSIDE_SWING : -Infinity}
           maxAzimuthAngle={outside ? -Math.PI + OUTSIDE_SWING : Infinity}
-          minPolarAngle={STEEPEST_PHI}
+          minPolarAngle={outside ? steepestOutside : STEEPEST_PHI}
           maxPolarAngle={outside ? Math.PI / 2 : lowestAngle}
         />
       )}

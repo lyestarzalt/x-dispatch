@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Airliners now open seen from the apron in the 3D preview instead of through a wide lens inside the hangar.** The hall is too small to step back in, which stretched long aircraft.
 
+### Fixed
+
+- **The 3D preview's outside view no longer rises above the hangar roof.** Turned from far out on the apron, the camera could climb over the hall and look down through its frame.
+
 ## [2.26.0] - 2026-12-16
 
 ### Added

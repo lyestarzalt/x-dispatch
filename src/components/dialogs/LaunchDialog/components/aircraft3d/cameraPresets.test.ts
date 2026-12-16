@@ -10,6 +10,7 @@ import {
   poseBetween,
   presetPose,
   roomInHall,
+  steepestUnder,
 } from './cameraPresets';
 
 const frame: CameraFrame = {
@@ -103,5 +104,18 @@ describe('the lens and the room to step back', () => {
     expect(lensToFrame(framing, outside ?? 0)).toBeCloseTo(NATURAL_LENS);
     // A light aircraft is seen from just beyond the door, as before.
     expect(outsideRadius(frame)).toBe(57);
+  });
+});
+
+describe('steepestUnder', () => {
+  it('keeps the camera under a ceiling however far back it stands', () => {
+    for (const radius of [20, 57, 99]) {
+      const phi = steepestUnder(12, 5, radius);
+      expect(5 + radius * Math.cos(phi)).toBeCloseTo(12);
+    }
+  });
+
+  it('lets a camera that cannot reach the ceiling look from straight above', () => {
+    expect(steepestUnder(12, 5, 4)).toBe(0);
   });
 });
