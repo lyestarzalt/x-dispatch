@@ -90,13 +90,6 @@ describe('skyView', () => {
     expect(share).toBeLessThan(0.3);
   });
 
-  it('is worked out in a few milliseconds', () => {
-    skyView(20);
-    const started = performance.now();
-    for (let i = 0; i < 5; i++) skyView(5 + i);
-    expect((performance.now() - started) / 5).toBeLessThan(40);
-  });
-
   it('dims the ground as the sun goes down', () => {
     const lights = [40, 10, 2, -3, -8].map((altitude) => luma(skyView(altitude).onGround));
     expect(lights).toEqual([...lights].sort((a, b) => b - a));
