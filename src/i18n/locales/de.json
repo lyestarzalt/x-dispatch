@@ -1796,7 +1796,7 @@
         "rendering": "Licht wird berechnet",
         "denoising": "Bild wird bereinigt",
         "percent": "{{percent}} %",
-        "wait": "Bitte warten, das dauert etwa eine halbe Minute. Die Ansicht ist gesperrt, bis das Bild fertig ist."
+        "wait": "Bitte warten, das dauert etwa zwei Minuten. Die Ansicht ist gesperrt, bis das Bild fertig ist."
       },
       "highDetail": "Hohe Details",
       "highDetailHint": "Volle Auflösung, schärfere Lackierung und Lampenschatten auf dem Flugzeug. Braucht eine starke Grafikkarte.",

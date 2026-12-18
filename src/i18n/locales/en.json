@@ -1796,7 +1796,7 @@
         "rendering": "Tracing light",
         "denoising": "Cleaning up the picture",
         "percent": "{{percent}}%",
-        "wait": "Please wait, this takes about half a minute. The view is locked until the picture is ready."
+        "wait": "Please wait, this takes about two minutes. The view is locked until the picture is ready."
       },
       "highDetail": "High detail",
       "highDetailHint": "Full resolution, sharper paint and lamp shadows on the aircraft. Needs a strong graphics card.",

@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { throughLens } from './lens';
+import { blurWidthPx, lensRadius, throughLens } from './lens';
 
 function seen(camera: PerspectiveCamera, x: number, y: number, ahead: number): Vector3 {
   return new Vector3(x, y, -ahead).applyMatrix4(camera.projectionMatrix);
@@ -31,5 +31,34 @@ describe('throughLens', () => {
     throughLens(camera, 0.03, 0.01, 20);
     camera.updateProjectionMatrix();
     expect(camera.projectionMatrix.equals(before)).toBe(true);
+  });
+});
+
+describe('lensRadius', () => {
+  it('is the opening of the lens that has this field of view, at f/1.4', () => {
+    // 85 mm on 35 mm film sees 16.1 degrees top to bottom; 24 mm sees 53.1.
+    expect(lensRadius(16.07)).toBeCloseTo(0.085 / 2.8, 3);
+    expect(lensRadius(53.13)).toBeCloseTo(0.024 / 2.8, 3);
+  });
+});
+
+describe('blurWidthPx', () => {
+  it('is nothing at the focus and grows nearer and farther', () => {
+    expect(blurWidthPx(0.01, 5, 5, 40, 1000)).toBe(0);
+    expect(blurWidthPx(0.01, 5, 1, 40, 1000)).toBeGreaterThan(blurWidthPx(0.01, 5, 2, 40, 1000));
+    expect(blurWidthPx(0.01, 5, Infinity, 40, 1000)).toBeGreaterThan(
+      blurWidthPx(0.01, 5, 10, 40, 1000)
+    );
+  });
+
+  it('is how far the two edges of the lens move a point apart in the picture', () => {
+    const camera = new PerspectiveCamera(40, 1.5, 0.1, 500);
+    const heightPx = 1000;
+    const at = (x: number) => {
+      camera.updateProjectionMatrix();
+      throughLens(camera, x, 0, 5);
+      return (seen(camera, 0, 0, 1).x * heightPx * 1.5) / 2;
+    };
+    expect(blurWidthPx(0.01, 5, 1, 40, heightPx)).toBeCloseTo(Math.abs(at(0.01) - at(-0.01)), 3);
   });
 });

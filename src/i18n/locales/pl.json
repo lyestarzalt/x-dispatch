@@ -1796,7 +1796,7 @@
         "rendering": "Obliczanie światła",
         "denoising": "Oczyszczanie obrazu",
         "percent": "{{percent}}%",
-        "wait": "Poczekaj, to potrwa około pół minuty. Widok jest zablokowany, dopóki obraz nie będzie gotowy."
+        "wait": "Poczekaj, to potrwa około dwóch minut. Widok jest zablokowany, dopóki obraz nie będzie gotowy."
       },
       "highDetail": "Wysoka jakość",
       "highDetailHint": "Pełna rozdzielczość, ostrzejsze malowanie i cienie lamp na samolocie. Wymaga mocnej karty graficznej.",

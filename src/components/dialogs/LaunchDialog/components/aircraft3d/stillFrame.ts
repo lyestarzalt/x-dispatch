@@ -14,6 +14,21 @@ import {
 
 /** Frames that make one still picture: even, so both lamps of a pair light as many. */
 export const STILL_FRAMES = 24;
+/** The most frames one still picture is given, however wide its blur: a quarter of a minute. */
+export const MOST_STILL_FRAMES = 480;
+/** How far apart, in pixels, the lens points may leave their copies of what is out of focus. */
+const COPY_SPACING_PX = 2;
+
+/**
+ * Frames a still picture needs when its widest blur is this many pixels across. Each frame
+ * looks through one point of the lens and so draws one copy of whatever is out of focus; the
+ * copies fill the blur's disc, and enough are needed for neighbours to merge. Even, as
+ * `STILL_FRAMES` is.
+ */
+export function framesForBlur(blurPx: number): number {
+  const copies = Math.ceil((Math.PI / 4) * (blurPx / COPY_SPACING_PX) ** 2);
+  return Math.min(MOST_STILL_FRAMES, Math.max(STILL_FRAMES, copies + (copies % 2)));
+}
 
 const VERTEX = /* glsl */ `
 varying vec2 vUv;
@@ -42,10 +57,13 @@ void main() {
 
 /**
  * The last step of the effect chain. While the camera moves it passes each frame on. Once the
- * camera rests it gathers `STILL_FRAMES` frames into their running mean and shows that instead:
+ * camera rests it gathers frames into their running mean and shows that instead (`STILL_FRAMES`
+ * of them, or as many as a wide blur needs, see `framesForBlur`):
  * with the camera nudged within a pixel and the lamps moved over their faces from frame to
  * frame, the mean has smooth edges, soft shadows and no grain. A frame costs what it always
- * does, so the picture simply settles over the half second after the camera stops.
+ * does, so the picture simply settles over the half second after the camera stops: the mean is
+ * faded in over the frame the camera stopped on during the first `STILL_FRAMES`. A picture that
+ * takes more goes on getting smoother where it is blurred; what is in focus is done by then.
  *
  * A light that flashes would never let the picture settle, so it stays dark while the frames
  * are gathered. Afterwards two more frames are drawn from one place, without the light and with
@@ -58,7 +76,11 @@ void main() {
 export class StillFramePass extends Pass {
   private gatheringNow = false;
   private gathered = 0;
+  private wanted = STILL_FRAMES;
   private readonly mean = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+  /** The last frame passed on: the picture as it was when the camera stopped. */
+  private readonly held = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+  private holding = false;
   /** A frame drawn without a flash, to tell what the flash adds to the same frame. */
   private readonly last = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
   /** The flash whose frame without it is in `last`. */
@@ -102,11 +124,15 @@ export class StillFramePass extends Pass {
   }
 
   get complete(): boolean {
-    return this.gatheringNow && this.gathered >= STILL_FRAMES;
+    return this.gatheringNow && this.gathered >= this.wanted;
   }
 
-  /** Starts a picture, or starts it again when what was gathered no longer matches the scene. */
-  start(): void {
+  /**
+   * Starts a picture, or starts it again when what was gathered no longer matches the scene.
+   * `frames` is how many it takes (see `framesForBlur`).
+   */
+  start(frames = STILL_FRAMES): void {
+    this.wanted = frames;
     this.gatheringNow = true;
     this.gathered = 0;
     this.captured.fill(false);
@@ -144,7 +170,7 @@ export class StillFramePass extends Pass {
   }
 
   override render(renderer: WebGLRenderer, input: RenderTarget, output: RenderTarget): void {
-    if (this.gatheringNow && this.gathered < STILL_FRAMES) {
+    if (this.gatheringNow && this.gathered < this.wanted) {
       // Blending the frame in at 1/n keeps the target at the mean of the n frames so far.
       this.gathered += 1;
       this.draw(renderer, input.texture, this.mean, 1 / this.gathered);
@@ -163,7 +189,17 @@ export class StillFramePass extends Pass {
     }
     const screen = this.renderToScreen ? null : output;
     if (!this.gatheringNow) {
+      this.draw(renderer, input.texture, this.held, 1);
+      this.holding = true;
       this.draw(renderer, input.texture, screen, 1);
+      return;
+    }
+    if (this.holding && this.gathered < STILL_FRAMES) {
+      // The mean of the first few frames is not yet a picture: each looked through another
+      // point of the lens, so what is out of focus stands in a different place in each. It
+      // is faded in over the picture the camera stopped on, over the first `STILL_FRAMES`.
+      this.draw(renderer, this.held.texture, screen, 1);
+      this.draw(renderer, this.mean.texture, screen, this.gathered / STILL_FRAMES);
       return;
     }
     const over = this.complete
@@ -197,14 +233,17 @@ export class StillFramePass extends Pass {
   }
 
   override setSize(width: number, height: number): void {
-    for (const target of [this.mean, this.last, ...this.flashes]) target.setSize(width, height);
+    for (const target of [this.mean, this.held, this.last, ...this.flashes]) {
+      target.setSize(width, height);
+    }
+    this.holding = false;
     this.gathered = 0;
     this.captured.fill(false);
     this.unlitFor = null;
   }
 
   override dispose(): void {
-    for (const target of [this.mean, this.last, ...this.flashes]) target.dispose();
+    for (const target of [this.mean, this.held, this.last, ...this.flashes]) target.dispose();
     super.dispose();
   }
 }

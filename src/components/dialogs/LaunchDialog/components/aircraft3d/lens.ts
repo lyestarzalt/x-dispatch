@@ -1,12 +1,38 @@
 import { Matrix4, type PerspectiveCamera } from 'three';
-import type { Meters } from '@/types/units';
+import { toRadians } from '@/lib/utils/geomath/sphere';
+import type { Degrees, Meters } from '@/types/units';
+
+/** The picture's height on the sensor of the camera the still is taken with (35 mm film). */
+const SENSOR_HEIGHT: Meters = 0.024;
+/** The lens is wide open at f/1.4. */
+const F_NUMBER = 1.4;
 
 /**
- * Half the opening of the lens the still picture is taken through: an 85 mm portrait lens wide
- * open at f/1.4. At the distance a whole airliner is framed from it softens the far wall by a
- * pixel or two; close to a small aircraft it throws the hangar well out of focus.
+ * Half the opening of the lens that gives this field of view, wide open: its focal length over
+ * twice the f-number. A narrow lens is a long one with a wide opening (85 mm, 16 degrees: 30 mm),
+ * a wide lens a short one with a small opening (24 mm, 53 degrees: 9 mm), which is why the same
+ * f-number blurs far less through a wide lens.
  */
-export const LENS_RADIUS: Meters = 0.03;
+export function lensRadius(fieldOfView: Degrees): Meters {
+  const focalLength: Meters = SENSOR_HEIGHT / 2 / Math.tan(toRadians(fieldOfView) / 2);
+  return focalLength / (2 * F_NUMBER);
+}
+
+/**
+ * How wide, in pixels of a picture `heightPx` tall, a point `ahead` of the camera is spread by
+ * a lens of this `radius` focused at `focus`: nothing at the focus, more the nearer or farther.
+ * `ahead` may be `Infinity`.
+ */
+export function blurWidthPx(
+  radius: Meters,
+  focus: Meters,
+  ahead: Meters,
+  fieldOfView: Degrees,
+  heightPx: number
+): number {
+  const pxPerRadian = heightPx / 2 / Math.tan(toRadians(fieldOfView) / 2);
+  return 2 * radius * Math.abs(1 / ahead - 1 / focus) * pxPerRadian;
+}
 
 const shift = new Matrix4();
 
