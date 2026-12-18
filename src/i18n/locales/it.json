@@ -1796,7 +1796,7 @@
         "rendering": "Calcolo della luce",
         "denoising": "Pulizia dell'immagine",
         "percent": "{{percent}}%",
-        "wait": "Attendi, ci vuole circa mezzo minuto. La vista resta bloccata finché l'immagine non è pronta."
+        "wait": "Attendi, ci vuole circa due minuti. La vista resta bloccata finché l'immagine non è pronta."
       },
       "highDetail": "Alto dettaglio",
       "highDetailHint": "Risoluzione piena, livrea più nitida e ombre delle lampade sull'aereo. Richiede una scheda grafica potente.",

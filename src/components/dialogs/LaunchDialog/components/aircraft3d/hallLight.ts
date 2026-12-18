@@ -221,6 +221,26 @@ export function hideSurfaces(objects: (Object3D | null)[]): () => void {
   };
 }
 
+/**
+ * Takes every surface out of the picture but those of `kept`, and gives back the way to put
+ * them back. Lights stay lit, as with `hideSurfaces`.
+ */
+export function hideSurfacesExcept(scene: Object3D, kept: Object3D): () => void {
+  const hidden: Object3D[] = [];
+  const visit = (part: Object3D) => {
+    if (part === kept || !part.visible) return;
+    if ((part as Mesh).isMesh || (part as Points).isPoints || (part as Line).isLine) {
+      hidden.push(part);
+    }
+    part.children.forEach(visit);
+  };
+  visit(scene);
+  for (const part of hidden) part.visible = false;
+  return () => {
+    for (const part of hidden) part.visible = true;
+  };
+}
+
 export interface HallLight {
   /** How many probes the hall has. */
   probes: number;

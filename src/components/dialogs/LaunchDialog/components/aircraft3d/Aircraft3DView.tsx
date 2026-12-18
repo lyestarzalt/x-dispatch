@@ -39,15 +39,16 @@ import {
   roomInHall,
   steepestUnder,
 } from './cameraPresets';
+import { createDepthRange } from './depthRange';
 import { trimEffectChain } from './effectChain';
 import { flashAt } from './lampGlow';
-import { LENS_RADIUS, throughLens } from './lens';
+import { blurWidthPx, lensRadius, throughLens } from './lens';
 import { type OutsideAir, SCENERY_REACH } from './outdoors';
 import { pictureRatioFor, pixelRatioFor } from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
 import { onDisc, withinPixel } from './sampling';
 import { type SunPlace, daySky, skyAt } from './skyLook';
-import { StillFramePass } from './stillFrame';
+import { StillFramePass, framesForBlur } from './stillFrame';
 import type { TraceProgress } from './traceSupport';
 import { tracePicture } from './tracedPicture';
 import { WhiteBalanceEffect } from './whiteBalance';
@@ -222,6 +223,8 @@ function Scene({
   const awaited = useRef(false);
   const bufferSize = useMemo(() => new Vector2(), []);
   const focusOn = useMemo(() => new Vector3(), []);
+  const depthRange = useMemo(() => createDepthRange(), []);
+  useEffect(() => () => depthRange.dispose(), [depthRange]);
   const lens = useRef({ open: false, walking: false, targetY: 0 });
   /** The aircraft's lamps while they are lit, for their beacons and strobes to flash. */
   const litLamps = useRef<BuiltLamps | null>(null);
@@ -372,7 +375,7 @@ function Scene({
     sceneChanged();
     invalidate();
   }, [parts.occlusion, parts.glare, sceneChanged, invalidate]);
-  useFrame(({ camera }, deltaS) => {
+  useFrame(({ camera, scene }, deltaS) => {
     const pass = occlusion.current;
     // The soft shading is the one effect that reads the scene's depth.
     if (effects.current) trimEffectChain(effects.current, still, pass?.enabled ?? false);
@@ -393,7 +396,27 @@ function Scene({
       return;
     }
     // A frame nobody here asked for means something in the scene changed: gather again.
-    if (!still.gathering || (still.complete && !awaited.current)) still.start();
+    // Focused on the aircraft; on foot the eye has no one thing to focus on, so no lens.
+    const eye =
+      lens.current.open && !lens.current.walking && camera instanceof ThreePerspectiveCamera
+        ? camera
+        : null;
+    const focus: Meters = camera.position.distanceTo(focusOn.set(0, lens.current.targetY, 0));
+    if (!still.gathering || (still.complete && !awaited.current)) {
+      // Through the lens the picture takes as many frames as its widest blur needs: that of
+      // the nearest or of the farthest thing in view, whichever is more out of focus.
+      let blurPx = 0;
+      if (eye) {
+        const { nearest, farthest } = depthRange.measure(gl, scene, eye);
+        const heightPx = gl.getDrawingBufferSize(bufferSize).y;
+        const radius = lensRadius(eye.fov);
+        blurPx = Math.max(
+          blurWidthPx(radius, focus, nearest, eye.fov, heightPx),
+          blurWidthPx(radius, focus, farthest, eye.fov, heightPx)
+        );
+      }
+      still.start(framesForBlur(blurPx));
+    }
     awaited.current = false;
     if (still.complete) {
       if (!flashing) return;
@@ -414,11 +437,7 @@ function Scene({
       const { x: widthPx, y: heightPx } = gl.getDrawingBufferSize(bufferSize);
       const [x, y] = withinPixel(still.frames);
       camera.setViewOffset(widthPx, heightPx, x, y, widthPx, heightPx);
-      // Focused on the aircraft; on foot the eye has no one thing to focus on, so no lens.
-      if (lens.current.open && !lens.current.walking) {
-        const focus = camera.position.distanceTo(focusOn.set(0, lens.current.targetY, 0));
-        throughLens(camera, ...onDisc(still.frames, LENS_RADIUS), focus);
-      }
+      if (eye) throughLens(eye, ...onDisc(still.frames, lensRadius(eye.fov)), focus);
     }
     lampSampler.current?.(still.frames);
     awaited.current = true;
@@ -495,6 +514,15 @@ function Scene({
   const hangar = hangarSizeFor(reach, height);
   // The fuselage, not the fin, is what the camera turns about.
   const targetY = height * 0.3;
+  // The ball the parked aircraft fits in, for the camera's meter (see `AutoExposure`).
+  const subjectBall = useMemo(
+    () => ({
+      centre: new Vector3(0, height / 2, 0),
+      radius: Math.hypot(span, height, length) / 2,
+      turnsAbout: new Vector3(0, targetY, 0),
+    }),
+    [span, height, length, targetY]
+  );
   // Opening or closing the lens, or what it focuses on, takes the still picture again.
   useEffect(() => {
     lens.current = { open: depthOfField, walking, targetY };
@@ -699,6 +727,7 @@ function Scene({
       <AutoExposure
         dueRef={lightChanged}
         subject={aircraft ? parked : null}
+        around={subjectBall}
         onChanged={sceneChanged}
       />
       {probed && <FrameProbe onMoving={sceneChanged} />}

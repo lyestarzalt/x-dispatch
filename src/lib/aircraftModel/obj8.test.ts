@@ -193,6 +193,24 @@ describe('parseObj8', () => {
     expect(meshes).toHaveLength(0);
   });
 
+  it('reads a keyframe table listed from its highest value down', () => {
+    // Airbus A330-300 main gear (A330_main_gear.obj): the strut's keys run from pushed in to out.
+    const strut = [
+      'ANIM_begin',
+      'ANIM_trans_begin sim/flightmodel2/gear/tire_vertical_deflection_mtr[1]',
+      'ANIM_trans_key 0.69209999 0 0 0.69999995',
+      'ANIM_trans_key 0 0 0 -0',
+      'ANIM_trans_end',
+      'TRIS 0 3',
+      'ANIM_end',
+    ];
+    const out = corners(parseObj8(obj(strut)).meshes[0]?.positions);
+    expect(out).toContainEqual([0, 0, 0]);
+    const half = { strutCompression: [0, 0.346049995] };
+    const pressed = corners(parseObj8(obj(strut), half).meshes[0]?.positions);
+    expect(pressed[0]?.[2]).toBeCloseTo(0.35 + (out[0]?.[2] ?? 0), 4);
+  });
+
   it('compresses a strut by the amount asked for and says which triangles ride on it', () => {
     // Cessna 172 SP nose strut (fuselage_gear.obj): 0.12 m of travel for 0.1 m of deflection.
     const strut = [

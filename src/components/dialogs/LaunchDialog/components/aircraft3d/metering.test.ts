@@ -2,6 +2,8 @@ import { DataUtils } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   adapt,
+  distanceToSeeWhole,
+  drawnLuminances,
   ev100,
   exposedLuminance,
   exposureFor,
@@ -10,7 +12,6 @@ import {
   meteredLuminance,
   pixelLuminances,
   settledExposure,
-  subjectWeights,
 } from './metering';
 import { nitsInScene } from './photometry';
 
@@ -89,32 +90,23 @@ describe('metering', () => {
     expect(ev100(4000)).toBeCloseTo(Math.log2(32000), 9);
   });
 
-  it('reads three quarters of its light off the subject, wherever it is in the frame', () => {
-    // A dark subject in a corner against a bright surround.
-    const without = new Float32Array(48 * 32).fill(10);
-    const seen = without.slice();
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) seen[y * 48 + x] = 0.1;
-    const weights = subjectWeights(seen, without);
-    expect(weights.reduce((sum, weight) => sum + weight, 0)).toBeCloseTo(1, 5);
-    expect(weights[0]).toBeGreaterThan(10 * (weights[47] ?? 0));
-    expect(meteredLuminance(seen, 0)).toBeGreaterThan(8);
-    expect(meteredLuminance(seen, 0, weights)).toBeLessThan(3.5);
-    expect(settledExposure(seen, weights)).toBeGreaterThan(2 * settledExposure(seen));
+  it('reads only the pixels a surface was drawn to', () => {
+    const drawn = drawnLuminances(half([0, 0, 0, 0, 2, 2, 2, 1, 0, 0, 0, 1]));
+    expect(Array.from(drawn)).toEqual([2, 0]);
   });
 
-  it('reads the whole frame alike with no subject in it', () => {
-    const seen = new Float32Array(64).fill(2);
-    const weights = subjectWeights(seen, seen);
-    expect(weights[0]).toBeCloseTo(1 / 64, 8);
-    expect(weights[63]).toBeCloseTo(1 / 64, 8);
+  it('stands far enough off to see the whole of a ball, on its narrower side', () => {
+    // 60 degrees top to bottom, wider than tall: the ball touches top and bottom.
+    expect(distanceToSeeWhole(5, 60, 1.5)).toBeCloseTo(10, 6);
+    // Taller than wide, the sides are the narrower: it stands farther off.
+    expect(distanceToSeeWhole(5, 60, 0.5)).toBeGreaterThan(10);
   });
 
   it('settles with a lamp in the middle of the frame, however bright', () => {
     const seen = new Float32Array(48 * 32).fill(0.004);
     seen[16 * 48 + 24] = 60000;
-    const weights = subjectWeights(seen, new Float32Array(48 * 32).fill(0.004));
-    const settled = settledExposure(seen, weights);
+    const settled = settledExposure(seen);
     // At the exposure it settles on, the reading is middle grey.
-    expect(settled * meteredLuminance(seen, settled, weights)).toBeCloseTo(0.18, 2);
+    expect(settled * meteredLuminance(seen, settled)).toBeCloseTo(0.18, 2);
   });
 });
