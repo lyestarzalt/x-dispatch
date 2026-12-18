@@ -670,7 +670,7 @@ function Scene({
           aircraft={aircraft ? parked : null}
           lampSampler={lampSampler}
           aircraftBeams={lamps?.beams ?? null}
-          lampShadows={hangarLit && highDetail}
+          lampShadows={hangarLit}
           apron={apron}
           floorReflection={floorReflection && parts.floorMirror}
           sky={sky}

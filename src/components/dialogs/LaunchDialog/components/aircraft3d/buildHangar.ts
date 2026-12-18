@@ -92,9 +92,10 @@ export interface BuiltHangar {
    */
   sampleLamps: (sample: number | null) => void;
   /**
-   * Whether the lamps throw the aircraft's shadow onto itself (a wing on the fuselage). Each
-   * lamp then keeps a shadow map, drawn again only when `refreshLampShadows` asks or the lamps
-   * are sampled, and looked up on every pixel: the costliest light there is, so off by default.
+   * Whether the lamps throw the aircraft's shadow, onto itself (a wing on the fuselage) and onto
+   * the floor. Each lamp then keeps a shadow map, drawn again only when `refreshLampShadows` asks
+   * or the lamps are sampled, and looked up on every pixel. On whenever the lamps are lit, at
+   * either level of detail: without it nothing in the hall shows where the aircraft stands.
    */
   setLampShadows: (on: boolean) => void;
   /** The aircraft changed: the lamps' and the sun's shadow maps are drawn again with the next frame. */

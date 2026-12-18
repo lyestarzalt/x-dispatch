@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Pictures saved from the 3D preview are now named after the aircraft, livery and time instead of all sharing one name.** The file also records the airport, start position and heading.
 - **The flock outside the hangar is now five birds instead of twenty-six.**
 - **High detail in the 3D preview now shows liveries at 4096 pixels instead of 2048.** Paint and lettering stay sharp close up, for four times the graphics memory.
-- **The aircraft's shadow on the hangar floor now comes from the hangar's own lamps instead of one soft dark patch.** Each lamp throws its own shadow in High detail, as in the ray-traced picture.
+- **The aircraft's shadow on the hangar floor now comes from the hangar's own lamps instead of one soft dark patch.** Each lamp throws its own shadow, on the aircraft too and at either level of detail, as in the ray-traced picture.
 - **Ray-traced pictures now follow four times as many rays and take about two minutes instead of half a minute.** Concrete and roof sheets come out sharp instead of smeared.
 
 ### Fixed
