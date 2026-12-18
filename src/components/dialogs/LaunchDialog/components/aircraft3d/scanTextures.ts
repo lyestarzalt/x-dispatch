@@ -3,8 +3,13 @@ import type { Meters } from '@/types/units';
 
 /** Ground covered by one repeat of the floor scan (shot at 2 m, laid larger so the repeat does not show). */
 export const FLOOR_TILE_M: Meters = 5;
-/** The concrete scan is brown with dust; regraded to a neutral grey. */
-export const CONCRETE_GRADE = 'grayscale(0.85) brightness(1.25) contrast(0.9)';
+/**
+ * The concrete scan is brown with dust and far too dark: as shot it gives back a thirtieth of
+ * the light on it, which is asphalt. Regraded to a neutral grey that, under the floor's tint,
+ * gives back a quarter (worn concrete gives back 0.2 to 0.3), so the floor is lit by the hall as
+ * its walls are and lights the aircraft's belly in turn.
+ */
+export const CONCRETE_GRADE = 'grayscale(0.85) brightness(3.6) contrast(0.9)';
 
 /** Keeps a scan's streaks, rivets and joints and regrades its colour (a CSS filter). */
 export function regraded(source: Texture, grade: string): CanvasTexture {

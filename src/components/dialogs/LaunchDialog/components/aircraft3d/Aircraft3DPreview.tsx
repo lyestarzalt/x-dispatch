@@ -43,6 +43,10 @@ import {
 } from '@/lib/analytics/buckets';
 import { gpuModel, gpuVendor } from '@/lib/analytics/gpu';
 import { sunPosition } from '@/lib/map/solar/solarPosition';
+import { type PictureSubject, pictureFileName, pictureText } from '@/lib/pictures/pictureFile';
+import { addPngText } from '@/lib/pictures/pngText';
+import { errorMessage } from '@/lib/utils/errors';
+import logger from '@/lib/utils/loggerRenderer';
 import { normalize360 } from '@/lib/utils/math';
 import { trackEvent, useAircraftModel, useApronScenery, useHangarScene } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
@@ -75,14 +79,29 @@ interface Aircraft3DPreviewProps {
   acfPath: string;
   /** Livery folder name, or `Default`. */
   liveryName: string;
+  /** The aircraft's ICAO type and name, for the name of a saved picture and the text kept in it. */
+  aircraftCode: string;
+  aircraftName: string;
   /** Shown in place of the 3D view when the aircraft has none: its picture. */
   fallback: ReactNode;
 }
 
 /** The selected aircraft and livery in 3D, with its picture when there is nothing to draw. */
-export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DPreviewProps) {
+export function Aircraft3DPreview({
+  acfPath,
+  liveryName,
+  aircraftCode,
+  aircraftName,
+  fallback,
+}: Aircraft3DPreviewProps) {
   const { t } = useTranslation();
-  const { data: model, isPending, isPlaceholderData } = useAircraftModel(acfPath, liveryName);
+  // High detail also asks for the aircraft's textures at their full size.
+  const fullTextures = useLaunchStore((s) => s.previewExtras.includes('highDetail'));
+  const {
+    data: model,
+    isPending,
+    isPlaceholderData,
+  } = useAircraftModel(acfPath, liveryName, fullTextures);
   // X-Plane's own hangar is fetched alongside the aircraft; the view waits for the answer so it
   // never builds the stand-in hangar first and swaps.
   const { data: hangar, isPending: hangarPending } = useHangarScene(true);
@@ -251,17 +270,41 @@ export function Aircraft3DPreview({ acfPath, liveryName, fallback }: Aircraft3DP
       setTakingPicture(false);
       setTracing(null);
       if (!png) return;
-      const name =
-        acfPath
-          .split(/[\\/]/)
-          .pop()
-          ?.replace(/\.acf$/i, '') ?? 'aircraft';
-      const url = URL.createObjectURL(png);
-      Object.assign(document.createElement('a'), { href: url, download: `${name}.png` }).click();
-      URL.revokeObjectURL(url);
-      setPictureSaved(true);
+      const subject: PictureSubject = {
+        aircraftCode,
+        aircraftName,
+        livery: liveryName,
+        takenAt: new Date(),
+        start: startPosition
+          ? {
+              airport: startPosition.type === 'custom' ? '' : startPosition.airport,
+              name: startPosition.name,
+              latitude: startPosition.latitude,
+              longitude: startPosition.longitude,
+              heading: startPosition.heading,
+            }
+          : undefined,
+        traced: Boolean(picture?.traced),
+      };
+      void png
+        .arrayBuffer()
+        .then((bytes) => {
+          const named = new Blob([addPngText(new Uint8Array(bytes), pictureText(subject))], {
+            type: 'image/png',
+          });
+          const url = URL.createObjectURL(named);
+          Object.assign(document.createElement('a'), {
+            href: url,
+            download: pictureFileName(subject),
+          }).click();
+          URL.revokeObjectURL(url);
+          setPictureSaved(true);
+        })
+        .catch((error: unknown) => {
+          logger.renderer.warn('3D preview: picture not saved', errorMessage(error));
+        });
     },
-    [acfPath]
+    [aircraftCode, aircraftName, liveryName, startPosition, picture]
   );
 
   if (!isPending && !model) {

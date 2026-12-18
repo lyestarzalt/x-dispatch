@@ -101,6 +101,8 @@ export const LAMP_LAYER = 3;
 
 export interface BuiltLamps {
   object: Group;
+  /** The landing and taxi lights' beams, as the lights that throw them. */
+  beams: SpotLight[];
   /** Some of the lamps flash (see `flashAt`). */
   flashes: boolean;
   /** Lights or darkens the beacons and the strobes. */
@@ -196,6 +198,7 @@ export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
 
   return {
     object,
+    beams,
     flashes: flashSet.some((set) => set > 0),
     setFlash: (beacon, strobe) => flashing.value.set(beacon ? 1 : 0, strobe ? 1 : 0),
     dispose: () => {

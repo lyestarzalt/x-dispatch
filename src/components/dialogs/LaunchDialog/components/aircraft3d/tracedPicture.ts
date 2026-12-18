@@ -4,18 +4,20 @@ import {
   CubeCamera,
   DataTexture,
   DirectionalLight,
+  DoubleSide,
   EquirectangularReflectionMapping,
   HalfFloatType,
   LinearFilter,
   LinearSRGBColorSpace,
   type Material,
   Mesh,
-  type MeshStandardMaterial,
+  MeshStandardMaterial,
   NeutralToneMapping,
   type Object3D,
   type PerspectiveCamera,
   PointLight,
   RGBAFormat,
+  RectAreaLight,
   RepeatWrapping,
   Scene,
   ShaderMaterial,
@@ -26,18 +28,21 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import type { Milliseconds } from '@/types/units';
+import type { Meters, Milliseconds } from '@/types/units';
 import { SCENERY_REACH } from './outdoors';
+import { LIGHT_TIGHT, LIT_FACE } from './photometry';
 import type { TraceProgress } from './traceSupport';
 import { createTracedMaterials } from './tracedMaterials';
+import { whiteBalance } from './whiteBalance';
 
 type TracedMaterials = ReturnType<typeof createTracedMaterials>;
 
 /**
- * Rays followed for every pixel of the picture. Few, for a path tracer: what grain they leave is
- * taken out by a denoiser, which costs seconds where the rays to do without it cost minutes.
+ * Rays followed for every pixel of the picture, about a second each on a recent laptop. The
+ * denoiser takes out what grain they leave, and with it whatever fine detail the grain was
+ * hiding: at 32 the concrete and the roof sheets came out smeared, at 256 they are sharp.
  */
-const SAMPLES = 32;
+const SAMPLES = 128;
 /** A traced picture is this long on its long side: every pixel costs, and it has no jagged edges to hide. */
 const LONG_SIDE_PX = 2560;
 /**
@@ -50,8 +55,8 @@ const BOUNCES = 8;
 /** The surroundings are kept as a panorama this size. */
 const SURROUNDINGS_PX = { width: 4096, height: 2048, face: 1024 };
 
-/** A traced lamp hangs this far below where it is drawn from, and is this big. */
-const LAMP = { clearOfFitting: 0.6, radius: 0.25 };
+/** A traced lamp hangs this far out of its fitting, which would shade it from every ray. */
+const CLEAR_OF_FITTING: Meters = 0.6;
 /** A tracer that is called off is left this long to finish what it has in hand. */
 const WIND_DOWN_MS: Milliseconds = 600;
 const UNWRAP_VERTEX = /* glsl */ `
@@ -73,6 +78,13 @@ void main() {
 }
 `;
 
+/** What a sheet that only keeps light out is traced as: a black wall, from either side. */
+const BLACK_WALL = new MeshStandardMaterial({ color: 0x000000, roughness: 1, side: DoubleSide });
+
+function lightTight(object: Object3D): object is Mesh {
+  return object instanceof Mesh && object.userData[LIGHT_TIGHT] === true;
+}
+
 function traceable(material: Material | Material[]): material is MeshStandardMaterial {
   return !Array.isArray(material) && (material as MeshStandardMaterial).isMeshStandardMaterial;
 }
@@ -87,12 +99,16 @@ function eachShown(root: Object3D, camera: Camera, visit: (object: Object3D) => 
 /**
  * What a path tracer cannot follow rays through (the sky, the apron, whatever is drawn by a
  * shader of its own) as a panorama seen from the camera: the backdrop of the traced picture,
- * exactly where the eye saw it, and the light that comes in from it.
+ * exactly where the eye saw it, and the light that comes in from it. The sheets that keep a
+ * hall light-tight are no part of it: they are traced as walls (see `solidCopy`), and left in
+ * they would shut the sky out of the panorama from every side but the door's.
  */
 function surroundings(gl: WebGLRenderer, scene: Scene, camera: Camera): DataTexture {
   const hidden: Object3D[] = [];
   eachShown(scene, camera, (object) => {
-    if (object instanceof Mesh && traceable(object.material)) hidden.push(object);
+    if (lightTight(object) || (object instanceof Mesh && traceable(object.material))) {
+      hidden.push(object);
+    }
   });
   for (const object of hidden) object.visible = false;
   const cube = new WebGLCubeRenderTarget(SURROUNDINGS_PX.face, { type: HalfFloatType });
@@ -133,8 +149,8 @@ function surroundings(gl: WebGLRenderer, scene: Scene, camera: Camera): DataText
 
 /**
  * The scene as a path tracer takes it: every solid thing with its own material, flat in one
- * scene where it stands, and the lamps that are lit. The area light in the door is left out: it
- * stands in for the sky, which lights the traced hall by itself. The geometry is shared, under a
+ * scene where it stands, the sheets that keep a hall light-tight as black walls, and the lamps
+ * that are lit. The geometry is shared, under a
  * wrapper of its own so that what the tracer adds to it never reaches the preview.
  */
 export function solidCopy(
@@ -145,7 +161,16 @@ export function solidCopy(
   scene.updateMatrixWorld(true);
   const copy = new Scene();
   const at = new Vector3();
+  const beam = new Vector3();
+  const ahead = new Vector3();
   eachShown(scene, camera, (object) => {
+    if (lightTight(object)) {
+      const wall = new Mesh(object.geometry, BLACK_WALL);
+      wall.matrixAutoUpdate = false;
+      wall.matrix.copy(object.matrixWorld);
+      copy.add(wall);
+      return;
+    }
     if (object instanceof Mesh && traceable(object.material)) {
       const source = object.geometry as BufferGeometry;
       const geometry = new BufferGeometry();
@@ -168,22 +193,45 @@ export function solidCopy(
         object instanceof PointLight) &&
       object.intensity > 0;
     if (!lit) return;
+    at.setFromMatrixPosition(object.matrixWorld);
+    if (!(object instanceof SpotLight)) {
+      const light = object.clone();
+      light.castShadow = false;
+      light.position.copy(at);
+      copy.add(light);
+      if (light instanceof DirectionalLight) {
+        light.target.position.setFromMatrixPosition(
+          (object as DirectionalLight).target.matrixWorld
+        );
+        copy.add(light.target);
+      }
+      return;
+    }
+    beam.setFromMatrixPosition(object.target.matrixWorld).sub(at).normalize();
+    at.addScaledVector(beam, CLEAR_OF_FITTING);
+    const faceRadius = object.userData[LIT_FACE] as Meters | undefined;
+    if (faceRadius) {
+      // A hall lamp is traced as what it is, a round lit face of its own size whose brightness
+      // gives the lamp's candela straight below it: its shadows have soft edges, and its light
+      // falls off to the side as a flat face's does. (The tracer's own spotlight lit the hall
+      // far too dimly once given a size, which left the picture grey.)
+      const face = new RectAreaLight(
+        object.color,
+        object.intensity / (Math.PI * faceRadius ** 2),
+        2 * faceRadius,
+        2 * faceRadius
+      );
+      (face as RectAreaLight & { isCircular: boolean }).isCircular = true;
+      face.position.copy(at);
+      face.lookAt(ahead.copy(at).add(beam));
+      copy.add(face);
+      return;
+    }
     const light = object.clone();
     light.castShadow = false;
-    light.position.copy(at.setFromMatrixPosition(object.matrixWorld));
-    copy.add(light);
-    if (light instanceof SpotLight || light instanceof DirectionalLight) {
-      const aimed = (object as SpotLight | DirectionalLight).target;
-      light.target.position.setFromMatrixPosition(aimed.matrixWorld);
-      copy.add(light.target);
-    }
-    if (light instanceof SpotLight) {
-      // A lamp sits inside its fitting, which would shade it from every ray: it is hung just
-      // clear of it, and given the size of a real lamp so that its shadows have soft edges.
-      const down = light.target.position.clone().sub(light.position).normalize();
-      light.position.addScaledVector(down, LAMP.clearOfFitting);
-      (light as SpotLight & { radius: number }).radius = LAMP.radius;
-    }
+    light.position.copy(at);
+    light.target.position.setFromMatrixPosition(object.target.matrixWorld);
+    copy.add(light, light.target);
   });
   copy.updateMatrixWorld(true);
   return copy;
@@ -202,11 +250,18 @@ export async function tracePicture(
   scene: Scene,
   camera: PerspectiveCamera,
   options: {
+    /**
+     * The sky can light what is in view: false inside a hall with its door shut. A tracer shares
+     * its rays between the lamps and the sky by how bright each is, with no regard for walls, so
+     * a daylit sky that cannot get in would take nearly all of them and leave the lamps' light
+     * as grain.
+     */
+    skyGetsIn: boolean;
     onProgress?: (progress: TraceProgress) => void;
     signal?: AbortSignal;
   }
 ): Promise<Blob | null> {
-  const { onProgress, signal } = options;
+  const { skyGetsIn, onProgress, signal } = options;
   // All that is read from the preview is read now, in the frame that drew it: its picture is
   // gone from the canvas once the frame is handed over, and the scene may move on.
   const { width, height } = gl.domElement;
@@ -219,7 +274,7 @@ export async function tracePicture(
   const traced = solidCopy(scene, camera, materials);
   // The sky lights the hall and shows in its paint, but is not itself traced into the picture:
   // a panorama is too coarse to look at, so the preview's own picture shows through there.
-  traced.environment = panorama;
+  traced.environment = skyGetsIn ? panorama : null;
   traced.background = null;
   const eye = camera.clone();
   camera.getWorldPosition(eye.position);
@@ -233,13 +288,19 @@ export async function tracePicture(
   const calledOff = () => signal?.aborted ?? false;
   try {
     if (calledOff()) return null;
-    const [{ WebGPURenderer }, { WebGPUPathTracer, OIDNDenoiser }, { initUNetFromURL }, weights] =
-      await Promise.all([
-        import('three/webgpu'),
-        import('three-gpu-pathtracer/webgpu'),
-        import('oidn-webgpu'),
-        import('@/assets/denoiser/rt_hdr_alb_nrm.tza?url'),
-      ]);
+    const [
+      { WebGPURenderer, RenderTarget, QuadMesh, MeshBasicNodeMaterial },
+      { texture, vec3, vec4 },
+      { WebGPUPathTracer, OIDNDenoiser },
+      { initUNetFromURL },
+      weights,
+    ] = await Promise.all([
+      import('three/webgpu'),
+      import('three/tsl'),
+      import('three-gpu-pathtracer/webgpu'),
+      import('oidn-webgpu'),
+      import('@/assets/denoiser/rt_hdr_alb_nrm.tza?url'),
+    ]);
     if (calledOff()) return null;
     const canvas = document.createElement('canvas');
     const renderer = new WebGPURenderer({
@@ -278,32 +339,46 @@ export async function tracePicture(
     });
     await tracer.setScene(traced, eye);
     if (calledOff()) return null;
-    return await new Promise<Blob | null>((resolve) => {
+    const finished = await new Promise<boolean>((resolve) => {
       const step = () => {
         if (calledOff()) {
           // The tracer reads its counts back from the card a few times a second: it is given
           // a moment to finish the read in hand before it is put away, or that read fails loose.
           tracer.pause = true;
-          return void setTimeout(() => resolve(null), WIND_DOWN_MS);
+          return void setTimeout(() => resolve(false), WIND_DOWN_MS);
         }
         tracer.renderSample();
         if (!tracer.complete) return void requestAnimationFrame(step);
-        // A WebGPU canvas keeps its picture only until the frame is handed over: it is laid
-        // over the preview's picture now.
-        const sheet = document.createElement('canvas');
-        Object.assign(sheet, size);
-        const pen = sheet.getContext('2d');
-        if (!pen) return resolve(null);
-        pen.drawImage(canvas, 0, 0);
-        void drawn.then((backdrop) => {
-          pen.globalCompositeOperation = 'destination-over';
-          pen.drawImage(backdrop, 0, 0, size.width, size.height);
-          backdrop.close();
-          sheet.toBlob(resolve, 'image/png');
-        });
+        resolve(true);
       };
       step();
     });
+    if (!finished) return null;
+    // The traced light goes through the same camera as the preview's: the exposure the preview
+    // settled on (see `AutoExposure`), its white balance (see `WhiteBalanceEffect`), then the
+    // renderer's tone curve. Both pictures are of the same light in the same units, so where the
+    // preview's shortcuts are right the two come out alike. The tracer hands its picture over
+    // with each colour already times its cover, which is undone for the balance and the curve.
+    const light = new RenderTarget(size.width, size.height, { type: HalfFloatType });
+    made.push(light);
+    tracer.renderTo(light);
+    const seen = texture(light.texture);
+    const developed = new MeshBasicNodeMaterial({ transparent: true });
+    developed.colorNode = vec4(seen.rgb.div(seen.a.max(1e-4)).mul(vec3(...whiteBalance())), seen.a);
+    made.push(developed);
+    // A WebGPU canvas keeps its picture only until the frame is handed over: it is drawn and
+    // laid over the preview's picture in one go.
+    renderer.setRenderTarget(null);
+    new QuadMesh(developed).render(renderer);
+    const sheet = document.createElement('canvas');
+    Object.assign(sheet, size);
+    const pen = sheet.getContext('2d');
+    if (!pen) return null;
+    pen.drawImage(canvas, 0, 0);
+    const backdrop = await drawn;
+    pen.globalCompositeOperation = 'destination-over';
+    pen.drawImage(backdrop, 0, 0, size.width, size.height);
+    return await new Promise<Blob | null>((resolve) => sheet.toBlob(resolve, 'image/png'));
   } finally {
     for (const thing of made.reverse()) thing.dispose();
     void drawn.then((backdrop) => backdrop.close());

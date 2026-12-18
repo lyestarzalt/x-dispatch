@@ -12,6 +12,7 @@ import {
   SphereGeometry,
   Vector2,
   Vector3,
+  Vector4,
 } from 'three';
 import { toRadians } from '@/lib/utils/geomath/sphere';
 import type { Candela, Lux, Meters } from '@/types/units';
@@ -52,6 +53,28 @@ export interface Floodlight {
 }
 /** The apron is lit by this many of the floodlights at most: each is paid for on every pixel of it. */
 export const MOST_FLOODS = 8;
+/**
+ * A beam from inside the hall, the aircraft's landing or taxi light, where the outdoors is drawn:
+ * its light in scene units, colour and candela in one, and the cosines its cone ends and begins
+ * to fade at, as three.js's own spotlight has them.
+ */
+export interface ApronBeam {
+  position: [Meters, Meters, Meters];
+  direction: [number, number, number];
+  light: [number, number, number];
+  coneCos: number;
+  penumbraCos: number;
+}
+/** The apron is lit by this many of the aircraft's beams at most, as the hall is. */
+export const MOST_APRON_BEAMS = 8;
+/** The doorway a beam from inside has to pass: its two sides across the hall, and its height. */
+export interface Doorway {
+  left: Meters;
+  right: Meters;
+  height: Meters;
+}
+/** A lamp's lens is a hand across: the edge of the door's shadow in its beam is this soft. */
+const DOOR_SHADOW_EDGE: Meters = 0.05;
 /** A green light every so often along the lead-in line. */
 export const LEAD_IN_LIGHT_SPACING: Meters = 15;
 /** A blue light every so often round the apron's edge, as an angle seen from the door. */
@@ -139,6 +162,8 @@ const FRAGMENT = /* glsl */ `
 #define STAR_LUMINANCE ${STAR_LUMINANCE.toExponential(4)}
 #define TAXI_LAMP_HEIGHT ${TAXI_LAMP_HEIGHT.toFixed(2)}
 #define MOST_FLOODS ${MOST_FLOODS}
+#define MOST_BEAMS ${MOST_APRON_BEAMS}
+#define DOOR_SHADOW_EDGE ${DOOR_SHADOW_EDGE.toFixed(3)}
 uniform sampler2D airTable;
 uniform sampler2D hazeTable;
 uniform vec3 sunDirection;
@@ -159,6 +184,13 @@ uniform vec3 floodAt[ MOST_FLOODS ];
 uniform vec3 floodAim[ MOST_FLOODS ];
 uniform vec2 floodCone[ MOST_FLOODS ];
 uniform vec3 floodLight[ MOST_FLOODS ];
+uniform vec3 beamAt[ MOST_BEAMS ];
+uniform vec3 beamAim[ MOST_BEAMS ];
+uniform vec2 beamCone[ MOST_BEAMS ];
+uniform vec3 beamLight[ MOST_BEAMS ];
+uniform float beamsLit;
+// The doorway: its two sides, its height, and how far the door stands open.
+uniform vec4 doorway;
 uniform float wet;
 uniform vec2 drift;
 ${FALLING_GLSL}
@@ -200,13 +232,24 @@ vec3 clearSky( vec3 direction ) {
 	float cosine = dot( direction, sunDirection );
 	return texture2D( airTable, cell ).rgb + texture2D( hazeTable, cell ).rgb * hazePhase( cosine ) + night;
 }
-// The light a floodlight throws on level ground here, as three.js's spotlight would.
-vec3 floodOn( int i, vec3 point ) {
-	vec3 toPoint = point - floodAt[ i ];
+// The light a lamp throws on level ground here, as three.js's spotlight would.
+vec3 lampOn( vec3 at, vec3 aim, vec2 cone, vec3 light, vec3 point ) {
+	vec3 toPoint = point - at;
 	float squared = max( dot( toPoint, toPoint ), 1e-4 );
 	vec3 along = toPoint * inversesqrt( squared );
-	float inBeam = smoothstep( floodCone[ i ].x, floodCone[ i ].y, dot( along, floodAim[ i ] ) );
-	return floodLight[ i ] * inBeam * max( - along.y, 0.0 ) / squared;
+	float inBeam = smoothstep( cone.x, cone.y, dot( along, aim ) );
+	return light * inBeam * max( - along.y, 0.0 ) / squared;
+}
+// How much of a lamp's light reaches a point on the ground past the hall's front wall: all of it
+// from a lamp that is itself outside, and from one inside what passes the doorway as far as the
+// door stands open (its leaves close from both sides on the middle).
+float throughDoor( vec3 from, vec3 point ) {
+	if ( from.z <= doorZ ) return 1.0;
+	if ( point.z >= doorZ ) return 0.0;
+	vec3 at = mix( from, point, ( from.z - doorZ ) / ( from.z - point.z ) );
+	float middle = 0.5 * ( doorway.x + doorway.y );
+	float gap = 0.5 * ( doorway.y - doorway.x ) * doorway.w;
+	return smoothstep( 0.0, DOOR_SHADOW_EDGE, gap - abs( at.x - middle ) ) * step( at.y, doorway.z );
 }
 // Whether the hangar stands between a point on the ground and the sun: 1 in the open, 0 in its shadow.
 float clearOfHall( vec2 ground ) {
@@ -287,7 +330,7 @@ void main() {
 		if ( lampsOn > 0.0 ) {
 			vec3 point = vec3( ground.x, 0.0, ground.y );
 			vec3 flooded = vec3( 0.0 );
-			for ( int i = 0; i < MOST_FLOODS; i++ ) flooded += floodOn( i, point );
+			for ( int i = 0; i < MOST_FLOODS; i++ ) flooded += lampOn( floodAt[ i ], floodAim[ i ], floodCone[ i ], floodLight[ i ], point );
 			// The taxiway lights: green down the lead-in line, blue round the apron's edge, each
 			// lighting the concrete round it as a lamp that high does (the lamps themselves are
 			// drawn as points, see apronLamps).
@@ -302,6 +345,16 @@ void main() {
 			flooded += leadInLight * h / pow( toLine * toLine + h * h, 1.5 );
 			flooded += edgeLight * h / pow( toEdge * toEdge + h * h, 1.5 );
 			lit += color * mix( 1.0, 0.55, wet ) * flooded * lampsOn / 3.1415927;
+		}
+		// The aircraft's own landing and taxi lights, out through the open door: the same beams
+		// that light the hall, at the same candela.
+		if ( beamsLit > 0.0 ) {
+			vec3 point = vec3( ground.x, 0.0, ground.y );
+			vec3 thrown = vec3( 0.0 );
+			for ( int i = 0; i < MOST_BEAMS; i++ ) {
+				thrown += lampOn( beamAt[ i ], beamAim[ i ], beamCone[ i ], beamLight[ i ], point ) * throughDoor( beamAt[ i ], point );
+			}
+			lit += color * mix( 1.0, 0.55, wet ) * thrown / 3.1415927;
 		}
 		color = mix( lit, horizon, sheet * ( 0.06 + 0.5 * glance ) );
 		// Grass beyond the apron, then haze up to the trees.
@@ -377,6 +430,10 @@ export function buildOutdoors(
   setAir: (air: OutsideAir) => void;
   /** Moves the cloud and the rain on to this many seconds after the hall was built. */
   setTime: (seconds: number) => void;
+  /** The aircraft's beams that reach out of the hall; none puts them out. */
+  setBeams: (beams: ApronBeam[]) => void;
+  /** The doorway the beams pass, and how far the door stands open: 0 shut, 1 fully open. */
+  setDoorway: (doorway: Doorway, open: number) => void;
   /** The rain and snow, for whatever else is drawn out there (see `FALLING_GLSL`). */
   falling: FallingUniforms;
   dispose: () => void;
@@ -423,6 +480,12 @@ export function buildOutdoors(
           (flood) => new Vector3(...intensityColor(flood.color, flood.intensity))
         ),
       },
+      beamAt: { value: Array.from({ length: MOST_APRON_BEAMS }, () => new Vector3()) },
+      beamAim: { value: Array.from({ length: MOST_APRON_BEAMS }, () => new Vector3(0, -1, 0)) },
+      beamCone: { value: Array.from({ length: MOST_APRON_BEAMS }, () => new Vector2(1, 1)) },
+      beamLight: { value: Array.from({ length: MOST_APRON_BEAMS }, () => new Vector3()) },
+      beamsLit: { value: 0 },
+      doorway: { value: new Vector4(0, 0, 0, 0) },
       wet: { value: 0 },
       ...falling,
       drift: { value: new Vector2(0, 0) },
@@ -460,6 +523,21 @@ export function buildOutdoors(
       falling.snow.value = air.snow;
       // Rain leans with the wind across the picture, up to about 20 degrees.
       falling.slant.value = Math.max(-0.36, Math.min(0.36, air.wind[0] / 25));
+    },
+    setBeams: (beams) => {
+      for (let i = 0; i < MOST_APRON_BEAMS; i++) {
+        const beam = beams[i];
+        (uniforms.beamAt?.value as Vector3[])[i]?.set(...(beam?.position ?? [0, 0, 0]));
+        (uniforms.beamAim?.value as Vector3[])[i]
+          ?.set(...(beam?.direction ?? [0, -1, 0]))
+          .normalize();
+        (uniforms.beamCone?.value as Vector2[])[i]?.set(beam?.coneCos ?? 1, beam?.penumbraCos ?? 1);
+        (uniforms.beamLight?.value as Vector3[])[i]?.set(...(beam?.light ?? [0, 0, 0]));
+      }
+      if (uniforms.beamsLit) uniforms.beamsLit.value = Math.min(beams.length, MOST_APRON_BEAMS);
+    },
+    setDoorway: (doorway, open) => {
+      uniforms.doorway?.value.set(doorway.left, doorway.right, doorway.height, open);
     },
     setTime: (seconds) => {
       falling.time.value = seconds;

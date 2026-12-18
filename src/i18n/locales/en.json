@@ -1799,7 +1799,7 @@
         "wait": "Please wait, this takes about half a minute. The view is locked until the picture is ready."
       },
       "highDetail": "High detail",
-      "highDetailHint": "Full resolution and lamp shadows on the aircraft. Needs a strong graphics card.",
+      "highDetailHint": "Full resolution, sharper paint and lamp shadows on the aircraft. Needs a strong graphics card.",
       "extras": "Extras",
       "reflection": "Floor reflection",
       "reflectionHint": "The aircraft mirrored in the sealed floor.",

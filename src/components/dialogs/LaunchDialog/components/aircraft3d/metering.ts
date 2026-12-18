@@ -42,8 +42,8 @@ export function luminance(radiance: Radiance): number {
  * saturation is 78/10 of the exposure that gives middle grey (about three stops).
  */
 const SATURATION = 78 / 10;
-/** Rounds of the camera's exposure loop: it settles well within this many. */
-const EXPOSURE_ROUNDS = 12;
+/** Halvings of the range of exposures: enough to bring forty stops to a ten-thousandth of one. */
+const EXPOSURE_ROUNDS = 24;
 
 /** The luminance of each RGBA half-float pixel, in scene units. */
 export function pixelLuminances(samples: Uint16Array[]): Float32Array {
@@ -65,16 +65,58 @@ export function pixelLuminances(samples: Uint16Array[]): Float32Array {
   return seen;
 }
 
+/** The share of a reading that comes from the subject, when it is in the frame. */
+const SUBJECT_SHARE = 0.75;
+/** A subject that fills less of the frame than this is not what the picture is of. */
+const LEAST_SUBJECT = 0.01;
+/** A pixel belongs to the subject when taking the subject away changes it by more than this share. */
+const SUBJECT_CHANGE = 0.02;
+
 /**
- * The scene's average brightness as the camera's sensor reads it at this exposure: the plain
- * mean, which the meter constant in `DARKEST_METERED` is defined for, with every pixel brighter
- * than the sensor can hold counted as full (see `SATURATION`). A lamp's face in view adds what a
- * white patch of its size would, as it does in a camera that meters on its own sensor.
+ * How much each pixel of a frame counts in a reading that follows its subject, as a camera's
+ * meter does once it has found one: three quarters of the reading comes from the subject's own
+ * pixels, evenly, and the last quarter from the whole frame. The subject's pixels are those that
+ * change when it is taken out of the picture: `seen` with it, `without` the same view without.
+ * With next to none of it in the frame every pixel counts alike. The weights add up to one.
  */
-export function meteredLuminance(seen: Float32Array, exposure: number): number {
+export function subjectWeights(seen: Float32Array, without: Float32Array): Float32Array {
+  const weights = new Float32Array(seen.length);
+  let subject = 0;
+  for (let i = 0; i < seen.length; i++) {
+    const with_ = seen[i] ?? 0;
+    const bare = without[i] ?? 0;
+    const changed = Math.abs(with_ - bare) > SUBJECT_CHANGE * Math.max(with_, bare);
+    weights[i] = changed ? 1 : 0;
+    if (changed) subject += 1;
+  }
+  const all = Math.max(1, seen.length);
+  if (subject < LEAST_SUBJECT * all) return weights.fill(1 / all);
+  for (let i = 0; i < weights.length; i++) {
+    weights[i] = (1 - SUBJECT_SHARE) / all + (SUBJECT_SHARE * (weights[i] ?? 0)) / subject;
+  }
+  return weights;
+}
+
+/**
+ * The scene's brightness as the camera's sensor reads it at this exposure: the mean, which the
+ * meter constant in `DARKEST_METERED` is defined for, with every pixel brighter than the sensor
+ * can hold counted as full (see `SATURATION`). A lamp's face in view adds what a white patch of
+ * its size would, as it does in a camera that meters on its own sensor. With `weights` (one a
+ * pixel, adding up to one, see `subjectWeights`) each pixel counts by its weight; without, all
+ * count alike.
+ */
+export function meteredLuminance(
+  seen: Float32Array,
+  exposure: number,
+  weights?: Float32Array
+): number {
   if (seen.length === 0) return 0;
   const full = (SATURATION * MIDDLE_GREY) / exposure;
   let sum = 0;
+  if (weights?.length === seen.length) {
+    for (let i = 0; i < seen.length; i++) sum += Math.min(seen[i] ?? 0, full) * (weights[i] ?? 0);
+    return sum;
+  }
   for (const value of seen) sum += Math.min(value, full);
   return sum / seen.length;
 }
@@ -99,19 +141,27 @@ export function ev100(sceneLuminance: Nits): number {
 }
 
 /**
- * The exposure a camera's automatic exposure settles on for these pixels: it meters at one
- * exposure, sets the next from the reading, and meters again, as the clipped highlights count for
- * less each time the exposure rises. It starts from the mean with nothing clipped, the darkest
- * exposure, and rises to where the reading and the exposure agree.
+ * The exposure a camera's automatic exposure settles on for these pixels (weighed by `weights`
+ * when given, see `meteredLuminance`): the one at which the reading, with what the sensor cannot
+ * hold counted as full, comes to middle grey. A higher exposure clips more and reads darker, so
+ * there is exactly one such exposure, between the one for the reading with nothing clipped and
+ * the camera's longest; it is found by halving that range, in stops. (Stepping from one reading
+ * to the next gets there too, but slowly when a lamp is in the middle of the frame.)
  */
-export function settledExposure(seen: Float32Array): number {
-  let exposure = exposureFor(meteredLuminance(seen, 0));
-  for (let round = 0; round < EXPOSURE_ROUNDS; round++) {
-    const next = exposureFor(meteredLuminance(seen, exposure));
-    if (Math.abs(Math.log2(next / exposure)) < 0.01) return next;
-    exposure = next;
+export function settledExposure(seen: Float32Array, weights?: Float32Array): number {
+  // What the picture's reading comes to at an exposure: it only rises with the exposure.
+  const reading = (exposure: number) => exposure * meteredLuminance(seen, exposure, weights);
+  let low = exposureFor(meteredLuminance(seen, 0, weights));
+  let high = exposureFor(0);
+  // Nothing clipped: the plain reading already stands.
+  if (reading(low) >= MIDDLE_GREY * (1 - 1e-9)) return low;
+  if (reading(high) <= MIDDLE_GREY) return high;
+  for (let round = 0; round < EXPOSURE_ROUNDS && Math.log2(high / low) > 1e-4; round++) {
+    const middle = Math.sqrt(low * high);
+    if (reading(middle) < MIDDLE_GREY) low = middle;
+    else high = middle;
   }
-  return exposure;
+  return Math.sqrt(low * high);
 }
 
 /**

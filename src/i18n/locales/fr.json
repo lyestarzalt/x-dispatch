@@ -1799,7 +1799,7 @@
         "wait": "Patientez, cela prend environ une demi-minute. La vue est verrouillée jusqu'à ce que l'image soit prête."
       },
       "highDetail": "Haute qualité",
-      "highDetailHint": "Pleine résolution et ombres des lampes sur l'avion. Demande une carte graphique puissante.",
+      "highDetailHint": "Pleine résolution, livrée plus nette et ombres des lampes sur l'avion. Demande une carte graphique puissante.",
       "extras": "Extras",
       "reflection": "Reflet au sol",
       "reflectionHint": "L'avion reflété dans le sol verni.",

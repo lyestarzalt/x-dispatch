@@ -1799,7 +1799,7 @@
         "wait": "Aguarde, demora cerca de meio minuto. A vista fica bloqueada até a imagem estar pronta."
       },
       "highDetail": "Alto detalhe",
-      "highDetailHint": "Resolução total e sombras das lâmpadas no avião. Requer uma placa gráfica potente.",
+      "highDetailHint": "Resolução total, pintura mais nítida e sombras das lâmpadas no avião. Requer uma placa gráfica potente.",
       "extras": "Extras",
       "reflection": "Reflexo no chão",
       "reflectionHint": "O avião refletido no chão selado.",

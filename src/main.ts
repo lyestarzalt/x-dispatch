@@ -2933,30 +2933,40 @@ function registerIpcHandlers() {
     }
   });
 
-  handle('launcher:getAircraftModel', async (_, acfPath: unknown, liveryName: unknown) => {
-    if (typeof acfPath !== 'string' || typeof liveryName !== 'string') return null;
-    const xplanePath = dataManager.getXPlanePath();
-    if (!xplanePath) return null;
-    const aircraftRoot = path.resolve(xplanePath, 'Aircraft');
-    // An aircraft's path is relative to the X-Plane folder.
-    const acfFile = path.resolve(xplanePath, acfPath);
-    if (!acfFile.startsWith(aircraftRoot + path.sep)) {
-      logger.security.warn(`Blocked unauthorized file access attempt: ${acfFile}`);
-      return null;
+  handle(
+    'launcher:getAircraftModel',
+    async (_, acfPath: unknown, liveryName: unknown, fullTextures: unknown) => {
+      if (typeof acfPath !== 'string' || typeof liveryName !== 'string') return null;
+      const xplanePath = dataManager.getXPlanePath();
+      if (!xplanePath) return null;
+      const aircraftRoot = path.resolve(xplanePath, 'Aircraft');
+      // An aircraft's path is relative to the X-Plane folder.
+      const acfFile = path.resolve(xplanePath, acfPath);
+      if (!acfFile.startsWith(aircraftRoot + path.sep)) {
+        logger.security.warn(`Blocked unauthorized file access attempt: ${acfFile}`);
+        return null;
+      }
+      const startedAt = Date.now();
+      try {
+        const { loadAircraftModel } = await import('./lib/aircraftModel/loadAircraftModel');
+        const { FULL_TEXTURE_PX, PREVIEW_TEXTURE_PX } =
+          await import('./lib/aircraftModel/modelFiles');
+        const model = await loadAircraftModel(
+          acfFile,
+          liveryName,
+          aircraftRoot,
+          fullTextures === true ? FULL_TEXTURE_PX : PREVIEW_TEXTURE_PX
+        );
+        logger.launcher.info(
+          `3D preview of ${path.basename(acfPath)}: ${model ? `${model.triangleCount} triangles, ${Object.keys(model.textures).length} textures` : 'no exterior objects'} in ${Date.now() - startedAt} ms`
+        );
+        return model;
+      } catch (error) {
+        logger.launcher.warn(`3D preview of ${path.basename(acfPath)} failed:`, error);
+        return null;
+      }
     }
-    const startedAt = Date.now();
-    try {
-      const { loadAircraftModel } = await import('./lib/aircraftModel/loadAircraftModel');
-      const model = await loadAircraftModel(acfFile, liveryName, aircraftRoot);
-      logger.launcher.info(
-        `3D preview of ${path.basename(acfPath)}: ${model ? `${model.triangleCount} triangles, ${Object.keys(model.textures).length} textures` : 'no exterior objects'} in ${Date.now() - startedAt} ms`
-      );
-      return model;
-    } catch (error) {
-      logger.launcher.warn(`3D preview of ${path.basename(acfPath)} failed:`, error);
-      return null;
-    }
-  });
+  );
 
   handle('launcher:getHangarScene', async () => {
     const xplanePath = dataManager.getXPlanePath();

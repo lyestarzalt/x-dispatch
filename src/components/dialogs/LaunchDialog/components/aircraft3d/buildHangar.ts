@@ -7,32 +7,36 @@ import {
   Mesh,
   MeshBasicMaterial,
   type Object3D,
-  RectAreaLight,
+  PlaneGeometry,
   SpotLight,
   Vector3,
 } from 'three';
-import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import type { AircraftModel, HangarLight, HangarScene } from '@/types/aircraftModel';
-import type { Meters } from '@/types/units';
+import type { Meters, Radians } from '@/types/units';
 import { buildApronLamps } from './apronLamps';
 import { buildBirds } from './birds';
 import { buildAircraft } from './buildAircraft';
 import { type PairedLamp, pairLamps } from './hangarLamps';
 import {
-  APRON,
   type FallingUniforms,
   type Floodlight,
   MOST_FLOODS,
   type OutsideAir,
   buildOutdoors,
 } from './outdoors';
-import { BEAM_EDGE_SOFTNESS, candelaInScene, nitsInScene, spotCone } from './photometry';
+import {
+  BEAM_EDGE_SOFTNESS,
+  LIGHT_TIGHT,
+  LIT_FACE,
+  candelaInScene,
+  nitsInScene,
+  spotCone,
+} from './photometry';
 import { onDisc } from './sampling';
 import type { SkyLook } from './skyLook';
 import { leafTravel, splitDoor } from './splitDoor';
 
 // The lookup tables three.js needs to shade rectangular lights.
-RectAreaLightUniformsLib.init();
 
 /** The lit face of a lamp: about the size of the fitting in X-Plane's model of the hangar. */
 const LAMP_FACE = { radius: 0.4 };
@@ -47,6 +51,12 @@ const LAMP_SHADOW = { mapPx: 2048, near: 2, far: 60, bias: -0.0004, normalBias: 
  * The sun's shadow: the side of its map in pixels over the whole hall, and the offsets that
  * keep a surface from shadowing itself.
  */
+/** How far outside the hall the box that keeps daylight out of its gaps stands. */
+const BLACKOUT_CLEAR: Meters = 0.5;
+/** And how far outside the door's outer face its door side stands. */
+const BLACKOUT_ON_DOOR: Meters = 0.02;
+/** And how far under the floor its bottom lies. */
+const BLACKOUT_UNDER_FLOOR: Meters = 0.01;
 const SUN_SHADOW = { mapPx: 2048, bias: -0.0005, normalBias: 0.06 };
 /**
  * The hall's lamps must not see the hall as something that casts a shadow, or the roof would
@@ -87,14 +97,13 @@ export interface BuiltHangar {
    * are sampled, and looked up on every pixel: the costliest light there is, so off by default.
    */
   setLampShadows: (on: boolean) => void;
-  /**
-   * Lets the sun shine in through the open door, with its shadows. Kept off while the floor
-   * shadow is gathered, whose lights leave no room for another shadow map (see `FloorShadow`);
-   * the sun never shines without its shadow, or it would light the hall through the roof.
-   */
-  letSunIn: (allowed: boolean) => void;
   /** The aircraft changed: the lamps' and the sun's shadow maps are drawn again with the next frame. */
   refreshLampShadows: () => void;
+  /**
+   * The aircraft's landing and taxi lights, which also light the apron through the open door
+   * (see `ApronBeam`); none puts them out there.
+   */
+  setAircraftBeams: (beams: SpotLight[]) => void;
   /** Switches the hall's lamps on or off: the light they give and their lit faces. */
   setLamps: (on: boolean) => void;
   /** The lamps' lit faces, to hide them from a light meter that they would swamp. */
@@ -123,6 +132,7 @@ function lamp(light: HangarLight): SpotLight {
     BEAM_EDGE_SOFTNESS
   );
   aim(spot, light);
+  spot.userData[LIT_FACE] = LAMP_FACE.radius;
   return spot;
 }
 
@@ -220,7 +230,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     lacquer: false,
     roomReflections: false,
   });
-  // The hall throws no shadow: the floor's shadow is the aircraft's alone (see `FloorShadow`).
+  // The hall throws no shadow under its own lamps: only the aircraft does.
   // The sun is the exception, through copies only its shadow sees.
   structure.object.traverse((part) => (part.castShadow = false));
   const shade = new MeshBasicMaterial({ side: DoubleSide });
@@ -262,10 +272,12 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
 
   // The door: each stack stays where X-Plane put it, and its copies slide out to shut the hall.
   const leaves: { mesh: Object3D; travel: Meters }[] = [];
-  let opening = { width: maxX - minX, height: maxY, z: maxZ };
+  let opening = { left: minX, right: maxX, width: maxX - minX, height: maxY, z: maxZ };
   if (scene.door) {
     const stacks = splitDoor(scene.door);
     opening = {
+      left: stacks[0].maxX,
+      right: stacks[1].minX,
       width: Math.abs(stacks[0].maxX) + Math.abs(stacks[1].minX),
       height: scene.door.boundsMax[1],
       z: scene.door.boundsMax[2],
@@ -288,12 +300,75 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     }
   }
 
-  // Daylight: the sky and the sunlit apron as one soft light the size of the opening, shining
-  // into the hall.
-  const daylight = new RectAreaLight(new Color(0, 0, 0), 1, opening.width, opening.height);
-  daylight.position.set(0, opening.height / 2, opening.z);
-  local.add(daylight);
-  disposables.push(daylight);
+  // The hall is light-tight. X-Plane's walls stop short of the floor and its door leaves do not
+  // quite meet, and at the hall's exposure the daylight in such a gap is a white streak, which
+  // the floor then mirrors as a band along the wall's foot. A dark box stands round the hall,
+  // seen from inside only. Its door side has the opening cut out of it, and the piece that fills
+  // the opening is there while the door is shut.
+  const seal = new MeshBasicMaterial({ color: 0x000000, fog: false });
+  disposables.push(seal);
+  const door = scene.door;
+  const from = {
+    x: Math.min(minX, door?.boundsMin[0] ?? minX) - BLACKOUT_CLEAR,
+    z: minZ - BLACKOUT_CLEAR,
+  };
+  const to = {
+    x: Math.max(maxX, door?.boundsMax[0] ?? maxX) + BLACKOUT_CLEAR,
+    y: maxY + BLACKOUT_CLEAR,
+    // Tight on the door's outer face: stood off from it, the wall beside the opening would show
+    // as a dark edge to anyone looking out through the door at a slant.
+    z: Math.max(maxZ, door?.boundsMax[2] ?? maxZ) + BLACKOUT_ON_DOOR,
+  };
+  const across = to.x - from.x;
+  const along = to.z - from.z;
+  const middle = { x: (from.x + to.x) / 2, y: to.y / 2, z: (from.z + to.z) / 2 };
+  /** One side of the box, turned to face into the hall. */
+  const side = (
+    width: Meters,
+    height: Meters,
+    at: [Meters, Meters, Meters],
+    turn: { x?: Radians; y?: Radians }
+  ) => {
+    const sheet = new Mesh(new PlaneGeometry(width, height), seal);
+    sheet.position.set(...at);
+    sheet.rotation.set(turn.x ?? 0, turn.y ?? 0, 0);
+    sheet.userData[LIGHT_TIGHT] = true;
+    // Sun-tight too: the sun behind the hall would otherwise shine in under the walls.
+    shadeFromSun(sheet, shade);
+    local.add(sheet);
+    disposables.push(sheet.geometry);
+    return sheet;
+  };
+  side(across, to.y, [middle.x, middle.y, from.z], {});
+  side(along, to.y, [to.x, middle.y, middle.z], { y: -Math.PI / 2 });
+  side(along, to.y, [from.x, middle.y, middle.z], { y: Math.PI / 2 });
+  side(across, along, [middle.x, to.y, middle.z], { x: Math.PI / 2 });
+  // And a bottom, just under the floor, out to the box's sides: the floor ends at the walls, and
+  // the sunlit ground would show in the strip between it and the box. It stops at the floor's
+  // door edge, where the apron begins.
+  side(across, maxZ - from.z, [middle.x, -BLACKOUT_UNDER_FLOOR, (from.z + maxZ) / 2], {
+    x: -Math.PI / 2,
+  });
+  // The door is at the hall's +z end: the wall beside the opening, the wall over it, and the
+  // opening itself.
+  const outwards = { y: Math.PI };
+  const besideLeft = opening.left - from.x;
+  const besideRight = to.x - opening.right;
+  const over = to.y - opening.height;
+  side(besideLeft, to.y, [from.x + besideLeft / 2, middle.y, to.z], outwards);
+  side(besideRight, to.y, [to.x - besideRight / 2, middle.y, to.z], outwards);
+  side(
+    opening.width,
+    over,
+    [(opening.left + opening.right) / 2, opening.height + over / 2, to.z],
+    outwards
+  );
+  const doorSeal = side(
+    opening.width,
+    opening.height,
+    [(opening.left + opening.right) / 2, opening.height / 2, to.z],
+    outwards
+  );
 
   // X-Plane has the door at the origin and the hall behind it; the preview wants the hall
   // centred on the aircraft with the door ahead of the nose (negative z).
@@ -335,6 +410,8 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
   sun.shadow.mapSize.set(SUN_SHADOW.mapPx, SUN_SHADOW.mapPx);
   sun.shadow.bias = SUN_SHADOW.bias;
   sun.shadow.normalBias = SUN_SHADOW.normalBias;
+  // The sun never shines without its shadow, or it would light the hall through the roof.
+  sun.castShadow = true;
   sun.shadow.autoUpdate = false;
   sun.shadow.needsUpdate = true;
   sun.shadow.camera.layers.enable(SUN_SHADE_LAYER);
@@ -350,43 +427,48 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
   object.add(sun, sun.target);
   disposables.push(sun);
 
+  // The doorway as the outdoors has it: the hall is turned half round, so its sides swap.
+  const acrossMiddle = minX + maxX;
+  const doorway = {
+    left: acrossMiddle / 2 - opening.right,
+    right: acrossMiddle / 2 - opening.left,
+    height: opening.height,
+  };
+  const beamAt = new Vector3();
+  const beamTo = new Vector3();
+  const setAircraftBeams = (beams: SpotLight[]) =>
+    outdoors.setBeams(
+      beams.map((spot) => {
+        spot.getWorldPosition(beamAt);
+        spot.target.getWorldPosition(beamTo).sub(beamAt).normalize();
+        const light = spot.color.clone().multiplyScalar(spot.intensity);
+        return {
+          position: [beamAt.x, beamAt.y, beamAt.z],
+          direction: [beamTo.x, beamTo.y, beamTo.z],
+          light: [light.r, light.g, light.b],
+          coneCos: Math.cos(spot.angle),
+          penumbraCos: Math.cos(spot.angle * (1 - spot.penumbra)),
+        };
+      })
+    );
+
   let doorOpen = 0;
-  let sunAllowed = false;
   const setDoor = (open: number) => {
     doorOpen = open;
+    outdoors.setDoorway(doorway, open);
     for (const leaf of leaves) leaf.mesh.position.x = leaf.travel * (1 - open);
-    daylight.intensity = open;
+    doorSeal.visible = open === 0;
     // With the door shut no sunlight gets in: the beam is put out, and its shadow left alone.
     // Dimmed, not taken out of the scene, so that no material's shader is built again.
-    const shining = sunAllowed && open > 0 && sun.position.y > sun.target.position.y;
+    const shining = open > 0 && sun.position.y > sun.target.position.y;
     sun.intensity = shining ? 1 : 0;
     if (shining) sun.shadow.needsUpdate = true;
-  };
-  const letSunIn = (allowed: boolean) => {
-    sunAllowed = allowed;
-    sun.castShadow = allowed;
-    if (!allowed) {
-      sun.shadow.map?.dispose();
-      sun.shadow.map = null;
-    }
-    setDoor(doorOpen);
   };
   const setSky = (sky: SkyLook, wet: boolean) => {
     outdoors.setSky(sky, wet);
     lastSky = sky;
     birds.setSky(sky, fairWeather);
     taxiLamps.setSky(sky);
-    // The door's own brightness, as the sky and the apron outside it are: the sky above the
-    // horizon, the lit concrete below it, half each.
-    const height = Math.max(0, sky.sunDirection[1]);
-    daylight.color
-      .copy(sky.sun)
-      .multiplyScalar(height)
-      .add(sky.ambient)
-      .multiply(APRON)
-      .multiplyScalar(1 / Math.PI)
-      .add(sky.lowSky)
-      .multiplyScalar(0.5);
     sun.color.copy(sky.sun);
     sun.position
       .set(...sky.sunDirection)
@@ -436,11 +518,11 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     setSky,
     sampleLamps,
     setLampShadows,
-    letSunIn,
     setAir,
     setTime,
     falling: outdoors.falling,
     refreshLampShadows,
+    setAircraftBeams,
     setLamps,
     lampFaces,
     dispose: () => disposables.forEach((d) => d.dispose()),

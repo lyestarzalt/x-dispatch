@@ -2,12 +2,14 @@ import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   HalfFloatType,
+  type Object3D,
   type PerspectiveCamera,
   Quaternion,
   Vector3,
   WebGLRenderTarget,
 } from 'three';
-import { adapt, pixelLuminances, settledExposure } from './metering';
+import { hideSurfaces } from './hallLight';
+import { adapt, pixelLuminances, settledExposure, subjectWeights } from './metering';
 
 /** Height of the meter's small view of the picture, in pixels; its width follows the canvas. */
 const METER_PX = 32;
@@ -24,18 +26,21 @@ const AT_REST_RAD = 0.001;
 interface AutoExposureProps {
   /** Set when the light changed (a door, a lamp, the hour): the scene is metered again. */
   dueRef: RefObject<boolean>;
+  /** What the picture is of: the meter reads mostly off it (see `subjectWeights`). */
+  subject: Object3D | null;
   /** Called on every frame in which the exposure changed. */
   onChanged?: () => void;
 }
 
 /**
- * The camera's automatic exposure: it meters what the camera sees, through the same lens, and
- * brings the picture's average to middle grey (see `settledExposure`), adapting over a moment as an
- * eye does. Every light in the scene is in its real figure (see `photometry`), so this is the one
+ * The camera's automatic exposure: it meters what the camera sees, through the same lens, with
+ * the aircraft counting most wherever it is in the frame (see `subjectWeights`: it is what the
+ * picture is of), and brings that reading to middle grey (see `settledExposure`), adapting over a moment as
+ * an eye does. Every light in the scene is in its real figure (see `photometry`), so this is the one
  * place the picture's brightness is set: a hall lit by its lamps, the same hall with the door
  * open on daylight, and the apron at noon or at night each come out as a camera would take them.
  */
-export function AutoExposure({ dueRef, onChanged }: AutoExposureProps) {
+export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const meter = useMemo(
@@ -94,10 +99,20 @@ export function AutoExposure({ dueRef, onChanged }: AutoExposureProps) {
       const drawing = renderer.getRenderTarget();
       renderer.setRenderTarget(meter);
       renderer.render(scene, camera);
-      renderer.setRenderTarget(drawing);
       renderer.readRenderTargetPixels(meter, 0, 0, width, METER_PX, pixels.current);
+      const seen = pixelLuminances([pixels.current]);
+      // The same view without the subject shows which pixels are its own. Its shadows stay
+      // where they are: no shadow map is drawn again for this.
+      const shadowsFollowed = renderer.shadowMap.autoUpdate;
+      renderer.shadowMap.autoUpdate = false;
+      const showAgain = hideSurfaces([subject]);
+      renderer.render(scene, camera);
+      showAgain();
+      renderer.shadowMap.autoUpdate = shadowsFollowed;
+      renderer.readRenderTargetPixels(meter, 0, 0, width, METER_PX, pixels.current);
+      renderer.setRenderTarget(drawing);
       const first = goal.current === null;
-      goal.current = settledExposure(pixelLuminances([pixels.current]));
+      goal.current = settledExposure(seen, subjectWeights(seen, pixelLuminances([pixels.current])));
       if (first) renderer.toneMappingExposure = goal.current;
       dueRef.current = false;
       lastReading.current = {

@@ -9,7 +9,7 @@ import {
 import type { AircraftLight, AircraftModel, AircraftModelPart } from '@/types/aircraftModel';
 import type { Degrees, Meters } from '@/types/units';
 import { decodeAircraftLight } from './aircraftLights';
-import { createTextureStore, isInside, readIfFile } from './modelFiles';
+import { PREVIEW_TEXTURE_PX, createTextureStore, isInside, readIfFile } from './modelFiles';
 import { type Obj8Model, type Obj8Pose, parseObj8 } from './obj8';
 import { type GearFoot, pitchUp, strutCompressionAtRest } from './stance';
 
@@ -100,7 +100,8 @@ function feetOf(models: Obj8Model[]): { feet: GearFoot[]; bodyLowestY: Meters | 
 export async function loadAircraftModel(
   acfPath: string,
   liveryName: string,
-  aircraftRoot: string
+  aircraftRoot: string,
+  maxTexturePx: number = PREVIEW_TEXTURE_PX
 ): Promise<AircraftModel | null> {
   if (!isInside(aircraftRoot, acfPath) || path.extname(acfPath).toLowerCase() !== '.acf') {
     return null;
@@ -115,7 +116,12 @@ export async function loadAircraftModel(
   }
 
   const parts: AircraftModelPart[] = [];
-  const { textures, load: loadTexture } = createTextureStore(acfDir, textureRoots, aircraftRoot);
+  const { textures, load: loadTexture } = createTextureStore(
+    acfDir,
+    textureRoots,
+    aircraftRoot,
+    maxTexturePx
+  );
 
   const boundsMin: [number, number, number] = [Infinity, Infinity, Infinity];
   const boundsMax: [number, number, number] = [-Infinity, -Infinity, -Infinity];

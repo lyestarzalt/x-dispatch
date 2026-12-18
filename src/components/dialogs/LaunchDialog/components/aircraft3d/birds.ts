@@ -16,7 +16,7 @@ import type { SkyLook } from './skyLook';
  * circling is from the door, how wide and how high they go, and a bird's wingspan.
  */
 const FLOCK = {
-  birds: 26,
+  birds: 5,
   out: 120 as Meters,
   across: 30 as Meters,
   radius: 55 as Meters,

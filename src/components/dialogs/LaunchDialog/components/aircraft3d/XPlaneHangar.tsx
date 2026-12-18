@@ -15,6 +15,7 @@ import {
   HalfFloatType,
   type Object3D,
   PMREMGenerator,
+  type SpotLight,
   Vector3,
   WebGLCubeRenderTarget,
   type WebGLRenderTarget,
@@ -24,10 +25,13 @@ import type { Meters, Seconds } from '@/types/units';
 import { ConcreteFloor } from './ConcreteFloor';
 import { type BuiltApron, buildApron } from './apronScenery';
 import { type BuiltHangar, HANGAR_SKY, buildHangar } from './buildHangar';
+import { floorMirrorShown } from './floorMirror';
+import { createHallLight, hideSurfaces } from './hallLight';
 import { type Radiance, meanRadiance } from './metering';
 import { type OutsideAir, STILL_AIR } from './outdoors';
 import { clearReflectionRoom, setReflectionRoom } from './roomReflections';
 import type { SkyLook } from './skyLook';
+import { setWhiteBalance } from './whiteBalance';
 
 /** The most the outdoors moves on between two frames. */
 const MOST_OUTSIDE_STEP_S: Seconds = 0.1;
@@ -37,12 +41,21 @@ const DOOR_TRAVEL_S: Seconds = 3;
 const REFLECTION_PX = 256;
 /** While the door moves, the reflections are taken again every this many frames. */
 const REFLECTION_EVERY = 6;
+/**
+ * Probes that look at the hall again in one frame after its light changed (see `createHallLight`):
+ * each costs six small views of the hall.
+ */
+const PROBES_A_FRAME = 4;
 const SCENE_BACKGROUND = 'background';
 /** Side of each face of the view of the hall its haze takes its colour from, in pixels. */
 const METER_PX = 8;
 const CUBE_FACES = [0, 1, 2, 3, 4, 5];
-/** Dust in the air of a big hall: the far wall is a tenth veiled, the aircraft hardly at all. */
-const HAZE_DENSITY = 0.0055;
+/**
+ * The air of a hall is clear: across fifty metres of it a fortieth of the light is the dust's.
+ * Any thicker and an open door, a thousand times brighter than the walls, veils the whole hall in
+ * its own colour.
+ */
+const HAZE_DENSITY = 0.0005;
 
 interface XPlaneHangarProps {
   scene: HangarScene;
@@ -69,8 +82,8 @@ interface XPlaneHangarProps {
   lampShadows?: boolean;
   /** What stands outside on the apron (see `buildApron`); it arrives after the hall. */
   apron?: AircraftModel | null;
-  /** The sun may shine in through the door (see `BuiltHangar.letSunIn`). */
-  sunShadows?: boolean;
+  /** The aircraft's landing and taxi lights while they are lit: they reach the apron too. */
+  aircraftBeams?: SpotLight[] | null;
   /** The floor mirrors the aircraft (see `ConcreteFloor`). */
   floorReflection?: boolean;
   /** Called on every frame in which the hall's light or door changed. */
@@ -97,8 +110,8 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   aircraft,
   lampSampler,
   lampShadows = false,
-  sunShadows = false,
   apron,
+  aircraftBeams = null,
   floorReflection = false,
   sky,
   wet = false,
@@ -177,6 +190,14 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     };
   }, [hangar, captureHeight, lampSampler]);
 
+  // The hall's light, measured through the hall.
+  const hallLight = useMemo(() => (hangar ? createHallLight(hangar.size) : null), [hangar]);
+  useEffect(() => () => hallLight?.dispose(), [hallLight]);
+  const lit = useRef(false);
+  useEffect(() => {
+    lit.current = false;
+  }, [hallLight]);
+
   const capture = useMemo(() => {
     const target = new WebGLCubeRenderTarget(REFLECTION_PX, { type: HalfFloatType });
     return { target, camera: new CubeCamera(0.5, 1000, target), filter: new PMREMGenerator(gl) };
@@ -195,6 +216,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     world.fog = haze;
     return () => {
       world.fog = null;
+      setWhiteBalance(null);
       meter.target.dispose();
     };
   }, [world, haze, meter]);
@@ -212,10 +234,9 @@ export const XPlaneHangar = memo(function XPlaneHangar({
 
   useEffect(() => {
     hangar?.setLampShadows(lampShadows);
-    hangar?.letSunIn(sunShadows);
     onChanged?.();
     invalidate();
-  }, [hangar, lampShadows, sunShadows, onChanged, invalidate]);
+  }, [hangar, lampShadows, onChanged, invalidate]);
 
   const door = useRef(doorOpen ? 1 : 0);
   const stale = useRef(true);
@@ -225,7 +246,15 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     if (lightChanged) lightChanged.current = true;
     invalidate();
   }, [invalidate, lightChanged]);
-  useEffect(markStale, [hangar, aircraft, captureHeight, doorOpen, floorReflection, markStale]);
+  useEffect(markStale, [
+    hangar,
+    aircraft,
+    aircraftBeams,
+    captureHeight,
+    doorOpen,
+    floorReflection,
+    markStale,
+  ]);
   // The lamps switched: the hall's light changed, so the reflections and the meter with it.
   useEffect(() => {
     hangar?.setLamps(lampsOn);
@@ -252,31 +281,43 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       outsideClock.current += Math.min(deltaS, MOST_OUTSIDE_STEP_S);
       hangar.setTime(outsideClock.current);
     }
+    // A view of the hall from anywhere but the camera is taken without the floor's mirror,
+    // which is drawn for the camera's eye alone.
     const takeReflections = () => {
-      if (aircraft) aircraft.visible = false;
+      const showAircraft = hideSurfaces([aircraft ?? null]);
+      floorMirrorShown.value = 0;
       capture.camera.position.set(0, captureHeight, 0);
       capture.camera.update(gl, world);
-      if (aircraft) aircraft.visible = true;
+      floorMirrorShown.value = 1;
+      showAircraft();
       const previous = reflections.current;
       reflections.current = capture.filter.fromCubemap(capture.target.texture);
       world.environment = reflections.current.texture;
       previous?.dispose();
     };
+    // The probes look at the hall without the aircraft, which would shut in the ones that stand
+    // inside it, and without the lamps' faces, whose light the lamps themselves already give.
+    const lookRound = (probes: number) => {
+      if (!hallLight) return;
+      floorMirrorShown.value = 0;
+      hallLight.look(gl, world, probes, [aircraft ?? null, hangar.lampFaces]);
+      floorMirrorShown.value = 1;
+    };
     // The dust in the hall's air is lit by the light all round it: the haze takes the hall's
     // average colour. The lamps' own faces are left out: the dust is lit by what they light.
     const meterLight = () => {
-      if (aircraft) aircraft.visible = false;
-      hangar.lampFaces.visible = false;
+      const showAgain = hideSurfaces([aircraft ?? null, hangar.lampFaces]);
       meter.camera.position.set(0, captureHeight, 0);
       meter.camera.update(gl, world);
-      hangar.lampFaces.visible = true;
-      if (aircraft) aircraft.visible = true;
+      showAgain();
       const sum: Radiance = [0, 0, 0];
       for (const face of CUBE_FACES) {
         gl.readRenderTargetPixels(meter.target, 0, 0, METER_PX, METER_PX, meter.pixels, face);
         meanRadiance(meter.pixels).forEach((value, channel) => (sum[channel]! += value / 6));
       }
       haze.color.setRGB(...sum);
+      // The same light is what the camera takes for white: the light all round the aircraft.
+      setWhiteBalance(sum);
     };
 
     const goal = doorOpen ? 1 : 0;
@@ -287,6 +328,8 @@ export const XPlaneHangar = memo(function XPlaneHangar({
           ? Math.min(goal, door.current + step)
           : Math.max(goal, door.current - step);
       hangar.setDoor(easeInOut(door.current));
+      hallLight?.refresh();
+      lookRound(PROBES_A_FRAME);
       if (frame.current++ % REFLECTION_EVERY === 0) {
         takeReflections();
         meterLight();
@@ -295,12 +338,28 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       stale.current = true;
     } else if (stale.current) {
       hangar.setDoor(easeInOut(door.current));
-      takeReflections();
+      // Read here, once the aircraft stands where it will.
+      hangar.setAircraftBeams(aircraftBeams ?? []);
+      hallLight?.refresh();
+      // The first time, every probe looks at once, twice over: the hall is never shown unlit.
+      if (hallLight && !lit.current) {
+        lookRound(2 * hallLight.probes);
+        lit.current = true;
+      }
       takeReflections();
       meterLight();
       // After the captures, which hide the aircraft: its shadow is drawn with it in place.
       hangar.refreshLampShadows();
       stale.current = false;
+      if (lightChanged) lightChanged.current = true;
+    } else if (hallLight && hallLight.pending() > 0) {
+      // The light settles over the next frames; the reflections and the haze follow it once
+      // it has.
+      lookRound(PROBES_A_FRAME);
+      if (hallLight.pending() === 0) {
+        takeReflections();
+        meterLight();
+      }
       if (lightChanged) lightChanged.current = true;
     } else {
       return;
@@ -320,7 +379,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
               width={hangar.size.width}
               depth={hangar.size.depth}
               reflective={floorReflection}
-              sunShadow={sunShadows}
+              unmirrored={hangar.lampFaces}
               onReady={markStale}
             />
           </Suspense>

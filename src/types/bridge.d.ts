@@ -344,10 +344,14 @@ declare global {
         }
       >;
       getAircraftImage: (imagePath: string) => Promise<string | null>;
-      /** The aircraft's exterior for the 3D preview; null when it has no 3D objects to show. */
+      /**
+       * The aircraft's exterior for the 3D preview; null when it has no 3D objects to show.
+       * `fullTextures` keeps its textures up to 4096 pixels instead of 2048.
+       */
       getAircraftModel: (
         acfPath: string,
-        liveryName: string
+        liveryName: string,
+        fullTextures: boolean
       ) => Promise<import('@/types/aircraftModel').AircraftModel | null>;
       getHangarScene: () => Promise<import('@/types/aircraftModel').HangarScene | null>;
       getApronScenery: (

@@ -45,7 +45,8 @@ export function luxInScene(illuminance: Lux): number {
  */
 export const POINT_LAMP_GLSL = /* glsl */ `
 float metresPerPixel( float depth, float verticalScale ) {
-	return 2.0 * depth / ( verticalScale * bufferHeight );
+	// A view drawn upside down (three.js draws the faces of a cube map so) has a negative scale.
+	return 2.0 * depth / ( abs( verticalScale ) * bufferHeight );
 }
 float lampDisc( float radius, float depth, float verticalScale ) {
 	return max( radius, metresPerPixel( depth, verticalScale ) );
@@ -104,3 +105,15 @@ export function intensityColor(
   const scale = seen > 0 ? candelaInScene(intensity) / seen : 0;
   return [color[0] * scale, color[1] * scale, color[2] * scale];
 }
+
+/**
+ * Kept in a lamp's `userData` when the lamp is a flat lit face and not a beam: the face's radius
+ * in metres. A path tracer follows such a lamp as the face it is (see `solidCopy`).
+ */
+export const LIT_FACE = 'litFaceRadius';
+
+/**
+ * Set in the `userData` of a sheet that only keeps light out (the dark box round a hall): it is
+ * no part of what lies outside, and a path tracer takes it for a black wall.
+ */
+export const LIGHT_TIGHT = 'lightTight';

@@ -1,26 +1,24 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useTexture } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import type { Mesh, WebGLProgramParametersWithUniforms } from 'three';
+import type { Mesh, Object3D, WebGLProgramParametersWithUniforms } from 'three';
 import type { Meters } from '@/types/units';
 import floorArm from '../../../../../../assets/hangar/hangar_concrete_floor_arm.jpg';
 import floorColor from '../../../../../../assets/hangar/hangar_concrete_floor_diff.jpg';
 import floorNormal from '../../../../../../assets/hangar/hangar_concrete_floor_nor_gl.jpg';
 import { floorMarkings } from './floorMarkings';
 import { createFloorMirror } from './floorMirror';
+import { lightFromHall } from './hallLight';
 import { CONCRETE_GRADE, FLOOR_TILE_M, regraded, tiled } from './scanTextures';
-import { noShadows, sunShadowOnly } from './sunShadowOnly';
 
 const SEALED_CONCRETE = '#c9ced4';
 /**
- * Tells the renderer the floor's shadings apart: with or without the mirror, and with or
- * without the sun's shadow. One function per shading, so the material keeps a stable one.
+ * Tells the renderer the floor's shadings apart: with or without the mirror. One function per
+ * shading, so the material keeps a stable one.
  */
 const SHADINGS = {
   floor: () => 'floor',
-  'floor-sun': () => 'floor-sun',
   'floor-mirror': () => 'floor-mirror',
-  'floor-mirror-sun': () => 'floor-mirror-sun',
 } as const;
 
 interface ConcreteFloorProps {
@@ -28,21 +26,24 @@ interface ConcreteFloorProps {
   depth: Meters;
   /** The floor mirrors what stands on it, at the cost of drawing the scene twice (see `createFloorMirror`). */
   reflective?: boolean;
-  /** The floor takes the sun's shadow (see `BuiltHangar.letSunIn`). */
-  sunShadow?: boolean;
+  /** What the mirror leaves out (see `FloorMirror.capture`). */
+  unmirrored?: Object3D | null;
   /** Called once the floor is in the scene (its scans load on their own). */
   onReady?: () => void;
 }
 
 /**
  * A sealed concrete floor at y = 0 from a surface scan. X-Plane's hangar comes with a flat
- * tile picture meant to be seen from the air, so the preview lays this one in its place.
+ * tile picture meant to be seen from the air, so the preview lays this one in its place. It
+ * takes the lamps' and the sun's shadows as everything else in the hall does. Its own nine
+ * textures and their seven shadow maps make the 16 a material may hold: one more of either
+ * and its shader fails.
  */
 export function ConcreteFloor({
   width,
   depth,
   reflective,
-  sunShadow = false,
+  unmirrored,
   onReady,
 }: ConcreteFloorProps) {
   const scans = useTexture({ floorColor, floorNormal, floorArm });
@@ -70,20 +71,17 @@ export function ConcreteFloor({
     const markings = floorMarkings(width, depth);
     return (shader: WebGLProgramParametersWithUniforms) => {
       markings(shader);
-      // Without the sun the floor reads no shadow map: the bake's eight would push the
-      // mirrored floor past the 16 textures a material may hold.
-      if (sunShadow) sunShadowOnly(shader);
-      else noShadows(shader);
+      lightFromHall(shader);
       mirror?.patch(shader);
     };
-  }, [width, depth, mirror, sunShadow]);
-  const shadingKey = `floor${mirror ? '-mirror' : ''}${sunShadow ? '-sun' : ''}` as const;
+  }, [width, depth, mirror]);
+  const shadingKey = `floor${mirror ? '-mirror' : ''}` as const;
   useFrame(({ gl, scene, camera }) => {
-    if (mirror && floor.current) mirror.capture(gl, scene, camera, floor.current);
+    if (mirror && floor.current) mirror.capture(gl, scene, camera, floor.current, unmirrored);
   });
 
   return (
-    <mesh ref={floor} rotation-x={-Math.PI / 2} receiveShadow={sunShadow}>
+    <mesh ref={floor} rotation-x={-Math.PI / 2} receiveShadow>
       <planeGeometry args={[width, depth]} />
       <meshStandardMaterial
         key={shadingKey}

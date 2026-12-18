@@ -50,6 +50,7 @@ import { type SunPlace, daySky, skyAt } from './skyLook';
 import { StillFramePass } from './stillFrame';
 import type { TraceProgress } from './traceSupport';
 import { tracePicture } from './tracedPicture';
+import { WhiteBalanceEffect } from './whiteBalance';
 
 /** The camera starts where a person standing on the hangar floor would see the aircraft from. */
 const EYE_HEIGHT: Meters = 1.7;
@@ -84,7 +85,7 @@ const AO_QUALITY = 'high';
  * surroundings (a lamp, the sun) shows a halo.
  */
 const LENS_GLARE = 0.005;
-/** Only the floor shadow's one-off bake draws shadow maps (see `FloorShadow`): softly. */
+/** The lamps' and the sun's shadow maps are read softly. */
 const SHADOW_KIND = 'percentage';
 /** The part of the occlusion pass this view drives (the package ships no types). */
 interface OcclusionPass {
@@ -215,6 +216,8 @@ function Scene({
   const detail = useRef(highDetail);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const still = useMemo(() => new StillFramePass(), []);
+  const whiteBalance = useMemo(() => new WhiteBalanceEffect(), []);
+  useEffect(() => () => whiteBalance.dispose(), [whiteBalance]);
   const lampSampler = useRef<((sample: number | null) => void) | null>(null);
   const awaited = useRef(false);
   const bufferSize = useMemo(() => new Vector2(), []);
@@ -322,6 +325,8 @@ function Scene({
     },
     [handOver]
   );
+  // Set further down, once it is known where the camera stands (see `tracePicture`).
+  const skyGetsIn = useRef(true);
   useFrame(({ scene, camera }) => {
     if (!pictureDue.current || !still.complete) return;
     pictureDue.current = false;
@@ -332,6 +337,7 @@ function Scene({
     leaving.current = new AbortController();
     const stops = [leaving.current.signal, ...(picture.calledOff ? [picture.calledOff] : [])];
     tracePicture(gl, scene, camera as ThreePerspectiveCamera, {
+      skyGetsIn: skyGetsIn.current,
       // Nothing more is said of a picture that was given up while the tracer winds down.
       onProgress: (progress) => owed.current && onPictureProgress?.(progress),
       signal: AbortSignal.any(stops),
@@ -539,16 +545,13 @@ function Scene({
     return { halfWidth: width / 2 - WALL_STANDOFF, halfDepth: depth / 2 - WALL_STANDOFF };
   }, [xplaneHangar, hangar.width, hangar.depth]);
   const obstacles = useMemo(() => (aircraft ? [aircraft.object] : []), [aircraft]);
-  // The lamps' own shadows wait for the floor shadow of the aircraft on show (see `FloorShadow`),
-  // which is gathered once per aircraft and again each time the hangar's lamps come back on.
-  const lit = hangarLit || !xplaneHangar;
-  const bake = useMemo(() => ({ aircraft, lit }), [aircraft, lit]);
-  const [gathered, setGathered] = useState<object | null>(null);
-  const shadowGathered = useCallback(() => setGathered(bake), [bake]);
   // Where the last glide ended. The controls are let go of for the whole glide and taken up
   // again only once their limits for the place arrived at are in force.
   const [stand, setStand] = useState({ outside: false, arrivals: 0 });
   const { outside } = stand;
+  useEffect(() => {
+    skyGetsIn.current = !xplaneHangar || doorOpen || outside;
+  }, [xplaneHangar, doorOpen, outside]);
   // The lens: the pilot's own when one is set, or the one that keeps the whole aircraft in view
   // from where the camera stands, wider inside a hall too small to step back in.
   const lensAt = (onApron: boolean): Degrees =>
@@ -666,8 +669,8 @@ function Scene({
           captureHeight={targetY}
           aircraft={aircraft ? parked : null}
           lampSampler={lampSampler}
-          lampShadows={lit && highDetail && gathered === bake}
-          sunShadows={gathered === bake}
+          aircraftBeams={lamps?.beams ?? null}
+          lampShadows={hangarLit && highDetail}
           apron={apron}
           floorReflection={floorReflection && parts.floorMirror}
           sky={sky}
@@ -680,6 +683,9 @@ function Scene({
       ) : (
         <Suspense fallback={null}>
           <Hangar {...hangar} />
+          {/* The stand-in's lamps are lit panels that throw no shadow: the aircraft's is baked,
+              once the hall is in the scene and again for each aircraft (see `FloorShadow`). */}
+          {aircraft && <FloorShadow key={aircraft.object.uuid} reach={reach} />}
         </Suspense>
       )}
 
@@ -687,12 +693,14 @@ function Scene({
         <>
           {/* Centred on the hangar's lead-in line, wheels on the floor. */}
           <primitive object={parked} position={[-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2]} />
-          {/* Mounted with the aircraft, so each aircraft gets its own bake. */}
-          {lit && <FloorShadow reach={reach} onGathered={shadowGathered} />}
         </>
       )}
 
-      <AutoExposure dueRef={lightChanged} onChanged={sceneChanged} />
+      <AutoExposure
+        dueRef={lightChanged}
+        subject={aircraft ? parked : null}
+        onChanged={sceneChanged}
+      />
       {probed && <FrameProbe onMoving={sceneChanged} />}
       <EffectComposer ref={effects} multisampling={4} enableNormalPass={false}>
         {/* Soft shading in the gear bays and wing roots: the costliest effect, so only at rest. */}
@@ -711,6 +719,8 @@ function Scene({
         {parts.glare && (
           <Bloom mipmapBlur luminanceThreshold={0} luminanceSmoothing={0} intensity={LENS_GLARE} />
         )}
+        {/* The camera's white balance, then its tone curve. */}
+        <primitive object={whiteBalance} />
         <ToneMapping mode={ToneMappingMode.NEUTRAL} />
         <Vignette offset={0.25} darkness={0.5} />
         <primitive object={still} />
