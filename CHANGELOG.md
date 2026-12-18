@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Landing and taxi lights no longer stop at the open hangar door.**
 - **The hangar floor no longer glares like a mirror towards the open door.**
 - **A dark square with a grid no longer appears under the aircraft.**
+- **The A330 no longer stands with its nose wheel off the floor in the 3D preview.**
 
 ## [2.26.0] - 2026-12-16
 
