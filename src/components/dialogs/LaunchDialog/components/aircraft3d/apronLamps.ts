@@ -2,53 +2,55 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
-  Color,
   Points,
   ShaderMaterial,
+  Vector2,
 } from 'three';
 import type { Meters } from '@/types/units';
 import {
   APRON_REACH,
+  EDGE_INTENSITY,
   EDGE_LIGHT,
   EDGE_LIGHT_SPACING_RAD,
+  LEAD_IN_INTENSITY,
   LEAD_IN_LIGHT,
   LEAD_IN_LIGHT_SPACING,
+  TAXI_LAMP_HEIGHT,
+  outdoorLampsOn,
 } from './outdoors';
+import { POINT_LAMP_GLSL, intensityColor } from './photometry';
 import type { SkyLook } from './skyLook';
 
-/** A lamp is a fitting a hand across: it is drawn this many pixels wide, however far away. */
-const LAMP_PX = { nearest: 9, farthest: 2.5, atOneMeter: 260 };
-/** The lamps come on over this stretch of dusk (see `SkyLook.dark`), as the ground's glow does. */
-const SWITCH_ON = { from: 0.35, to: 0.6 };
-/** A taxiway light stands this high off the concrete. */
-const LAMP_HEIGHT: Meters = 0.35;
+/** A taxiway light's lens: about a hand across. */
+const LENS_RADIUS: Meters = 0.06;
 
 const VERTEX = /* glsl */ `
 attribute vec3 color;
-uniform float pixelRatio;
+uniform float bufferHeight;
 varying vec3 vColor;
+${POINT_LAMP_GLSL}
 void main() {
 	vec4 seen = viewMatrix * vec4( position, 1.0 );
 	gl_Position = projectionMatrix * seen;
-	gl_PointSize = pixelRatio * clamp( ${LAMP_PX.atOneMeter.toFixed(1)} / - seen.z, ${LAMP_PX.farthest.toFixed(1)}, ${LAMP_PX.nearest.toFixed(1)} );
-	vColor = color;
+	float depth = - seen.z;
+	float radius = lampDisc( ${LENS_RADIUS.toFixed(3)}, depth, projectionMatrix[ 1 ][ 1 ] );
+	gl_PointSize = 2.0 * radius / metresPerPixel( depth, projectionMatrix[ 1 ][ 1 ] );
+	vColor = color / ( 3.1415927 * radius * radius );
 }
 `;
 const FRAGMENT = /* glsl */ `
 uniform float lit;
 varying vec3 vColor;
 void main() {
-	// A bright core with a soft halo, round.
-	float away = length( gl_PointCoord - 0.5 ) * 2.0;
-	float glow = exp( - away * away * 9.0 ) + 0.25 * max( 0.0, 1.0 - away );
-	gl_FragColor = vec4( vColor * lit * glow, 1.0 );
+	if ( length( gl_PointCoord - 0.5 ) > 0.5 ) discard;
+	gl_FragColor = vec4( vColor * lit, 1.0 );
 }
 `;
 
 /**
- * The taxiway lights themselves, seen from any angle after dark: green down the lead-in line
- * and blue round the apron's edge, each over the glow the ground shader paints under it. One
- * draw of points, hidden by day.
+ * The taxiway lights themselves, seen from any angle after dark: green down the lead-in line and
+ * blue round the apron's edge, each at its own candela (see `LEAD_IN_INTENSITY`) over the light it
+ * throws on the concrete, which the ground shader draws. One draw of points, hidden by day.
  *
  * @param doorZ where the door stands; the lights run out from it
  */
@@ -59,12 +61,17 @@ export function buildApronLamps(doorZ: Meters): {
 } {
   const positions: number[] = [];
   const colors: number[] = [];
-  const lamp = (x: Meters, z: Meters, color: Color) => {
-    positions.push(x, LAMP_HEIGHT, z);
-    colors.push(color.r, color.g, color.b);
+  const leadIn = intensityColor(
+    LEAD_IN_LIGHT.toArray() as [number, number, number],
+    LEAD_IN_INTENSITY
+  );
+  const edge = intensityColor(EDGE_LIGHT.toArray() as [number, number, number], EDGE_INTENSITY);
+  const lamp = (x: Meters, z: Meters, color: [number, number, number]) => {
+    positions.push(x, TAXI_LAMP_HEIGHT, z);
+    colors.push(...color);
   };
   for (let out = LEAD_IN_LIGHT_SPACING / 2; out < APRON_REACH; out += LEAD_IN_LIGHT_SPACING) {
-    lamp(0, doorZ - out, LEAD_IN_LIGHT);
+    lamp(0, doorZ - out, leadIn);
   }
   // The edge is the half circle in front of the door; behind it stands the hangar.
   for (
@@ -73,18 +80,14 @@ export function buildApronLamps(doorZ: Meters): {
     bearing += EDGE_LIGHT_SPACING_RAD
   ) {
     for (const side of [-1, 1]) {
-      lamp(
-        side * APRON_REACH * Math.sin(bearing),
-        doorZ - APRON_REACH * Math.cos(bearing),
-        EDGE_LIGHT
-      );
+      lamp(side * APRON_REACH * Math.sin(bearing), doorZ - APRON_REACH * Math.cos(bearing), edge);
     }
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
   geometry.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
   const material = new ShaderMaterial({
-    uniforms: { lit: { value: 0 }, pixelRatio: { value: 1 } },
+    uniforms: { lit: { value: 0 }, bufferHeight: { value: 1 } },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     transparent: true,
@@ -95,19 +98,21 @@ export function buildApronLamps(doorZ: Meters): {
   object.renderOrder = 3;
   object.visible = false;
   const { uniforms } = material;
-  // The size is in pixels of the drawing buffer, which changes with the quality in use.
+  const size = new Vector2();
+  // The lamp's size in pixels needs the height of what is drawn into, which changes with the
+  // quality in use and is not the canvas for a picture.
   object.onBeforeRender = (renderer) => {
-    if (uniforms.pixelRatio) uniforms.pixelRatio.value = renderer.getPixelRatio();
+    const target = renderer.getRenderTarget();
+    if (uniforms.bufferHeight) {
+      uniforms.bufferHeight.value = target ? target.height : renderer.getDrawingBufferSize(size).y;
+    }
   };
   return {
     object,
     setSky: (sky) => {
-      const lit = Math.min(
-        1,
-        Math.max(0, (sky.dark - SWITCH_ON.from) / (SWITCH_ON.to - SWITCH_ON.from))
-      );
-      if (uniforms.lit) uniforms.lit.value = lit * 2;
-      object.visible = lit > 0;
+      const on = outdoorLampsOn(sky.dark);
+      if (uniforms.lit) uniforms.lit.value = on;
+      object.visible = on > 0;
     },
     dispose: () => {
       geometry.dispose();

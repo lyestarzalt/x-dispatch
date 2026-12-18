@@ -1799,7 +1799,7 @@
         "wait": "Hold fast, 'tis about half a minute. The view be locked till the portrait be ready."
       },
       "highDetail": "Fine detail",
-      "highDetailHint": "Full sharpness an' lamp shadows on the vessel. Needs a mighty graphics card, arr.",
+      "highDetailHint": "Full sharpness, crisper paint an' lamp shadows on the vessel. Needs a mighty graphics card, arr.",
       "extras": "Extras",
       "reflection": "Deck reflection",
       "reflectionHint": "The vessel mirrored in the sealed deck.",
@@ -1817,7 +1817,11 @@
         "top": "Crow's nest",
         "outside": "Outside",
         "reset": "Reset yer view"
-      }
+      },
+      "lens": "Spyglass width",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Narrow flattens the ship, wide shows more o' the hall."
     },
     "specs": {
       "emptyWeight": "Bare",

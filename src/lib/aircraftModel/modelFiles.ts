@@ -4,7 +4,9 @@ import type { AircraftModelTexture } from '@/types/aircraftModel';
 import { trimDdsToSize } from './dds';
 
 /** Long side of a preview texture in pixels: sharp at the size the preview is shown, a quarter of a 4096 livery. */
-const MAX_TEXTURE_PX = 2048;
+export const PREVIEW_TEXTURE_PX = 2048;
+/** Long side of a texture in high detail: a 4096 livery whole, four times the graphics memory. */
+export const FULL_TEXTURE_PX = 4096;
 
 export function isInside(root: string, file: string): boolean {
   return path.resolve(file).startsWith(path.resolve(root) + path.sep);
@@ -34,7 +36,7 @@ export function createTextureStore(
   baseDir: string,
   roots: string[],
   guardRoot: string,
-  maxPx: number = MAX_TEXTURE_PX
+  maxPx: number = PREVIEW_TEXTURE_PX
 ): TextureStore {
   const textures: Record<string, AircraftModelTexture> = {};
   const missing = new Set<string>();

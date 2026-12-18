@@ -1799,7 +1799,7 @@
         "wait": "Attendi, ci vuole circa mezzo minuto. La vista resta bloccata finché l'immagine non è pronta."
       },
       "highDetail": "Alto dettaglio",
-      "highDetailHint": "Risoluzione piena e ombre delle lampade sull'aereo. Richiede una scheda grafica potente.",
+      "highDetailHint": "Risoluzione piena, livrea più nitida e ombre delle lampade sull'aereo. Richiede una scheda grafica potente.",
       "extras": "Extra",
       "reflection": "Riflesso sul pavimento",
       "reflectionHint": "L'aereo riflesso nel pavimento sigillato.",
@@ -1817,7 +1817,11 @@
         "top": "Alto",
         "outside": "Esterno",
         "reset": "Ripristina vista"
-      }
+      },
+      "lens": "Campo visivo",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Stretto appiattisce l'aereo, ampio mostra più hangar."
     },
     "specs": {
       "emptyWeight": "Peso a vuoto",

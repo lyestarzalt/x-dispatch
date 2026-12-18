@@ -14,28 +14,23 @@ const TYPICAL_INTENSITY: Record<AircraftLightKind, Candela> = {
   landing: 200000,
 };
 
-/** The eye reads brightness by its order of magnitude; a position light gives about this. */
-const FAINTEST_MAGNITUDE = 2.3;
-/** The glow of the faintest lamp, and what each tenfold of candela adds to it. */
-const RADIUS: { faintest: Meters; perMagnitude: Meters } = { faintest: 0.3, perMagnitude: 0.2 };
-/** The same for how far above white the lamp's heart is drawn, which is what makes it bloom. */
-const STRENGTH = { faintest: 4, perMagnitude: 3 };
+/**
+ * The lens a lamp shines through, by kind: about the size of the fittings on an airliner. A lamp
+ * is drawn as a disc this size at its own candela (see `POINT_LAMP_GLSL`).
+ */
+const LENS_RADIUS: Record<AircraftLightKind, Meters> = {
+  navigation: 0.03,
+  beacon: 0.05,
+  strobe: 0.04,
+  taxi: 0.08,
+  landing: 0.1,
+};
 /** Lamps of one kind this close together are the diodes of one LED lamp. */
 const ONE_LAMP: Meters = 0.3;
 /** Diodes of one lamp point the same way: within about 25° of each other. */
 const SAME_AIM = 0.9;
-/** A diode is a point of light a few centimetres across: the card its heart is drawn on. */
-const DIODE_RADIUS: Meters = 0.15;
-
-/** How large a lamp's glow is drawn and how bright its heart, from the candela it gives. */
-export function glowOf(light: AircraftLight): { radius: Meters; strength: number } {
-  const intensity = light.intensity ?? TYPICAL_INTENSITY[light.kind];
-  const above = Math.max(0, Math.log10(Math.max(1, intensity)) - FAINTEST_MAGNITUDE);
-  return {
-    radius: RADIUS.faintest + above * RADIUS.perMagnitude,
-    strength: STRENGTH.faintest + above * STRENGTH.perMagnitude,
-  };
-}
+/** A diode is a point of light a few millimetres across, behind a lens about this size. */
+const DIODE_RADIUS: Meters = 0.01;
 
 function sameLamp(a: AircraftLight, b: AircraftLight): boolean {
   if (a.kind !== b.kind || (a.direction === null) !== (b.direction === null)) return false;
@@ -66,20 +61,17 @@ export function flashAt(timeS: Seconds): { beacon: boolean; strobe: boolean; for
   };
 }
 
-/** One card of light: a lamp's bright heart, the glare round it, or both. */
+/** One lamp as it is drawn: a disc of light the size of its lens, facing the camera. */
 export interface LampCard {
   kind: AircraftLightKind;
-  /** Candela of the lamp the card stands for. */
+  /** Candela of the lamp, in its beam. */
   intensity: Candela;
   position: [Meters, Meters, Meters];
   color: [number, number, number];
   direction: [number, number, number] | null;
   coneCos: number;
+  /** The lens's radius. */
   radius: Meters;
-  /** How far above white the heart is drawn; 0 for a card that is glare alone. */
-  heart: number;
-  /** The same for the glare; 0 for a diode, whose glare its lamp draws once. */
-  glare: number;
 }
 
 /**
@@ -94,14 +86,8 @@ export function isStowed({ kind, direction }: AircraftLight): boolean {
   return (kind === 'landing' || kind === 'taxi') && !!direction && direction[1] < STOWED_AIM_Y;
 }
 
-/**
- * What to draw for the lamps. A lamp declared on its own is one card, heart and glare. An LED
- * lamp is declared diode by diode (the RV-10's landing lights are fifteen a side, 2 to 5 cm
- * apart): every diode keeps its own heart where the aircraft puts it, and the lamp gets one
- * glare in their midst for the candela of all of them, as the eye sees it. Thirty glares, one
- * per diode, would add up to thirty lamps' worth.
- */
-export function lampCards(lights: AircraftLight[]): LampCard[] {
+/** The lamps of an aircraft, each a list of its diodes (one for an ordinary lamp). */
+function groupLamps(lights: AircraftLight[]): AircraftLight[][] {
   const lamps: AircraftLight[][] = [];
   for (const light of lights) {
     if (isStowed(light)) continue;
@@ -109,38 +95,57 @@ export function lampCards(lights: AircraftLight[]): LampCard[] {
     if (lamp) lamp.push(light);
     else lamps.push([light]);
   }
-  const cards: LampCard[] = [];
-  for (const diodes of lamps) {
+  return lamps;
+}
+
+const intensityOf = (light: AircraftLight): Candela =>
+  light.intensity ?? TYPICAL_INTENSITY[light.kind];
+
+/**
+ * What to draw for the lamps: every lamp where the aircraft puts it at the candela it declares,
+ * and every diode of an LED lamp on its own (the RV-10's landing lights are fifteen a side, 2 to
+ * 5 cm apart), each at its own candela. The glare round a bright lamp is the camera's, drawn over
+ * the whole picture, so thirty diodes glare as much as the one lamp they make.
+ */
+export function lampCards(lights: AircraftLight[]): LampCard[] {
+  return groupLamps(lights).flatMap((diodes) =>
+    diodes.map((light) => ({
+      kind: light.kind,
+      intensity: intensityOf(light),
+      position: light.position,
+      color: light.color,
+      direction: light.direction,
+      coneCos: light.coneCos,
+      radius: diodes.length > 1 ? DIODE_RADIUS : LENS_RADIUS[light.kind],
+    }))
+  );
+}
+
+/** The beam a landing or taxi lamp throws ahead: one per lamp, its diodes' candela together. */
+export interface LampBeam {
+  intensity: Candela;
+  position: [Meters, Meters, Meters];
+  color: [number, number, number];
+  direction: [number, number, number];
+  coneCos: number;
+}
+
+/** The beams of the aircraft's landing and taxi lamps, the strongest first. */
+export function lampBeams(lights: AircraftLight[]): LampBeam[] {
+  const beams: LampBeam[] = [];
+  for (const diodes of groupLamps(lights)) {
     const [first] = diodes;
-    if (!first) continue;
-    const { color, direction, coneCos } = first;
-    if (diodes.length === 1) {
-      const { radius, strength } = glowOf(first);
-      const intensity = first.intensity ?? TYPICAL_INTENSITY[first.kind];
-      cards.push({ ...first, intensity, radius, heart: strength, glare: strength });
-      continue;
-    }
-    for (const diode of diodes) {
-      const heart = glowOf(diode).strength;
-      const intensity = diode.intensity ?? TYPICAL_INTENSITY[diode.kind];
-      cards.push({ ...diode, intensity, radius: DIODE_RADIUS, heart, glare: 0 });
-    }
-    const all = diodes.reduce((sum, d) => sum + (d.intensity ?? TYPICAL_INTENSITY[d.kind]), 0);
-    const whole = glowOf({ ...first, intensity: all });
+    if (!first?.direction || (first.kind !== 'landing' && first.kind !== 'taxi')) continue;
     const middle = [0, 1, 2].map(
       (axis) => diodes.reduce((sum, d) => sum + (d.position[axis] ?? 0), 0) / diodes.length
     );
-    cards.push({
-      kind: first.kind,
-      intensity: all,
+    beams.push({
+      intensity: diodes.reduce((sum, d) => sum + intensityOf(d), 0),
       position: [middle[0] ?? 0, middle[1] ?? 0, middle[2] ?? 0],
-      color,
-      direction,
-      coneCos,
-      radius: whole.radius,
-      heart: 0,
-      glare: whole.strength,
+      color: first.color,
+      direction: first.direction,
+      coneCos: first.coneCos,
     });
   }
-  return cards;
+  return beams.sort((a, b) => b.intensity - a.intensity);
 }

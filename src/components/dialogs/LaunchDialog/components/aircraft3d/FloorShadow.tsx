@@ -1,6 +1,5 @@
-import { type ElementRef, memo, useRef } from 'react';
+import { memo } from 'react';
 import { AccumulativeShadows, RandomizedLight } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
 import type { Meters } from '@/types/units';
 
 /**
@@ -21,31 +20,18 @@ const LIFT: Meters = 0.012;
 interface FloorShadowProps {
   /** The aircraft's longer side. */
   reach: Meters;
-  /**
-   * Called once the shadow is gathered. Until then each of its lights holds a shadow texture
-   * in every material, which leaves no room for the lamps' own shadows (16 textures in all).
-   */
-  onGathered?: () => void;
 }
 
 /**
- * The aircraft's shadow on the hangar floor. A dozen lamps high in the roof do not throw one
- * shadow each so much as a soft pool, darkest under the fuselage. That pool is gathered once,
- * over the first frames after the aircraft arrives, from lights placed where the lamps hang, and
- * kept as a picture on the floor: after that it costs nothing to draw.
+ * The aircraft's shadow on the stand-in hangar's floor, whose lamps are lit panels that throw
+ * no shadow of their own. A soft pool, darkest under the fuselage, gathered once over the first
+ * frames after the aircraft arrives from lights placed where lamps would hang, and kept as a
+ * picture on the floor. It is mounted only once the stand-in hall is in the scene: what arrives
+ * later is not known to the bake and would be drawn into its picture.
  */
-export const FloorShadow = memo(function FloorShadow({ reach, onGathered }: FloorShadowProps) {
-  const shadows = useRef<ElementRef<typeof AccumulativeShadows>>(null);
-  const told = useRef(false);
-  useFrame(() => {
-    // `count` is the frames gathered so far; the frame after the last, its lights are put away.
-    if (told.current || (shadows.current?.count ?? 0) < FRAMES) return;
-    told.current = true;
-    onGathered?.();
-  });
+export const FloorShadow = memo(function FloorShadow({ reach }: FloorShadowProps) {
   return (
     <AccumulativeShadows
-      ref={shadows}
       temporal
       frames={FRAMES}
       resolution={SHADOW_PX}

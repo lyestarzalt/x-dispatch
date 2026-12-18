@@ -1799,7 +1799,7 @@
         "wait": "Please wait, this takes about half a minute. The view is locked until the picture is ready."
       },
       "highDetail": "High detail",
-      "highDetailHint": "Full resolution and lamp shadows on the aircraft. Needs a strong graphics card.",
+      "highDetailHint": "Full resolution, sharper paint and lamp shadows on the aircraft. Needs a strong graphics card.",
       "extras": "Extras",
       "reflection": "Floor reflection",
       "reflectionHint": "The aircraft mirrored in the sealed floor.",
@@ -1817,7 +1817,11 @@
         "top": "Top",
         "outside": "Outside",
         "reset": "Reset view"
-      }
+      },
+      "lens": "Field of view",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Narrow flattens the aircraft, wide takes in more of the hall."
     },
     "specs": {
       "emptyWeight": "Empty",

@@ -1799,7 +1799,7 @@
         "wait": "Bitte warten, das dauert etwa eine halbe Minute. Die Ansicht ist gesperrt, bis das Bild fertig ist."
       },
       "highDetail": "Hohe Details",
-      "highDetailHint": "Volle Auflösung und Lampenschatten auf dem Flugzeug. Braucht eine starke Grafikkarte.",
+      "highDetailHint": "Volle Auflösung, schärfere Lackierung und Lampenschatten auf dem Flugzeug. Braucht eine starke Grafikkarte.",
       "extras": "Extras",
       "reflection": "Bodenspiegelung",
       "reflectionHint": "Das Flugzeug spiegelt sich im versiegelten Boden.",
@@ -1817,7 +1817,11 @@
         "top": "Oben",
         "outside": "Außen",
         "reset": "Ansicht zurücksetzen"
-      }
+      },
+      "lens": "Sichtfeld",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Eng wirkt flacher, weit zeigt mehr von der Halle."
     },
     "specs": {
       "emptyWeight": "Leergewicht",

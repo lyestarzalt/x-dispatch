@@ -8,6 +8,7 @@ import { LayersPanel } from './panels/LayersPanel';
 import { MapPanel } from './panels/MapPanel';
 import { NetworkPanel } from './panels/NetworkPanel';
 import { PerfPanel } from './panels/PerfPanel';
+import { Preview3DPanel } from './panels/Preview3DPanel';
 import { StatePanel } from './panels/StatePanel';
 import type { DebugStats, MapRef, TabId } from './types';
 
@@ -188,6 +189,8 @@ export default function DevDebugOverlay({ mapRef }: { mapRef: MapRef }) {
   if (!visible) return null;
 
   const renderPanel = (tabId: TabId) => {
+    // The 3D preview reports itself; it does not wait for the map's figures.
+    if (tabId === '3d') return <Preview3DPanel />;
     if (!stats) return null;
     switch (tabId) {
       case 'map':

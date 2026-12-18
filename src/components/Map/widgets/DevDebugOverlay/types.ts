@@ -32,7 +32,7 @@ export interface DebugStats {
 }
 
 export type MapRef = React.RefObject<maplibregl.Map | null>;
-export type TabId = 'map' | 'layers' | 'network' | 'perf' | 'state' | 'db';
+export type TabId = 'map' | 'layers' | 'network' | 'perf' | 'state' | 'db' | '3d';
 
 export interface DetachedPanel {
   id: TabId;
@@ -47,4 +47,9 @@ export const TABS: { id: TabId; label: string; tip: string }[] = [
   { id: 'perf', label: 'Perf', tip: 'Memory, IPC latency, FPS, cache' },
   { id: 'state', label: 'State', tip: 'App state — stores, settings, selections' },
   { id: 'db', label: 'DB', tip: 'Database tables, schema, and row preview' },
+  {
+    id: '3d',
+    label: '3D',
+    tip: 'Launch dialog 3D preview: frame times, draw calls, scene, exposure',
+  },
 ];

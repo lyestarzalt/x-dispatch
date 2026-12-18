@@ -48,21 +48,26 @@ void main() {
  * does, so the picture simply settles over the half second after the camera stops.
  *
  * A light that flashes would never let the picture settle, so it stays dark while the frames
- * are gathered. Afterwards one more frame is drawn with it lit, from the same place as the last
- * one gathered, and what it added to that frame is kept (`captureFlash`): the flash is then laid
- * over the still picture whenever the light is on (`flash`), glow, bloom and reflection included.
+ * are gathered. Afterwards two more frames are drawn from one place, without the light and with
+ * it, and what it added is kept (`captureFlash`): the flash is then laid over the still picture
+ * whenever the light is on (`showFlashes`), glow, bloom and reflection included. Both come from
+ * one state of the camera and the lens, so nothing but the light differs between them; taken
+ * against a frame gathered earlier, the lens and jitter between the two were added to the whole
+ * picture at every flash.
  */
 export class StillFramePass extends Pass {
   private gatheringNow = false;
   private gathered = 0;
   private readonly mean = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
-  /** The last frame gathered, to tell what a flash adds to it. */
+  /** A frame drawn without a flash, to tell what the flash adds to the same frame. */
   private readonly last = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+  /** The flash whose frame without it is in `last`. */
+  private unlitFor: 0 | 1 | null = null;
   private readonly flashes = [0, 1].map(
     () => new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false })
   );
   private readonly captured = [false, false];
-  private capturing: number | null = null;
+  private capturing: 0 | 1 | null = null;
   private readonly flash = [false, false];
   private readonly material = new ShaderMaterial({
     uniforms: {
@@ -106,6 +111,7 @@ export class StillFramePass extends Pass {
     this.gathered = 0;
     this.captured.fill(false);
     this.capturing = null;
+    this.unlitFor = null;
   }
 
   /** Which of the two flashes are laid over the still picture. */
@@ -119,7 +125,15 @@ export class StillFramePass extends Pass {
     return this.captured[index] === true;
   }
 
-  /** The next frame is the last one gathered again, with this flash lit: keep what it adds. */
+  /** Whether the frame drawn for this flash's capture is to have it lit (see `captureFlash`). */
+  flashLit(index: 0 | 1): boolean {
+    return this.unlitFor === index;
+  }
+
+  /**
+   * The next frame is drawn for this flash: first without it, kept to subtract, then the same
+   * frame with it (`flashLit` says which), and what that adds is kept.
+   */
   captureFlash(index: 0 | 1): void {
     this.capturing = index;
   }
@@ -134,12 +148,18 @@ export class StillFramePass extends Pass {
       // Blending the frame in at 1/n keeps the target at the mean of the n frames so far.
       this.gathered += 1;
       this.draw(renderer, input.texture, this.mean, 1 / this.gathered);
-      if (this.gathered === STILL_FRAMES) this.draw(renderer, input.texture, this.last, 1);
     } else if (this.capturing !== null && this.complete) {
-      const kept = this.flashes[this.capturing];
-      if (kept) this.draw(renderer, input.texture, kept, 1, [1, 0, 0]);
-      this.captured[this.capturing] = true;
+      const index = this.capturing;
       this.capturing = null;
+      if (this.unlitFor !== index) {
+        this.draw(renderer, input.texture, this.last, 1);
+        this.unlitFor = index;
+      } else {
+        const kept = this.flashes[index];
+        if (kept) this.draw(renderer, input.texture, kept, 1, [1, 0, 0]);
+        this.captured[index] = true;
+        this.unlitFor = null;
+      }
     }
     const screen = this.renderToScreen ? null : output;
     if (!this.gatheringNow) {
@@ -180,6 +200,7 @@ export class StillFramePass extends Pass {
     for (const target of [this.mean, this.last, ...this.flashes]) target.setSize(width, height);
     this.gathered = 0;
     this.captured.fill(false);
+    this.unlitFor = null;
   }
 
   override dispose(): void {

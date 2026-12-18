@@ -36,6 +36,30 @@ export function Row({
   );
 }
 
+export function ToggleRow({
+  label,
+  value,
+  onChange,
+  tip,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  tip?: string;
+}) {
+  return (
+    <label className="flex items-center justify-between gap-4 py-px" title={tip}>
+      <span className="text-muted-foreground/70">{label}</span>
+      <input
+        type="checkbox"
+        checked={value}
+        onChange={(e) => onChange(e.target.checked)}
+        className="accent-primary h-3 w-3"
+      />
+    </label>
+  );
+}
+
 export function PathRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-4 py-px" title={value}>

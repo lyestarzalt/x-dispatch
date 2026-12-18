@@ -1799,7 +1799,7 @@
         "wait": "Espera, tarda alrededor de medio minuto. La vista queda bloqueada hasta que la imagen esté lista."
       },
       "highDetail": "Alto detalle",
-      "highDetailHint": "Resolución completa y sombras de las lámparas sobre el avión. Requiere una tarjeta gráfica potente.",
+      "highDetailHint": "Resolución completa, pintura más nítida y sombras de las lámparas sobre el avión. Requiere una tarjeta gráfica potente.",
       "extras": "Extras",
       "reflection": "Reflejo en el suelo",
       "reflectionHint": "El avión reflejado en el suelo sellado.",
@@ -1817,7 +1817,11 @@
         "top": "Arriba",
         "outside": "Exterior",
         "reset": "Restablecer vista"
-      }
+      },
+      "lens": "Campo de visión",
+      "lensAuto": "Auto",
+      "lensValue": "{{degrees}}°",
+      "lensHint": "Estrecho aplana el avión, amplio muestra más del hangar."
     },
     "specs": {
       "emptyWeight": "Peso vacío",

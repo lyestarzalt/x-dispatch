@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ddsFixture } from './ddsFixture';
 import { loadAircraftModel, restingPitch } from './loadAircraftModel';
 
 vi.mock('@/lib/utils/logger', () => {
@@ -128,6 +129,16 @@ describe('loadAircraftModel', () => {
     write('objects/fuselage.dds', 'compressed');
     const model = await loadAircraftModel(acfPath, 'Default', aircraftRoot);
     expect(model?.textures['objects/fuselage']?.format).toBe('dds');
+  });
+
+  it('cuts a .dds down to the preview size, and keeps it whole when asked for more', async () => {
+    write('objects/fuselage.dds', ddsFixture(16, 16, 'DXT5', 16));
+    const width = (model: Awaited<ReturnType<typeof loadAircraftModel>>) => {
+      const data = model?.textures['objects/fuselage']?.data ?? new Uint8Array(20);
+      return new DataView(data.buffer, data.byteOffset).getUint32(16, true);
+    };
+    expect(width(await loadAircraftModel(acfPath, 'Default', aircraftRoot, 8))).toBe(8);
+    expect(width(await loadAircraftModel(acfPath, 'Default', aircraftRoot, 16))).toBe(16);
   });
 
   it('reads nothing outside the Aircraft folder', async () => {

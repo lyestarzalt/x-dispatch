@@ -12,10 +12,12 @@ import {
   SphereGeometry,
   Vector2,
   Vector3,
+  Vector4,
 } from 'three';
 import { toRadians } from '@/lib/utils/geomath/sphere';
-import type { Meters } from '@/types/units';
-import { PHASE_GLSL, SKY_VIEW, SUN_RADIUS } from './atmosphere';
+import type { Candela, Lux, Meters } from '@/types/units';
+import { PHASE_GLSL, type Rgb, SKY_VIEW, SUN_RADIUS } from './atmosphere';
+import { BRIGHTEST_STORED, intensityColor, luxInScene, spotCone } from './photometry';
 import type { SkyLook } from './skyLook';
 
 /** How much of the light that falls on them these send back, by colour. */
@@ -26,6 +28,53 @@ const TAXI_LINE = new Color('#c9a227');
 /** Taxiway lights after dark: green along the lead-in line, blue round the apron's edge. */
 export const LEAD_IN_LIGHT = new Color('#3dff7a');
 export const EDGE_LIGHT = new Color('#3a6bff');
+/**
+ * What each taxiway light gives, about the least ICAO Annex 14 asks of them: a green centre line
+ * light 20 cd, a blue edge light 2 cd.
+ */
+export const LEAD_IN_INTENSITY: Candela = 20;
+export const EDGE_INTENSITY: Candela = 2;
+/** A taxiway light's lens stands this high off the concrete. */
+export const TAXI_LAMP_HEIGHT: Meters = 0.35;
+/** The taxiway lights and the floodlights come on over this stretch of dusk (see `SkyLook.dark`). */
+const SWITCH_ON = { from: 0.35, to: 0.6 };
+/** How far the outdoor lamps are on at this darkness: 0 off by day, 1 at full by night. */
+export function outdoorLampsOn(dark: number): number {
+  return Math.min(1, Math.max(0, (dark - SWITCH_ON.from) / (SWITCH_ON.to - SWITCH_ON.from)));
+}
+/** A floodlight on the hangar's front wall, as X-Plane gives it, where the outdoors is drawn. */
+export interface Floodlight {
+  position: [Meters, Meters, Meters];
+  direction: [number, number, number];
+  color: [number, number, number];
+  intensity: Candela;
+  /** The cosine of the beam's half angle, as X-Plane's light table gives it. */
+  beamCos: number;
+}
+/** The apron is lit by this many of the floodlights at most: each is paid for on every pixel of it. */
+export const MOST_FLOODS = 8;
+/**
+ * A beam from inside the hall, the aircraft's landing or taxi light, where the outdoors is drawn:
+ * its light in scene units, colour and candela in one, and the cosines its cone ends and begins
+ * to fade at, as three.js's own spotlight has them.
+ */
+export interface ApronBeam {
+  position: [Meters, Meters, Meters];
+  direction: [number, number, number];
+  light: [number, number, number];
+  coneCos: number;
+  penumbraCos: number;
+}
+/** The apron is lit by this many of the aircraft's beams at most, as the hall is. */
+export const MOST_APRON_BEAMS = 8;
+/** The doorway a beam from inside has to pass: its two sides across the hall, and its height. */
+export interface Doorway {
+  left: Meters;
+  right: Meters;
+  height: Meters;
+}
+/** A lamp's lens is a hand across: the edge of the door's shadow in its beam is this soft. */
+const DOOR_SHADOW_EDGE: Meters = 0.05;
 /** A green light every so often along the lead-in line. */
 export const LEAD_IN_LIGHT_SPACING: Meters = 15;
 /** A blue light every so often round the apron's edge, as an angle seen from the door. */
@@ -35,8 +84,6 @@ export const EDGE_LIGHT_SPACING_RAD = 0.08;
  * times faster than a layer at 1500 m would drift, so that it is seen to move at all.
  */
 const CLOUD_DRIFT = 3 / 1500;
-/** The sodium floodlights on the hangar's front wall, seen on the apron once it is dark. */
-const FLOODLIGHT = new Color('#ffb46a');
 /** The apron runs this far out from the door; grass beyond. */
 export const APRON_REACH: Meters = 195;
 /** The camera sees this far, past the last of the trees round the apron. */
@@ -44,10 +91,20 @@ export const SCENERY_REACH: Meters = 900;
 /** Concrete apron slabs are cast in squares about this size. */
 const SLAB: Meters = 7.5;
 /**
- * The sun's disc is thousands of times brighter than anything else in the picture; it is drawn
- * no brighter than this, which is still enough for it to glow.
+ * Stars: a star as bright as Vega lights the ground with this much. Stars are drawn as small
+ * discs in cells laid over the sky, this many cells to a radian, each disc this many cells
+ * across to where it fades out.
  */
-const BRIGHTEST_DISC = 60;
+const BRIGHT_STAR: Lux = 2.5e-6;
+const STAR_CELLS_PER_RADIAN = 110;
+const STAR_FADE_CELLS = 0.16;
+/**
+ * The solid angle of one star's disc: its fade, 1 - smoothstep(0, r, d), summed over the disc
+ * comes to 0.15 of a full disc of radius r times 2.
+ */
+const STAR_SOLID_ANGLE = (2 * Math.PI * STAR_FADE_CELLS ** 2 * 0.15) / STAR_CELLS_PER_RADIAN ** 2;
+/** The luminance of the brightest star's disc, so that it gives `BRIGHT_STAR` all told. */
+const STAR_LUMINANCE = luxInScene(BRIGHT_STAR) / STAR_SOLID_ANGLE;
 /** The sine of the angle the disc's edge is from its middle. */
 const DISC_SINE = Math.sin(toRadians(SUN_RADIUS));
 
@@ -99,7 +156,14 @@ const FRAGMENT = /* glsl */ `
 #define TABLE_WIDTH ${SKY_VIEW.width.toFixed(1)}
 #define TABLE_HEIGHT ${SKY_VIEW.height.toFixed(1)}
 #define DISC_SINE ${DISC_SINE.toFixed(6)}
-#define BRIGHTEST_DISC ${BRIGHTEST_DISC.toFixed(1)}
+#define BRIGHTEST_DISC ${BRIGHTEST_STORED.toFixed(1)}
+#define STAR_CELLS ${STAR_CELLS_PER_RADIAN.toFixed(1)}
+#define STAR_FADE ${STAR_FADE_CELLS.toFixed(3)}
+#define STAR_LUMINANCE ${STAR_LUMINANCE.toExponential(4)}
+#define TAXI_LAMP_HEIGHT ${TAXI_LAMP_HEIGHT.toFixed(2)}
+#define MOST_FLOODS ${MOST_FLOODS}
+#define MOST_BEAMS ${MOST_APRON_BEAMS}
+#define DOOR_SHADOW_EDGE ${DOOR_SHADOW_EDGE.toFixed(3)}
 uniform sampler2D airTable;
 uniform sampler2D hazeTable;
 uniform vec3 sunDirection;
@@ -108,8 +172,7 @@ uniform vec3 ambient;
 uniform vec3 cloud;
 uniform vec3 night;
 uniform float cover;
-uniform float stars;
-uniform float dark;
+uniform float lampsOn;
 uniform vec3 apron;
 uniform vec3 trees;
 uniform vec3 grass;
@@ -117,7 +180,17 @@ uniform vec3 snowCover;
 uniform vec3 taxiLine;
 uniform float doorZ;
 uniform vec3 hall;
-uniform vec3 floodlight;
+uniform vec3 floodAt[ MOST_FLOODS ];
+uniform vec3 floodAim[ MOST_FLOODS ];
+uniform vec2 floodCone[ MOST_FLOODS ];
+uniform vec3 floodLight[ MOST_FLOODS ];
+uniform vec3 beamAt[ MOST_BEAMS ];
+uniform vec3 beamAim[ MOST_BEAMS ];
+uniform vec2 beamCone[ MOST_BEAMS ];
+uniform vec3 beamLight[ MOST_BEAMS ];
+uniform float beamsLit;
+// The doorway: its two sides, its height, and how far the door stands open.
+uniform vec4 doorway;
 uniform float wet;
 uniform vec2 drift;
 ${FALLING_GLSL}
@@ -159,6 +232,25 @@ vec3 clearSky( vec3 direction ) {
 	float cosine = dot( direction, sunDirection );
 	return texture2D( airTable, cell ).rgb + texture2D( hazeTable, cell ).rgb * hazePhase( cosine ) + night;
 }
+// The light a lamp throws on level ground here, as three.js's spotlight would.
+vec3 lampOn( vec3 at, vec3 aim, vec2 cone, vec3 light, vec3 point ) {
+	vec3 toPoint = point - at;
+	float squared = max( dot( toPoint, toPoint ), 1e-4 );
+	vec3 along = toPoint * inversesqrt( squared );
+	float inBeam = smoothstep( cone.x, cone.y, dot( along, aim ) );
+	return light * inBeam * max( - along.y, 0.0 ) / squared;
+}
+// How much of a lamp's light reaches a point on the ground past the hall's front wall: all of it
+// from a lamp that is itself outside, and from one inside what passes the doorway as far as the
+// door stands open (its leaves close from both sides on the middle).
+float throughDoor( vec3 from, vec3 point ) {
+	if ( from.z <= doorZ ) return 1.0;
+	if ( point.z >= doorZ ) return 0.0;
+	vec3 at = mix( from, point, ( from.z - doorZ ) / ( from.z - point.z ) );
+	float middle = 0.5 * ( doorway.x + doorway.y );
+	float gap = 0.5 * ( doorway.y - doorway.x ) * doorway.w;
+	return smoothstep( 0.0, DOOR_SHADOW_EDGE, gap - abs( at.x - middle ) ) * step( at.y, doorway.z );
+}
 // Whether the hangar stands between a point on the ground and the sun: 1 in the open, 0 in its shadow.
 float clearOfHall( vec2 ground ) {
 	if ( sunDirection.y <= 0.0 ) return 1.0;
@@ -192,15 +284,20 @@ void main() {
 		float clouded = smoothstep( from, from + 0.35, puff ) * mix( smoothstep( 0.0, 0.12, direction.y ), 1.0, cover );
 		// Stars between the clouds: the sky cut into cells by bearing and height, a few of them
 		// holding a point of light at their middle.
-		vec2 onSky = vec2( atan( direction.x, direction.z ), asin( direction.y ) ) * 110.0;
-		float point = 1.0 - smoothstep( 0.0, 0.16, length( fract( onSky ) - 0.5 ) );
+		// Each lit cell a star of its own brightness, the brightest as Vega. By day the sky
+		// itself is thousands of times brighter, and they do not show.
+		vec2 onSky = vec2( atan( direction.x, direction.z ), asin( direction.y ) ) * STAR_CELLS;
+		float point = 1.0 - smoothstep( 0.0, STAR_FADE, length( fract( onSky ) - 0.5 ) );
 		float lit = step( 0.985, hash( floor( onSky ) ) ) * hash( floor( onSky ) + 3.0 );
-		color += vec3( 0.5 ) * stars * point * lit;
-		// The sun's own disc, dimmed and reddened by the air like the light it gives.
+		color += vec3( STAR_LUMINANCE ) * point * lit;
+		// The sun's own disc, dimmed and reddened by the air like the light it gives. Where a pixel
+		// is wider than the disc (the exposure meter's small views), the disc is drawn a pixel wide
+		// and its light spread over it, so the light it gives stays the same.
 		float fromSun = length( cross( direction, sunDirection ) );
 		float edge = max( fwidth( fromSun ), 1e-6 );
-		float disc = ( 1.0 - smoothstep( DISC_SINE - edge, DISC_SINE + edge, fromSun ) ) * step( 0.0, dot( direction, sunDirection ) );
-		color += min( sun / ( 3.1415927 * DISC_SINE * DISC_SINE ), vec3( BRIGHTEST_DISC ) ) * disc;
+		float reach = max( DISC_SINE, edge );
+		float disc = ( 1.0 - smoothstep( reach - edge, reach + edge, fromSun ) ) * step( 0.0, dot( direction, sunDirection ) );
+		color += min( sun / ( 3.1415927 * reach * reach ), vec3( BRIGHTEST_DISC ) ) * disc;
 		// Thin cloud lets some of the sky through; its underside is uneven.
 		color = mix( color, cloud * ( 0.85 + 0.3 * puff ), mix( 0.6, 1.0, cover ) * clouded );
 		// Two lines of trees: a far one hazed almost into the sky, a nearer, darker one below it.
@@ -229,13 +326,14 @@ void main() {
 		float sheet = wet * ( 0.35 + 0.65 * smoothstep( 0.35, 0.65, noise( ground * 0.12 ) ) );
 		float glance = pow( 1.0 - clamp( - direction.y, 0.0, 1.0 ), 5.0 );
 		vec3 lit = color * mix( 1.0, 0.55, wet ) * light;
-		// After dark the floodlights over the door light the apron in front of it.
-		float pool = dark * exp( - length( ground - vec2( 0.0, doorZ ) ) / 11.0 );
-		lit += color * floodlight * 0.22 * pool;
-		color = mix( lit, horizon, sheet * ( 0.06 + 0.5 * glance ) );
-		// After dark, taxiway lights: green down the lead-in line, blue round the apron's edge.
-		// Each is a point with a small glow on the concrete round it.
-		if ( dark > 0.35 ) {
+		// After dark the hangar's floodlights light the apron in front of it.
+		if ( lampsOn > 0.0 ) {
+			vec3 point = vec3( ground.x, 0.0, ground.y );
+			vec3 flooded = vec3( 0.0 );
+			for ( int i = 0; i < MOST_FLOODS; i++ ) flooded += lampOn( floodAt[ i ], floodAim[ i ], floodCone[ i ], floodLight[ i ], point );
+			// The taxiway lights: green down the lead-in line, blue round the apron's edge, each
+			// lighting the concrete round it as a lamp that high does (the lamps themselves are
+			// drawn as points, see apronLamps).
 			vec2 fromDoor = ground - vec2( 0.0, doorZ );
 			float outM = length( fromDoor );
 			vec2 onLine = vec2( ground.x, ( fract( fromDoor.y / LEAD_IN_SPACING ) - 0.5 ) * LEAD_IN_SPACING );
@@ -243,10 +341,22 @@ void main() {
 			float bearing = atan( fromDoor.x, - fromDoor.y );
 			float spoke = EDGE_SPACING;
 			float toEdge = length( vec2( outM - APRON_REACH, ( fract( bearing / spoke ) - 0.5 ) * spoke * outM ) );
-			float lamps = smoothstep( 0.35, 0.6, dark ) * near;
-			color += leadInLight * lamps * ( 2.0 * exp( - toLine * toLine * 30.0 ) + 0.05 * exp( - toLine * 1.6 ) );
-			color += edgeLight * smoothstep( 0.35, 0.6, dark ) * ( 3.0 * exp( - toEdge * toEdge * 12.0 ) + 0.08 * exp( - toEdge * 1.2 ) );
+			float h = TAXI_LAMP_HEIGHT;
+			flooded += leadInLight * h / pow( toLine * toLine + h * h, 1.5 );
+			flooded += edgeLight * h / pow( toEdge * toEdge + h * h, 1.5 );
+			lit += color * mix( 1.0, 0.55, wet ) * flooded * lampsOn / 3.1415927;
 		}
+		// The aircraft's own landing and taxi lights, out through the open door: the same beams
+		// that light the hall, at the same candela.
+		if ( beamsLit > 0.0 ) {
+			vec3 point = vec3( ground.x, 0.0, ground.y );
+			vec3 thrown = vec3( 0.0 );
+			for ( int i = 0; i < MOST_BEAMS; i++ ) {
+				thrown += lampOn( beamAt[ i ], beamAim[ i ], beamCone[ i ], beamLight[ i ], point ) * throughDoor( beamAt[ i ], point );
+			}
+			lit += color * mix( 1.0, 0.55, wet ) * thrown / 3.1415927;
+		}
+		color = mix( lit, horizon, sheet * ( 0.06 + 0.5 * glance ) );
 		// Grass beyond the apron, then haze up to the trees.
 		vec3 open = ( onGround + ambient ) / 3.1415927;
 		color = mix( color, mix( grass, snowCover, step( 0.001, snow ) ) * open, smoothstep( APRON_REACH - 15.0, APRON_REACH, length( ground - vec2( 0.0, doorZ ) ) ) );
@@ -307,10 +417,12 @@ function fill(texture: DataTexture, cells: Float32Array): void {
  * @param doorZ where the door stands: the lead-in line runs out from there, and the hall
  *   stretches back from it.
  * @param hall the hall's size: across the door, floor to ridge, front to back.
+ * @param floods the floodlights on the hangar's front wall, which light the apron after dark
  */
 export function buildOutdoors(
   doorZ: Meters,
-  hall: { width: Meters; height: Meters; depth: Meters }
+  hall: { width: Meters; height: Meters; depth: Meters },
+  floods: Floodlight[] = []
 ): {
   object: Mesh;
   /** The hour's look, and whether rain has wetted the apron. */
@@ -318,6 +430,10 @@ export function buildOutdoors(
   setAir: (air: OutsideAir) => void;
   /** Moves the cloud and the rain on to this many seconds after the hall was built. */
   setTime: (seconds: number) => void;
+  /** The aircraft's beams that reach out of the hall; none puts them out. */
+  setBeams: (beams: ApronBeam[]) => void;
+  /** The doorway the beams pass, and how far the door stands open: 0 shut, 1 fully open. */
+  setDoorway: (doorway: Doorway, open: number) => void;
   /** The rain and snow, for whatever else is drawn out there (see `FALLING_GLSL`). */
   falling: FallingUniforms;
   dispose: () => void;
@@ -328,6 +444,15 @@ export function buildOutdoors(
     snow: { value: 0 },
     slant: { value: 0 },
   };
+  // Unused places are lamps of no light, so the shader's loop has a fixed length.
+  const dark: Floodlight = {
+    position: [0, -1e3, 0],
+    direction: [0, -1, 0],
+    color: [0, 0, 0],
+    intensity: 0,
+    beamCos: 1,
+  };
+  const flooding = Array.from({ length: MOST_FLOODS }, (_, i) => floods[i] ?? dark);
   const geometry = new SphereGeometry(1, 32, 16);
   const air = tableTexture();
   const haze = tableTexture();
@@ -341,14 +466,35 @@ export function buildOutdoors(
       cloud: { value: new Color(0, 0, 0) },
       night: { value: new Color(0, 0, 0) },
       cover: { value: 0 },
-      stars: { value: 0 },
-      dark: { value: 0 },
-      floodlight: { value: FLOODLIGHT },
+      lampsOn: { value: 0 },
+      floodAt: { value: flooding.map((flood) => new Vector3(...flood.position)) },
+      floodAim: { value: flooding.map((flood) => new Vector3(...flood.direction).normalize()) },
+      floodCone: {
+        value: flooding.map((flood) => {
+          const { coneCos, penumbraCos } = spotCone(flood.beamCos);
+          return new Vector2(coneCos, penumbraCos);
+        }),
+      },
+      floodLight: {
+        value: flooding.map(
+          (flood) => new Vector3(...intensityColor(flood.color, flood.intensity))
+        ),
+      },
+      beamAt: { value: Array.from({ length: MOST_APRON_BEAMS }, () => new Vector3()) },
+      beamAim: { value: Array.from({ length: MOST_APRON_BEAMS }, () => new Vector3(0, -1, 0)) },
+      beamCone: { value: Array.from({ length: MOST_APRON_BEAMS }, () => new Vector2(1, 1)) },
+      beamLight: { value: Array.from({ length: MOST_APRON_BEAMS }, () => new Vector3()) },
+      beamsLit: { value: 0 },
+      doorway: { value: new Vector4(0, 0, 0, 0) },
       wet: { value: 0 },
       ...falling,
       drift: { value: new Vector2(0, 0) },
-      leadInLight: { value: LEAD_IN_LIGHT },
-      edgeLight: { value: EDGE_LIGHT },
+      leadInLight: {
+        value: new Vector3(...intensityColor(LEAD_IN_LIGHT.toArray() as Rgb, LEAD_IN_INTENSITY)),
+      },
+      edgeLight: {
+        value: new Vector3(...intensityColor(EDGE_LIGHT.toArray() as Rgb, EDGE_INTENSITY)),
+      },
       apron: { value: APRON },
       trees: { value: TREES },
       grass: { value: GRASS },
@@ -378,6 +524,21 @@ export function buildOutdoors(
       // Rain leans with the wind across the picture, up to about 20 degrees.
       falling.slant.value = Math.max(-0.36, Math.min(0.36, air.wind[0] / 25));
     },
+    setBeams: (beams) => {
+      for (let i = 0; i < MOST_APRON_BEAMS; i++) {
+        const beam = beams[i];
+        (uniforms.beamAt?.value as Vector3[])[i]?.set(...(beam?.position ?? [0, 0, 0]));
+        (uniforms.beamAim?.value as Vector3[])[i]
+          ?.set(...(beam?.direction ?? [0, -1, 0]))
+          .normalize();
+        (uniforms.beamCone?.value as Vector2[])[i]?.set(beam?.coneCos ?? 1, beam?.penumbraCos ?? 1);
+        (uniforms.beamLight?.value as Vector3[])[i]?.set(...(beam?.light ?? [0, 0, 0]));
+      }
+      if (uniforms.beamsLit) uniforms.beamsLit.value = Math.min(beams.length, MOST_APRON_BEAMS);
+    },
+    setDoorway: (doorway, open) => {
+      uniforms.doorway?.value.set(doorway.left, doorway.right, doorway.height, open);
+    },
     setTime: (seconds) => {
       falling.time.value = seconds;
       uniforms.drift?.value.set(wind[0] * seconds * CLOUD_DRIFT, wind[1] * seconds * CLOUD_DRIFT);
@@ -391,8 +552,7 @@ export function buildOutdoors(
       uniforms.cloud?.value.copy(sky.cloud);
       uniforms.night?.value.copy(sky.night);
       if (uniforms.cover) uniforms.cover.value = sky.cover;
-      if (uniforms.stars) uniforms.stars.value = sky.stars;
-      if (uniforms.dark) uniforms.dark.value = sky.dark;
+      if (uniforms.lampsOn) uniforms.lampsOn.value = outdoorLampsOn(sky.dark);
       if (uniforms.wet) uniforms.wet.value = wet ? 1 : 0;
     },
     dispose: () => {

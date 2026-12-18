@@ -5,6 +5,7 @@ import { useDrag } from './useDrag';
 
 const TAB_WIDTHS: Partial<Record<import('./types').TabId, number>> = {
   db: 720,
+  '3d': 360,
 };
 
 export function FloatingPanel({

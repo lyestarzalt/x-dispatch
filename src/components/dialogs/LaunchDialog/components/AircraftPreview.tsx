@@ -265,6 +265,8 @@ export function AircraftPreview() {
               <Aircraft3DPreview
                 acfPath={selectedAircraft.path}
                 liveryName={currentLivery.name}
+                aircraftCode={selectedAircraft.icao}
+                aircraftName={selectedAircraft.name}
                 fallback={
                   <LiveryPreview
                     livery={currentLivery}

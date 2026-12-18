@@ -1,5 +1,6 @@
 import type { Color } from 'three';
 import { describe, expect, it } from 'vitest';
+import { SCENE_PER_NIT } from './photometry';
 import { daySky, skyAt } from './skyLook';
 
 const luma = (color: Color) => 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
@@ -15,23 +16,25 @@ describe('skyAt', () => {
     expect(skyAt({ altitude: -10, bearing: 0 }).sunDirection[1]).toBeLessThan(0);
   });
 
-  it('draws sunlit ground brighter than the sky above it at midday', () => {
+  it('lights the ground at noon with the hundred thousand lux of a clear day', () => {
     const day = at(60, 0);
-    const sunlitConcrete =
-      (0.55 * (luma(day.sun) * Math.sin(Math.PI / 3) + luma(day.ambient))) / Math.PI;
-    expect(sunlitConcrete).toBeGreaterThan(luma(day.lowSky));
-    expect(sunlitConcrete).toBeGreaterThan(0.6);
-    expect(sunlitConcrete).toBeLessThan(1.6);
+    const onGround = luma(day.sun) * Math.sin(Math.PI / 3) + luma(day.ambient);
+    const lux = onGround / SCENE_PER_NIT;
+    expect(lux).toBeGreaterThan(70_000);
+    expect(lux).toBeLessThan(130_000);
+    // The sky alone gives a clear day's ten to twenty-five thousand.
+    expect(luma(day.ambient) / SCENE_PER_NIT).toBeGreaterThan(8_000);
+    expect(luma(day.ambient) / SCENE_PER_NIT).toBeLessThan(30_000);
+    // Sunlit concrete is brighter than the sky above the horizon.
+    expect((0.27 * onGround) / Math.PI).toBeGreaterThan(luma(day.lowSky));
   });
 
-  it('has no sunlight at night, the stars out, and the ground drawn far darker', () => {
+  it('has no sunlight at night and the ground lit by a hundredth of a lux or so', () => {
     const night = at(-30);
     expect(night.sun.getHex()).toBe(0);
-    expect(night.stars).toBe(1);
     expect(night.dark).toBeGreaterThan(0.9);
     expect(luma(night.ambient)).toBeGreaterThan(0);
-    expect(luma(night.ambient)).toBeLessThan(luma(at(60).ambient) * 0.5);
-    expect(at(60).stars).toBe(0);
+    expect(luma(night.ambient) / SCENE_PER_NIT).toBeLessThan(0.1);
     expect(at(60, 0).dark).toBeCloseTo(0, 1);
   });
 

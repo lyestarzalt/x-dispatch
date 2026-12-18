@@ -1,7 +1,7 @@
 /** The part of the WebGPU path tracer the app uses; the package ships no types for it. */
 declare module 'three-gpu-pathtracer/webgpu' {
   import type { Camera, Scene } from 'three';
-  import type { WebGPURenderer } from 'three/webgpu';
+  import type { RenderTarget, WebGPURenderer } from 'three/webgpu';
 
   export interface PathTracerProgressEvent {
     type: 'progress';
@@ -28,6 +28,8 @@ declare module 'three-gpu-pathtracer/webgpu' {
     setDenoiser(denoiser: OIDNDenoiser | null): void;
     setScene(scene: Scene, camera: Camera): Promise<void>;
     renderSample(): void;
+    /** Draws the finished picture into a target as linear light, or onto the canvas when null. */
+    renderTo(target: RenderTarget | null, options?: { resize?: boolean }): void;
     addEventListener(type: 'progress', listener: (event: PathTracerProgressEvent) => void): void;
     addEventListener(type: 'complete', listener: () => void): void;
     dispose(): void;

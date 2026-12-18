@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AircraftLight } from '@/types/aircraftModel';
-import { flashAt, glowOf, isStowed, lampCards } from './lampGlow';
+import { flashAt, isStowed, lampBeams, lampCards } from './lampGlow';
 
 const lamp = (given: Partial<AircraftLight>): AircraftLight => ({
   kind: 'landing',
@@ -10,20 +10,6 @@ const lamp = (given: Partial<AircraftLight>): AircraftLight => ({
   direction: [0, 0, -1],
   coneCos: 0.97,
   ...given,
-});
-
-describe('glowOf', () => {
-  it('draws a landing light larger and brighter than a position light', () => {
-    const nav = glowOf(lamp({ kind: 'navigation', intensity: 250 }));
-    const landing = glowOf(lamp({ intensity: 765000 }));
-    expect(landing.radius).toBeGreaterThan(nav.radius * 3);
-    expect(landing.strength).toBeGreaterThan(nav.strength * 3);
-    expect(landing.radius).toBeLessThan(1.2);
-  });
-
-  it('takes a typical figure for a lamp that states none', () => {
-    expect(glowOf(lamp({ intensity: null }))).toEqual(glowOf(lamp({ intensity: 200000 })));
-  });
 });
 
 describe('flashAt', () => {
@@ -42,28 +28,29 @@ describe('flashAt', () => {
 });
 
 describe('lampCards', () => {
-  it('draws a lone lamp as one card, heart and glare', () => {
+  it('draws a lamp as one disc the size of its lens, at the candela it declares', () => {
     const [card, ...rest] = lampCards([lamp({ intensity: 200000 })]);
     expect(rest).toHaveLength(0);
-    expect(card?.heart).toBeGreaterThan(0);
-    expect(card?.glare).toBe(card?.heart);
+    expect(card?.intensity).toBe(200000);
+    expect(card?.radius).toBeCloseTo(0.1);
+    const [nav] = lampCards([lamp({ kind: 'navigation', intensity: 250 })]);
+    expect(nav?.radius).toBeLessThan(card?.radius ?? 0);
   });
 
-  it('keeps every diode of an LED lamp where it is, under one glare for them all', () => {
+  it('takes a typical figure for a lamp that states none', () => {
+    expect(lampCards([lamp({ intensity: null })])[0]?.intensity).toBe(200000);
+  });
+
+  it('keeps every diode of an LED lamp where it is, each at its own candela', () => {
     const diodes = [0, 0.04, 0.08].map((x) => lamp({ position: [x, 0, 0] }));
     const cards = lampCards([...diodes, lamp({ position: [4, 0, 0] })]);
-    expect(cards).toHaveLength(5);
-    expect(cards.slice(0, 3).map((card) => [card.position[0], card.glare])).toEqual([
-      [0, 0],
-      [0.04, 0],
-      [0.08, 0],
+    expect(cards).toHaveLength(4);
+    expect(cards.slice(0, 3).map((card) => [card.position[0], card.intensity])).toEqual([
+      [0, 20000],
+      [0.04, 20000],
+      [0.08, 20000],
     ]);
-    const glare = cards[3];
-    expect(glare?.heart).toBe(0);
-    expect(glare?.position[0]).toBeCloseTo(0.04);
-    // The glare of 60 000 cd, not three times that of 20 000 cd.
-    expect(glare?.glare).toBe(glowOf(lamp({ intensity: 60000 })).strength);
-    expect(cards[4]?.glare).toBeGreaterThan(0);
+    expect(cards[0]?.radius).toBeLessThan(cards[3]?.radius ?? 0);
   });
 
   it('keeps apart lamps of different kinds or aims that share a housing', () => {
@@ -74,7 +61,26 @@ describe('lampCards', () => {
       lamp({ direction: null, coneCos: -1 }),
     ]);
     expect(cards).toHaveLength(4);
-    expect(cards.every((card) => card.heart > 0 && card.glare > 0)).toBe(true);
+  });
+});
+
+describe('lampBeams', () => {
+  it('gives an LED lamp one beam, its diodes together, from their middle', () => {
+    const diodes = [0, 0.04, 0.08].map((x) => lamp({ position: [x, 0, 0] }));
+    const [beam, ...rest] = lampBeams(diodes);
+    expect(rest).toHaveLength(0);
+    expect(beam?.intensity).toBe(60000);
+    expect(beam?.position[0]).toBeCloseTo(0.04);
+  });
+
+  it('throws beams from landing and taxi lamps only, the strongest first', () => {
+    const beams = lampBeams([
+      lamp({ kind: 'taxi', intensity: 50000, position: [5, 0, 0] }),
+      lamp({ kind: 'navigation', intensity: 250, position: [9, 0, 0] }),
+      lamp({ intensity: 765000, position: [-5, 0, 0] }),
+      lamp({ direction: null, coneCos: -1, position: [0, 3, 0] }),
+    ]);
+    expect(beams.map((beam) => beam.intensity)).toEqual([765000, 50000]);
   });
 });
 
