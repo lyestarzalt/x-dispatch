@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronsDownUp,
   ChevronsUpDown,
+  FileUp,
   Link2,
   RotateCcw,
   Route,
@@ -10,7 +11,12 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { useIsRemoteClient } from '@/hooks/useIsRemoteClient';
+import { importFmsFile } from '@/lib/flightplan/importFms';
 import { cn } from '@/lib/utils/helpers';
+import { toastError } from '@/lib/utils/toastError';
+import { trackEvent } from '@/queries';
+import { useAirportsListQuery } from '@/queries/useAirportsListQuery';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
 
 interface PlannerHeaderProps {
@@ -19,7 +25,7 @@ interface PlannerHeaderProps {
   shareLink: string | null;
 }
 
-/** Title row: share link, new plan or undo, half or full height, collapse, close. */
+/** Title row: open a .fms file, share link, new plan or undo, half or full height, collapse, close. */
 export function PlannerHeader({ hidden, shareLink }: PlannerHeaderProps) {
   const { t } = useTranslation();
   const close = usePlanBuilderStore((s) => s.close);
@@ -32,6 +38,23 @@ export function PlannerHeader({ hidden, shareLink }: PlannerHeaderProps) {
   const departure = usePlanBuilderStore((s) => s.departure);
   const arrival = usePlanBuilderStore((s) => s.arrival);
   const routeText = usePlanBuilderStore((s) => s.routeText);
+
+  const isRemoteClient = useIsRemoteClient();
+  const { data: airports = [] } = useAirportsListQuery();
+
+  // An X-Plane .fms file opens as this planner's plan, to fly or to edit.
+  const handleOpenFile = async () => {
+    const result = await window.flightPlanAPI.openFile();
+    if (!result) return;
+    const loaded = importFmsFile(result.content, airports);
+    trackEvent('flight_plan_file_loaded', { success: loaded });
+    if (!loaded)
+      toastError(
+        'flight_plan',
+        { action: 'load_plan_file', cause: 'unreadable' },
+        t('toolbar.loadPlanFailed')
+      );
+  };
 
   const handleCopyLink = async () => {
     if (!shareLink) return;
@@ -53,6 +76,19 @@ export function PlannerHeader({ hidden, shareLink }: PlannerHeaderProps) {
           <span className="truncate text-sm font-medium">{t('planBuilder.title')}</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {/* The file dialog opens on the PC, so a tablet is not offered it. */}
+          {!isRemoteClient && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground hover:text-foreground"
+              onClick={handleOpenFile}
+              tooltip={t('toolbar.tooltips.loadPlan')}
+              aria-label={t('toolbar.tooltips.loadPlan')}
+            >
+              <FileUp className="h-4 w-4" />
+            </Button>
+          )}
           {/* In the header: the row under the route has no room left beside its status. */}
           <Button
             variant="ghost"

@@ -4,11 +4,13 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useUnits } from '@/hooks/useUnits';
 import { formatLevel } from '@/lib/flightplan/builder/formatLevel';
+import { transitionLevelDigits } from '@/lib/simbrief/ofp';
 import { parseStepClimbs } from '@/lib/simbrief/stepClimbs';
 import { type Feet, metersToFeet } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
 import type { Knots } from '@/lib/utils/units';
 import type { SimBriefOFP } from '@/types/simbrief';
+import { PerformanceCalculator } from './PerformanceCalculator';
 
 interface PerformanceTabProps {
   data: SimBriefOFP;
@@ -329,7 +331,7 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
               </p>
               <p className="font-mono text-lg font-bold">
                 {t('simbriefDialog.performance.flightLevel', {
-                  value: destination.trans_level || '—',
+                  value: transitionLevelDigits(destination.trans_level) || '—',
                 })}
               </p>
             </div>
@@ -337,6 +339,7 @@ export function PerformanceTab({ data }: PerformanceTabProps) {
           </div>
         </div>
       </div>
+      <PerformanceCalculator data={data} />
     </div>
   );
 }

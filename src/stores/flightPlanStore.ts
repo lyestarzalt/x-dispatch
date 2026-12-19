@@ -48,6 +48,7 @@ interface FlightPlanState {
   simbriefPilotIdOverride: string | null;
   /** A link opened the dialog: fetch as soon as it mounts, once. */
   simbriefAutoFetch: boolean;
+  /** Open on the import-or-create choice even when a briefing is loaded. */
 
   // Actions
   setDeparture: (endpoint: FlightPlanEndpoint | null) => void;
@@ -182,7 +183,11 @@ export const useFlightPlanStore = create<FlightPlanState>((set, get) => ({
   clearSimbriefAutoFetch: () => set({ simbriefAutoFetch: false }),
 
   closeSimbriefDialog: () =>
-    set({ simbriefDialogOpen: false, simbriefPilotIdOverride: null, simbriefAutoFetch: false }),
+    set({
+      simbriefDialogOpen: false,
+      simbriefPilotIdOverride: null,
+      simbriefAutoFetch: false,
+    }),
 
   getChips: () => {
     const { fmsData } = get();

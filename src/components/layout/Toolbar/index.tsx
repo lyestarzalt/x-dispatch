@@ -1,10 +1,11 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
   ChevronDown,
   CloudDownload,
   Compass,
+  FilePlus2,
   FileUp,
   Layers,
   MapPin,
@@ -24,16 +25,16 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsRemoteClient } from '@/hooks/useIsRemoteClient';
-import { importFmsFile } from '@/lib/flightplan/importFms';
 import { cn } from '@/lib/utils/helpers';
-import { toastError } from '@/lib/utils/toastError';
 import type { Airport } from '@/lib/xplaneServices/dataService';
-import { trackEvent, useNavDataCounts } from '@/queries';
+import { useNavDataCounts } from '@/queries';
 import { useIvaoQuery } from '@/queries/useIvaoQuery';
 import { useVatsimQuery } from '@/queries/useVatsimQuery';
 import { useAppStore } from '@/stores/appStore';
@@ -116,6 +117,7 @@ function Toolbar({
   const simbriefOpen = useFlightPlanStore((s) => s.simbriefDialogOpen);
   const openPlanBuilder = usePlanBuilderStore((s) => s.open);
   const planBuilderOpen = usePlanBuilderStore((s) => s.isOpen);
+  const openSimbriefPane = usePlanBuilderStore((s) => s.setSimbriefPane);
   const openSimbriefDialog = useFlightPlanStore((s) => s.openSimbriefDialog);
   const closeSimbriefDialog = useFlightPlanStore((s) => s.closeSimbriefDialog);
 
@@ -126,19 +128,6 @@ function Toolbar({
   const ivaoPilotCount = ivaoData?.clients.pilots.length;
 
   const navDataCounts = useNavDataCounts();
-
-  const handleLoadFlightPlan = useCallback(async () => {
-    const result = await window.flightPlanAPI.openFile();
-    if (!result) return;
-    const loaded = importFmsFile(result.content, airports);
-    trackEvent('flight_plan_file_loaded', { success: loaded });
-    if (!loaded)
-      toastError(
-        'flight_plan',
-        { action: 'load_plan_file', cause: 'unreadable' },
-        t('toolbar.loadPlanFailed')
-      );
-  }, [airports, t]);
 
   const totalNavItems = navDataCounts.navaids + navDataCounts.ils + navDataCounts.airspaces;
 
@@ -206,20 +195,27 @@ function Toolbar({
                   <Route className="mr-2 h-4 w-4" />
                   {t('toolbar.planFlight')}
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={handleLoadFlightPlan}
-                  disabled={isRemoteClient}
-                  className={cn(fmsData && !simbriefData && 'text-info')}
-                >
-                  <FileUp className="mr-2 h-4 w-4" />
-                  {t('toolbar.loadPlan')}
-                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>SimBrief</DropdownMenuLabel>
+                {/* Made from the plan, in the planner's SimBrief pane; the sign-in is on the PC. */}
+                {!isRemoteClient && (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      openPlanBuilder();
+                      onActivatePlanner();
+                      openSimbriefPane(true);
+                    }}
+                  >
+                    <FilePlus2 className="mr-2 h-4 w-4" />
+                    {t('toolbar.simbriefNew')}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   onClick={() => openSimbriefDialog()}
                   className={cn(simbriefData && 'text-info')}
                 >
                   <CloudDownload className="mr-2 h-4 w-4" />
-                  SimBrief
+                  {t('toolbar.simbriefImport')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

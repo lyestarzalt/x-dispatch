@@ -1,0 +1,152 @@
+[
+  {
+    "aircraft_id": "A320",
+    "aircraft_icao": "A320",
+    "aircraft_name": "A320-200",
+    "aircraft_engines": "CFM56-5B4/P",
+    "aircraft_passengers": 180,
+    "aircraft_mtow_lbs": 171961,
+    "aircraft_mtow_kgs": 78000,
+    "aircraft_ceiling": 39000,
+    "aircraft_profiles_cruise": ["CI", "M74", "M76", "M78", "M80", "LRC"],
+    "aircraft_default_cruise": "CI",
+    "aircraft_max_costindex": 100,
+    "stats_popularity": 13.4,
+    "airframes": [
+      {
+        "airframe_internal_id": "A320",
+        "airframe_base_type": "A320",
+        "airframe_icao": "A320",
+        "airframe_name": "A320-200",
+        "airframe_engines": "CFM56-5B4/P",
+        "airframe_registration": "N320SB",
+        "airframe_passengers": 180,
+        "airframe_comments": "Default"
+      },
+      {
+        "airframe_internal_id": "80_1709125568637",
+        "airframe_base_type": "A320",
+        "airframe_icao": "A320",
+        "airframe_name": "A320-214",
+        "airframe_engines": "CFM56-5B4/P",
+        "airframe_registration": "G-FENX",
+        "airframe_passengers": 180,
+        "airframe_comments": "Fenix Simulations (MSFS) - A320 CFM"
+      },
+      {
+        "airframe_internal_id": "323617_1758458370325",
+        "airframe_base_type": "A320",
+        "airframe_icao": "A320",
+        "airframe_name": "A320-214",
+        "airframe_engines": "CFM56-5B4",
+        "airframe_registration": "C-GTLT",
+        "airframe_passengers": 188,
+        "airframe_comments": "ToLiss (X-Plane) - CFM56-5B4 [credit: Rodeo314]"
+      }
+    ]
+  },
+  {
+    "aircraft_id": "B738",
+    "aircraft_icao": "B738",
+    "aircraft_name": "B737-800",
+    "aircraft_engines": "CFM56-7B26",
+    "aircraft_passengers": 184,
+    "aircraft_mtow_lbs": 174200,
+    "aircraft_mtow_kgs": 79016,
+    "aircraft_ceiling": 41000,
+    "aircraft_profiles_cruise": ["CI", "M76", "M78", "M79", "M80", "LRC"],
+    "aircraft_default_cruise": "CI",
+    "aircraft_max_costindex": 500,
+    "stats_popularity": 9.05,
+    "airframes": [
+      {
+        "airframe_internal_id": "B738",
+        "airframe_base_type": "B738",
+        "airframe_icao": "B738",
+        "airframe_name": "B737-800",
+        "airframe_engines": "CFM56-7B26",
+        "airframe_registration": "N806SB",
+        "airframe_passengers": 184,
+        "airframe_comments": "Default"
+      }
+    ]
+  },
+  {
+    "aircraft_id": "BBJ2",
+    "aircraft_icao": "B738",
+    "aircraft_name": "B737 BBJ2",
+    "aircraft_engines": "CFM56-7B27",
+    "aircraft_passengers": 63,
+    "aircraft_mtow_lbs": 174200,
+    "aircraft_mtow_kgs": 79016,
+    "aircraft_ceiling": 41000,
+    "aircraft_profiles_cruise": ["CI", "M76", "M78", "M79", "M80", "LRC"],
+    "aircraft_default_cruise": "CI",
+    "aircraft_max_costindex": 500,
+    "stats_popularity": 0.15,
+    "airframes": [
+      {
+        "airframe_internal_id": "BBJ2",
+        "airframe_base_type": "BBJ2",
+        "airframe_icao": "B738",
+        "airframe_name": "B737 BBJ2",
+        "airframe_engines": "CFM56-7B27",
+        "airframe_registration": "N800SB",
+        "airframe_passengers": 63,
+        "airframe_comments": "Default"
+      }
+    ]
+  },
+  {
+    "aircraft_id": "B77W",
+    "aircraft_icao": "B77W",
+    "aircraft_name": "B777-300ER",
+    "aircraft_engines": "GE90-115BL2",
+    "aircraft_passengers": 386,
+    "aircraft_mtow_lbs": 775000,
+    "aircraft_mtow_kgs": 351534,
+    "aircraft_ceiling": 43000,
+    "aircraft_profiles_cruise": ["CI", "M82", "M83", "M84", "M85", "M86", "LRC"],
+    "aircraft_default_cruise": "CI",
+    "aircraft_max_costindex": 999,
+    "stats_popularity": 3.94,
+    "airframes": [
+      {
+        "airframe_internal_id": "B77W",
+        "airframe_base_type": "B77W",
+        "airframe_icao": "B77W",
+        "airframe_name": "B777-300ER",
+        "airframe_engines": "GE90-115BL2",
+        "airframe_registration": "N713SB",
+        "airframe_passengers": 386,
+        "airframe_comments": "Default"
+      }
+    ]
+  },
+  {
+    "aircraft_id": "C172",
+    "aircraft_icao": "C172",
+    "aircraft_name": "Cessna 172R",
+    "aircraft_engines": "IO-360-L2A",
+    "aircraft_passengers": 3,
+    "aircraft_mtow_lbs": 2450,
+    "aircraft_mtow_kgs": 1111,
+    "aircraft_ceiling": 12000,
+    "aircraft_profiles_cruise": ["2200RPM", "2000RPM", "2100RPM", "2300RPM", "2350RPM"],
+    "aircraft_default_cruise": "2200RPM",
+    "aircraft_max_costindex": false,
+    "stats_popularity": 0.53,
+    "airframes": [
+      {
+        "airframe_internal_id": "C172",
+        "airframe_base_type": "C172",
+        "airframe_icao": "C172",
+        "airframe_name": "Cessna 172R",
+        "airframe_engines": "IO-360-L2A",
+        "airframe_registration": "N172SB",
+        "airframe_passengers": 3,
+        "airframe_comments": "Default"
+      }
+    ]
+  }
+]
