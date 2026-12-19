@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Opening a .fms file is now a button in the planner's header instead of an entry in the Flight Plan menu.** The menu keeps Plan a flight and the two SimBrief entries, New OFP and Import an OFP.
 - **The 3D preview now opens from a View in 3D button on the aircraft picture instead of a small Picture / 3D switch, and almost at once instead of after three seconds or more.**
 - **The 3D preview now lights the scene at real light levels instead of boosted ones.** Daylight, lamps and aircraft lights have their real brightness, light bounces round the hall, and each hangar lamp throws its own shadow.
-- **The 3D preview's camera now exposes for the aircraft instead of averaging the whole frame.** The aircraft stays visible against daylight in the open door.
+- **The 3D preview's brightness is now set by the light on the aircraft instead of by the whole picture.** White aircraft look white, dark ones dark, and zooming no longer changes it.
 - **The hangar and apron in the 3D preview now use X-Plane's own concrete and a pale sealed floor instead of drawn patterns, and the hangar shows its walls and roof from outside.**
 - **Airliners now open seen from the apron in the 3D preview instead of through a wide lens inside the hangar.**
 - **High detail in the 3D preview now shows liveries at 4096 pixels instead of 2048.** Sharper paint close up, for four times the graphics memory.
@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **SimBrief transition level no longer shown as FL07600.** SimBrief gives it in feet, so 7,600 ft now reads FL076 in the briefing.
+- **Depth of field no longer shows doubled outlines in close-ups in the 3D preview.** The blurred parts keep smoothing for a few seconds after the camera stops.
 - **The 3D preview no longer stutters in High detail while you turn the camera.**
 - **Ray-traced pictures no longer come out grey and grainy with the hangar door shut, or dark and smeared with it open.**
 - **Daylight no longer leaks into the hangar in the 3D preview.** Gaps under the walls and between the door leaves showed as white streaks.

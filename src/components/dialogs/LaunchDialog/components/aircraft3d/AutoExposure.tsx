@@ -2,9 +2,10 @@ import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { BloomEffect } from 'postprocessing';
 import {
+  Color,
   HalfFloatType,
   type Object3D,
-  type PerspectiveCamera,
+  PerspectiveCamera,
   Quaternion,
   ShaderMaterial,
   type Texture,
@@ -13,12 +14,20 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import type { Milliseconds } from '@/types/units';
-import { hideSurfaces } from './hallLight';
-import { adapt, pixelLuminances, settledExposure, subjectWeights } from './metering';
+import type { Degrees, Meters, Milliseconds } from '@/types/units';
+import { hideSurfacesExcept } from './hallLight';
+import {
+  adapt,
+  createGreyCard,
+  distanceToSeeWhole,
+  drawnLuminances,
+  meanOf,
+  pixelLuminances,
+  settledExposure,
+} from './metering';
 
 /** The meter's views of one reading: the picture, the picture without its subject, the lens's glare. */
-const BANDS = 3;
+const BANDS = 2;
 /** Draws the glare pass's picture, at the strength the view adds it with, into the meter's own. */
 function createGlareCopy(): {
   draw: (renderer: WebGLRenderer, lens: BloomEffect | null) => void;
@@ -62,7 +71,9 @@ function createGlareCopy(): {
   };
 }
 /** Height of the meter's small view of the picture, in pixels; its width follows the canvas. */
-const METER_PX = 32;
+const METER_PX = 128;
+/** The lens the meter looks at the whole subject through. */
+const METER_FIELD_OF_VIEW: Degrees = 30;
 /**
  * A reading costs a small view of the scene and a fetch from the graphics card, which holds the
  * window up until the card has caught up: at most one this often. The exposure still moves on
@@ -77,11 +88,48 @@ const TURNED_RAD = 0.15;
 const AT_REST_M = 0.01;
 const AT_REST_RAD = 0.001;
 
+/** The ball a subject fits in, and the point the camera turns about. */
+interface SubjectBall {
+  centre: Vector3;
+  radius: Meters;
+  turnsAbout: Vector3;
+}
+
+/**
+ * Stands the meter's camera where it sees the whole of the subject, on the side of it that
+ * `camera` is on. `towards` is scratch space.
+ */
+function lookAtWhole(
+  meter: PerspectiveCamera,
+  camera: PerspectiveCamera,
+  around: SubjectBall,
+  aspect: number,
+  towards: Vector3
+): void {
+  const distance = distanceToSeeWhole(around.radius, METER_FIELD_OF_VIEW, aspect);
+  towards.copy(camera.position).sub(around.turnsAbout);
+  if (towards.lengthSq() === 0) towards.set(0, 0, 1);
+  meter.position.copy(around.centre).addScaledVector(towards.normalize(), distance);
+  meter.lookAt(around.centre);
+  meter.aspect = aspect;
+  meter.near = Math.max(0.05, distance - around.radius);
+  meter.far = distance + around.radius;
+  meter.layers.mask = camera.layers.mask;
+  meter.updateProjectionMatrix();
+  meter.updateMatrixWorld();
+}
+
 interface AutoExposureProps {
   /** Set when the light changed (a door, a lamp, the hour): the scene is metered again. */
   dueRef: RefObject<boolean>;
-  /** What the picture is of: the meter reads mostly off it (see `subjectWeights`). */
+  /** What the picture is of: the meter reads the light falling on it. */
   subject: Object3D | null;
+  /**
+   * The ball the subject fits in, its middle and its radius, and the point the camera turns
+   * about: the side the subject is metered from is the camera's side of that point, which stays
+   * the same as the camera comes closer.
+   */
+  around: SubjectBall;
   /**
    * The view's glare pass: what the lens scatters over the picture reaches the sensor too, so the
    * meter reads its last picture along with the scene (see `meteredLuminance`).
@@ -92,14 +140,16 @@ interface AutoExposureProps {
 }
 
 /**
- * The camera's automatic exposure: it meters what the camera sees, through the same lens, with
- * the aircraft counting most wherever it is in the frame (see `subjectWeights`: it is what the
- * picture is of), and brings that reading to middle grey (see `settledExposure`), adapting over a moment as
- * an eye does. Every light in the scene is in its real figure (see `photometry`), so this is the one
- * place the picture's brightness is set: a hall lit by its lamps, the same hall with the door
- * open on daylight, and the apron at noon or at night each come out as a camera would take them.
+ * The camera's automatic exposure, metered as a photographer does with a grey card and not off
+ * the picture: it reads the light falling on the aircraft, all of it, seen from the side the
+ * camera is on, adds what the lens's own glare lays over the picture, and brings a grey card in
+ * that light to middle grey (see `settledExposure`), adapting over a moment as an eye does.
+ * Reading the light and not the surfaces keeps each as bright as it is: a white airliner comes
+ * out white and a dark one dark. Reading the whole aircraft and not the frame keeps the exposure
+ * where it is when the camera only comes closer. Every light in the scene is in its real figure
+ * (see `photometry`), so this is the one place the picture's brightness is set.
  */
-export function AutoExposure({ dueRef, subject, glare, onChanged }: AutoExposureProps) {
+export function AutoExposure({ dueRef, subject, around, glare, onChanged }: AutoExposureProps) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const meter = useMemo(() => {
@@ -118,13 +168,18 @@ export function AutoExposure({ dueRef, subject, glare, onChanged }: AutoExposure
     };
   }, []);
   const glareCopy = useMemo(() => createGlareCopy(), []);
+  const card = useMemo(() => createGreyCard(), []);
+  const meterCamera = useMemo(() => new PerspectiveCamera(METER_FIELD_OF_VIEW), []);
+  const cleared = useMemo(() => new Color(), []);
+  const towards = useMemo(() => new Vector3(), []);
   useEffect(
     () => () => {
+      card.dispose();
       meter.dispose();
       glareCopy.dispose();
       gl.toneMappingExposure = 1;
     },
-    [meter, glareCopy, gl]
+    [card, meter, glareCopy, gl]
   );
   const goal = useRef<number | null>(null);
   const lastReading = useRef({
@@ -179,30 +234,45 @@ export function AutoExposure({ dueRef, subject, glare, onChanged }: AutoExposure
       // each was most of what made the view stutter while the hall's light settled.
       const first = goal.current === null;
       const both = pixels.current;
-      const with_ = both.subarray(0, count);
-      const without = both.subarray(count, 2 * count);
-      const scattered = both.subarray(2 * count);
+      const onCard = both.subarray(0, count);
+      const scattered = both.subarray(count);
       const settle = () => {
-        goal.current = settledExposure(
-          pixelLuminances([with_]),
-          subjectWeights(pixelLuminances([with_]), pixelLuminances([without])),
-          pixelLuminances([scattered])
-        );
+        const lit = drawnLuminances(onCard);
+        if (lit.length > 0) {
+          goal.current = settledExposure(lit, meanOf(pixelLuminances([scattered])));
+        }
       };
+      // The whole subject, alone, from the side the camera is on: nothing stands in the way,
+      // and how much of it the picture itself shows makes no difference.
+      let eye = camera;
+      let showAgain = () => {};
+      if (subject) {
+        lookAtWhole(meterCamera, camera, around, width / METER_PX, towards);
+        showAgain = hideSurfacesExcept(scene, subject);
+        eye = meterCamera;
+      }
       const drawing = renderer.getRenderTarget();
-      band(0);
-      renderer.render(scene, camera);
-      // The same view without the subject shows which pixels are its own. Its shadows stay
-      // where they are: no shadow map is drawn again for this.
+      const clearedTo = renderer.getClearAlpha();
+      renderer.getClearColor(cleared);
+      // Its shadows stay where they are: no shadow map is drawn again for this.
       const shadowsFollowed = renderer.shadowMap.autoUpdate;
       renderer.shadowMap.autoUpdate = false;
-      const showAgain = hideSurfaces([subject]);
-      band(1);
-      renderer.render(scene, camera);
-      showAgain();
+      const background = scene.background;
+      const overridden = scene.overrideMaterial;
+      // A grey card for every surface shows the light on each; nothing is painted behind.
+      scene.overrideMaterial = card;
+      scene.background = null;
+      renderer.setClearColor(0x000000, 0);
+      band(0);
+      renderer.clear();
+      renderer.render(scene, eye);
+      renderer.setClearColor(cleared, clearedTo);
+      scene.background = background;
+      scene.overrideMaterial = overridden;
       renderer.shadowMap.autoUpdate = shadowsFollowed;
+      showAgain();
       // The glare of the last frame drawn: none before the first, so that one is metered again.
-      band(2);
+      band(1);
       glareCopy.draw(renderer, glare.current);
       const area = [meter, 0, 0, width, BANDS * METER_PX, both] as const;
       const fetched = first
