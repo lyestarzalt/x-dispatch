@@ -18,7 +18,7 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { DDSLoader } from 'three/examples/jsm/loaders/DDSLoader.js';
-import type { AircraftModel, AircraftModelTexture } from '@/types/aircraftModel';
+import type { AircraftModel, AircraftModelTexture, TextureChannel } from '@/types/aircraftModel';
 import { lightFromHall } from './hallLight';
 import { aimReflectionsAtRoom } from './roomReflections';
 import { spotCoordsPerPixel } from './spotCoordsPerPixel';
@@ -75,6 +75,19 @@ export interface BuiltAircraft {
   dispose: () => void;
 }
 
+/**
+ * The width and height a PNG declares in its header (the IHDR chunk, which always comes first);
+ * null for anything that does not start as a PNG does.
+ */
+export function pngSize(data: Uint8Array): { width: number; height: number } | null {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (data.length < 24 || signature.some((byte, i) => data[i] !== byte)) return null;
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const width = view.getUint32(16);
+  const height = view.getUint32(20);
+  return width > 0 && height > 0 ? { width, height } : null;
+}
+
 async function decodePng(data: Uint8Array): Promise<Texture> {
   const blob = new Blob([data as BlobPart], { type: 'image/png' });
   const options: ImageBitmapOptions = {
@@ -82,18 +95,20 @@ async function decodePng(data: Uint8Array): Promise<Texture> {
     premultiplyAlpha: 'none',
     colorSpaceConversion: 'none',
   };
-  let bitmap = await createImageBitmap(blob, options);
-  const longSide = Math.max(bitmap.width, bitmap.height);
-  if (longSide > MAX_PNG_PX) {
-    const resizeWidth = Math.round((bitmap.width * MAX_PNG_PX) / longSide);
-    const resizeHeight = Math.round((bitmap.height * MAX_PNG_PX) / longSide);
-    bitmap.close();
+  // The size is read from the file's header, so a picture too large is decoded once, straight
+  // to the size it is kept at, and not once to be measured and again to be made smaller.
+  const size = pngSize(data);
+  const longSide = size ? Math.max(size.width, size.height) : 0;
+  let bitmap: ImageBitmap;
+  if (size && longSide > MAX_PNG_PX) {
     bitmap = await createImageBitmap(blob, {
       ...options,
-      resizeWidth,
-      resizeHeight,
+      resizeWidth: Math.round((size.width * MAX_PNG_PX) / longSide),
+      resizeHeight: Math.round((size.height * MAX_PNG_PX) / longSide),
       resizeQuality: 'high',
     });
+  } else {
+    bitmap = await createImageBitmap(blob, options);
   }
   const texture = new Texture(bitmap);
   texture.flipY = false; // flipped while decoding
@@ -138,19 +153,23 @@ export async function decodeTexture(
  * whatever reads the material without running its shader (see `createTracedMaterials`).
  */
 export const XPLANE_PACKING = 'xplanePacking';
+type Channel = TextureChannel['channel'];
 export interface XPlanePacking {
-  /** Blue is metalness. */
-  metalness: boolean;
+  /** The channel of the material's `roughnessMap` that holds gloss; null without one. */
+  gloss: Channel | null;
+  /** The channel of its `metalnessMap` that holds metalness; null without one. */
+  metalness: Channel | null;
   /** Gloss shows as a coat of lacquer. */
   lacquer: boolean;
 }
 
 /**
- * X-Plane packs its normal map differently from three.js: red and green are the normal's X and Y
- * (Z is rebuilt), alpha is gloss, and blue is metalness when the OBJ says `NORMAL_METALNESS`.
+ * X-Plane packs its maps differently from three.js: red and green of the normal map are the
+ * normal's X and Y (Z is rebuilt), and gloss and metalness sit in the channels the object's
+ * texture lines give them (see `Obj8Surface`), in the normal map itself or in a map of their own.
  */
-const XPLANE_NORMAL_PACKING: ShaderPatch = {
-  name: 'xplane-normal-packing-lacquer',
+const xplanePacking = (gloss: Channel | null, metalness: Channel | null): ShaderPatch => ({
+  name: `xplane-packing-${gloss ?? 'none'}-${metalness ?? 'none'}`,
   apply: (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -162,17 +181,28 @@ const XPLANE_NORMAL_PACKING: ShaderPatch = {
       )
       .replace(
         '#include <roughnessmap_fragment>',
-        ShaderChunk.roughnessmap_fragment.replace('texelRoughness.g', '( 1.0 - texelRoughness.a )')
+        ShaderChunk.roughnessmap_fragment.replace(
+          'texelRoughness.g',
+          `( 1.0 - texelRoughness.${gloss ?? 'g'} )`
+        )
       )
       .replace(
-        '#include <lights_physical_fragment>',
-        ShaderChunk.lights_physical_fragment.replace(
-          'material.clearcoat = clearcoat;',
-          `material.clearcoat = clearcoat * smoothstep( ${LACQUER_FROM_GLOSS[0].toFixed(2)}, ${LACQUER_FROM_GLOSS[1].toFixed(2)}, texelRoughness.a ) * ( 1.0 - metalnessFactor );`
+        '#include <metalnessmap_fragment>',
+        ShaderChunk.metalnessmap_fragment.replace(
+          'texelMetalness.b',
+          `texelMetalness.${metalness ?? 'b'}`
         )
       );
+    if (!gloss) return;
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <lights_physical_fragment>',
+      ShaderChunk.lights_physical_fragment.replace(
+        'material.clearcoat = clearcoat;',
+        `material.clearcoat = clearcoat * smoothstep( ${LACQUER_FROM_GLOSS[0].toFixed(2)}, ${LACQUER_FROM_GLOSS[1].toFixed(2)}, texelRoughness.${gloss} ) * ( 1.0 - metalnessFactor );`
+      )
+    );
   },
-};
+});
 
 const CABIN_GLSL = `vec3( ${CABIN.r.toFixed(4)}, ${CABIN.g.toFixed(4)}, ${CABIN.b.toFixed(4)} )`;
 /** Lays the glass texture's tint over the cabin colour by its alpha, and makes the pane opaque. */
@@ -212,39 +242,57 @@ export async function buildAircraft(
     return pending;
   };
 
+  // Every picture is set decoding before any is waited for: the browser decodes them off this
+  // thread, several at once, and one after another they took most of the wait for the aircraft.
   for (const part of model.parts) {
-    const [map, normalMap] = await Promise.all([
+    void texture(part.texture, true);
+    void texture(part.normalMap, false);
+    void texture(part.gloss?.texture ?? null, false);
+    void texture(part.metalness?.texture ?? null, false);
+  }
+
+  for (const part of model.parts) {
+    const [map, normalMap, glossMap, metalnessMap] = await Promise.all([
       texture(part.texture, true),
       texture(part.normalMap, false),
+      texture(part.gloss?.texture ?? null, false),
+      texture(part.metalness?.texture ?? null, false),
     ]);
+    const gloss = !part.glass && glossMap ? (part.gloss?.channel ?? null) : null;
+    const metalness = !part.glass && metalnessMap ? (part.metalness?.channel ?? null) : null;
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(part.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(part.normals, 3));
     geometry.setAttribute('uv', new BufferAttribute(part.uvs, 2));
     const material = new MeshPhysicalMaterial({
       ior: part.glass ? IOR_GLASS : IOR_PAINT,
-      specularIntensity: part.glass || normalMap ? 1 : 0,
+      specularIntensity: part.glass || gloss ? 1 : 0,
       map,
       color: map ? 0xffffff : part.glass ? CABIN : 0x888888,
-      roughness: part.glass ? GLASS_ROUGHNESS : normalMap ? 1 : 0.6,
-      metalness: !part.glass && normalMap && part.normalMetalness ? 1 : 0,
+      roughness: part.glass ? GLASS_ROUGHNESS : gloss ? 1 : 0.6,
+      metalness: metalness ? 1 : 0,
       side: part.doubleSided ? DoubleSide : FrontSide,
       alphaTest: part.glass ? 0 : 0.5,
+      // Draped triangles lie under whatever shares their height; `ATTR_poly_os` ones over it.
+      polygonOffset: Boolean(part.layer),
+      polygonOffsetFactor: -(part.layer ?? 0),
+      polygonOffsetUnits: -(part.layer ?? 0),
     });
     const patches: ShaderPatch[] = [SPOT_COORDS_PER_PIXEL, HALL_LIGHT];
     if (part.glass && map) patches.push(GLASS_TINT);
-    if (normalMap && !part.glass) {
+    if (!part.glass && (normalMap || gloss || metalness)) {
       material.normalMap = normalMap;
-      material.roughnessMap = normalMap;
-      if (lacquer) {
+      if (gloss) material.roughnessMap = glossMap;
+      if (gloss && lacquer) {
         material.clearcoat = 1;
         material.clearcoatRoughness = LACQUER_ROUGHNESS;
       }
-      if (part.normalMetalness) material.metalnessMap = normalMap;
-      patches.push(XPLANE_NORMAL_PACKING);
+      if (metalness) material.metalnessMap = metalnessMap;
+      patches.push(xplanePacking(gloss, metalness));
       material.userData[XPLANE_PACKING] = {
-        metalness: part.normalMetalness,
-        lacquer,
+        gloss,
+        metalness,
+        lacquer: lacquer && gloss !== null,
       } satisfies XPlanePacking;
     }
     if (roomReflections) patches.push(ROOM_REFLECTIONS);

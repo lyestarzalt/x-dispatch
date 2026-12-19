@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseObj8 } from './obj8';
+import { OBJ8_LEFT_OUT, parseObj8 } from './obj8';
 
 /** A one-triangle OBJ8 with the given lines between the index table and the draw. */
 function obj(body: string[], header: string[] = []): string {
@@ -35,9 +35,97 @@ describe('parseObj8', () => {
     expect(header).toEqual({
       texture: 'paint.png',
       normal: 'paint_NML.png',
-      normalMetalness: true,
+      gloss: { file: 'paint_NML.png', channel: 'a' },
+      metalness: { file: 'paint_NML.png', channel: 'b' },
       glass: true,
+      draped: null,
     });
+  });
+
+  // The Airbus A330-300's fuselage (A330_trent_700.obj) names its maps X-Plane 12's way.
+  it("reads X-Plane 12's TEXTURE_MAP lines: gloss in green, the material in red", () => {
+    const { header } = parseObj8(
+      obj(
+        ['TRIS 0 3'],
+        [
+          'TEXTURE_MAP normal\tA330_trent_700_NRM.png',
+          'TEXTURE_MAP material_gloss\tA330_trent_700_MAT.png',
+          'NORMAL_METALNESS',
+        ]
+      )
+    );
+    expect(header.normal).toBe('A330_trent_700_NRM.png');
+    expect(header.gloss).toEqual({ file: 'A330_trent_700_MAT.png', channel: 'g' });
+    expect(header.metalness).toEqual({ file: 'A330_trent_700_MAT.png', channel: 'r' });
+  });
+
+  it('reads a gloss-only map from red, and no metalness the object does not declare', () => {
+    const { header } = parseObj8(obj(['TRIS 0 3'], ['TEXTURE_MAP gloss wing_GLS.png']));
+    expect(header.gloss).toEqual({ file: 'wing_GLS.png', channel: 'r' });
+    expect(header.metalness).toBeNull();
+    expect(header.normal).toBeNull();
+  });
+
+  // app_hangar1_ext1.obj: its ground slab is draped, with a texture of its own.
+  it('keeps draped triangles apart, with the draped texture', () => {
+    const { header, meshes } = parseObj8(
+      obj(
+        ['TRIS 0 3', 'ATTR_draped', 'TRIS 0 3', 'ATTR_no_draped', 'ATTR_poly_os 2', 'TRIS 0 3'],
+        ['TEXTURE_DRAPED slab.png', 'TEXTURE_DRAPED_NORMAL 1.0 slab_NML.png']
+      )
+    );
+    expect(header.draped).toEqual({
+      texture: 'slab.png',
+      normal: 'slab_NML.png',
+      gloss: { file: 'slab_NML.png', channel: 'a' },
+      metalness: null,
+    });
+    expect(meshes.map((mesh) => [mesh.draped, mesh.polygonOffset])).toEqual([
+      [false, 0],
+      [false, 2],
+      [true, 0],
+    ]);
+  });
+
+  it('reads only the branch of a condition that holds in X-Plane 12', () => {
+    const { meshes } = parseObj8(
+      obj(['IF NOT VERSION10', 'TRIS 0 3', 'ELSE', 'TRIS 0 3', 'TRIS 0 3', 'ENDIF', 'TRIS 0 3'])
+    );
+    expect(meshes[0]?.positions.length).toBe(27);
+  });
+
+  it('wraps a looping animation: the gear down at 1 of a loop of 1 is back at 0', () => {
+    const turned = (loop: string[]) =>
+      parseObj8(
+        obj([
+          'ANIM_begin',
+          'ANIM_trans_begin sim/flightmodel2/gear/deploy_ratio[0]',
+          'ANIM_trans_key 0 0 0 0',
+          'ANIM_trans_key 1 0 5 0',
+          'ANIM_trans_end',
+          ...loop,
+          'TRIS 0 3',
+          'ANIM_end',
+        ])
+      ).meshes[0]?.positions[1];
+    expect(turned([])).toBe(5);
+    expect(turned(['ANIM_keyframe_loop 1'])).toBe(0);
+  });
+
+  it('lists what it does not know, and nothing it knowingly leaves out', () => {
+    const { unread } = parseObj8(
+      obj(
+        ['ATTR_manip_brand_new hand x', 'ATTR_hard', 'ATTR_future_thing 1', 'TRIS 0 3'],
+        ['TEXTURE_LIT lit.png', 'TEXTURE_MAP fuzz fuzz.png', '# a comment']
+      )
+    );
+    expect(unread).toEqual(['TEXTURE_MAP fuzz', 'ATTR_future_thing']);
+  });
+
+  it('says why each directive it leaves out is left out', () => {
+    for (const [name, why] of Object.entries(OBJ8_LEFT_OUT)) {
+      expect(why, name).toMatch(/^(cockpit|physics|placement|not drawn)/);
+    }
   });
 
   it('turns each clockwise triangle counter-clockwise, so its face matches its normal', () => {

@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, addAfterEffect, addEffect, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { type EffectComposer as EffectChain, ToneMappingMode } from 'postprocessing';
 import {
@@ -40,6 +40,7 @@ import {
   steepestUnder,
 } from './cameraPresets';
 import { trimEffectChain } from './effectChain';
+import { entryTimeline } from './entryTiming';
 import { flashAt } from './lampGlow';
 import { LENS_RADIUS, throughLens } from './lens';
 import { APRON_REACH, type OutsideAir, SCENERY_REACH } from './outdoors';
@@ -437,7 +438,9 @@ function Scene({
   useEffect(() => {
     let cancelled = false;
     let built: BuiltAircraft | null = null;
+    const askedAt = performance.now();
     void buildAircraft(model, gl.capabilities.getMaxAnisotropy()).then((result) => {
+      entryTimeline.mark('aircraftBuilt', { tookMs: performance.now() - askedAt });
       if (cancelled) {
         result.dispose();
         return;
@@ -450,10 +453,30 @@ function Scene({
     });
     return () => {
       cancelled = true;
+      // Out of the scene before its textures are freed: a frame drawn in between would send the
+      // freed pictures to the graphics card again, as pictures of no size.
+      built?.object.removeFromParent();
       built?.dispose();
       setAircraft(null);
     };
   }, [model, gl, invalidate, onReady, sceneChanged]);
+
+  // How long each frame holds the window up while the preview comes in (see `entryTiming`):
+  // from before anything is updated to after the picture is drawn.
+  useEffect(() => {
+    let begunAt = 0;
+    const stopBefore = addEffect(() => {
+      begunAt = performance.now();
+    });
+    const stopAfter = addAfterEffect(() => {
+      if (begunAt > 0) entryTimeline.frame(performance.now() - begunAt);
+      begunAt = 0;
+    });
+    return () => {
+      stopBefore();
+      stopAfter();
+    };
+  }, []);
 
   const lamps = useMemo(
     () => (lightsOn ? buildAircraftLamps(model.lights) : null),

@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Airliners now open seen from the apron in the 3D preview instead of through a wide lens inside the hangar.** The hall is too small to step back in, which stretched long aircraft.
 - **The 3D preview now lights the scene at real light levels instead of boosted ones.** Daylight, hangar lamps, floodlights and aircraft lights each have their real brightness, and light now bounces off the floor and walls onto the aircraft.
 - **The 3D preview's camera now exposes for the aircraft and balances its colours instead of averaging the whole frame.** With the door open the aircraft stays visible against the daylight, and a hall lit by blue sky no longer looks blue.
+- **The 3D preview now shows the aircraft in about a second instead of three or more.** Its textures load together, and the view no longer stutters while the hangar's light settles.
 - **The apron in the 3D preview now uses X-Plane's own concrete instead of a drawn pattern.**
 - **The hangar in the 3D preview now shows its outer walls and roof from outside instead of an open frame.**
 - **The hangar floor in the 3D preview is now pale concrete instead of near black.** It reflected a thirtieth of the light on it; it now reflects a quarter, as concrete does.
@@ -48,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The aircraft's landing and taxi lights now reach the apron through the open hangar door.**
 - **The hangar floor no longer glares like a mirror when you look towards the open door in the 3D preview.** A rough floor now spreads the door's light as a sheen.
 - **A dark square with a grid on it no longer appears under the aircraft in the 3D preview.** It showed when the aircraft loaded before the hangar.
+- **The A330 no longer looks flat and matte in the 3D preview.** Its paint gloss and metal are stored the X-Plane 12 way, which the preview did not read.
 - **The A330 no longer stands with its nose wheel off the floor in the 3D preview.**
 
 ## [2.26.0] - 2026-12-16

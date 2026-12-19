@@ -60,6 +60,7 @@ import {
   openingView,
   roomInHall,
 } from './cameraPresets';
+import { entryTimeline } from './entryTiming';
 import { cloudCover, flightInstant, isWetWeather, outsideAir } from './flightConditions';
 import { createPreviewStats, medianFrameMs } from './previewStats';
 import { type TraceProgress, canTracePictures } from './traceSupport';
@@ -120,7 +121,11 @@ export function Aircraft3DPreview({
   const latitude = startPosition?.latitude ?? airport?.latitude;
   const longitude = startPosition?.longitude ?? airport?.longitude;
   // The trees outside are those of the latitude; the aircraft does not wait for the apron.
-  const { data: apron } = useApronScenery(treeBeltAt(latitude ?? 45), Boolean(hangar));
+  const { data: apron } = useApronScenery(
+    treeBeltAt(latitude ?? 45),
+    // Asked for alongside the hangar it stands round, and not once that has arrived.
+    hangarPending || Boolean(hangar)
+  );
   const weatherConfig = useLaunchStore((s) => s.weatherConfig);
   const air = useMemo(() => outsideAir(weatherConfig, heading), [weatherConfig, heading]);
   const [openedAtMs] = useState(() => Date.now());
@@ -183,7 +188,20 @@ export function Aircraft3DPreview({
 
   // One visit to the 3D view, summed up when it is left: what it showed and how fast it drew.
   const [stats] = useState(() => createPreviewStats());
-  const [visitOpenedAt] = useState(() => performance.now());
+  const [visitOpenedAt] = useState(() => {
+    entryTimeline.start();
+    return performance.now();
+  });
+  // When each of the three arrived from the main process, for the developer panel's timings.
+  useEffect(() => {
+    if (model) entryTimeline.mark('aircraftFiles', { readMs: model.readMs });
+  }, [model]);
+  useEffect(() => {
+    if (hangar) entryTimeline.mark('hangarFiles', { readMs: hangar.readMs });
+  }, [hangar]);
+  useEffect(() => {
+    if (apron) entryTimeline.mark('apronFiles', { readMs: apron.readMs });
+  }, [apron]);
   const visit = useRef({
     loadMs: null as number | null,
     walked: false,

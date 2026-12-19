@@ -3207,6 +3207,8 @@ function registerIpcHandlers() {
         logger.launcher.info(
           `3D preview of ${path.basename(acfPath)}: ${model ? `${model.triangleCount} triangles, ${Object.keys(model.textures).length} textures` : 'no exterior objects'} in ${Date.now() - startedAt} ms`
         );
+        await logUnreadObjectDirectives();
+        if (model) model.readMs = Date.now() - startedAt;
         return model;
       } catch (error) {
         logger.launcher.warn(`3D preview of ${path.basename(acfPath)} failed:`, error);
@@ -3214,6 +3216,14 @@ function registerIpcHandlers() {
       }
     }
   );
+
+  /** Says once, in the log, which object-file directives the 3D preview's reader did not know. */
+  async function logUnreadObjectDirectives(): Promise<void> {
+    const { takeUnread } = await import('./lib/aircraftModel/modelFiles');
+    for (const { directive, objPath } of takeUnread()) {
+      logger.launcher.warn(`3D preview: unknown object directive ${directive} in ${objPath}`);
+    }
+  }
 
   handle('launcher:getHangarScene', async () => {
     const xplanePath = dataManager.getXPlanePath();
@@ -3230,6 +3240,8 @@ function registerIpcHandlers() {
       logger.launcher.info(
         `3D preview hangar: ${scene ? `${scene.structure.triangleCount} triangles, ${scene.lights.length} lights` : 'not in this installation'} in ${Date.now() - startedAt} ms`
       );
+      await logUnreadObjectDirectives();
+      if (scene) scene.readMs = Date.now() - startedAt;
       return scene;
     } catch (error) {
       logger.launcher.warn('3D preview hangar failed:', error);
@@ -3255,6 +3267,8 @@ function registerIpcHandlers() {
       logger.launcher.info(
         `3D preview apron (${known}): ${scenery ? `${Math.round(scenery.triangleCount)} triangles in ${scenery.parts.length} parts` : 'not in this installation'} in ${Date.now() - startedAt} ms`
       );
+      await logUnreadObjectDirectives();
+      if (scenery) scenery.readMs = Date.now() - startedAt;
       return scenery;
     } catch (error) {
       logger.launcher.warn('3D preview apron failed:', error);

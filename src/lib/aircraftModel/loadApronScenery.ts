@@ -6,6 +6,7 @@ import type {
   AircraftModelPart,
   ApronExtras,
   HangarLight,
+  PartSurface,
   SeenLamp,
 } from '@/types/aircraftModel';
 import type { Degrees, Meters } from '@/types/units';
@@ -13,8 +14,8 @@ import { type AgpPlacement, parseAgp } from './agp';
 import { parseForest, pickTree, seededRandom, treeCards } from './forest';
 import type { LightTable } from './lightTable';
 import { addParts, emptyModel, placedLamps, placedSeenLamps, turn } from './loadHangarScene';
-import { createTextureStore, isInside, readIfFile } from './modelFiles';
-import { type Obj8Model, parseObj8 } from './obj8';
+import { createTextureStore, isInside, pictureOnly, readIfFile, reportUnread } from './modelFiles';
+import { type Obj8Model, type Obj8Surface, parseObj8 } from './obj8';
 import { type TreeBelt } from './treeBelt';
 
 /** X-Plane's default scenery, inside the X-Plane folder: the airport library and the forests. */
@@ -186,14 +187,24 @@ export async function loadApronScenery(
     if (obj === undefined) {
       const text = await readIfFile(objPath);
       obj = text ? parseObj8(text.toString('utf-8')) : null;
+      if (obj) reportUnread(objPath, obj);
       parsed.set(objPath, obj);
       await yieldToEventLoop();
     }
     if (!obj) return;
     const objDir = path.dirname(objPath);
-    const texture = await load(objDir, obj.header.texture);
     // No normal maps out here: at this distance they would cost a texture and show nothing.
-    addParts(model, obj, placement, texture, null);
+    const picture = (surface: Obj8Surface): Promise<PartSurface> =>
+      load(objDir, surface.texture).then((texture) =>
+        pictureOnly({ texture, normalMap: null, gloss: null, metalness: null })
+      );
+    addParts(
+      model,
+      obj,
+      placement,
+      await picture(obj.header),
+      obj.header.draped ? await picture(obj.header.draped) : undefined
+    );
     lamps.push(...placedLamps(obj, placement, lightTable));
     seen.push(...placedSeenLamps(obj, placement, lightTable));
   };
@@ -268,7 +279,8 @@ export async function loadApronScenery(
       cutout: true,
       texture: atlas,
       normalMap: null,
-      normalMetalness: false,
+      gloss: null,
+      metalness: null,
     });
     model.triangleCount += positions.length / 9;
   }

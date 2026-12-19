@@ -7,12 +7,21 @@ import type {
   AircraftModelPart,
   HangarLight,
   HangarScene,
+  PartSurface,
   SeenLamp,
 } from '@/types/aircraftModel';
 import type { Degrees, Meters } from '@/types/units';
 import { type AgpPlacement, parseAgp } from './agp';
 import { type LightTable, resolveLight } from './lightTable';
-import { createTextureStore, isInside, readIfFile } from './modelFiles';
+import {
+  createTextureStore,
+  isInside,
+  layerOf,
+  loadSurface,
+  pictureOnly,
+  readIfFile,
+  reportUnread,
+} from './modelFiles';
 import { type Obj8Light, type Obj8Model, parseObj8 } from './obj8';
 
 /** X-Plane's airport scenery library, inside the X-Plane folder. */
@@ -189,8 +198,9 @@ export function addParts(
   model: AircraftModel,
   obj: Obj8Model,
   placement: AgpPlacement,
-  texture: string | null,
-  normalMap: string | null
+  surface: PartSurface,
+  /** The surface of the triangles draped on the ground, when the object names one. */
+  drapedSurface: PartSurface = surface
 ): void {
   const min: [number, number] = [Infinity, Infinity];
   const max: [number, number] = [-Infinity, -Infinity];
@@ -221,9 +231,8 @@ export function addParts(
       uvs: mesh.uvs,
       doubleSided: mesh.doubleSided,
       glass: false,
-      texture,
-      normalMap,
-      normalMetalness: obj.header.normalMetalness,
+      ...(mesh.draped ? drapedSurface : surface),
+      layer: layerOf(mesh),
     };
     model.parts.push(part);
   }
@@ -271,19 +280,29 @@ export async function loadHangarScene(
     if (obj === undefined) {
       const text = await readIfFile(objPath);
       obj = text ? parseObj8(text.toString('utf-8')) : null;
+      if (obj) reportUnread(objPath, obj);
       parsed.set(name, obj);
       await yieldToEventLoop();
     }
     if (!obj) continue;
 
     const objDir = path.dirname(objPath);
-    const texture = await load(objDir, obj.header.texture);
-    const normalMap = await load(objDir, obj.header.normal);
+    const surface = await loadSurface(obj.header, objDir, load);
+    const drapedSurface = obj.header.draped
+      ? await loadSurface(obj.header.draped, objDir, load)
+      : surface;
     if (outer) {
-      addParts(shell, obj, placement, texture, null);
+      // Seen from the apron, where no normal map shows.
+      addParts(shell, obj, placement, pictureOnly(surface), pictureOnly(drapedSurface));
       continue;
     }
-    addParts(/_door\d*\.obj$/i.test(name) ? door : structure, obj, placement, texture, normalMap);
+    addParts(
+      /_door\d*\.obj$/i.test(name) ? door : structure,
+      obj,
+      placement,
+      surface,
+      drapedSurface
+    );
 
     lights.push(...placedLamps(obj, placement, lightTable));
   }
@@ -297,6 +316,7 @@ export async function loadHangarScene(
     if (obj === undefined) {
       const text = await readIfFile(objPath);
       obj = text ? parseObj8(text.toString('utf-8')) : null;
+      if (obj) reportUnread(objPath, obj);
       parsed.set(objPath, obj);
       await yieldToEventLoop();
     }
@@ -306,8 +326,8 @@ export async function loadHangarScene(
       props,
       obj,
       propPlacement(prop, structure.boundsMin, structure.boundsMax),
-      await load(objDir, obj.header.texture),
-      await load(objDir, obj.header.normal)
+      await loadSurface(obj.header, objDir, load),
+      obj.header.draped ? await loadSurface(obj.header.draped, objDir, load) : undefined
     );
   }
 

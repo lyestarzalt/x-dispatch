@@ -1,4 +1,4 @@
-import type { Candela, Meters } from './units';
+import type { Candela, Meters, Milliseconds } from './units';
 
 /** A texture file's bytes, as read from the aircraft folder (DDS already cut down to preview size). */
 export interface AircraftModelTexture {
@@ -17,10 +17,26 @@ export interface AircraftModelPart {
   cutout?: boolean;
   /** Keys into `AircraftModel.textures`. */
   texture: string | null;
+  /** The normal's X and Y in red and green; Z is rebuilt. */
   normalMap: string | null;
-  /** The normal map's blue channel is metalness. */
-  normalMetalness: boolean;
+  /** Where the surface's gloss and metalness are kept; null for a surface that has none. */
+  gloss: TextureChannel | null;
+  metalness: TextureChannel | null;
+  /**
+   * Where coplanar faces settle: below 0 it lies on the ground under every ordinary face (a
+   * draped triangle), above 0 it is drawn over what shares its depth (`ATTR_poly_os`).
+   */
+  layer?: number;
 }
+
+/** One channel of a texture, by its key in `AircraftModel.textures`. */
+export interface TextureChannel {
+  texture: string;
+  channel: 'r' | 'g' | 'b' | 'a';
+}
+
+/** The textures of one part. */
+export type PartSurface = Pick<AircraftModelPart, 'texture' | 'normalMap' | 'gloss' | 'metalness'>;
 
 export type AircraftLightKind = 'navigation' | 'beacon' | 'strobe' | 'landing' | 'taxi';
 
@@ -49,6 +65,8 @@ export interface PlacedObject {
 
 /** An aircraft's exterior, gear down, for the 3D preview. x right wing, y up, z tail. */
 export interface AircraftModel {
+  /** How long the main process took to read it, for the developer panel's timings. */
+  readMs?: Milliseconds;
   parts: AircraftModelPart[];
   /** The aircraft's own lamps; none on a building. */
   lights: AircraftLight[];
@@ -120,6 +138,8 @@ export interface HangarLight {
  * origin across x and the hall runs back along negative z; y is up, the floor at 0.
  */
 export interface HangarScene {
+  /** How long the main process took to read it, for the developer panel's timings. */
+  readMs?: Milliseconds;
   /** Walls, frames, roof and floor, seen from inside. */
   structure: AircraftModel;
   /** The door leaves, as X-Plane draws them: slid open to the two sides. */

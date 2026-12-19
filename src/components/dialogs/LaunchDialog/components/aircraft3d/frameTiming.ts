@@ -1,6 +1,7 @@
 import { type Light, type Mesh, type Object3D, Vector3 } from 'three';
 import type { PlacedObject } from '@/types/aircraftModel';
 import type { Degrees, Meters, Milliseconds, Nits } from '@/types/units';
+import type { EntryMark } from './entryTiming';
 
 /** One frame of the preview, as the developer panel's probe measured it. */
 export interface FrameSample {
@@ -97,6 +98,8 @@ export interface PreviewReading {
   fieldOfView: Degrees;
   cameraDistance: Meters;
   plan: ScenePlan;
+  /** The steps of getting into the preview, as far as they have come (see `entryTiming`). */
+  entry: EntryMark[];
 }
 
 /** One thing standing in the scene, as the box around it on the ground, in the scene's space. */

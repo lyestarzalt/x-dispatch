@@ -1,8 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type { AircraftModelTexture } from '@/types/aircraftModel';
+import type { AircraftModelTexture, PartSurface, TextureChannel } from '@/types/aircraftModel';
 import { trimDdsToSize } from './dds';
 import { LIGHT_TABLE_FILE, type LightTable, parseLightTable } from './lightTable';
+import type { Obj8Channel, Obj8Mesh, Obj8Model, Obj8Surface } from './obj8';
 
 /** Long side of a preview texture in pixels: sharp at the size the preview is shown, a quarter of a 4096 livery. */
 export const PREVIEW_TEXTURE_PX = 2048;
@@ -75,6 +76,55 @@ export function createTextureStore(
  * X-Plane's table of lights, read from the installation; one with nothing in it when the file
  * is not there, so every lamp then resolves to none.
  */
+/** An object's surface with its files loaded: what a part of the model carries. */
+export async function loadSurface(
+  surface: Obj8Surface,
+  objDir: string,
+  load: TextureStore['load']
+): Promise<PartSurface> {
+  const channel = async (from: Obj8Channel | null): Promise<TextureChannel | null> => {
+    const texture = from ? await load(objDir, from.file) : null;
+    return from && texture ? { texture, channel: from.channel } : null;
+  };
+  return {
+    texture: await load(objDir, surface.texture),
+    normalMap: await load(objDir, surface.normal),
+    gloss: await channel(surface.gloss),
+    metalness: await channel(surface.metalness),
+  };
+}
+
+/** A surface drawn with its picture alone: far scenery, glass. */
+export function pictureOnly(surface: PartSurface): PartSurface {
+  return { texture: surface.texture, normalMap: null, gloss: null, metalness: null };
+}
+
+/** The layer a mesh is drawn in (see `AircraftModelPart.layer`); undefined for the ordinary one. */
+export function layerOf(mesh: Pick<Obj8Mesh, 'draped' | 'polygonOffset'>): number | undefined {
+  if (mesh.draped) return -1;
+  return mesh.polygonOffset > 0 ? mesh.polygonOffset : undefined;
+}
+
+const reported = new Set<string>();
+const unreported: { directive: string; objPath: string }[] = [];
+/**
+ * Notes the directives an object uses that the reader has never heard of: a newer X-Plane than
+ * the reader knows, or a misspelling X-Plane ignores too. Each is kept once, with the first
+ * object it was met in, until `takeUnread` hands it over.
+ */
+export function reportUnread(objPath: string, model: Obj8Model): void {
+  for (const directive of model.unread) {
+    if (reported.has(directive)) continue;
+    reported.add(directive);
+    unreported.push({ directive, objPath });
+  }
+}
+
+/** The directives noted since the last call, for the caller to log. */
+export function takeUnread(): { directive: string; objPath: string }[] {
+  return unreported.splice(0);
+}
+
 export async function readLightTable(xplanePath: string): Promise<LightTable> {
   const text = await readIfFile(path.join(xplanePath, 'Resources', LIGHT_TABLE_FILE));
   return parseLightTable(text?.toString('utf-8') ?? '');

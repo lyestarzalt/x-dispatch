@@ -9,7 +9,16 @@ import {
 import type { AircraftLight, AircraftModel, AircraftModelPart } from '@/types/aircraftModel';
 import type { Degrees, Meters } from '@/types/units';
 import { decodeAircraftLight } from './aircraftLights';
-import { PREVIEW_TEXTURE_PX, createTextureStore, isInside, readIfFile } from './modelFiles';
+import {
+  PREVIEW_TEXTURE_PX,
+  createTextureStore,
+  isInside,
+  layerOf,
+  loadSurface,
+  pictureOnly,
+  readIfFile,
+  reportUnread,
+} from './modelFiles';
 import { type Obj8Model, type Obj8Pose, parseObj8 } from './obj8';
 import { type GearFoot, pitchUp, strutCompressionAtRest } from './stance';
 
@@ -159,9 +168,11 @@ export async function loadAircraftModel(
     const objDir = path.dirname(objPath);
     // Glass keeps its tint texture (alpha is how much tint covers the cabin); its surface is flat.
     const glass = header.glass || isGlassAcfObject(object);
-    const texture = await loadTexture(objDir, header.texture);
-    const normalMap = glass ? null : await loadTexture(objDir, header.normal);
-    for (const { positions, normals, uvs, doubleSided } of meshes) {
+    reportUnread(objPath, model);
+    const own = await loadSurface(header, objDir, loadTexture);
+    const surface = glass ? pictureOnly(own) : own;
+    for (const mesh of meshes) {
+      const { positions, normals, uvs, doubleSided } = mesh;
       for (let i = 0; i < positions.length; i++) {
         const axis = (i % 3) as 0 | 1 | 2;
         const value = positions[i] ?? 0;
@@ -175,9 +186,8 @@ export async function loadAircraftModel(
         uvs,
         doubleSided,
         glass,
-        texture,
-        normalMap,
-        normalMetalness: header.normalMetalness,
+        ...surface,
+        layer: layerOf(mesh),
       });
     }
   }

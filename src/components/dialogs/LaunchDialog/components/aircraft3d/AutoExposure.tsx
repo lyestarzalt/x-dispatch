@@ -48,6 +48,17 @@ export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) 
     []
   );
   const pixels = useRef(new Uint16Array(0));
+  /** The same view without the subject, read at the same time. */
+  const pixelsWithout = useRef(new Uint16Array(0));
+  /** A reading asked of the graphics card and not yet back. */
+  const reading = useRef(false);
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
   useEffect(
     () => () => {
       meter.dispose();
@@ -88,19 +99,33 @@ export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) 
       moved > MOVED_SHARE * Math.max(1, at.length()) ||
       turned > TURNED_RAD ||
       (atRest && changed);
-    if (wanted && frame - last.frame < METER_EVERY) {
+    if (wanted && (reading.current || frame - last.frame < METER_EVERY)) {
       invalidate();
     } else if (wanted) {
       const width = Math.max(1, Math.round((METER_PX * size.width) / Math.max(1, size.height)));
       if (meter.width !== width) meter.setSize(width, METER_PX);
       if (pixels.current.length !== width * METER_PX * 4) {
         pixels.current = new Uint16Array(width * METER_PX * 4);
+        pixelsWithout.current = new Uint16Array(width * METER_PX * 4);
       }
+      // The first reading is waited for, so no frame is shown before the exposure is set. Every
+      // later one is fetched without holding the window up: waiting on the graphics card for
+      // each was most of what made the view stutter while the hall's light settled.
+      const first = goal.current === null;
+      const with_ = pixels.current;
+      const without = pixelsWithout.current;
+      const settle = () => {
+        goal.current = settledExposure(
+          pixelLuminances([with_]),
+          subjectWeights(pixelLuminances([with_]), pixelLuminances([without]))
+        );
+      };
       const drawing = renderer.getRenderTarget();
       renderer.setRenderTarget(meter);
       renderer.render(scene, camera);
-      renderer.readRenderTargetPixels(meter, 0, 0, width, METER_PX, pixels.current);
-      const seen = pixelLuminances([pixels.current]);
+      const readWith = first
+        ? renderer.readRenderTargetPixels(meter, 0, 0, width, METER_PX, with_)
+        : renderer.readRenderTargetPixelsAsync(meter, 0, 0, width, METER_PX, with_);
       // The same view without the subject shows which pixels are its own. Its shadows stay
       // where they are: no shadow map is drawn again for this.
       const shadowsFollowed = renderer.shadowMap.autoUpdate;
@@ -109,11 +134,25 @@ export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) 
       renderer.render(scene, camera);
       showAgain();
       renderer.shadowMap.autoUpdate = shadowsFollowed;
-      renderer.readRenderTargetPixels(meter, 0, 0, width, METER_PX, pixels.current);
+      const readWithout = first
+        ? renderer.readRenderTargetPixels(meter, 0, 0, width, METER_PX, without)
+        : renderer.readRenderTargetPixelsAsync(meter, 0, 0, width, METER_PX, without);
       renderer.setRenderTarget(drawing);
-      const first = goal.current === null;
-      goal.current = settledExposure(seen, subjectWeights(seen, pixelLuminances([pixels.current])));
-      if (first) renderer.toneMappingExposure = goal.current;
+      if (first) {
+        settle();
+        if (goal.current !== null) renderer.toneMappingExposure = goal.current;
+      } else {
+        reading.current = true;
+        void Promise.all([readWith, readWithout])
+          .then(() => {
+            if (!gone.current) settle();
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            reading.current = false;
+            if (!gone.current) invalidate();
+          });
+      }
       dueRef.current = false;
       lastReading.current = {
         frame,

@@ -221,6 +221,10 @@ export async function buildApron(
       vertexShader: LIT_VERTEX,
       fragmentShader: LIT_FRAGMENT,
       side: part.doubleSided ? DoubleSide : FrontSide,
+      // Draped triangles lie under whatever shares their height; `ATTR_poly_os` ones over it.
+      polygonOffset: Boolean(part.layer),
+      polygonOffsetFactor: -(part.layer ?? 0),
+      polygonOffsetUnits: -(part.layer ?? 0),
     });
     object.add(new Mesh(geometry, lit));
     const shade = new ShaderMaterial({

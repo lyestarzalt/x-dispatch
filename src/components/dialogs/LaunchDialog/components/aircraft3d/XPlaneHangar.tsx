@@ -26,6 +26,7 @@ import type { Meters, Milliseconds, Seconds } from '@/types/units';
 import { ConcreteFloor } from './ConcreteFloor';
 import { type BuiltApron, buildApron } from './apronScenery';
 import { type BuiltHangar, HANGAR_SKY, LOWEST_DRAWN, buildHangar } from './buildHangar';
+import { entryTimeline } from './entryTiming';
 import { floorMirrorShown } from './floorMirror';
 import { createHallLight, hideSurfaces } from './hallLight';
 import { type Radiance, meanRadiance } from './metering';
@@ -143,7 +144,9 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   useEffect(() => {
     let cancelled = false;
     let built: BuiltHangar | null = null;
+    const askedAt = performance.now();
     void buildHangar(scene, gl.capabilities.getMaxAnisotropy()).then((result) => {
+      entryTimeline.mark('hangarBuilt', { tookMs: performance.now() - askedAt });
       if (cancelled) {
         result.dispose();
         return;
@@ -173,6 +176,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     if (!hangar || !apron) return;
     let cancelled = false;
     let built: BuiltApron | null = null;
+    const askedAt = performance.now();
     void buildApron(
       apron,
       gl.capabilities.getMaxAnisotropy(),
@@ -181,6 +185,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       hangar.falling,
       hangar.floods
     ).then((result) => {
+      entryTimeline.mark('apronBuilt', { tookMs: performance.now() - askedAt });
       if (cancelled) {
         result.dispose();
         return;
@@ -249,7 +254,10 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     return {
       target,
       camera: new CubeCamera(0.5, 1000, target),
-      pixels: new Uint16Array(METER_PX * METER_PX * 4),
+      pixels: CUBE_FACES.map(() => new Uint16Array(METER_PX * METER_PX * 4)),
+      /** Counts the readings asked for, so one that comes back late is not put over a newer one. */
+      asked: 0,
+      gone: false,
     };
   }, []);
   const haze = useMemo(() => new FogExp2(0x000000, HAZE_DENSITY), []);
@@ -258,6 +266,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     return () => {
       world.fog = null;
       setWhiteBalance(null);
+      meter.gone = true;
       meter.target.dispose();
     };
   }, [world, haze, meter]);
@@ -358,19 +367,43 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     };
     // The dust in the hall's air is lit by the light all round it: the haze takes the hall's
     // average colour. The lamps' own faces are left out: the dust is lit by what they light.
-    const meterLight = () => {
+    // Waited for only the first time, when nothing may be shown before it is known. After that
+    // the reading is fetched without holding the window up, and used when it comes back.
+    const meterLight = (waitedFor: boolean) => {
       const showAgain = hideSurfaces([aircraft ?? null, hangar.lampFaces]);
       meter.camera.position.set(0, captureHeight, 0);
       meter.camera.update(gl, world);
       showAgain();
-      const sum: Radiance = [0, 0, 0];
-      for (const face of CUBE_FACES) {
-        gl.readRenderTargetPixels(meter.target, 0, 0, METER_PX, METER_PX, meter.pixels, face);
-        meanRadiance(meter.pixels).forEach((value, channel) => (sum[channel]! += value / 6));
+      const settle = () => {
+        const sum: Radiance = [0, 0, 0];
+        for (const pixels of meter.pixels) {
+          meanRadiance(pixels).forEach((value, channel) => (sum[channel]! += value / 6));
+        }
+        haze.color.setRGB(...sum);
+        // The same light is what the camera takes for white: the light all round the aircraft.
+        setWhiteBalance(sum);
+      };
+      const asked = ++meter.asked;
+      const read = (face: number) => {
+        const into = meter.pixels[face] ?? new Uint16Array(0);
+        const area = [meter.target, 0, 0, METER_PX, METER_PX, into, face] as const;
+        return waitedFor
+          ? gl.readRenderTargetPixels(...area)
+          : gl.readRenderTargetPixelsAsync(...area);
+      };
+      const reads = CUBE_FACES.map(read);
+      if (waitedFor) {
+        settle();
+        return;
       }
-      haze.color.setRGB(...sum);
-      // The same light is what the camera takes for white: the light all round the aircraft.
-      setWhiteBalance(sum);
+      void Promise.all(reads)
+        .then(() => {
+          if (meter.gone || asked !== meter.asked) return;
+          settle();
+          onChanged?.();
+          invalidate();
+        })
+        .catch(() => undefined);
     };
 
     const goal = doorOpen ? 1 : 0;
@@ -385,11 +418,13 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       lookRound(PROBES_A_FRAME);
       if (frame.current++ % REFLECTION_EVERY === 0) {
         takeReflections();
-        meterLight();
+        meterLight(false);
         if (lightChanged) lightChanged.current = true;
       }
       stale.current = true;
     } else if (stale.current) {
+      const lightingFrom = performance.now();
+      const firstLight = !lit.current;
       hangar.setDoor(easeInOut(door.current));
       // Read here, once the aircraft stands where it will.
       hangar.setAircraftBeams(aircraftBeams ?? []);
@@ -400,18 +435,23 @@ export const XPlaneHangar = memo(function XPlaneHangar({
         lit.current = true;
       }
       takeReflections();
-      meterLight();
+      meterLight(firstLight);
       // After the captures, which hide the aircraft: its shadow is drawn with it in place.
       hangar.refreshLampShadows();
       stale.current = false;
+      entryTimeline.mark('hallLit', { tookMs: performance.now() - lightingFrom });
       if (lightChanged) lightChanged.current = true;
-    } else if (hallLight && hallLight.pending() > 0) {
+    } else if (hallLight && hallLight.pending() > 0 && aircraft) {
+      // Not while the aircraft is still on its way: its arrival lights the hall again from the
+      // start, so settling the light before it would be done twice over, and it takes the
+      // graphics card from the aircraft being put together.
       // The light settles over the next frames; the reflections and the haze follow it once
       // it has.
       lookRound(PROBES_A_FRAME);
       if (hallLight.pending() === 0) {
         takeReflections();
-        meterLight();
+        meterLight(false);
+        entryTimeline.mark('lightSettled');
       }
       if (lightChanged) lightChanged.current = true;
     } else {
