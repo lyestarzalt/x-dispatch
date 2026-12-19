@@ -36,6 +36,8 @@ const LOWEST_SHADOW_SUN = 0.05;
 const SHADOW_LIFT: Meters = 0.03;
 /** A wet apron is darker (see `outdoors`). */
 const WET_DARKENS = 0.55;
+/** How far above the floor a face still counts as the ground slab under the hall. */
+const FLOOR_SLAB_REACH: Meters = 0.1;
 
 const LIT_VERTEX = /* glsl */ `
 uniform mat3 uvTransform;
@@ -62,6 +64,7 @@ uniform vec3 ambient;
 uniform vec3 lowSky;
 uniform vec3 apronAlbedo;
 uniform float upright;
+uniform float roundHall;
 varying vec2 vUv;
 varying vec3 vNormal;
 varying vec3 vWorld;
@@ -71,6 +74,9 @@ void main() {
 	vec4 paint = texture2D( map, vUv );
 	// Nothing under the ground is drawn (see LOWEST_DRAWN in buildHangar).
 	if ( paint.a < 0.5 || vWorld.y < 0.0 ) discard;
+	// The hangar's outside brings a ground slab of its own, level with the hall's floor, and
+	// two faces at one height fight over every pixel. Inside the hall the floor is the hall's.
+	if ( roundHall > 0.5 && vWorld.y < ${FLOOR_SLAB_REACH.toFixed(2)} && abs( vWorld.x ) < hall.x && vWorld.z > doorZ && vWorld.z < doorZ + hall.z ) discard;
 	vec3 normal = normalize( vNormal );
 	if ( ! gl_FrontFacing && upright < 0.5 ) normal = - normal;
 	float facing = max( dot( normal, sunDirection ), 0.0 ) * step( 0.0, sunDirection.y );
@@ -151,6 +157,7 @@ export interface BuiltApron {
  * @param hall the hall's size: across the door, floor to ridge, front to back
  * @param falling the rain and snow of the outdoors it stands in (see `FALLING_GLSL`)
  * @param floods the floodlights of the outdoors it stands in (see `FLOODS_GLSL`)
+ * @param roundHall for the hangar's own outside: what it holds at floor level inside the hall is left out
  */
 export async function buildApron(
   model: AircraftModel,
@@ -158,7 +165,8 @@ export async function buildApron(
   doorZ: Meters,
   hall: { width: Meters; height: Meters; depth: Meters },
   falling: FallingUniforms,
-  floods: FloodUniforms
+  floods: FloodUniforms,
+  roundHall = false
 ): Promise<BuiltApron> {
   const object = new Group();
   object.position.z = doorZ;
@@ -208,6 +216,7 @@ export async function buildApron(
         map: { value: map },
         uvTransform,
         upright: { value: part.cutout ? 1 : 0 },
+        roundHall: { value: roundHall ? 1 : 0 },
       },
       vertexShader: LIT_VERTEX,
       fragmentShader: LIT_FRAGMENT,

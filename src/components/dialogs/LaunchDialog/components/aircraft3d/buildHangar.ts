@@ -557,7 +557,8 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
       -size.depth / 2,
       size,
       outdoors.falling,
-      outdoors.floods
+      outdoors.floods,
+      true
     );
     // In the hall's own space, not out from the door as the apron's scenery is.
     shell.object.position.set(0, 0, 0);
