@@ -88,8 +88,13 @@ function interpolate(v1: number, v2: number, a: number, b: number, x: number): n
   return a + ((b - a) * (x - v1)) / (v2 - v1);
 }
 
-/** Value of a keyframe table at `x`, held at both ends. */
-function keyed<T extends number | number[]>(keys: [number, T][], x: number): T | null {
+/**
+ * Value of a keyframe table at `x`, held at both ends. A table may list its keys from the
+ * lowest dataref value up or from the highest down (the A330's struts do the latter).
+ */
+function keyed<T extends number | number[]>(listed: [number, T][], x: number): T | null {
+  const last = listed[listed.length - 1];
+  const keys = last && (listed[0]?.[0] ?? 0) > last[0] ? [...listed].reverse() : listed;
   const first = keys[0];
   if (!first) return null;
   if (x <= first[0]) return first[1];

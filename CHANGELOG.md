@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The aircraft's landing and taxi lights now reach the apron through the open hangar door.**
 - **The hangar floor no longer glares like a mirror when you look towards the open door in the 3D preview.** A rough floor now spreads the door's light as a sheen.
 - **A dark square with a grid on it no longer appears under the aircraft in the 3D preview.** It showed when the aircraft loaded before the hangar.
+- **The A330 no longer stands with its nose wheel off the floor in the 3D preview.**
 
 ## [2.26.0] - 2026-12-16
 
