@@ -9,10 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Create a SimBrief OFP from the planner.** Send to SimBrief turns the planner into a SimBrief pane: sign in with Navigraph, pick SimBrief's aircraft and airframe, set the load, and the OFP's route is drawn on the map as soon as it is made.
+- **Callsign, fuel policy and briefing options for a SimBrief OFP.** Contingency, reserve, extra fuel, taxi times, OFP layout, maps and NOTAMs are under More options.
+- **Recent SimBrief flight plans.** Signed in to Navigraph, the SimBrief window's Recent flight plans menu opens any of your recent OFPs.
+- **Recalculate takeoff and landing in the SimBrief Performance tab.** Change the runway, weight, flaps or surface and SimBrief gives the V-speeds, the configuration and how much of the runway it takes, with the latest METAR.
+- **Import your latest SimBrief OFP without a Pilot ID.** Signed in to Navigraph, the import uses your account.
 - **Set the field of view in the 3D preview.** A slider under Extras narrows or widens the lens; Auto goes back to the one that keeps the whole aircraft in view.
 
 ### Changed
 
+- **Opening a .fms file is now a button in the planner's header instead of an entry in the Flight Plan menu.** The menu keeps Plan a flight and the two SimBrief entries, New OFP and Import an OFP.
 - **Airliners now open seen from the apron in the 3D preview instead of through a wide lens inside the hangar.** The hall is too small to step back in, which stretched long aircraft.
 - **The 3D preview now lights the scene at real light levels instead of boosted ones.** Daylight, hangar lamps, floodlights and aircraft lights each have their real brightness, and light now bounces off the floor and walls onto the aircraft.
 - **The 3D preview's camera now exposes for the aircraft and balances its colours instead of averaging the whole frame.** With the door open the aircraft stays visible against the daylight, and a hall lit by blue sky no longer looks blue.
@@ -25,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **SimBrief transition level no longer shown as FL07600.** SimBrief gives it in feet, so 7,600 ft now reads FL076 in the briefing.
 - **The 3D preview no longer stutters in High detail while you turn the camera.** The hangar lamps' shadows took a third of each frame on Macs; they now take half as much, with the same picture.
 - **The 3D preview's outside view no longer rises above the hangar roof.** Turned from far out on the apron, the camera could climb over the hall and look down through its frame.
 - **Ray-traced pictures no longer come out grey and grainy with the hangar door shut.** The hall's lamps are now followed as the lit faces they are.

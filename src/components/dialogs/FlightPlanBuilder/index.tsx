@@ -47,6 +47,7 @@ import { PlannerFooter } from './PlannerFooter';
 import { PlannerHeader } from './PlannerHeader';
 import { PlannerRail } from './PlannerRail';
 import { RouteEnd } from './RouteEnd';
+import { SimbriefPane } from './SimbriefPane';
 import { Stat } from './Stat';
 import { ExploreFlyout } from './explore/ExploreFlyout';
 import { useCruisePlanning } from './hooks/useCruisePlanning';
@@ -113,6 +114,9 @@ function FlightPlanBuilder({
   const setExplore = usePlanBuilderStore((s) => s.setExplore);
   const showExplore = explore !== null && !folded;
   const exploreInPanel = showExplore && inlineExplore;
+  const simbriefPane = usePlanBuilderStore((s) => s.simbriefPane) && !folded;
+  // The plan's own header, body and footer step aside for a pane shown in their place.
+  const covered = folded || exploreInPanel || simbriefPane;
 
   const markVisit = usePlanVisit(isOpen);
   const procedures = usePlanProcedures(isOpen);
@@ -240,9 +244,9 @@ function FlightPlanBuilder({
             if (panel === 'rail') setPanel('full');
           }}
         />
-        <PlannerHeader hidden={folded || exploreInPanel} shareLink={shareLink} />
+        <PlannerHeader hidden={covered} shareLink={shareLink} />
 
-        <ScrollArea className={cn('min-h-0 flex-1', (folded || exploreInPanel) && 'hidden')}>
+        <ScrollArea className={cn('min-h-0 flex-1', covered && 'hidden')}>
           <div className="border-border/30 space-y-3 border-b px-4 py-3">
             <div className="flex items-center gap-2">
               <RouteEnd
@@ -423,7 +427,8 @@ function FlightPlanBuilder({
           </div>
         </ScrollArea>
 
-        <PlannerFooter hidden={folded || exploreInPanel} ready={ready} markVisit={markVisit} />
+        <PlannerFooter hidden={covered} ready={ready} markVisit={markVisit} />
+        {simbriefPane && <SimbriefPane />}
       </div>
       {showExplore && (
         <ExploreFlyout

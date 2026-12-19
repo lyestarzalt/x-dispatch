@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Separator } from '@/components/ui/separator';
 import { useUnits } from '@/hooks/useUnits';
-import { parseTimestamp, primaryAlternate } from '@/lib/simbrief/ofp';
+import { parseTimestamp, primaryAlternate, transitionLevelDigits } from '@/lib/simbrief/ofp';
 import type { Feet } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
 import type { SimBriefNotam, SimBriefOFP, SimBriefSigmet } from '@/types/simbrief';
@@ -175,7 +175,7 @@ export function BriefingTab({ data }: BriefingTabProps) {
               <p className="text-muted-foreground text-sm">{destination.icao_code}</p>
               <p className="font-mono text-sm font-medium">
                 {t('simbriefDialog.briefing.transLevelAbbr', {
-                  value: destination.trans_level || '—',
+                  value: transitionLevelDigits(destination.trans_level) || '—',
                 })}
               </p>
             </div>
@@ -184,7 +184,7 @@ export function BriefingTab({ data }: BriefingTabProps) {
                 <p className="text-muted-foreground text-sm">{alternate.icao_code}</p>
                 <p className="font-mono text-sm font-medium">
                   {t('simbriefDialog.briefing.transLevelAbbr', {
-                    value: alternate.trans_level || '—',
+                    value: transitionLevelDigits(alternate.trans_level) || '—',
                   })}
                 </p>
               </div>

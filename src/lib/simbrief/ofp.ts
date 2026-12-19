@@ -191,6 +191,16 @@ export function parseDurationSeconds(value: string | number | undefined | null):
 }
 
 /** A Date from a SimBrief timestamp: ISO 8601 (v2) or epoch seconds (legacy). */
+/**
+ * A transition level's digits for `FL…`: SimBrief writes it in feet (`07600`), so 7,600 ft
+ * reads `076`. A figure already in hundreds is kept. Empty when it is not a number.
+ */
+export function transitionLevelDigits(value: string | undefined | null): string {
+  const feet = Number((value ?? '').trim() || NaN);
+  if (!Number.isFinite(feet) || feet <= 0) return '';
+  return String(Math.round(feet >= 1000 ? feet / 100 : feet)).padStart(3, '0');
+}
+
 export function parseTimestamp(value: string | number | undefined | null): Date | null {
   if (value === undefined || value === null || value === '') return null;
   const epoch = typeof value === 'number' ? value : /^\d+$/.test(value) ? Number(value) : NaN;
