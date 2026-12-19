@@ -1,5 +1,6 @@
 import { DataUtils } from 'three';
 import type { Nits, Seconds } from '@/types/units';
+import { BRIGHTEST_HELD } from './heldLight';
 import { SCENE_PER_NIT, nitsInScene } from './photometry';
 
 /** Linear red, green, blue. */
@@ -19,6 +20,14 @@ const METER_CONSTANT = 12.5;
 const DARKEST_METERED: Nits = 0.92;
 /** The eye's time to get used to a change of light. */
 const ADAPTATION_S: Seconds = 0.7;
+
+/**
+ * How much of the light a camera lens scatters round where it falls, spread over every scale up
+ * to the whole picture so that it fades away from the light as a lens's glare does. Taken from
+ * all of the picture alike, so it is the same at any exposure: only what is far brighter than its
+ * surroundings (a lamp, the sun) shows a halo. The meter reads it too (see `meteredLuminance`).
+ */
+export const LENS_GLARE = 0.005;
 
 /** The mean of RGBA half-float pixels, as read back from a render target. */
 export function meanRadiance(pixels: Uint16Array): Radiance {
@@ -52,14 +61,14 @@ export function pixelLuminances(samples: Uint16Array[]): Float32Array {
   let at = 0;
   for (const pixels of samples) {
     for (let i = 0; i + 3 < pixels.length; i += 4) {
-      seen[at++] = Math.max(
-        0,
-        luminance([
-          DataUtils.fromHalfFloat(pixels[i] ?? 0),
-          DataUtils.fromHalfFloat(pixels[i + 1] ?? 0),
-          DataUtils.fromHalfFloat(pixels[i + 2] ?? 0),
-        ])
-      );
+      const read = luminance([
+        DataUtils.fromHalfFloat(pixels[i] ?? 0),
+        DataUtils.fromHalfFloat(pixels[i + 1] ?? 0),
+        DataUtils.fromHalfFloat(pixels[i + 2] ?? 0),
+      ]);
+      // A pixel past what the buffer holds comes back as infinity, or as no number once the
+      // glare pass has spread it: both are a sensor filled to the top there.
+      seen[at++] = read < BRIGHTEST_HELD ? Math.max(0, read) : BRIGHTEST_HELD;
     }
   }
   return seen;
@@ -103,22 +112,25 @@ export function subjectWeights(seen: Float32Array, without: Float32Array): Float
  * can hold counted as full (see `SATURATION`). A lamp's face in view adds what a white patch of
  * its size would, as it does in a camera that meters on its own sensor. With `weights` (one a
  * pixel, adding up to one, see `subjectWeights`) each pixel counts by its weight; without, all
- * count alike.
+ * count alike. `glare` is what the lens adds to each pixel by scattering the light of the others
+ * (the view's own glare pass, read back at these pixels): it reaches the sensor before anything
+ * is clipped, so a lamp facing the camera raises the reading round it, as it does in a camera.
  */
 export function meteredLuminance(
   seen: Float32Array,
   exposure: number,
-  weights?: Float32Array
+  weights?: Float32Array,
+  glare?: Float32Array
 ): number {
   if (seen.length === 0) return 0;
   const full = (SATURATION * MIDDLE_GREY) / exposure;
+  const veil = glare?.length === seen.length ? glare : null;
+  const even = weights?.length === seen.length ? null : 1 / seen.length;
   let sum = 0;
-  if (weights?.length === seen.length) {
-    for (let i = 0; i < seen.length; i++) sum += Math.min(seen[i] ?? 0, full) * (weights[i] ?? 0);
-    return sum;
+  for (let i = 0; i < seen.length; i++) {
+    sum += Math.min((seen[i] ?? 0) + (veil?.[i] ?? 0), full) * (even ?? weights?.[i] ?? 0);
   }
-  for (const value of seen) sum += Math.min(value, full);
-  return sum / seen.length;
+  return sum;
 }
 
 /**
@@ -148,10 +160,14 @@ export function ev100(sceneLuminance: Nits): number {
  * the camera's longest; it is found by halving that range, in stops. (Stepping from one reading
  * to the next gets there too, but slowly when a lamp is in the middle of the frame.)
  */
-export function settledExposure(seen: Float32Array, weights?: Float32Array): number {
+export function settledExposure(
+  seen: Float32Array,
+  weights?: Float32Array,
+  glare?: Float32Array
+): number {
   // What the picture's reading comes to at an exposure: it only rises with the exposure.
-  const reading = (exposure: number) => exposure * meteredLuminance(seen, exposure, weights);
-  let low = exposureFor(meteredLuminance(seen, 0, weights));
+  const reading = (exposure: number) => exposure * meteredLuminance(seen, exposure, weights, glare);
+  let low = exposureFor(meteredLuminance(seen, 0, weights, glare));
   let high = exposureFor(0);
   // Nothing clipped: the plain reading already stands.
   if (reading(low) >= MIDDLE_GREY * (1 - 1e-9)) return low;

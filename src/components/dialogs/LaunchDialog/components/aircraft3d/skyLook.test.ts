@@ -1,7 +1,7 @@
 import type { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { SCENE_PER_NIT } from './photometry';
-import { daySky, skyAt } from './skyLook';
+import { daySky, extinctionFor, skyAt } from './skyLook';
 
 const luma = (color: Color) => 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
 const at = (altitude: number, cover?: number) => skyAt({ altitude, bearing: 0 }, cover);
@@ -67,5 +67,37 @@ describe('skyAt', () => {
   it('keeps one midday look for when nothing is known', () => {
     expect(daySky()).toBe(daySky());
     expect(daySky().sunDirection[1]).toBeGreaterThan(0.5);
+  });
+});
+
+describe('extinctionFor', () => {
+  it("leaves a twentieth of a mark's contrast at the distance called the visibility", () => {
+    // WMO's meteorological optical range: 5% of the contrast is left at that distance.
+    expect(Math.exp(-extinctionFor(400) * 400)).toBeCloseTo(0.05, 10);
+    expect(extinctionFor(50_000)).toBeCloseTo(5.99e-5, 7);
+  });
+
+  it('is part of how the outdoors looks', () => {
+    const sun = { altitude: 30, bearing: 90 };
+    expect(skyAt(sun, 0, undefined, 400).extinction).toBe(extinctionFor(400));
+    expect(skyAt(sun).extinction).toBe(extinctionFor(50_000));
+    expect(daySky().extinction).toBe(extinctionFor(50_000));
+  });
+});
+
+describe('skyAt with the drawn sky measured', () => {
+  it('lights the ground with the measured sun and sky in place of the model', () => {
+    const measured = { sun: [80, 70, 60], onGround: [10, 12, 16], lowSky: [3, 4, 5] } as const;
+    const sky = skyAt({ altitude: 40, bearing: 180 }, 0, undefined, undefined, {
+      sun: [...measured.sun],
+      onGround: [...measured.onGround],
+      lowSky: [...measured.lowSky],
+    });
+    expect(sky.sun.r).toBeCloseTo(80, 6);
+    expect(sky.sun.b).toBeCloseTo(60, 6);
+    // The sky's light, plus what the surroundings send back and the night's own.
+    expect(sky.ambient.g).toBeGreaterThan(12);
+    expect(sky.lowSky.g).toBeGreaterThanOrEqual(4);
+    expect(sky.lowSky.g).toBeLessThan(4.01);
   });
 });

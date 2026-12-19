@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react';
+import type {
+  EntryMark,
+  EntryStep,
+} from '@/components/dialogs/LaunchDialog/components/aircraft3d/entryTiming';
 import {
   type FrameBench,
   type FrameSample,
@@ -9,6 +13,7 @@ import {
 import { ev100 } from '@/components/dialogs/LaunchDialog/components/aircraft3d/metering';
 import { type PreviewSwitches, usePreviewDebugStore } from '@/stores/previewDebugStore';
 import { Row, SectionLabel, ToggleRow } from '../shared';
+import { ScenePlanMap } from './ScenePlanMap';
 
 /** How often the panel asks the preview for its figures. */
 const READ_EVERY_MS = 500;
@@ -21,6 +26,36 @@ const PARTS: { key: keyof PreviewSwitches; label: string; tip: string }[] = [
   { key: 'glare', label: 'Lens glare', tip: 'Bloom over every mip level' },
   { key: 'floorMirror', label: 'Floor mirror', tip: 'Planar reflection on the hangar floor' },
 ];
+
+const ENTRY_STEPS: Record<EntryStep, string> = {
+  aircraftFiles: 'Aircraft files arrived',
+  hangarFiles: 'Hangar files arrived',
+  apronFiles: 'Apron files arrived',
+  aircraftBuilt: 'Aircraft built',
+  hangarBuilt: 'Hangar built',
+  apronBuilt: 'Apron built',
+  firstFrame: 'First frame',
+  hallLit: 'Hall lit',
+  lightSettled: 'Light settled',
+  slowFrame: 'Slow frame',
+};
+const ENTRY_TIPS: Record<EntryStep, string> = {
+  aircraftFiles: 'Read in the main process, then copied into the window',
+  hangarFiles: 'Kept after the first visit, so later ones show it at once',
+  apronFiles: 'Asked for only once the hangar has arrived',
+  aircraftBuilt: 'Textures decoded and meshes made',
+  hangarBuilt: 'Textures decoded and meshes made',
+  apronBuilt: 'Textures decoded and meshes made',
+  firstFrame: 'The first frame drawn at all',
+  hallLit: 'Probes, reflections, light meter and lamp shadows, in one frame',
+  lightSettled: 'The hall light stopped changing',
+  slowFrame: 'A frame that held the window up: shaders compiling, textures uploading',
+};
+
+function entryDetail(mark: EntryMark): string {
+  if (mark.readMs !== undefined) return `read ${ms(mark.readMs)}`;
+  return mark.tookMs === undefined ? '' : `took ${ms(mark.tookMs)}`;
+}
 
 function ms(value: number): string {
   return `${value.toFixed(1)} ms`;
@@ -217,6 +252,22 @@ export function Preview3DPanel() {
         <Row label="Exposure" value={seen.exposure.toPrecision(3)} />
         <Row label="Field of view" value={`${seen.fieldOfView.toFixed(1)}°`} />
         <Row label="Distance" value={`${seen.cameraDistance.toFixed(1)} m`} />
+      </div>
+      <div>
+        <SectionLabel>Getting in ({ms(seen.entry.at(-1)?.atMs ?? 0)})</SectionLabel>
+        {seen.entry.map((mark, index) => (
+          <Row
+            key={`${mark.step}-${index}`}
+            label={`${ms(mark.atMs)}  ${ENTRY_STEPS[mark.step]}`}
+            value={entryDetail(mark)}
+            status={mark.step === 'slowFrame' ? 'error' : undefined}
+            tip={ENTRY_TIPS[mark.step]}
+          />
+        ))}
+      </div>
+      <div>
+        <SectionLabel>Plan ({seen.plan.boxes.length} objects)</SectionLabel>
+        <ScenePlanMap plan={seen.plan} />
       </div>
       <div>
         <SectionLabel>Parts</SectionLabel>

@@ -1804,8 +1804,9 @@
       "thumbnailSize": "Vorschaugröße"
     },
     "preview": {
-      "picture": "Bild",
-      "model3d": "3D",
+      "viewIn3d": "In 3D ansehen",
+      "backToPicture": "Zurück zum Bild",
+      "invite3d": "Geh im Hangar um dein Flugzeug herum",
       "no3d": "Kein 3D-Modell für dieses Flugzeug",
       "hint": "Ziehen zum Drehen, Scrollen zum Zoomen",
       "openDoor": "Hangartor öffnen",
@@ -1834,7 +1835,7 @@
       "lightsHint": "Positions-, Kollisions-, Lande- und Rolllichter an, sofern vorhanden.",
       "walk": "Herumgehen",
       "walkStop": "Rundgang beenden",
-      "walkHint": "W A S D zum Gehen, ziehen zum Umsehen, Umschalt für schnell, C zum Ducken",
+      "walkHint": "W A S D zum Gehen, ziehen zum Umsehen, Umschalt für schnell, C zum Ducken, scrollen zum Zoomen, F für die Taschenlampe",
       "views": {
         "front": "Vorne",
         "side": "Seite",

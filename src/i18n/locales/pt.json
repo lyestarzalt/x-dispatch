@@ -1804,8 +1804,9 @@
       "thumbnailSize": "Tamanho das miniaturas"
     },
     "preview": {
-      "picture": "Imagem",
-      "model3d": "3D",
+      "viewIn3d": "Ver em 3D",
+      "backToPicture": "Voltar à imagem",
+      "invite3d": "Ande à volta do seu avião no hangar",
       "no3d": "Sem modelo 3D para esta aeronave",
       "hint": "Arraste para girar, role para aproximar",
       "openDoor": "Abrir porta do hangar",
@@ -1834,7 +1835,7 @@
       "lightsHint": "Luzes de navegação, anticolisão, aterragem e rolagem acesas, se existirem.",
       "walk": "Andar à volta",
       "walkStop": "Parar de andar",
-      "walkHint": "W A S D para andar, arraste para olhar, Shift para apressar, C para agachar",
+      "walkHint": "W A S D para andar, arraste para olhar, Shift para apressar, C para agachar, role para zoom, F para a lanterna",
       "views": {
         "front": "Frente",
         "side": "Lado",

@@ -1,5 +1,7 @@
-import { type Light, type Mesh, type Object3D } from 'three';
+import { type Light, type Mesh, type Object3D, Vector3 } from 'three';
+import type { PlacedObject } from '@/types/aircraftModel';
 import type { Degrees, Meters, Milliseconds, Nits } from '@/types/units';
+import type { EntryMark } from './entryTiming';
 
 /** One frame of the preview, as the developer panel's probe measured it. */
 export interface FrameSample {
@@ -95,6 +97,73 @@ export interface PreviewReading {
   exposedNits: Nits;
   fieldOfView: Degrees;
   cameraDistance: Meters;
+  plan: ScenePlan;
+  /** The steps of getting into the preview, as far as they have come (see `entryTiming`). */
+  entry: EntryMark[];
+}
+
+/** One thing standing in the scene, as the box around it on the ground, in the scene's space. */
+export interface PlanBox {
+  name: string;
+  minX: Meters;
+  maxX: Meters;
+  minZ: Meters;
+  maxZ: Meters;
+}
+
+/** The scene seen from straight above: what stands where, and the camera. */
+export interface ScenePlan {
+  boxes: PlanBox[];
+  camera: {
+    x: Meters;
+    z: Meters;
+    /** The way it looks, as a unit vector on the ground. */ toX: number;
+    toZ: number;
+  };
+}
+
+/**
+ * Every object a scene's parts were tagged with (`userData.placed`, see `PlacedObject`), where
+ * it stands now. Hidden parts are left out.
+ */
+export function scenePlan(scene: Object3D, camera: Object3D): ScenePlan {
+  const boxes: PlanBox[] = [];
+  const corner = new Vector3();
+  scene.updateMatrixWorld();
+  scene.traverseVisible((part) => {
+    const placed = part.userData.placed as PlacedObject[] | undefined;
+    if (!placed) return;
+    for (const { object, min, max } of placed) {
+      const box = {
+        name: object,
+        minX: Infinity,
+        maxX: -Infinity,
+        minZ: Infinity,
+        maxZ: -Infinity,
+      };
+      for (const x of [min[0], max[0]]) {
+        for (const z of [min[1], max[1]]) {
+          corner.set(x, 0, z).applyMatrix4(part.matrixWorld);
+          box.minX = Math.min(box.minX, corner.x);
+          box.maxX = Math.max(box.maxX, corner.x);
+          box.minZ = Math.min(box.minZ, corner.z);
+          box.maxZ = Math.max(box.maxZ, corner.z);
+        }
+      }
+      boxes.push(box);
+    }
+  });
+  camera.getWorldDirection(corner);
+  const flat = Math.hypot(corner.x, corner.z) || 1;
+  return {
+    boxes,
+    camera: {
+      x: camera.position.x,
+      z: camera.position.z,
+      toX: corner.x / flat,
+      toZ: corner.z / flat,
+    },
+  };
 }
 
 /** The preview's side of the developer panel, while the panel is open. */

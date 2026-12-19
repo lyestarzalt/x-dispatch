@@ -18,6 +18,7 @@ import {
   BRIGHTEST_STORED,
   POINT_LAMP_GLSL,
   candelaInScene,
+  drawnHeightPx,
   intensityColor,
   spotCone,
 } from './photometry';
@@ -185,10 +186,8 @@ export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
   discs.frustumCulled = false;
   discs.layers.set(LAMP_LAYER);
   // The disc's size in pixels needs the height of what is drawn into.
-  const size = new Vector2();
   discs.onBeforeRender = (renderer) => {
-    const target = renderer.getRenderTarget();
-    bufferHeight.value = target ? target.height : renderer.getDrawingBufferSize(size).y;
+    bufferHeight.value = drawnHeightPx(renderer);
   };
   const object = new Group();
   object.add(discs);

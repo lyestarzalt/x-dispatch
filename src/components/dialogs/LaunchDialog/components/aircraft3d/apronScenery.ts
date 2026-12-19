@@ -15,9 +15,20 @@ import {
   Vector3,
 } from 'three';
 import type { AircraftModel } from '@/types/aircraftModel';
-import type { Meters } from '@/types/units';
+import type { Meters, Seconds } from '@/types/units';
+import { buildSeenLamps } from './apronLamps';
 import { decodeTexture } from './buildAircraft';
-import { APRON, APRON_REACH, FALLING_GLSL, type FallingUniforms, GRASS } from './outdoors';
+import {
+  APRON,
+  APRON_REACH,
+  FALLING_GLSL,
+  FLOODS_GLSL,
+  type FallingUniforms,
+  type FloodUniforms,
+  type Floodlight,
+  GRASS,
+} from './outdoors';
+import { nitsInScene } from './photometry';
 import type { SkyLook } from './skyLook';
 
 /** Below this the sun's shadows run off to the horizon and are left out. */
@@ -26,6 +37,8 @@ const LOWEST_SHADOW_SUN = 0.05;
 const SHADOW_LIFT: Meters = 0.03;
 /** A wet apron is darker (see `outdoors`). */
 const WET_DARKENS = 0.55;
+/** How far above the floor a face still counts as the ground slab under the hall. */
+const FLOOR_SLAB_REACH: Meters = 0.1;
 
 const LIT_VERTEX = /* glsl */ `
 uniform mat3 uvTransform;
@@ -34,15 +47,15 @@ varying vec3 vNormal;
 varying vec3 vWorld;
 void main() {
 	vUv = ( uvTransform * vec3( uv, 1.0 ) ).xy;
-	vNormal = normal;
+	vNormal = mat3( modelMatrix ) * normal;
 	vec4 world = modelMatrix * vec4( position, 1.0 );
 	vWorld = world.xyz;
 	gl_Position = projectionMatrix * viewMatrix * world;
 }
 `;
 /**
- * Lit by the same sun and sky as the apron under it (see `outdoors`), and by nothing else: the
- * hall's lamps do not reach out here, so none of the scene's lights is paid for.
+ * Lit by the same sun, sky and floodlights as the apron under it (see `outdoors`). The hall's
+ * lamps do not reach out here, so none of the scene's lights is paid for.
  */
 const LIT_FRAGMENT = /* glsl */ `
 uniform sampler2D map;
@@ -50,26 +63,44 @@ uniform vec3 sunDirection;
 uniform vec3 sun;
 uniform vec3 ambient;
 uniform vec3 lowSky;
+uniform float extinction;
 uniform vec3 apronAlbedo;
 uniform float upright;
+uniform float roundHall;
+uniform sampler2D litMap;
+uniform float litLuminance;
+uniform float litLevel;
+uniform float litTurned;
 varying vec2 vUv;
 varying vec3 vNormal;
 varying vec3 vWorld;
 ${FALLING_GLSL}
+${FLOODS_GLSL}
 void main() {
 	vec4 paint = texture2D( map, vUv );
-	if ( paint.a < 0.5 ) discard;
+	// Nothing under the ground is drawn (see LOWEST_DRAWN in buildHangar).
+	if ( paint.a < 0.5 || vWorld.y < 0.0 ) discard;
+	// The hangar's outside brings a ground slab of its own, level with the hall's floor, and
+	// two faces at one height fight over every pixel. Inside the hall the floor is the hall's.
+	if ( roundHall > 0.5 && vWorld.y < ${FLOOR_SLAB_REACH.toFixed(2)} && abs( vWorld.x ) < hall.x && vWorld.z > doorZ && vWorld.z < doorZ + hall.z ) discard;
 	vec3 normal = normalize( vNormal );
 	if ( ! gl_FrontFacing && upright < 0.5 ) normal = - normal;
 	float facing = max( dot( normal, sunDirection ), 0.0 ) * step( 0.0, sunDirection.y );
 	// A face sees as much of the sky above as it faces up, and of the ground below as it faces
 	// down; the ground sends back what the concrete reflects of the sun and sky on it.
-	vec3 fromGround = apronAlbedo * ( sun * max( sunDirection.y, 0.0 ) + ambient );
-	vec3 light = ( sun * facing + ambient * ( 0.5 + 0.5 * normal.y ) + fromGround * ( 0.5 - 0.5 * normal.y ) ) / 3.1415927;
+	// After dark that is the floodlights' light on the ground at the face's foot.
+	vec3 fromGround = apronAlbedo * ( sun * max( sunDirection.y, 0.0 ) + ambient + floodsOn( vec3( vWorld.x, 0.0, vWorld.z ), vec3( 0.0, 1.0, 0.0 ) ) );
+	vec3 light = ( sun * facing + ambient * ( 0.5 + 0.5 * normal.y ) + fromGround * ( 0.5 - 0.5 * normal.y ) + floodsOn( vWorld, normal ) ) / 3.1415927;
 	vec3 color = paint.rgb * light;
-	// Distance fades into the sky near the horizon, as the ground does.
+	// What the surface gives off by itself (X-Plane's night texture), at its own luminance:
+	// by the hour, as the lamps come on, unless the object holds it at a level of its own.
+	if ( litLuminance > 0.0 ) {
+		vec2 litUv = vec2( vUv.x, mix( vUv.y, 1.0 - vUv.y, litTurned ) );
+		color += texture2D( litMap, litUv ).rgb * litLuminance * ( litLevel < 0.0 ? lampsOn : litLevel );
+	}
+	// The air between takes its share of the light and gives the horizon's in its place.
 	float away = length( vWorld - cameraPosition );
-	color = mix( color, lowSky, 0.6 * smoothstep( 150.0, 900.0, away ) );
+	color = mix( lowSky, color, exp( - extinction * away ) );
 	// Rain or snow in the air between: a veil that thickens with distance, then what falls.
 	color = mix( color, lowSky, 0.45 * max( rain, snow ) * smoothstep( 20.0, 260.0, away ) );
 	gl_FragColor = vec4( color + ambient / 3.1415927 * 1.6 * fallingGlint(), 1.0 );
@@ -99,6 +130,7 @@ uniform sampler2D map;
 uniform vec3 apronShade;
 uniform vec3 grassShade;
 uniform vec3 lowSky;
+uniform float extinction;
 uniform float doorZ;
 uniform vec3 hall;
 varying vec2 vUv;
@@ -110,7 +142,7 @@ void main() {
 	float outM = length( vGround.xz - vec2( 0.0, doorZ ) );
 	vec3 color = mix( apronShade, grassShade, smoothstep( ${(APRON_REACH - 15).toFixed(1)}, ${APRON_REACH.toFixed(1)}, outM ) );
 	float away = length( vGround - cameraPosition );
-	gl_FragColor = vec4( mix( color, lowSky, 0.5 * smoothstep( 150.0, 900.0, away ) ), 1.0 );
+	gl_FragColor = vec4( mix( lowSky, color, exp( - extinction * away ) ), 1.0 );
 }
 `;
 
@@ -118,6 +150,15 @@ export interface BuiltApron {
   object: Group;
   /** The hour's look, and whether rain has wetted the apron. */
   setSky: (sky: SkyLook, wet: boolean) => void;
+  /** X-Plane's moon map and apron concrete, when the scenery came with them (see `ApronExtras`). */
+  moon: Texture | null;
+  pavement: { map: Texture; tile: [Meters, Meters] } | null;
+  taxiLine: { map: Texture; left: number; right: number; covers: [Meters, Meters] } | null;
+  /** The floodlights its masts carry, the ones that shine down, where they stand in the scene. */
+  floods: Floodlight[];
+  /** Whether a lamp out there flashes or turns, and so needs frames while it is dark. */
+  moves: boolean;
+  setTime: (seconds: Seconds) => void;
   dispose: () => void;
 }
 
@@ -128,16 +169,21 @@ export interface BuiltApron {
  * @param doorZ where the door stands; the scenery's own origin is the middle of the door
  * @param hall the hall's size: across the door, floor to ridge, front to back
  * @param falling the rain and snow of the outdoors it stands in (see `FALLING_GLSL`)
+ * @param floods the floodlights of the outdoors it stands in (see `FLOODS_GLSL`)
+ * @param roundHall for the hangar's own outside: what it holds at floor level inside the hall is left out
  */
 export async function buildApron(
   model: AircraftModel,
   anisotropy: number,
   doorZ: Meters,
   hall: { width: Meters; height: Meters; depth: Meters },
-  falling: FallingUniforms
+  falling: FallingUniforms,
+  floods: FloodUniforms,
+  roundHall = false
 ): Promise<BuiltApron> {
   const object = new Group();
   object.position.z = doorZ;
+  object.userData.placed = model.placed;
   const shadows = new Group();
   // After the sky and the ground, which are drawn last of the solid things (see `outdoors`).
   shadows.renderOrder = 2;
@@ -148,6 +194,7 @@ export async function buildApron(
     sun: { value: new Color(0, 0, 0) },
     ambient: { value: new Color(0, 0, 0) },
     lowSky: { value: new Color(0, 0, 0) },
+    extinction: { value: 0 },
     apronAlbedo: { value: APRON },
     apronShade: { value: new Color(0, 0, 0) },
     grassShade: { value: new Color(0, 0, 0) },
@@ -175,17 +222,31 @@ export async function buildApron(
     geometry.setAttribute('position', new BufferAttribute(part.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(part.normals, 3));
     geometry.setAttribute('uv', new BufferAttribute(part.uvs, 2));
+    const litMap = part.lit ? await mapFor(part.lit.texture) : null;
     const lit = new ShaderMaterial({
       uniforms: {
         ...shared,
         ...falling,
+        ...floods,
         map: { value: map },
         uvTransform,
+        litMap: { value: litMap ?? map },
+        litLuminance: { value: part.lit && litMap ? nitsInScene(part.lit.nits) : 0 },
+        litLevel: { value: part.lit?.level ?? -1 },
+        // A night texture stored the other way up from the day one is read turned over.
+        litTurned: {
+          value: litMap && Math.sign(litMap.repeat.y) !== Math.sign(map.repeat.y) ? 1 : 0,
+        },
         upright: { value: part.cutout ? 1 : 0 },
+        roundHall: { value: roundHall ? 1 : 0 },
       },
       vertexShader: LIT_VERTEX,
       fragmentShader: LIT_FRAGMENT,
       side: part.doubleSided ? DoubleSide : FrontSide,
+      // Draped triangles lie under whatever shares their height; `ATTR_poly_os` ones over it.
+      polygonOffset: Boolean(part.layer),
+      polygonOffsetFactor: -(part.layer ?? 0),
+      polygonOffsetUnits: -(part.layer ?? 0),
     });
     object.add(new Mesh(geometry, lit));
     const shade = new ShaderMaterial({
@@ -208,13 +269,42 @@ export async function buildApron(
     disposables.push(geometry, lit, shade);
   }
 
+  const heads = buildSeenLamps(model.extras?.seen ?? []);
+  object.add(heads.object);
+  disposables.push(heads);
+
+  const moon = model.extras?.moon ? await mapFor(model.extras.moon) : null;
+  const paved = model.extras?.pavement;
+  const pavedMap = paved ? await mapFor(paved.texture) : null;
+
+  const line = model.extras?.taxiLine;
+  const lineMap = line ? await mapFor(line.texture) : null;
+
   return {
     object,
+    moon,
+    taxiLine: line && lineMap ? { ...line, map: lineMap } : null,
+    floods: (model.extras?.lamps ?? [])
+      .filter((lamp) => lamp.direction[1] < 0)
+      // The strongest first: the ground is lit by only so many (see `MOST_FLOODS`).
+      .sort((a, b) => b.intensity - a.intensity)
+      .map((lamp) => ({
+        position: [lamp.position[0], lamp.position[1], lamp.position[2] + doorZ],
+        direction: lamp.direction,
+        color: lamp.color,
+        intensity: lamp.intensity,
+        beamCos: lamp.coneCos,
+      })),
+    pavement: paved && pavedMap ? { map: pavedMap, tile: paved.tile } : null,
+    moves: heads.moves,
+    setTime: heads.setTime,
     setSky: (sky, wet) => {
+      heads.setSky(sky);
       shared.sunDirection.value.set(...sky.sunDirection);
       shared.sun.value.copy(sky.sun);
       shared.ambient.value.copy(sky.ambient);
       shared.lowSky.value.copy(sky.lowSky);
+      shared.extinction.value = sky.extinction;
       const shade = (wet ? WET_DARKENS : 1) / Math.PI;
       shared.apronShade.value.copy(APRON).multiply(sky.ambient).multiplyScalar(shade);
       shared.grassShade.value

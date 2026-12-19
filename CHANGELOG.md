@@ -14,33 +14,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Recent SimBrief flight plans.** Signed in to Navigraph, the SimBrief window's Recent flight plans menu opens any of your recent OFPs.
 - **Recalculate takeoff and landing in the SimBrief Performance tab.** Change the runway, weight, flaps or surface and SimBrief gives the V-speeds, the configuration and how much of the runway it takes, with the latest METAR.
 - **Import your latest SimBrief OFP without a Pilot ID.** Signed in to Navigraph, the import uses your account.
-- **Set the field of view in the 3D preview.** A slider under Extras narrows or widens the lens; Auto goes back to the one that keeps the whole aircraft in view.
+- **Walk out onto the apron in the 3D preview, with a hand torch.** With the hangar door open, Walk around goes out among the parked aircraft; F lights a torch and scrolling zooms.
+- **The apron at night in the 3D preview.** Floodlight masts, the beacon, taxi lights and lit lamp faces shine as X-Plane defines them, with the moon in its real place and phase.
+- **Fog and haze in the 3D preview.** The sky and the apron fade as far as the chosen weather's visibility lets you see.
+- **Ground equipment in the 3D preview.** Stairs, a tug and a boom lift in the hangar; loaders, carts and trucks outside, from X-Plane's own scenery.
+- **Set the field of view in the 3D preview.** A slider under Extras; Auto keeps the whole aircraft in view.
 
 ### Changed
 
 - **Opening a .fms file is now a button in the planner's header instead of an entry in the Flight Plan menu.** The menu keeps Plan a flight and the two SimBrief entries, New OFP and Import an OFP.
-- **Airliners now open seen from the apron in the 3D preview instead of through a wide lens inside the hangar.** The hall is too small to step back in, which stretched long aircraft.
-- **The 3D preview now lights the scene at real light levels instead of boosted ones.** Daylight, hangar lamps, floodlights and aircraft lights each have their real brightness, and light now bounces off the floor and walls onto the aircraft.
-- **The 3D preview's camera now exposes for the aircraft and balances its colours instead of averaging the whole frame.** With the door open the aircraft stays visible against the daylight, and a hall lit by blue sky no longer looks blue.
-- **The hangar floor in the 3D preview is now pale concrete instead of near black.** It reflected a thirtieth of the light on it; it now reflects a quarter, as concrete does.
-- **Pictures saved from the 3D preview are now named after the aircraft, livery and time instead of all sharing one name.** The file also records the airport, start position and heading.
-- **The flock outside the hangar is now five birds instead of twenty-six.**
-- **High detail in the 3D preview now shows liveries at 4096 pixels instead of 2048.** Paint and lettering stay sharp close up, for four times the graphics memory.
-- **The aircraft's shadow on the hangar floor now comes from the hangar's own lamps instead of one soft dark patch.** Each lamp throws its own shadow, on the aircraft too and at either level of detail, as in the ray-traced picture.
-- **Ray-traced pictures now follow four times as many rays and take about two minutes instead of half a minute.** Concrete and roof sheets come out sharp instead of smeared.
+- **The 3D preview now opens from a View in 3D button on the aircraft picture instead of a small Picture / 3D switch, and almost at once instead of after three seconds or more.**
+- **The 3D preview now lights the scene at real light levels instead of boosted ones.** Daylight, lamps and aircraft lights have their real brightness, light bounces round the hall, and each hangar lamp throws its own shadow.
+- **The 3D preview's camera now exposes for the aircraft instead of averaging the whole frame.** The aircraft stays visible against daylight in the open door.
+- **The hangar and apron in the 3D preview now use X-Plane's own concrete and a pale sealed floor instead of drawn patterns, and the hangar shows its walls and roof from outside.**
+- **Airliners now open seen from the apron in the 3D preview instead of through a wide lens inside the hangar.**
+- **High detail in the 3D preview now shows liveries at 4096 pixels instead of 2048.** Sharper paint close up, for four times the graphics memory.
+- **Ray-traced pictures now follow four times as many rays and take about two minutes instead of half a minute.** Saved pictures are named after the aircraft, livery and time.
 
 ### Fixed
 
 - **SimBrief transition level no longer shown as FL07600.** SimBrief gives it in feet, so 7,600 ft now reads FL076 in the briefing.
-- **The 3D preview no longer stutters in High detail while you turn the camera.** The hangar lamps' shadows took a third of each frame on Macs; they now take half as much, with the same picture.
-- **The 3D preview's outside view no longer rises above the hangar roof.** Turned from far out on the apron, the camera could climb over the hall and look down through its frame.
-- **Ray-traced pictures no longer come out grey and grainy with the hangar door shut.** The hall's lamps are now followed as the lit faces they are.
-- **Ray-traced pictures no longer come out dark and smeared with the hangar door open.** The daylight now comes in through the door only.
-- **Daylight no longer leaks into the hangar in the 3D preview.** Gaps under X-Plane's walls and between its door leaves showed as white streaks, and the sun behind the hall lit the foot of its back wall.
-- **The hangar no longer turns green at night with its door open in the 3D preview.** The taxiway lights outside counted thousands of times too bright in the hall's reflections.
-- **The aircraft's landing and taxi lights now reach the apron through the open hangar door.**
-- **The hangar floor no longer glares like a mirror when you look towards the open door in the 3D preview.** A rough floor now spreads the door's light as a sheen.
-- **A dark square with a grid on it no longer appears under the aircraft in the 3D preview.** It showed when the aircraft loaded before the hangar.
+- **The 3D preview no longer stutters in High detail while you turn the camera.**
+- **Ray-traced pictures no longer come out grey and grainy with the hangar door shut, or dark and smeared with it open.**
+- **Daylight no longer leaks into the hangar in the 3D preview.** Gaps under the walls and between the door leaves showed as white streaks.
+- **The hangar floor no longer glares like a mirror towards the open door in the 3D preview.**
+- **The A330 no longer looks flat and matte, or stands with its nose wheel off the floor, in the 3D preview.**
 
 ## [2.26.0] - 2026-12-16
 

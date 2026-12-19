@@ -160,6 +160,7 @@
     "@sentry/electron": "^8.5.0",
     "@sentry/react": "11.16.0",
     "@sentry/vite-plugin": "^11.27.0",
+    "@takram/three-atmosphere": "^0.19.1",
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-virtual": "^3.14.34",
     "@xhayper/discord-rpc": "^1.5.1",

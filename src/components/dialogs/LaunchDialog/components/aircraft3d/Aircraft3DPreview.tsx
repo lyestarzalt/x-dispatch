@@ -42,7 +42,7 @@ import {
   stepBucket,
 } from '@/lib/analytics/buckets';
 import { gpuModel, gpuVendor } from '@/lib/analytics/gpu';
-import { sunPosition } from '@/lib/map/solar/solarPosition';
+import { moonPosition, sunPosition } from '@/lib/map/solar/solarPosition';
 import { type PictureSubject, pictureFileName, pictureText } from '@/lib/pictures/pictureFile';
 import { addPngText } from '@/lib/pictures/pngText';
 import { errorMessage } from '@/lib/utils/errors';
@@ -60,7 +60,14 @@ import {
   openingView,
   roomInHall,
 } from './cameraPresets';
-import { cloudCover, flightInstant, isWetWeather, outsideAir } from './flightConditions';
+import { entryTimeline } from './entryTiming';
+import {
+  cloudCover,
+  flightInstant,
+  isWetWeather,
+  outsideAir,
+  visibility,
+} from './flightConditions';
 import { createPreviewStats, medianFrameMs } from './previewStats';
 import { type TraceProgress, canTracePictures } from './traceSupport';
 
@@ -114,25 +121,36 @@ export function Aircraft3DPreview({
   const useRealWorldTime = useLaunchStore((s) => s.useRealWorldTime);
   const wetApron = useLaunchStore((s) => isWetWeather(s.weatherConfig));
   const clouds = useLaunchStore((s) => cloudCover(s.weatherConfig));
+  const sight = useLaunchStore((s) => visibility(s.weatherConfig));
   // The aircraft stands on the heading of its stand or runway, so the sun is where it will be
   // out of the windscreen. With no stand chosen it faces north.
   const heading = startPosition?.heading ?? 0;
   const latitude = startPosition?.latitude ?? airport?.latitude;
   const longitude = startPosition?.longitude ?? airport?.longitude;
   // The trees outside are those of the latitude; the aircraft does not wait for the apron.
-  const { data: apron } = useApronScenery(treeBeltAt(latitude ?? 45), Boolean(hangar));
+  const { data: apron } = useApronScenery(
+    treeBeltAt(latitude ?? 45),
+    // Asked for alongside the hangar it stands round, and not once that has arrived.
+    hangarPending || Boolean(hangar)
+  );
   const weatherConfig = useLaunchStore((s) => s.weatherConfig);
   const air = useMemo(() => outsideAir(weatherConfig, heading), [weatherConfig, heading]);
   const [openedAtMs] = useState(() => Date.now());
-  const sun = useMemo(() => {
+  const sunAndMoon = useMemo(() => {
     if (latitude === undefined || longitude === undefined) return undefined;
     const localHourNow = getHoursInTimezone(
       new Date(openedAtMs),
       tzlookup(latitude, longitude) || FALLBACK_TIME_ZONE
     );
     const atMs = flightInstant(timeOfDay, useRealWorldTime, openedAtMs, localHourNow);
-    const { altitude, azimuth } = sunPosition(atMs, latitude, longitude);
-    return { altitude, bearing: normalize360(azimuth - heading) };
+    const place = ({ altitude, azimuth }: { altitude: number; azimuth: number }) => ({
+      altitude,
+      bearing: normalize360(azimuth - heading),
+    });
+    return {
+      sun: place(sunPosition(atMs, latitude, longitude)),
+      moon: place(moonPosition(atMs, latitude, longitude)),
+    };
   }, [latitude, longitude, heading, timeOfDay, useRealWorldTime, openedAtMs]);
   const [view, setView] = useState<{ preset: CameraPreset; request: number }>();
   const lookFrom = (preset: CameraPreset) => {
@@ -177,7 +195,20 @@ export function Aircraft3DPreview({
 
   // One visit to the 3D view, summed up when it is left: what it showed and how fast it drew.
   const [stats] = useState(() => createPreviewStats());
-  const [visitOpenedAt] = useState(() => performance.now());
+  const [visitOpenedAt] = useState(() => {
+    entryTimeline.start();
+    return performance.now();
+  });
+  // When each of the three arrived from the main process, for the developer panel's timings.
+  useEffect(() => {
+    if (model) entryTimeline.mark('aircraftFiles', { readMs: model.readMs });
+  }, [model]);
+  useEffect(() => {
+    if (hangar) entryTimeline.mark('hangarFiles', { readMs: hangar.readMs });
+  }, [hangar]);
+  useEffect(() => {
+    if (apron) entryTimeline.mark('apronFiles', { readMs: apron.readMs });
+  }, [apron]);
   const visit = useRef({
     loadMs: null as number | null,
     walked: false,
@@ -340,8 +371,10 @@ export function Aircraft3DPreview({
               floorReflection={floorReflection}
               depthOfField={depthOfField}
               lightsOn={lightsOn}
-              sun={sun}
+              sun={sunAndMoon?.sun}
+              moon={sunAndMoon?.moon}
               cloudCover={clouds}
+              visibility={sight}
               wetApron={wetApron}
               air={air}
               view={view}
@@ -521,7 +554,7 @@ export function Aircraft3DPreview({
         </div>
       )}
       {!busy && (
-        <p className="text-muted-foreground pointer-events-none absolute bottom-3 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate text-xs">
+        <p className="text-muted-foreground pointer-events-none absolute bottom-12 left-3 max-w-[calc(100%-1.5rem)] truncate text-xs">
           {walking ? t('launcher.preview.walkHint') : t('launcher.preview.hint')}
         </p>
       )}

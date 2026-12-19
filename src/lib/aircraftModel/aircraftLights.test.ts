@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeAircraftLight } from './aircraftLights';
+import { decodeAircraftLight, decodeAircraftLights } from './aircraftLights';
 import { parseObj8 } from './obj8';
 
 function lamps(...lines: string[]) {
@@ -73,5 +73,43 @@ describe('decodeAircraftLight', () => {
         'LIGHT_PARAM airplane_landing_bb 0 0 0 1 1'
       )
     ).toEqual([null, null, null, null, null]);
+  });
+});
+
+describe('decodeAircraftLights', () => {
+  it('aims an older landing or taxi lamp along the beam its spill twin throws', () => {
+    // UH-60M lights_out_xp12.obj: the landing light, and a lamp with no spill of its own.
+    const [landing, bare, ...rest] = decodeAircraftLights(
+      parseObj8(
+        [
+          'LIGHT_PARAM airplane_landing_core -0.640047 -0.563722 1.444540 0 0 -1 0 0.6',
+          'LIGHT_PARAM airplane_landing_glow -0.640047 -0.563722 1.444540 0 0 -1 0 0.6',
+          'LIGHT_PARAM airplane_landing_sp -0.640047 -0.563722 1.444540 1 1 1 0 320 0.8',
+          'LIGHT_PARAM airplane_taxi_core 0.631292 -0.571604 1.418480 0 0 -1 0 0.6',
+        ].join('\n')
+      ).lights
+    );
+    expect(rest).toEqual([]);
+    // lights.txt: `SPILL_SW airplane_landing_sp R G B INDEX SIZE 0 0 -1 WIDTH`.
+    expect(landing).toMatchObject({ kind: 'landing', intensity: null, coneCos: 0.8 });
+    expect(landing?.direction).toEqual([0, 0, -1]);
+    expect(bare).toMatchObject({ kind: 'taxi', direction: null, coneCos: -1 });
+  });
+
+  it('turns that beam with the animation that stows the lamp', () => {
+    // The same landing light inside its own animation, at rest: folded up, facing the ground.
+    const [landing] = decodeAircraftLights(
+      parseObj8(
+        [
+          'ANIM_begin',
+          'ANIM_rotate 1 0 0 -90 -30 0 1 uh60m/lights/ldg_lt_on',
+          'LIGHT_PARAM airplane_landing_core -0.640047 -0.563722 1.444540 0 0 -1 0 0.6',
+          'LIGHT_PARAM airplane_landing_sp -0.640047 -0.563722 1.444540 1 1 1 0 320 0.8',
+          'ANIM_end',
+        ].join('\n')
+      ).lights
+    );
+    expect(landing?.direction?.[1]).toBeCloseTo(-1);
+    expect(landing?.direction?.[2]).toBeCloseTo(0);
   });
 });

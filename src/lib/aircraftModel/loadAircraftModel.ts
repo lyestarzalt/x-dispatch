@@ -8,8 +8,18 @@ import {
 } from '@/lib/xplaneServices/launch/acfParser';
 import type { AircraftLight, AircraftModel, AircraftModelPart } from '@/types/aircraftModel';
 import type { Degrees, Meters } from '@/types/units';
-import { decodeAircraftLight } from './aircraftLights';
-import { PREVIEW_TEXTURE_PX, createTextureStore, isInside, readIfFile } from './modelFiles';
+import { decodeAircraftLights } from './aircraftLights';
+import {
+  PREVIEW_TEXTURE_PX,
+  createTextureStore,
+  isInside,
+  layerOf,
+  loadLit,
+  loadSurface,
+  pictureOnly,
+  readIfFile,
+  reportUnread,
+} from './modelFiles';
 import { type Obj8Model, type Obj8Pose, parseObj8 } from './obj8';
 import { type GearFoot, pitchUp, strutCompressionAtRest } from './stance';
 
@@ -44,9 +54,7 @@ function lampsOf(
   pitch: Degrees
 ): AircraftLight[] {
   const lamps: AircraftLight[] = [];
-  for (const light of model.lights) {
-    const lamp = decodeAircraftLight(light);
-    if (!lamp) continue;
+  for (const lamp of decodeAircraftLights(model.lights)) {
     const position = lamp.position.map((value, axis) => value + (offset[axis] ?? 0));
     const direction = lamp.direction ? [...lamp.direction] : [];
     pitchUp(position, direction, pitch);
@@ -90,7 +98,7 @@ function feetOf(models: Obj8Model[]): { feet: GearFoot[]; bodyLowestY: Meters | 
  * The exterior of an aircraft as X-Plane draws it parked: the objects its `.acf` attaches, gear
  * down, with the chosen livery's textures, at the pitch it rests at and with each strut pushed
  * in until every wheel is on the same floor (see `strutCompressionAtRest`), and the lamps its
- * objects declare (see `decodeAircraftLight`). Null when the aircraft has no exterior object to show
+ * objects declare (see `decodeAircraftLights`). Null when the aircraft has no exterior object to show
  * (older aircraft drawn from Plane Maker's own shapes, or parts drawn by a plugin).
  *
  * @param acfPath absolute path of the `.acf`
@@ -159,9 +167,11 @@ export async function loadAircraftModel(
     const objDir = path.dirname(objPath);
     // Glass keeps its tint texture (alpha is how much tint covers the cabin); its surface is flat.
     const glass = header.glass || isGlassAcfObject(object);
-    const texture = await loadTexture(objDir, header.texture);
-    const normalMap = glass ? null : await loadTexture(objDir, header.normal);
-    for (const { positions, normals, uvs, doubleSided } of meshes) {
+    reportUnread(objPath, model);
+    const own = await loadSurface(header, objDir, loadTexture);
+    const surface = glass ? pictureOnly(own) : own;
+    for (const mesh of meshes) {
+      const { positions, normals, uvs, doubleSided } = mesh;
       for (let i = 0; i < positions.length; i++) {
         const axis = (i % 3) as 0 | 1 | 2;
         const value = positions[i] ?? 0;
@@ -175,9 +185,10 @@ export async function loadAircraftModel(
         uvs,
         doubleSided,
         glass,
-        texture,
-        normalMap,
-        normalMetalness: header.normalMetalness,
+        ...surface,
+        layer: layerOf(mesh),
+        blend: mesh.blend,
+        lit: glass ? undefined : await loadLit(header, mesh, objDir, loadTexture),
       });
     }
   }

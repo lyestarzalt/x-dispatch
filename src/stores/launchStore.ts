@@ -76,6 +76,8 @@ interface LaunchState {
   isLaunching: boolean;
   /** The preview shows the 3D model, not the picture. Back to the picture on close and on launch. */
   preview3d: boolean;
+  /** The pilot has opened the 3D view at least once, so its invitation is no longer shown. */
+  preview3dSeen: boolean;
   launchError: string | null;
 
   // Actions
@@ -149,6 +151,7 @@ export const useLaunchStore = create<LaunchState>()(
       favorites: [],
       liveryThumbWidth: LIVERY_THUMB_WIDTH.default,
       previewExtras: [],
+      preview3dSeen: false,
 
       addLogbookEntry: (entry) =>
         set((state) => ({
@@ -414,7 +417,8 @@ export const useLaunchStore = create<LaunchState>()(
         })),
 
       setIsLaunching: (value) => set({ isLaunching: value }),
-      setPreview3d: (on) => set({ preview3d: on }),
+      setPreview3d: (on) =>
+        set((state) => ({ preview3d: on, preview3dSeen: state.preview3dSeen || on })),
 
       setLaunchError: (error) => set({ launchError: error }),
 
@@ -429,6 +433,7 @@ export const useLaunchStore = create<LaunchState>()(
         favorites: state.favorites,
         liveryThumbWidth: state.liveryThumbWidth,
         previewExtras: state.previewExtras,
+        preview3dSeen: state.preview3dSeen,
         selectedAircraftPath: state.selectedAircraftPath,
         selectedLivery: state.selectedLivery,
         tankPercentages: state.tankPercentages,
@@ -585,9 +590,14 @@ export const useLaunchStore = create<LaunchState>()(
           delete state.previewHighDetail;
         }
 
+        // v12 → v13: whether the 3D view has been opened, for its one-time invitation
+        if (version < 13) {
+          state.preview3dSeen = state.preview3dSeen === true;
+        }
+
         return state as unknown as LaunchState;
       },
-      version: 12,
+      version: 13,
     }
   )
 );

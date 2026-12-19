@@ -1,3 +1,4 @@
+import { Vector2, type WebGLRenderer } from 'three';
 import type { Candela, Lux, Meters, Nits, Radians } from '@/types/units';
 
 /**
@@ -21,6 +22,13 @@ export const SOLAR_ILLUMINANCE: Lux = 127_500;
  */
 export const BRIGHTEST_STORED = 65_000;
 
+/**
+ * How far the night is on, 0 by day to 1 after dark, for every surface whose night texture
+ * (X-Plane's `TEXTURE_LIT`) follows the hour. One value shared by all of them; the outdoors
+ * sets it with the hour (see `outdoorLampsOn`).
+ */
+export const nightLit = { value: 0 };
+
 export function nitsInScene(luminance: Nits): number {
   return luminance * SCENE_PER_NIT;
 }
@@ -43,6 +51,17 @@ export function luxInScene(illuminance: Lux): number {
  * units for an intensity already in scene units. Needs `uniform float bufferHeight`, the height
  * in pixels of what is drawn into.
  */
+const drawnSize = new Vector2();
+/**
+ * The height in pixels of the picture being drawn, for `bufferHeight`: the part of a render
+ * target in use (a meter draws several views into one target, each in its own band), or the
+ * canvas's buffer.
+ */
+export function drawnHeightPx(renderer: WebGLRenderer): number {
+  const target = renderer.getRenderTarget();
+  return target ? target.viewport.w : renderer.getDrawingBufferSize(drawnSize).y;
+}
+
 export const POINT_LAMP_GLSL = /* glsl */ `
 float metresPerPixel( float depth, float verticalScale ) {
 	// A view drawn upside down (three.js draws the faces of a cube map so) has a negative scale.
