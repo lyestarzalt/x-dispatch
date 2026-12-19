@@ -25,6 +25,7 @@ import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/un
 import { AutoExposure } from './AutoExposure';
 import { FloorShadow } from './FloorShadow';
 import { FrameProbe } from './FrameProbe';
+import { HandTorchLight } from './HandTorchLight';
 import { Hangar, hangarSizeFor } from './Hangar';
 import { WalkAround } from './WalkAround';
 import { type HangarStanding, XPlaneHangar } from './XPlaneHangar';
@@ -45,6 +46,7 @@ import {
 } from './cameraPresets';
 import { trimEffectChain } from './effectChain';
 import { entryTimeline } from './entryTiming';
+import { HeldLightPass } from './heldLight';
 import { takeAircraft } from './keptScene';
 import { flashAt } from './lampGlow';
 import { LENS_RADIUS, throughLens } from './lens';
@@ -139,6 +141,8 @@ interface Aircraft3DViewProps {
   moon?: SunPlace;
   /** How much of the sky is cloud, 0 to 1; a few clouds when left out. */
   cloudCover?: number;
+  /** How far one sees in the weather; clear air when not given. */
+  visibility?: Meters;
   /** The wind, rain and snow outside; still and dry when left out. */
   air?: OutsideAir;
   /** Rain has wetted the apron outside. */
@@ -185,6 +189,7 @@ function Scene({
   sun,
   moon,
   cloudCover,
+  visibility,
   wetApron = false,
   air,
   view,
@@ -197,8 +202,8 @@ function Scene({
   takingPicture,
 }: SceneProps) {
   const sky = useMemo(
-    () => (sun ? skyAt(sun, cloudCover, moon) : daySky()),
-    [sun, cloudCover, moon]
+    () => (sun ? skyAt(sun, cloudCover, moon, visibility) : daySky()),
+    [sun, cloudCover, moon, visibility]
   );
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
@@ -226,6 +231,7 @@ function Scene({
   const detail = useRef(highDetail);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const still = useMemo(() => new StillFramePass(), []);
+  const held = useMemo(() => new HeldLightPass(), []);
   const whiteBalance = useMemo(() => new WhiteBalanceEffect(), []);
   useEffect(() => () => whiteBalance.dispose(), [whiteBalance]);
   const lampSampler = useRef<((sample: number | null) => void) | null>(null);
@@ -238,6 +244,7 @@ function Scene({
   // Set when the light changed, for the camera's exposure to be metered again (see `AutoExposure`).
   const lightChanged = useRef(true);
   useEffect(() => () => still.dispose(), [still]);
+  useEffect(() => () => held.dispose(), [held]);
 
   // What goes wrong on the graphics card is not a React error, so it is reported from here: a
   // shader that fails to build is a fault in the preview (once per visit is enough to find it),
@@ -584,6 +591,13 @@ function Scene({
   // What stands round the aircraft, and the door out onto the apron (X-Plane's hangar only).
   const [standing, setStanding] = useState<HangarStanding | null>(null);
   const [walkedOut, setWalkedOut] = useState(false);
+  // The walker's hand torch. Once lit it stays in the scene, dimmed when out, so that the
+  // shaders are built for it once.
+  const [torch, setTorch] = useState<'never' | 'out' | 'lit'>('never');
+  const toggleTorch = useCallback(() => {
+    setTorch((now) => (now === 'lit' ? 'out' : 'lit'));
+    sceneChanged();
+  }, [sceneChanged]);
   const obstacles = useMemo(
     () => [...(aircraft ? [aircraft.object] : []), ...(standing?.obstacles ?? [])],
     [aircraft, standing]
@@ -694,10 +708,12 @@ function Scene({
           halfDepth={walkable.halfDepth}
           apron={walkApron ?? undefined}
           onOutside={setWalkedOut}
+          onTorch={toggleTorch}
           onMoved={sceneChanged}
           locked={takingPicture && Boolean(picture?.traced)}
         />
       )}
+      {torch !== 'never' && <HandTorchLight on={walking && torch === 'lit'} />}
       {!walking && (
         <OrbitControls
           makeDefault
@@ -767,6 +783,8 @@ function Scene({
       />
       {probed && <FrameProbe onMoving={sceneChanged} />}
       <EffectComposer ref={effects} multisampling={4} enableNormalPass={false}>
+        {/* First, so that no effect reads a pixel that is not a number (see `HeldLightPass`). */}
+        <primitive object={held} />
         {/* Soft shading in the gear bays and wing roots: the costliest effect, so only at rest. */}
         {parts.occlusion && (
           <N8AO

@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Apron lighting at night in the 3D preview.** Floodlight masts, obstruction lights and the airport beacon shine as X-Plane defines them, and the taxi lights and line paint are X-Plane's own.
 - **Night textures in the 3D preview.** Surfaces that X-Plane lights from within, such as a floodlight's lamp faces, glow after dark at the brightness their object states.
 - **Zoom while walking in the 3D preview.** Scroll to zoom in and out.
+- **A hand torch while walking in the 3D preview.** Press F to light it; it is as bright and as wide as a real work light.
+- **Fog and haze in the 3D preview.** The apron fades with distance as far as the chosen weather's visibility lets you see.
 - **Set the field of view in the 3D preview.** A slider under Extras narrows or widens the lens; Auto goes back to the one that keeps the whole aircraft in view.
 
 ### Changed
@@ -30,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The 3D preview's camera now exposes for the aircraft and balances its colours instead of averaging the whole frame.** With the door open the aircraft stays visible against the daylight, and a hall lit by blue sky no longer looks blue.
 - **The 3D preview now opens almost at once instead of after three seconds or more.** The selected aircraft, the hangar and the apron are read while the picture is showing, and the hangar is built once and kept.
 - **The apron in the 3D preview now uses X-Plane's own concrete instead of a drawn pattern.**
+- **The 3D preview now opens from a View in 3D button on the aircraft picture instead of a small Picture / 3D switch.**
 - **The hangar in the 3D preview now shows its outer walls and roof from outside instead of an open frame.**
 - **The hangar floor in the 3D preview is now pale concrete instead of near black.** It reflected a thirtieth of the light on it; it now reflects a quarter, as concrete does.
 - **Pictures saved from the 3D preview are now named after the aircraft, livery and time instead of all sharing one name.** The file also records the airport, start position and heading.

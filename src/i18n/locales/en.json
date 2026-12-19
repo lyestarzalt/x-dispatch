@@ -1804,8 +1804,9 @@
       "thumbnailSize": "Thumbnail size"
     },
     "preview": {
-      "picture": "Picture",
-      "model3d": "3D",
+      "viewIn3d": "View in 3D",
+      "backToPicture": "Back to picture",
+      "invite3d": "Walk around your aircraft in the hangar",
       "no3d": "No 3D model for this aircraft",
       "hint": "Drag to turn, scroll to zoom",
       "openDoor": "Open hangar door",
@@ -1834,7 +1835,7 @@
       "lightsHint": "Navigation, beacon, landing and taxi lights on, where the aircraft has them.",
       "walk": "Walk around",
       "walkStop": "Stop walking",
-      "walkHint": "W A S D to walk, drag to look, Shift to hurry, C to crouch, scroll to zoom",
+      "walkHint": "W A S D to walk, drag to look, Shift to hurry, C to crouch, scroll to zoom, F for the torch",
       "views": {
         "front": "Front",
         "side": "Side",

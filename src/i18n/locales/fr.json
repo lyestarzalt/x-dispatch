@@ -1804,8 +1804,9 @@
       "thumbnailSize": "Taille des vignettes"
     },
     "preview": {
-      "picture": "Image",
-      "model3d": "3D",
+      "viewIn3d": "Voir en 3D",
+      "backToPicture": "Retour à l'image",
+      "invite3d": "Faites le tour de votre avion dans le hangar",
       "no3d": "Pas de modèle 3D pour cet appareil",
       "hint": "Glisser pour tourner, molette pour zoomer",
       "openDoor": "Ouvrir la porte du hangar",
@@ -1834,7 +1835,7 @@
       "lightsHint": "Feux de navigation, anticollision, d'atterrissage et de roulage allumés, s'il en a.",
       "walk": "Faire le tour à pied",
       "walkStop": "Arrêter la visite",
-      "walkHint": "W A S D pour marcher, glisser pour regarder, Maj pour presser le pas, C pour s'accroupir, molette pour zoomer",
+      "walkHint": "W A S D pour marcher, glisser pour regarder, Maj pour presser le pas, C pour s'accroupir, molette pour zoomer, F pour la lampe torche",
       "views": {
         "front": "Avant",
         "side": "Côté",

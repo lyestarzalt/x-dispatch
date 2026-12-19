@@ -52,6 +52,8 @@ export type Hertz = Brand<number, 'hertz'>;
 
 /** Luminous intensity of a light in one direction. */
 export type Candela = Brand<number, 'candela'>;
+/** Luminous flux: all the light a source gives, in every direction. */
+export type Lumens = Brand<number, 'lumens'>;
 /** Illuminance: the light falling on a surface, in lumens per square metre. */
 export type Lux = Brand<number, 'lux'>;
 /** Luminance: how bright a surface or a light source looks, in candela per square metre. */

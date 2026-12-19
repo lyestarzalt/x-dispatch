@@ -1804,8 +1804,9 @@
       "thumbnailSize": "サムネイルのサイズ"
     },
     "preview": {
-      "picture": "画像",
-      "model3d": "3D",
+      "viewIn3d": "3Dで見る",
+      "backToPicture": "画像に戻る",
+      "invite3d": "格納庫で機体のまわりを歩けます",
       "no3d": "この機体の3Dモデルはありません",
       "hint": "ドラッグで回転、スクロールでズーム",
       "openDoor": "格納庫の扉を開く",
@@ -1834,7 +1835,7 @@
       "lightsHint": "航法灯、衝突防止灯、着陸灯、タキシー灯を点灯します(装備されている場合)。",
       "walk": "歩いて見る",
       "walkStop": "歩くのをやめる",
-      "walkHint": "W A S D で歩く、ドラッグで見回す、Shift で早足、C でしゃがむ、スクロールでズーム",
+      "walkHint": "W A S D で歩く、ドラッグで見回す、Shift で早足、C でしゃがむ、スクロールでズーム、F でライト",
       "views": {
         "front": "正面",
         "side": "側面",

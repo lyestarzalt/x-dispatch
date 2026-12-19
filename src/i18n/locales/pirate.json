@@ -1804,8 +1804,9 @@
       "thumbnailSize": "Size o' the wee pictures"
     },
     "preview": {
-      "picture": "Portrait",
-      "model3d": "3D",
+      "viewIn3d": "See her in 3D",
+      "backToPicture": "Back to the portrait",
+      "invite3d": "Walk round yer ship in the hangar",
       "no3d": "No 3D model fer this vessel",
       "hint": "Drag to turn 'er, scroll to spy closer",
       "openDoor": "Open the hangar hatch",
@@ -1834,7 +1835,7 @@
       "lightsHint": "Navigation, beacon, landin' an' taxi lanterns lit, where the ship carries 'em.",
       "walk": "Walk the deck",
       "walkStop": "Stop walkin'",
-      "walkHint": "W A S D to walk, drag to look about, Shift to hurry, C to duck, scroll to zoom",
+      "walkHint": "W A S D to walk, drag to look about, Shift to hurry, C to duck, scroll to zoom, F for the lantern",
       "views": {
         "front": "Bow",
         "side": "Broadside",

@@ -42,6 +42,8 @@ const KEYS = {
   brisk: ['ShiftLeft', 'ShiftRight'],
   crouch: ['KeyC', 'ControlLeft'],
 };
+/** Lights the hand torch or puts it out. */
+const TORCH_KEY = 'KeyF';
 const HANDLED = new Set(Object.values(KEYS).flat());
 
 function typingInto(target: EventTarget | null): boolean {
@@ -89,6 +91,8 @@ interface WalkAroundProps {
   onMoved: () => void;
   /** Called when the walker steps out of the hall, or back in. */
   onOutside?: (outside: boolean) => void;
+  /** Called when the walker presses the key of the hand torch. */
+  onTorch?: () => void;
   /** The walker stands still and the keys do nothing, as while a picture is being traced. */
   locked?: boolean;
 }
@@ -105,6 +109,7 @@ export function WalkAround({
   apron,
   onMoved,
   onOutside,
+  onTorch,
   locked = false,
 }: WalkAroundProps) {
   const getState = useThree((state) => state.get);
@@ -144,6 +149,10 @@ export function WalkAround({
   const started = useRef<Degrees>(0);
   const held = useRef(new Set<string>());
   const stood = useRef(locked);
+  const torchKey = useRef(onTorch);
+  useEffect(() => {
+    torchKey.current = onTorch;
+  }, [onTorch]);
   useEffect(() => {
     stood.current = locked;
     if (locked) held.current.clear();
@@ -183,6 +192,11 @@ export function WalkAround({
   useEffect(() => {
     const keys = held.current;
     const onKey = (event: KeyboardEvent) => {
+      if (event.code === TORCH_KEY && !typingInto(event.target)) {
+        event.preventDefault();
+        if (event.type === 'keydown' && !event.repeat && !stood.current) torchKey.current?.();
+        return;
+      }
       if (!HANDLED.has(event.code) || typingInto(event.target)) return;
       event.preventDefault();
       if (stood.current) return;

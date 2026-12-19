@@ -1804,8 +1804,9 @@
       "thumbnailSize": "Rozmiar miniatur"
     },
     "preview": {
-      "picture": "Obraz",
-      "model3d": "3D",
+      "viewIn3d": "Zobacz w 3D",
+      "backToPicture": "Wróć do obrazu",
+      "invite3d": "Obejdź swój samolot w hangarze",
       "no3d": "Brak modelu 3D dla tego samolotu",
       "hint": "Przeciągnij, aby obrócić, przewiń, aby przybliżyć",
       "openDoor": "Otwórz wrota hangaru",
@@ -1834,7 +1835,7 @@
       "lightsHint": "Włączone światła nawigacyjne, antykolizyjne, lądowania i kołowania, jeśli samolot je ma.",
       "walk": "Obejdź samolot",
       "walkStop": "Zakończ spacer",
-      "walkHint": "W A S D – chodzenie, przeciągnij – rozglądanie, Shift – szybciej, C – kucnięcie, kółko – zoom",
+      "walkHint": "W A S D – chodzenie, przeciągnij – rozglądanie, Shift – szybciej, C – kucnięcie, kółko – zoom, F – latarka",
       "views": {
         "front": "Przód",
         "side": "Bok",
