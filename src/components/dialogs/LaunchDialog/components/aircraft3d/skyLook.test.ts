@@ -84,3 +84,20 @@ describe('extinctionFor', () => {
     expect(daySky().extinction).toBe(extinctionFor(50_000));
   });
 });
+
+describe('skyAt with the drawn sky measured', () => {
+  it('lights the ground with the measured sun and sky in place of the model', () => {
+    const measured = { sun: [80, 70, 60], onGround: [10, 12, 16], lowSky: [3, 4, 5] } as const;
+    const sky = skyAt({ altitude: 40, bearing: 180 }, 0, undefined, undefined, {
+      sun: [...measured.sun],
+      onGround: [...measured.onGround],
+      lowSky: [...measured.lowSky],
+    });
+    expect(sky.sun.r).toBeCloseTo(80, 6);
+    expect(sky.sun.b).toBeCloseTo(60, 6);
+    // The sky's light, plus what the surroundings send back and the night's own.
+    expect(sky.ambient.g).toBeGreaterThan(12);
+    expect(sky.lowSky.g).toBeGreaterThanOrEqual(4);
+    expect(sky.lowSky.g).toBeLessThan(4.01);
+  });
+});

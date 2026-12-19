@@ -27,6 +27,7 @@ import { FloorShadow } from './FloorShadow';
 import { FrameProbe } from './FrameProbe';
 import { HandTorchLight } from './HandTorchLight';
 import { Hangar, hangarSizeFor } from './Hangar';
+import { LibrarySky } from './LibrarySky';
 import { WalkAround } from './WalkAround';
 import { type HangarStanding, XPlaneHangar } from './XPlaneHangar';
 import { type BuiltLamps, LAMP_LAYER, buildAircraftLamps } from './aircraftLamps';
@@ -55,7 +56,14 @@ import { APRON_REACH, type OutsideAir, SCENERY_REACH } from './outdoors';
 import { pictureRatioFor, pixelRatioFor } from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
 import { onDisc, withinPixel } from './sampling';
-import { type SunPlace, daySky, skyAt } from './skyLook';
+import {
+  CLEAR_VISIBILITY,
+  type ClearSky,
+  MIDDAY_SUN,
+  type SunPlace,
+  daySky,
+  skyAt,
+} from './skyLook';
 import { StillFramePass } from './stillFrame';
 import type { TraceProgress } from './traceSupport';
 import { tracePicture } from './tracedPicture';
@@ -201,10 +209,12 @@ function Scene({
   stats,
   takingPicture,
 }: SceneProps) {
-  const sky = useMemo(
-    () => (sun ? skyAt(sun, cloudCover, moon, visibility) : daySky()),
-    [sun, cloudCover, moon, visibility]
-  );
+  // What the drawn sky gives, once its tables are made (see `LibrarySky`).
+  const [clear, setClear] = useState<ClearSky | null>(null);
+  const sky = useMemo(() => {
+    if (sun) return skyAt(sun, cloudCover, moon, visibility, clear);
+    return clear ? skyAt(MIDDAY_SUN, undefined, undefined, undefined, clear) : daySky();
+  }, [sun, cloudCover, moon, visibility, clear]);
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const getState = useThree((state) => state.get);
@@ -711,6 +721,13 @@ function Scene({
           onTorch={toggleTorch}
           onMoved={sceneChanged}
           locked={takingPicture && Boolean(picture?.traced)}
+        />
+      )}
+      {xplaneHangar && (
+        <LibrarySky
+          sun={sky.sunDirection}
+          visibility={visibility ?? CLEAR_VISIBILITY}
+          onMeasured={setClear}
         />
       )}
       {torch !== 'never' && <HandTorchLight on={walking && torch === 'lit'} />}

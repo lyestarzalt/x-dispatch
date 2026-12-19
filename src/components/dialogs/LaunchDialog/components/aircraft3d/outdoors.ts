@@ -2,11 +2,14 @@ import {
   BackSide,
   ClampToEdgeWrapping,
   Color,
+  CustomBlending,
   DataTexture,
   DataUtils,
   HalfFloatType,
   LinearFilter,
   Mesh,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
   RGBAFormat,
   ShaderMaterial,
   SphereGeometry,
@@ -245,6 +248,8 @@ uniform vec3 sunDirection;
 uniform vec3 sun;
 uniform vec3 ambient;
 uniform float extinction;
+uniform float skyDrawnElsewhere;
+uniform vec3 lowSky;
 uniform vec3 cloud;
 uniform vec3 night;
 uniform float cover;
@@ -349,12 +354,15 @@ float clearOfHall( vec2 ground ) {
 void main() {
 	vec3 direction = normalize( vDirection );
 	// The sky just above the horizon in this direction: what distance fades into.
-	vec3 horizon = clearSky( normalize( vec3( direction.x, 0.03, direction.z ) ) );
-	horizon = mix( horizon, cloud, cover );
+	bool layered = skyDrawnElsewhere > 0.5;
+	vec3 horizon = layered ? lowSky : mix( clearSky( normalize( vec3( direction.x, 0.03, direction.z ) ) ), cloud, cover );
+	// With the clear sky drawn behind this (see LibrarySky), only what stands in front of it is
+	// drawn here, and veil says how much of it each pixel hides.
+	float veil = layered ? 0.0 : 1.0;
 	vec3 onGround = sun * max( sunDirection.y, 0.0 );
 	vec3 color;
 	if ( direction.y >= 0.0 ) {
-		color = clearSky( direction );
+		color = layered ? vec3( 0.0 ) : clearSky( direction );
 		// Flat-bottomed cloud on a layer overhead: scattered when there is little of it, a deck
 		// from horizon to horizon when the sky is covered.
 		vec2 overhead = direction.xz / ( direction.y + 0.08 ) - drift;
@@ -398,12 +406,16 @@ void main() {
 		color += min( sun / ( 3.1415927 * reach * reach ), vec3( BRIGHTEST_DISC ) ) * disc;
 		// Thin cloud lets some of the sky through; its underside is uneven.
 		color = mix( color, cloud * ( 0.85 + 0.3 * puff ), mix( 0.6, 1.0, cover ) * clouded );
+		veil = mix( veil, 1.0, mix( 0.6, 1.0, cover ) * clouded );
 		// Two lines of trees: a far one hazed almost into the sky, a nearer, darker one below it.
 		vec3 leaves = trees * ( onGround + ambient ) / 3.1415927;
 		float around = atan( direction.x, direction.z );
 		color = mix( color, mix( leaves, horizon, 0.6 ), treeline( around, direction.y, 0.006, 0.006, 60.0 ) );
 		color = mix( color, mix( leaves, horizon, 0.25 ), treeline( around, direction.y, 0.002, 0.004, 140.0 ) );
+		veil = mix( veil, 1.0, treeline( around, direction.y, 0.006, 0.006, 60.0 ) );
+		veil = mix( veil, 1.0, treeline( around, direction.y, 0.002, 0.004, 140.0 ) );
 	} else {
+		veil = 1.0;
 		// Below the horizon the ray meets the apron: slabs, their joints, and the lead-in line.
 		float reach = cameraPosition.y / - direction.y;
 		vec2 ground = cameraPosition.xz + direction.xz * reach;
@@ -485,11 +497,15 @@ void main() {
 	float falling = max( rain, snow );
 	if ( falling > 0.0 ) {
 		color = mix( color, horizon, 0.45 * falling * smoothstep( -0.3, 0.05, direction.y ) );
+		veil = mix( veil, 1.0, 0.45 * falling * smoothstep( -0.3, 0.05, direction.y ) );
 		color += ( ambient / 3.1415927 + cloud ) * fallingGlint();
 	}
-	gl_FragColor = vec4( color, 1.0 );
+	gl_FragColor = vec4( color, veil );
 }
 `;
+
+/** 1 while the clear sky is drawn behind this one (see `LibrarySky`), which then leaves its own out. */
+export const skyDrawnElsewhere = { value: 0 };
 
 /** What the air outside is doing: all of it only moves the picture, none of it lights it. */
 export interface OutsideAir {
@@ -599,6 +615,8 @@ export function buildOutdoors(
       night: { value: new Color(0, 0, 0) },
       cover: { value: 0 },
       extinction: { value: 0 },
+      skyDrawnElsewhere,
+      lowSky: { value: new Color(0, 0, 0) },
       lampsOn: { value: 0 },
       floodAt: { value: flooding.map((flood) => new Vector3(...flood.position)) },
       floodAim: { value: flooding.map((flood) => new Vector3(...flood.direction).normalize()) },
@@ -646,11 +664,18 @@ export function buildOutdoors(
     fragmentShader: FRAGMENT,
     side: BackSide,
     depthWrite: false,
+    // Laid over the clear sky behind it by how much of it each pixel hides (see `veil`); the
+    // colour already counts that share.
+    transparent: true,
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcAlphaFactor,
   });
   const object = new Mesh(geometry, material);
   object.frustumCulled = false;
-  // After the hall, so the pixels the hall covers are never shaded.
-  object.renderOrder = 1;
+  // After the hall, so the pixels the hall covers are never shaded, and before anything else
+  // that is see-through, which stands in front of it.
+  object.renderOrder = -999;
   const { uniforms } = material;
   let wind: [number, number] = [0, 0];
   let hasMoon = false;
@@ -725,6 +750,7 @@ export function buildOutdoors(
       uniforms.sun?.value.copy(sky.sun);
       uniforms.ambient?.value.copy(sky.ambient);
       uniforms.cloud?.value.copy(sky.cloud);
+      uniforms.lowSky?.value.copy(sky.lowSky);
       uniforms.night?.value.copy(sky.night);
       const moon = sky.moonDirection;
       moonKnown = moon !== null;

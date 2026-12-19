@@ -554,7 +554,7 @@ export function Aircraft3DPreview({
         </div>
       )}
       {!busy && (
-        <p className="text-muted-foreground pointer-events-none absolute bottom-3 left-1/2 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate text-xs">
+        <p className="text-muted-foreground pointer-events-none absolute bottom-12 left-3 max-w-[calc(100%-1.5rem)] truncate text-xs">
           {walking ? t('launcher.preview.walkHint') : t('launcher.preview.hint')}
         </p>
       )}
