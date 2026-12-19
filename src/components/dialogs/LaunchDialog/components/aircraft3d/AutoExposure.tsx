@@ -1,17 +1,66 @@
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import type { BloomEffect } from 'postprocessing';
 import {
   HalfFloatType,
   type Object3D,
   type PerspectiveCamera,
   Quaternion,
+  ShaderMaterial,
+  type Texture,
   Vector3,
   WebGLRenderTarget,
+  type WebGLRenderer,
 } from 'three';
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import type { Milliseconds } from '@/types/units';
 import { hideSurfaces } from './hallLight';
 import { adapt, pixelLuminances, settledExposure, subjectWeights } from './metering';
 
+/** The meter's views of one reading: the picture, the picture without its subject, the lens's glare. */
+const BANDS = 3;
+/** Draws the glare pass's picture, at the strength the view adds it with, into the meter's own. */
+function createGlareCopy(): {
+  draw: (renderer: WebGLRenderer, lens: BloomEffect | null) => void;
+  dispose: () => void;
+} {
+  const map = { value: null as Texture | null };
+  const strength = { value: 0 };
+  const material = new ShaderMaterial({
+    uniforms: { map, strength },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4( position.xy, 0.0, 1.0 );
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D map;
+      uniform float strength;
+      varying vec2 vUv;
+      void main() {
+        gl_FragColor = vec4( strength > 0.0 ? texture2D( map, vUv ).rgb * strength : vec3( 0.0 ), 1.0 );
+      }
+    `,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const quad = new FullScreenQuad(material);
+  return {
+    draw: (renderer, lens) => {
+      // No glare has been drawn before the first frame: nothing is added then.
+      map.value = lens?.texture ?? null;
+      strength.value = lens?.texture ? lens.intensity : 0;
+      quad.render(renderer);
+    },
+    dispose: () => {
+      material.dispose();
+      quad.dispose();
+    },
+  };
+}
 /** Height of the meter's small view of the picture, in pixels; its width follows the canvas. */
 const METER_PX = 32;
 /**
@@ -33,6 +82,11 @@ interface AutoExposureProps {
   dueRef: RefObject<boolean>;
   /** What the picture is of: the meter reads mostly off it (see `subjectWeights`). */
   subject: Object3D | null;
+  /**
+   * The view's glare pass: what the lens scatters over the picture reaches the sensor too, so the
+   * meter reads its last picture along with the scene (see `meteredLuminance`).
+   */
+  glare: RefObject<BloomEffect | null>;
   /** Called on every frame in which the exposure changed. */
   onChanged?: () => void;
 }
@@ -45,11 +99,11 @@ interface AutoExposureProps {
  * place the picture's brightness is set: a hall lit by its lamps, the same hall with the door
  * open on daylight, and the apron at noon or at night each come out as a camera would take them.
  */
-export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) {
+export function AutoExposure({ dueRef, subject, glare, onChanged }: AutoExposureProps) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const meter = useMemo(() => {
-    const target = new WebGLRenderTarget(METER_PX, 2 * METER_PX, { type: HalfFloatType });
+    const target = new WebGLRenderTarget(METER_PX, BANDS * METER_PX, { type: HalfFloatType });
     target.scissorTest = true;
     return target;
   }, []);
@@ -63,12 +117,14 @@ export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) 
       gone.current = true;
     };
   }, []);
+  const glareCopy = useMemo(() => createGlareCopy(), []);
   useEffect(
     () => () => {
       meter.dispose();
+      glareCopy.dispose();
       gl.toneMappingExposure = 1;
     },
-    [meter, gl]
+    [meter, glareCopy, gl]
   );
   const goal = useRef<number | null>(null);
   const lastReading = useRef({
@@ -105,13 +161,15 @@ export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) 
       invalidate();
     } else if (wanted) {
       const width = Math.max(1, Math.round((METER_PX * size.width) / Math.max(1, size.height)));
-      // Both views go into one picture, one above the other, and come back in one fetch: each
+      // The views go into one picture, one above the other, and come back in one fetch: each
       // fetch from the graphics card holds the window up for about as long whatever its size.
-      if (meter.width !== width) meter.setSize(width, 2 * METER_PX);
+      if (meter.width !== width) meter.setSize(width, BANDS * METER_PX);
       const count = width * METER_PX * 4;
-      if (pixels.current.length !== 2 * count) pixels.current = new Uint16Array(2 * count);
-      const half = (upper: boolean) => {
-        const y = upper ? METER_PX : 0;
+      if (pixels.current.length !== BANDS * count) {
+        pixels.current = new Uint16Array(BANDS * count);
+      }
+      const band = (index: number) => {
+        const y = index * METER_PX;
         meter.viewport.set(0, y, width, METER_PX);
         meter.scissor.set(0, y, width, METER_PX);
         renderer.setRenderTarget(meter);
@@ -122,26 +180,31 @@ export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) 
       const first = goal.current === null;
       const both = pixels.current;
       const with_ = both.subarray(0, count);
-      const without = both.subarray(count);
+      const without = both.subarray(count, 2 * count);
+      const scattered = both.subarray(2 * count);
       const settle = () => {
         goal.current = settledExposure(
           pixelLuminances([with_]),
-          subjectWeights(pixelLuminances([with_]), pixelLuminances([without]))
+          subjectWeights(pixelLuminances([with_]), pixelLuminances([without])),
+          pixelLuminances([scattered])
         );
       };
       const drawing = renderer.getRenderTarget();
-      half(false);
+      band(0);
       renderer.render(scene, camera);
       // The same view without the subject shows which pixels are its own. Its shadows stay
       // where they are: no shadow map is drawn again for this.
       const shadowsFollowed = renderer.shadowMap.autoUpdate;
       renderer.shadowMap.autoUpdate = false;
       const showAgain = hideSurfaces([subject]);
-      half(true);
+      band(1);
       renderer.render(scene, camera);
       showAgain();
       renderer.shadowMap.autoUpdate = shadowsFollowed;
-      const area = [meter, 0, 0, width, 2 * METER_PX, both] as const;
+      // The glare of the last frame drawn: none before the first, so that one is metered again.
+      band(2);
+      glareCopy.draw(renderer, glare.current);
+      const area = [meter, 0, 0, width, BANDS * METER_PX, both] as const;
       const fetched = first
         ? (renderer.readRenderTargetPixels(...area), null)
         : renderer.readRenderTargetPixelsAsync(...area);
@@ -161,7 +224,7 @@ export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) 
             if (!gone.current) invalidate();
           });
       }
-      dueRef.current = false;
+      dueRef.current = first;
       lastReading.current = {
         frame,
         at: at.clone(),

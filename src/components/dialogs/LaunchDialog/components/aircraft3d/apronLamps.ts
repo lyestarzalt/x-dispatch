@@ -22,7 +22,7 @@ import {
   LEAD_IN_LIGHT_SPACING,
   outdoorLampsOn,
 } from './outdoors';
-import { POINT_LAMP_GLSL, intensityColor, spotCone } from './photometry';
+import { POINT_LAMP_GLSL, drawnHeightPx, intensityColor, spotCone } from './photometry';
 import type { SkyLook } from './skyLook';
 
 /** A taxiway light's lens: about a hand across. */
@@ -133,14 +133,10 @@ export function buildApronLamps(doorZ: Meters): {
   object.renderOrder = 3;
   object.visible = false;
   const { uniforms } = material;
-  const size = new Vector2();
   // The lamp's size in pixels needs the height of what is drawn into, which changes with the
   // quality in use and is not the canvas for a picture.
   object.onBeforeRender = (renderer) => {
-    const target = renderer.getRenderTarget();
-    if (uniforms.bufferHeight) {
-      uniforms.bufferHeight.value = target ? target.height : renderer.getDrawingBufferSize(size).y;
-    }
+    if (uniforms.bufferHeight) uniforms.bufferHeight.value = drawnHeightPx(renderer);
   };
   return {
     object,
@@ -260,12 +256,8 @@ export function buildSeenLamps(lamps: SeenLamp[]): {
   // A turning lamp is not where its point was put.
   object.frustumCulled = false;
   const { uniforms } = material;
-  const size = new Vector2();
   object.onBeforeRender = (renderer) => {
-    const target = renderer.getRenderTarget();
-    if (uniforms.bufferHeight) {
-      uniforms.bufferHeight.value = target ? target.height : renderer.getDrawingBufferSize(size).y;
-    }
+    if (uniforms.bufferHeight) uniforms.bufferHeight.value = drawnHeightPx(renderer);
   };
   const anyByDay = lamps.some((lamp) => lamp.byDay);
   return {

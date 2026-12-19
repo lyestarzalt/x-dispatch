@@ -8,7 +8,7 @@ import {
 } from '@/lib/xplaneServices/launch/acfParser';
 import type { AircraftLight, AircraftModel, AircraftModelPart } from '@/types/aircraftModel';
 import type { Degrees, Meters } from '@/types/units';
-import { decodeAircraftLight } from './aircraftLights';
+import { decodeAircraftLights } from './aircraftLights';
 import {
   PREVIEW_TEXTURE_PX,
   createTextureStore,
@@ -54,9 +54,7 @@ function lampsOf(
   pitch: Degrees
 ): AircraftLight[] {
   const lamps: AircraftLight[] = [];
-  for (const light of model.lights) {
-    const lamp = decodeAircraftLight(light);
-    if (!lamp) continue;
+  for (const lamp of decodeAircraftLights(model.lights)) {
     const position = lamp.position.map((value, axis) => value + (offset[axis] ?? 0));
     const direction = lamp.direction ? [...lamp.direction] : [];
     pitchUp(position, direction, pitch);
@@ -100,7 +98,7 @@ function feetOf(models: Obj8Model[]): { feet: GearFoot[]; bodyLowestY: Meters | 
  * The exterior of an aircraft as X-Plane draws it parked: the objects its `.acf` attaches, gear
  * down, with the chosen livery's textures, at the pitch it rests at and with each strut pushed
  * in until every wheel is on the same floor (see `strutCompressionAtRest`), and the lamps its
- * objects declare (see `decodeAircraftLight`). Null when the aircraft has no exterior object to show
+ * objects declare (see `decodeAircraftLights`). Null when the aircraft has no exterior object to show
  * (older aircraft drawn from Plane Maker's own shapes, or parts drawn by a plugin).
  *
  * @param acfPath absolute path of the `.acf`

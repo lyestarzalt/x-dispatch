@@ -2,7 +2,11 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import { Canvas, addAfterEffect, addEffect, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { type EffectComposer as EffectChain, ToneMappingMode } from 'postprocessing';
+import {
+  type BloomEffect,
+  type EffectComposer as EffectChain,
+  ToneMappingMode,
+} from 'postprocessing';
 import {
   Group,
   Spherical,
@@ -44,6 +48,7 @@ import { entryTimeline } from './entryTiming';
 import { takeAircraft } from './keptScene';
 import { flashAt } from './lampGlow';
 import { LENS_RADIUS, throughLens } from './lens';
+import { LENS_GLARE } from './metering';
 import { APRON_REACH, type OutsideAir, SCENERY_REACH } from './outdoors';
 import { pictureRatioFor, pixelRatioFor } from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
@@ -83,13 +88,6 @@ const FRAME_LOOP = 'demand';
 /** Edges are smoothed by the effect chain's own multisampled buffer. */
 const GL_OPTIONS = { antialias: false, powerPreference: 'high-performance' } as const;
 const AO_QUALITY = 'high';
-/**
- * How much of the light a camera lens scatters round where it falls, spread over every scale up
- * to the whole picture so that it fades away from the light as a lens's glare does. Taken from
- * all of the picture alike, so it is the same at any exposure: only what is far brighter than its
- * surroundings (a lamp, the sun) shows a halo.
- */
-const LENS_GLARE = 0.005;
 /** The lamps' and the sun's shadow maps are read softly. */
 const SHADOW_KIND = 'percentage';
 /** The part of the occlusion pass this view drives (the package ships no types). */
@@ -219,6 +217,7 @@ function Scene({
   // Once the shading is back, the still picture is gathered (see `StillFramePass`).
   const occlusion = useRef<OcclusionPass | null>(null);
   const effects = useRef<EffectChain | null>(null);
+  const lensGlare = useRef<BloomEffect | null>(null);
   const fade = useRef(1);
   /** The camera has been still long enough for the still picture to be gathered. */
   const resting = useRef(false);
@@ -762,6 +761,7 @@ function Scene({
 
       <AutoExposure
         dueRef={lightChanged}
+        glare={lensGlare}
         subject={aircraft ? parked : null}
         onChanged={sceneChanged}
       />
@@ -781,7 +781,13 @@ function Scene({
         {/* The lens's own glare: a little of all the light, spread round where it falls, so that
             only what is far brighter than its surroundings (a lamp, the sun) shows a halo. */}
         {parts.glare && (
-          <Bloom mipmapBlur luminanceThreshold={0} luminanceSmoothing={0} intensity={LENS_GLARE} />
+          <Bloom
+            ref={lensGlare}
+            mipmapBlur
+            luminanceThreshold={0}
+            luminanceSmoothing={0}
+            intensity={LENS_GLARE}
+          />
         )}
         {/* The camera's white balance, then its tone curve. */}
         <primitive object={whiteBalance} />

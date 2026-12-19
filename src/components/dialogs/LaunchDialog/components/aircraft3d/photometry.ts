@@ -1,3 +1,4 @@
+import { Vector2, type WebGLRenderer } from 'three';
 import type { Candela, Lux, Meters, Nits, Radians } from '@/types/units';
 
 /**
@@ -50,6 +51,17 @@ export function luxInScene(illuminance: Lux): number {
  * units for an intensity already in scene units. Needs `uniform float bufferHeight`, the height
  * in pixels of what is drawn into.
  */
+const drawnSize = new Vector2();
+/**
+ * The height in pixels of the picture being drawn, for `bufferHeight`: the part of a render
+ * target in use (a meter draws several views into one target, each in its own band), or the
+ * canvas's buffer.
+ */
+export function drawnHeightPx(renderer: WebGLRenderer): number {
+  const target = renderer.getRenderTarget();
+  return target ? target.viewport.w : renderer.getDrawingBufferSize(drawnSize).y;
+}
+
 export const POINT_LAMP_GLSL = /* glsl */ `
 float metresPerPixel( float depth, float verticalScale ) {
 	// A view drawn upside down (three.js draws the faces of a cube map so) has a negative scale.

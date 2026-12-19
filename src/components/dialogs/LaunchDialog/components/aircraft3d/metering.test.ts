@@ -52,6 +52,26 @@ describe('metering', () => {
     expect(Math.log2(plain / lit)).toBeLessThan(0.2);
   });
 
+  it('meters the glare a lamp throws over the picture, as the sensor receives it', () => {
+    // A landing light facing the camera in a dark hall: four pixels of lamp in a thousand.
+    const hall = new Float32Array(1000).fill(nitsInScene(1));
+    const withLamp = Float32Array.from(hall, (value, i) => (i < 4 ? nitsInScene(1e7) : value));
+    // The lens's glare as read back: 300 nits over the tenth of the picture round the lamp.
+    const glare = Float32Array.from(hall, (_, i) => (i < 100 ? nitsInScene(300) : 0));
+    expect(meteredLuminance(withLamp, 0, undefined, glare)).toBeCloseTo(
+      meteredLuminance(withLamp, 0) + nitsInScene(30),
+      6
+    );
+    const settled = settledExposure(withLamp, undefined, glare);
+    // The glare counts in what the picture is exposed for: it comes out near middle grey.
+    const reading = settled * meteredLuminance(withLamp, settled, undefined, glare);
+    expect(reading).toBeCloseTo(0.18, 3);
+    // Two stops under what the lamp's own face alone asks for.
+    expect(Math.log2(settledExposure(withLamp) / settled)).toBeGreaterThan(1.9);
+    // No glare read, no difference.
+    expect(settledExposure(hall, undefined, new Float32Array(1000))).toBe(settledExposure(hall));
+  });
+
   it('settles on a sunlit apron as on the plain mean when nothing is too bright', () => {
     const apron = Float32Array.from({ length: 100 }, (_, i) => nitsInScene(i % 2 ? 2500 : 4000));
     expect(settledExposure(apron)).toBeCloseTo(exposureFor(nitsInScene(3250)), 6);
