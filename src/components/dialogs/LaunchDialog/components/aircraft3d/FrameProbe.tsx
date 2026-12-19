@@ -10,6 +10,7 @@ import {
   GpuTimer,
   type PreviewReading,
   sceneCensus,
+  scenePlan,
   spread,
 } from './frameTiming';
 import { exposedLuminance } from './metering';
@@ -106,6 +107,7 @@ export function FrameProbe({ onMoving }: FrameProbeProps) {
         exposedNits: exposedLuminance(gl.toneMappingExposure),
         fieldOfView: lens.fov,
         cameraDistance: lens.position.length(),
+        plan: scenePlan(scene, camera),
       };
     };
 

@@ -1834,7 +1834,7 @@
       "lightsHint": "Feux de navigation, anticollision, d'atterrissage et de roulage allumés, s'il en a.",
       "walk": "Faire le tour à pied",
       "walkStop": "Arrêter la visite",
-      "walkHint": "W A S D pour marcher, glisser pour regarder, Maj pour presser le pas, C pour s'accroupir",
+      "walkHint": "W A S D pour marcher, glisser pour regarder, Maj pour presser le pas, C pour s'accroupir, molette pour zoomer",
       "views": {
         "front": "Avant",
         "side": "Côté",

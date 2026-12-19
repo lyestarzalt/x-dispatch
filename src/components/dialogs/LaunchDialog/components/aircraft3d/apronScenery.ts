@@ -15,9 +15,19 @@ import {
   Vector3,
 } from 'three';
 import type { AircraftModel } from '@/types/aircraftModel';
-import type { Meters } from '@/types/units';
+import type { Meters, Seconds } from '@/types/units';
+import { buildSeenLamps } from './apronLamps';
 import { decodeTexture } from './buildAircraft';
-import { APRON, APRON_REACH, FALLING_GLSL, type FallingUniforms, GRASS } from './outdoors';
+import {
+  APRON,
+  APRON_REACH,
+  FALLING_GLSL,
+  FLOODS_GLSL,
+  type FallingUniforms,
+  type FloodUniforms,
+  type Floodlight,
+  GRASS,
+} from './outdoors';
 import type { SkyLook } from './skyLook';
 
 /** Below this the sun's shadows run off to the horizon and are left out. */
@@ -34,15 +44,15 @@ varying vec3 vNormal;
 varying vec3 vWorld;
 void main() {
 	vUv = ( uvTransform * vec3( uv, 1.0 ) ).xy;
-	vNormal = normal;
+	vNormal = mat3( modelMatrix ) * normal;
 	vec4 world = modelMatrix * vec4( position, 1.0 );
 	vWorld = world.xyz;
 	gl_Position = projectionMatrix * viewMatrix * world;
 }
 `;
 /**
- * Lit by the same sun and sky as the apron under it (see `outdoors`), and by nothing else: the
- * hall's lamps do not reach out here, so none of the scene's lights is paid for.
+ * Lit by the same sun, sky and floodlights as the apron under it (see `outdoors`). The hall's
+ * lamps do not reach out here, so none of the scene's lights is paid for.
  */
 const LIT_FRAGMENT = /* glsl */ `
 uniform sampler2D map;
@@ -56,16 +66,19 @@ varying vec2 vUv;
 varying vec3 vNormal;
 varying vec3 vWorld;
 ${FALLING_GLSL}
+${FLOODS_GLSL}
 void main() {
 	vec4 paint = texture2D( map, vUv );
-	if ( paint.a < 0.5 ) discard;
+	// Nothing under the ground is drawn (see LOWEST_DRAWN in buildHangar).
+	if ( paint.a < 0.5 || vWorld.y < 0.0 ) discard;
 	vec3 normal = normalize( vNormal );
 	if ( ! gl_FrontFacing && upright < 0.5 ) normal = - normal;
 	float facing = max( dot( normal, sunDirection ), 0.0 ) * step( 0.0, sunDirection.y );
 	// A face sees as much of the sky above as it faces up, and of the ground below as it faces
 	// down; the ground sends back what the concrete reflects of the sun and sky on it.
-	vec3 fromGround = apronAlbedo * ( sun * max( sunDirection.y, 0.0 ) + ambient );
-	vec3 light = ( sun * facing + ambient * ( 0.5 + 0.5 * normal.y ) + fromGround * ( 0.5 - 0.5 * normal.y ) ) / 3.1415927;
+	// After dark that is the floodlights' light on the ground at the face's foot.
+	vec3 fromGround = apronAlbedo * ( sun * max( sunDirection.y, 0.0 ) + ambient + floodsOn( vec3( vWorld.x, 0.0, vWorld.z ), vec3( 0.0, 1.0, 0.0 ) ) );
+	vec3 light = ( sun * facing + ambient * ( 0.5 + 0.5 * normal.y ) + fromGround * ( 0.5 - 0.5 * normal.y ) + floodsOn( vWorld, normal ) ) / 3.1415927;
 	vec3 color = paint.rgb * light;
 	// Distance fades into the sky near the horizon, as the ground does.
 	float away = length( vWorld - cameraPosition );
@@ -118,6 +131,15 @@ export interface BuiltApron {
   object: Group;
   /** The hour's look, and whether rain has wetted the apron. */
   setSky: (sky: SkyLook, wet: boolean) => void;
+  /** X-Plane's moon map and apron concrete, when the scenery came with them (see `ApronExtras`). */
+  moon: Texture | null;
+  pavement: { map: Texture; tile: [Meters, Meters] } | null;
+  taxiLine: { map: Texture; left: number; right: number; covers: [Meters, Meters] } | null;
+  /** The floodlights its masts carry, the ones that shine down, where they stand in the scene. */
+  floods: Floodlight[];
+  /** Whether a lamp out there flashes or turns, and so needs frames while it is dark. */
+  moves: boolean;
+  setTime: (seconds: Seconds) => void;
   dispose: () => void;
 }
 
@@ -128,16 +150,19 @@ export interface BuiltApron {
  * @param doorZ where the door stands; the scenery's own origin is the middle of the door
  * @param hall the hall's size: across the door, floor to ridge, front to back
  * @param falling the rain and snow of the outdoors it stands in (see `FALLING_GLSL`)
+ * @param floods the floodlights of the outdoors it stands in (see `FLOODS_GLSL`)
  */
 export async function buildApron(
   model: AircraftModel,
   anisotropy: number,
   doorZ: Meters,
   hall: { width: Meters; height: Meters; depth: Meters },
-  falling: FallingUniforms
+  falling: FallingUniforms,
+  floods: FloodUniforms
 ): Promise<BuiltApron> {
   const object = new Group();
   object.position.z = doorZ;
+  object.userData.placed = model.placed;
   const shadows = new Group();
   // After the sky and the ground, which are drawn last of the solid things (see `outdoors`).
   shadows.renderOrder = 2;
@@ -179,6 +204,7 @@ export async function buildApron(
       uniforms: {
         ...shared,
         ...falling,
+        ...floods,
         map: { value: map },
         uvTransform,
         upright: { value: part.cutout ? 1 : 0 },
@@ -208,9 +234,37 @@ export async function buildApron(
     disposables.push(geometry, lit, shade);
   }
 
+  const heads = buildSeenLamps(model.extras?.seen ?? []);
+  object.add(heads.object);
+  disposables.push(heads);
+
+  const moon = model.extras?.moon ? await mapFor(model.extras.moon) : null;
+  const paved = model.extras?.pavement;
+  const pavedMap = paved ? await mapFor(paved.texture) : null;
+
+  const line = model.extras?.taxiLine;
+  const lineMap = line ? await mapFor(line.texture) : null;
+
   return {
     object,
+    moon,
+    taxiLine: line && lineMap ? { ...line, map: lineMap } : null,
+    floods: (model.extras?.lamps ?? [])
+      .filter((lamp) => lamp.direction[1] < 0)
+      // The strongest first: the ground is lit by only so many (see `MOST_FLOODS`).
+      .sort((a, b) => b.intensity - a.intensity)
+      .map((lamp) => ({
+        position: [lamp.position[0], lamp.position[1], lamp.position[2] + doorZ],
+        direction: lamp.direction,
+        color: lamp.color,
+        intensity: lamp.intensity,
+        beamCos: lamp.coneCos,
+      })),
+    pavement: paved && pavedMap ? { map: pavedMap, tile: paved.tile } : null,
+    moves: heads.moves,
+    setTime: heads.setTime,
     setSky: (sky, wet) => {
+      heads.setSky(sky);
       shared.sunDirection.value.set(...sky.sunDirection);
       shared.sun.value.copy(sky.sun);
       shared.ambient.value.copy(sky.ambient);

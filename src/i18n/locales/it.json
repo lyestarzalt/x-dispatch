@@ -1834,7 +1834,7 @@
       "lightsHint": "Luci di navigazione, anticollisione, atterraggio e rullaggio accese, se presenti.",
       "walk": "Cammina intorno",
       "walkStop": "Smetti di camminare",
-      "walkHint": "W A S D per camminare, trascina per guardare, Maiusc per affrettarti, C per abbassarti",
+      "walkHint": "W A S D per camminare, trascina per guardare, Maiusc per affrettarti, C per abbassarti, scorri per lo zoom",
       "views": {
         "front": "Fronte",
         "side": "Lato",

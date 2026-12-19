@@ -1834,7 +1834,7 @@
       "lightsHint": "Navigation, beacon, landing and taxi lights on, where the aircraft has them.",
       "walk": "Walk around",
       "walkStop": "Stop walking",
-      "walkHint": "W A S D to walk, drag to look, Shift to hurry, C to crouch",
+      "walkHint": "W A S D to walk, drag to look, Shift to hurry, C to crouch, scroll to zoom",
       "views": {
         "front": "Front",
         "side": "Side",

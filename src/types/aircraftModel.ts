@@ -38,6 +38,15 @@ export interface AircraftLight {
   coneCos: number;
 }
 
+/** Where one object of a scene stands, for the developer panel's plan of the preview. */
+export interface PlacedObject {
+  /** The object's file name. */
+  object: string;
+  /** The box around it on the ground, in the model's own space: least and greatest x and z. */
+  min: [Meters, Meters];
+  max: [Meters, Meters];
+}
+
 /** An aircraft's exterior, gear down, for the 3D preview. x right wing, y up, z tail. */
 export interface AircraftModel {
   parts: AircraftModelPart[];
@@ -48,6 +57,50 @@ export interface AircraftModel {
   boundsMin: [Meters, Meters, Meters];
   boundsMax: [Meters, Meters, Meters];
   triangleCount: number;
+  /** What a scene is made of, object by object; left out for an aircraft. */
+  placed?: PlacedObject[];
+  /** With the apron's scenery: X-Plane's own textures for the ground and the sky. */
+  extras?: ApronExtras;
+}
+
+/** Textures of X-Plane's that the outdoors is drawn with, as keys into the model's `textures`. */
+export interface ApronExtras {
+  /** The apron's concrete and the size of the ground one copy of it covers (its `.pol`'s `SCALE`). */
+  pavement: { texture: string; tile: [Meters, Meters] } | null;
+  /**
+   * The paint of a taxiway centre line (a `.lin`): the strip of the texture that holds it, from
+   * `left` to `right` as shares of the texture's width, and the ground the whole texture covers,
+   * across the line and along it.
+   */
+  taxiLine: { texture: string; left: number; right: number; covers: [Meters, Meters] } | null;
+  /** The moon's whole surface as a map, the near side in the middle. */
+  moon: string | null;
+  /** The lamps the apron's own objects declare (floodlight masts), in the scenery's space. */
+  lamps: HangarLight[];
+  /** Those lamps as the eye sees them: mast heads, obstruction lights, the beacon. */
+  seen: SeenLamp[];
+}
+
+/**
+ * A lamp as the eye sees it, from X-Plane's table of lights (see `lightTable`), where a
+ * placement puts it.
+ */
+export interface SeenLamp {
+  position: [Meters, Meters, Meters];
+  /** Linear red, green, blue, as the table gives them. */
+  color: [number, number, number];
+  /** On the lamp's axis. */
+  intensity: Candela;
+  /** Unit vector the lamp points along; null for one that shows all round. */
+  direction: [number, number, number] | null;
+  /** The cosine of the angle off its axis at which the lamp no longer shows (see `LightEffect`). */
+  width: number;
+  /** Frequency in hertz, phase in seconds and amplitude (see `flashLevel`); null for a steady lamp. */
+  flash: [number, number, number] | null;
+  /** Lit by day as well. */
+  byDay: boolean;
+  /** For a lamp that keeps turning about the vertical (a beacon's): where its axis stands. */
+  spinAbout: [Meters, Meters] | null;
 }
 
 /** A lamp of the hangar, from the light X-Plane's own object declares. */
@@ -71,5 +124,9 @@ export interface HangarScene {
   structure: AircraftModel;
   /** The door leaves, as X-Plane draws them: slid open to the two sides. */
   door: AircraftModel | null;
+  /** Equipment standing along the walls (stairs, a tug, extinguishers); null when none was found. */
+  props: AircraftModel | null;
+  /** The hangar's outer walls and roof, for a camera standing outside; null when not found. */
+  shell: AircraftModel | null;
   lights: HangarLight[];
 }

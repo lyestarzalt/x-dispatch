@@ -104,6 +104,39 @@ describe('parseObj8', () => {
     expect(meshes[0]?.positions.length).toBe(9);
   });
 
+  it('reads only the nearest of the detail levels an object holds', () => {
+    const model = parseObj8(
+      obj([
+        'ATTR_LOD 0 2000',
+        'TRIS 0 3',
+        'LIGHT_NAMED obs_red_night 0 5 0',
+        'ATTR_LOD 2000 50000',
+        'TRIS 0 3',
+        'LIGHT_NAMED obs_red_night 0 5 0',
+      ])
+    );
+    expect(model.meshes.reduce((sum, mesh) => sum + mesh.positions.length / 9, 0)).toBe(1);
+    expect(model.lights).toHaveLength(1);
+  });
+
+  it("marks the lights on an airport beacon's turning head with the axis they turn about", () => {
+    const model = parseObj8(
+      obj([
+        'ANIM_begin',
+        'ANIM_trans 2 0 0 2 0 0 0 0 none',
+        'ANIM_rotate_begin 0 1 0 sim/graphics/animation/airport_beacon_rotation',
+        'ANIM_rotate_key 0 0',
+        'ANIM_rotate_key -180 180',
+        'ANIM_rotate_end',
+        'LIGHT_NAMED apt_beacon_green_axial 0.1 3 0',
+        'ANIM_end',
+        'LIGHT_NAMED obs_red_night 0 5 0',
+      ])
+    );
+    expect(model.lights[0]?.spin).toEqual({ pivot: [2, 0, 0], axis: [0, 1, 0] });
+    expect(model.lights[1]?.spin).toBeNull();
+  });
+
   it('reads an empty file as no meshes', () => {
     expect(parseObj8('').meshes).toEqual([]);
   });

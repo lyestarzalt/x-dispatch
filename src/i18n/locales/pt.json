@@ -1834,7 +1834,7 @@
       "lightsHint": "Luzes de navegação, anticolisão, aterragem e rolagem acesas, se existirem.",
       "walk": "Andar à volta",
       "walkStop": "Parar de andar",
-      "walkHint": "W A S D para andar, arraste para olhar, Shift para apressar, C para agachar",
+      "walkHint": "W A S D para andar, arraste para olhar, Shift para apressar, C para agachar, role para zoom",
       "views": {
         "front": "Frente",
         "side": "Lado",

@@ -1834,7 +1834,7 @@
       "lightsHint": "Positions-, Kollisions-, Lande- und Rolllichter an, sofern vorhanden.",
       "walk": "Herumgehen",
       "walkStop": "Rundgang beenden",
-      "walkHint": "W A S D zum Gehen, ziehen zum Umsehen, Umschalt für schnell, C zum Ducken",
+      "walkHint": "W A S D zum Gehen, ziehen zum Umsehen, Umschalt für schnell, C zum Ducken, scrollen zum Zoomen",
       "views": {
         "front": "Vorne",
         "side": "Seite",

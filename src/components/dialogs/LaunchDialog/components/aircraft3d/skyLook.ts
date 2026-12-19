@@ -70,6 +70,8 @@ export interface SkyLook {
   cover: number;
   /** The sky with no sun in it: starlight. */
   night: Color;
+  /** Towards the moon, as `sunDirection`; null when its place is not known. */
+  moonDirection: Direction | null;
   /** How dark it is outdoors, 0 at midday to nearly 1 at night (see `DARKNESS_POWER`). */
   dark: number;
 }
@@ -82,8 +84,9 @@ function luma(color: Rgb): number {
  * The look of the outdoors with the sun there and this much cloud.
  *
  * @param cover the share of the sky under cloud, 0 to 1
+ * @param moon where the moon stands; it is drawn, and gives no light of its own here
  */
-export function skyAt(sun: SunPlace, cover: number = FEW_CLOUDS): SkyLook {
+export function skyAt(sun: SunPlace, cover: number = FEW_CLOUDS, moon?: SunPlace): SkyLook {
   const clear = skyView(sun.altitude);
   const beam = sunlight(sun.altitude);
   const height = Math.max(0, Math.sin((sun.altitude * Math.PI) / 180));
@@ -131,6 +134,7 @@ export function skyAt(sun: SunPlace, cover: number = FEW_CLOUDS): SkyLook {
     cloud: color(cloud, night),
     cover,
     night: color(night),
+    moonDirection: moon ? directionAt(moon.altitude, moon.bearing) : null,
     dark: 1 - Math.min(1, onGround / MIDDAY_ON_GROUND) ** DARKNESS_POWER,
   };
 }

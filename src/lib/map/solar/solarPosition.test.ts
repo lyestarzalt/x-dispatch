@@ -1,6 +1,7 @@
 import * as SunCalc from 'suncalc';
 import { describe, expect, it } from 'vitest';
 import {
+  moonPosition,
   nightFactor,
   normalizeLongitude,
   simTimeToEpochMs,
@@ -113,5 +114,25 @@ describe('simTimeToEpochMs', () => {
     // Day 0 is 1 January; 45000 s is 12:30:00 UTC.
     expect(simTimeToEpochMs(0, 45_000, 2026)).toBe(Date.UTC(2026, 0, 1, 12, 30));
     expect(simTimeToEpochMs(59, 0, 2024)).toBe(Date.UTC(2024, 1, 29));
+  });
+});
+
+describe('moonPosition', () => {
+  it('matches suncalc altitude and azimuth for a spread of places and dates', () => {
+    const observers: [number, number][] = [
+      [51.5, -0.12],
+      [-33.9, 151.2],
+      [3.14, 101.69],
+      [64.1, -21.9],
+    ];
+    for (const time of SAMPLE_TIMES) {
+      for (const [lat, lon] of observers) {
+        const ours = moonPosition(time, lat, lon);
+        const ref = SunCalc.getMoonPosition(new Date(time), lat, lon);
+        expect(Math.abs(ours.altitude - ref.altitude)).toBeLessThan(1.5);
+        const diff = Math.abs(((ours.azimuth - ref.azimuth + 540) % 360) - 180);
+        expect(diff).toBeLessThan(1.5);
+      }
+    }
   });
 });

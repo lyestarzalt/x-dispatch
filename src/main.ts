@@ -3222,7 +3222,11 @@ function registerIpcHandlers() {
     try {
       const { loadHangarScene, AIRPORT_SCENERY_DIR } =
         await import('./lib/aircraftModel/loadHangarScene');
-      const scene = await loadHangarScene(path.resolve(xplanePath, AIRPORT_SCENERY_DIR));
+      const { readLightTable } = await import('./lib/aircraftModel/modelFiles');
+      const scene = await loadHangarScene(
+        path.resolve(xplanePath, AIRPORT_SCENERY_DIR),
+        await readLightTable(xplanePath)
+      );
       logger.launcher.info(
         `3D preview hangar: ${scene ? `${scene.structure.triangleCount} triangles, ${scene.lights.length} lights` : 'not in this installation'} in ${Date.now() - startedAt} ms`
       );
@@ -3240,9 +3244,14 @@ function registerIpcHandlers() {
     try {
       const { loadApronScenery, DEFAULT_SCENERY_DIR, TREE_BELTS } =
         await import('./lib/aircraftModel/loadApronScenery');
+      const { readLightTable } = await import('./lib/aircraftModel/modelFiles');
       const known = TREE_BELTS.find((name) => name === belt);
       if (!known) return null;
-      const scenery = await loadApronScenery(path.resolve(xplanePath, DEFAULT_SCENERY_DIR), known);
+      const scenery = await loadApronScenery(
+        path.resolve(xplanePath, DEFAULT_SCENERY_DIR),
+        known,
+        await readLightTable(xplanePath)
+      );
       logger.launcher.info(
         `3D preview apron (${known}): ${scenery ? `${Math.round(scenery.triangleCount)} triangles in ${scenery.parts.length} parts` : 'not in this installation'} in ${Date.now() - startedAt} ms`
       );

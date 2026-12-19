@@ -1834,7 +1834,7 @@
       "lightsHint": "Włączone światła nawigacyjne, antykolizyjne, lądowania i kołowania, jeśli samolot je ma.",
       "walk": "Obejdź samolot",
       "walkStop": "Zakończ spacer",
-      "walkHint": "W A S D – chodzenie, przeciągnij – rozglądanie, Shift – szybciej, C – kucnięcie",
+      "walkHint": "W A S D – chodzenie, przeciągnij – rozglądanie, Shift – szybciej, C – kucnięcie, kółko – zoom",
       "views": {
         "front": "Przód",
         "side": "Bok",

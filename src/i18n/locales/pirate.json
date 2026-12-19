@@ -1834,7 +1834,7 @@
       "lightsHint": "Navigation, beacon, landin' an' taxi lanterns lit, where the ship carries 'em.",
       "walk": "Walk the deck",
       "walkStop": "Stop walkin'",
-      "walkHint": "W A S D to walk, drag to look about, Shift to hurry, C to duck",
+      "walkHint": "W A S D to walk, drag to look about, Shift to hurry, C to duck, scroll to zoom",
       "views": {
         "front": "Bow",
         "side": "Broadside",

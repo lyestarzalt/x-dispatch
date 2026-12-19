@@ -9,6 +9,7 @@ import {
 import { ev100 } from '@/components/dialogs/LaunchDialog/components/aircraft3d/metering';
 import { type PreviewSwitches, usePreviewDebugStore } from '@/stores/previewDebugStore';
 import { Row, SectionLabel, ToggleRow } from '../shared';
+import { ScenePlanMap } from './ScenePlanMap';
 
 /** How often the panel asks the preview for its figures. */
 const READ_EVERY_MS = 500;
@@ -217,6 +218,10 @@ export function Preview3DPanel() {
         <Row label="Exposure" value={seen.exposure.toPrecision(3)} />
         <Row label="Field of view" value={`${seen.fieldOfView.toFixed(1)}°`} />
         <Row label="Distance" value={`${seen.cameraDistance.toFixed(1)} m`} />
+      </div>
+      <div>
+        <SectionLabel>Plan ({seen.plan.boxes.length} objects)</SectionLabel>
+        <ScenePlanMap plan={seen.plan} />
       </div>
       <div>
         <SectionLabel>Parts</SectionLabel>

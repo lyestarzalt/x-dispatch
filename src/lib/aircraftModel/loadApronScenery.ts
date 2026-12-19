@@ -1,11 +1,18 @@
 import * as path from 'path';
 import { toRadians } from '@/lib/utils/geomath/sphere';
 import { yieldToEventLoop } from '@/lib/utils/yieldToEventLoop';
-import type { AircraftModel, AircraftModelPart } from '@/types/aircraftModel';
+import type {
+  AircraftModel,
+  AircraftModelPart,
+  ApronExtras,
+  HangarLight,
+  SeenLamp,
+} from '@/types/aircraftModel';
 import type { Degrees, Meters } from '@/types/units';
 import { type AgpPlacement, parseAgp } from './agp';
 import { parseForest, pickTree, seededRandom, treeCards } from './forest';
-import { addParts, emptyModel, turn } from './loadHangarScene';
+import type { LightTable } from './lightTable';
+import { addParts, emptyModel, placedLamps, placedSeenLamps, turn } from './loadHangarScene';
 import { createTextureStore, isInside, readIfFile } from './modelFiles';
 import { type Obj8Model, parseObj8 } from './obj8';
 import { type TreeBelt } from './treeBelt';
@@ -15,6 +22,38 @@ export { TREE_BELTS } from './treeBelt';
 export const DEFAULT_SCENERY_DIR = path.join('Resources', 'default scenery');
 const AIRPORT = 'airport scenery';
 const FORESTS = '900 forests';
+/** The concrete X-Plane lays on aprons, and the moon it draws (in `Resources/bitmaps`). */
+const PAVEMENT = path.join('sim objects', 'apt_pavement', 'pavement', 'concrete_1a.pol');
+const TAXI_LINE = path.join('sim objects', 'apt_lines', '1_single_taxi.lin');
+const MOON = path.join('..', 'bitmaps', 'world', 'moon');
+/** The concrete is seen from standing height, so it keeps more of its detail than the scenery. */
+const PAVEMENT_TEXTURE_PX = 2048;
+
+/**
+ * A painted line's texture and where its first layer lies in it: `S_OFFSET` gives the layer's
+ * left and right edges in pixels of `TEX_WIDTH`, and `SCALE` the ground the texture covers.
+ */
+export function parsePaintedLine(
+  text: string
+): (Omit<NonNullable<ApronExtras['taxiLine']>, 'texture'> & { texture: string }) | null {
+  const texture = /^TEXTURE\s+(\S+)/m.exec(text)?.[1];
+  const scale = /^SCALE\s+(\S+)\s+(\S+)/m.exec(text);
+  const widthPx = Number(/^TEX_WIDTH\s+(\S+)/m.exec(text)?.[1]);
+  const offset = /^S_OFFSET\s+\S+\s+(\S+)\s+\S+\s+(\S+)/m.exec(text);
+  const covers: [Meters, Meters] = [Number(scale?.[1]), Number(scale?.[2])];
+  const left = Number(offset?.[1]) / widthPx;
+  const right = Number(offset?.[2]) / widthPx;
+  if (!texture || !(covers[0] > 0) || !(covers[1] > 0) || !(right > left)) return null;
+  return { texture, left, right, covers };
+}
+
+/** A draped polygon's texture and the ground one copy of it covers (`TEXTURE`, `SCALE`). */
+export function parsePavement(text: string): { texture: string; tile: [Meters, Meters] } | null {
+  const texture = /^TEXTURE\s+(\S+)/m.exec(text)?.[1];
+  const scale = /^SCALE\s+(\S+)\s+(\S+)/m.exec(text);
+  const tile: [Meters, Meters] = [Number(scale?.[1]), Number(scale?.[2])];
+  return texture && tile[0] > 0 && tile[1] > 0 ? { texture, tile } : null;
+}
 
 const FOREST_OF: Record<TreeBelt, string> = {
   taiga: 'taiga.for',
@@ -48,6 +87,25 @@ const STANDING: AgpPlacement[] = [
   at('Common_Elements/Hangars/hangar_40x26_1.agp', 60, -178, 180),
   at('Common_Elements/Hangars/hangar_40x26_3.agp', 104, -178, 180),
   at('Modern_Airports/Control_Towers/35m_modern.agp', -18, -184, 0),
+  // Ground equipment parked off to one side of the door, as on a working apron.
+  at('Ramp_Equipment/Belt_Loader.obj', 62, -30, 0),
+  at('Ramp_Equipment/bagg_cart_10ft_1.obj', 67, -28, 0),
+  at('Ramp_Equipment/bagg_cart_10ft_1.obj', 67, -33, 0),
+  at('Ramp_Equipment/cont_dolly_LD3_1.obj', 71, -28, 0),
+  at('Ramp_Equipment/catering_truck_01.obj', 76, -30, 0),
+  at('Ramp_Equipment/boarding_ramp_1.obj', 82, -32, 0),
+  at('Ramp_Equipment/cargo_loader_ch70w.obj', 62, -44, 0),
+  at('Ramp_Equipment/Air_Start_1.obj', 69, -44, 0),
+  at('Common_Elements/Miscellaneous/traffic_cone_1.obj', 59, -25, 0),
+  at('Common_Elements/Miscellaneous/traffic_cone_1.obj', 86, -25, 0),
+  // The fuel truck by the fuel station, the de-icing truck on the far side.
+  at('Dynamic_Vehicles/Fuel_Truck_Large.obj', -44, -108, 90),
+  at('snow_equipment/aircraft_deicing_truck_1.obj', -72, -40, 20),
+  // Round the apron's edge: sodium masts, the windsock and the airport's beacon.
+  at('Common_Elements/Lighting/flood_1_sodium_24m_omni.obj', -140, -120, 0),
+  at('Common_Elements/Lighting/flood_1_sodium_24m_omni.obj', 140, -120, 0),
+  at('../sim objects/landscape/windsock.obj', -95, -165, 0),
+  at('../sim objects/apt_beacons/beacon_airport.obj', 150, -182, 0),
 ];
 
 function at(object: string, x: Meters, z: Meters, heading: Degrees): AgpPlacement {
@@ -103,10 +161,12 @@ function joined(model: AircraftModel): AircraftModelPart[] {
  * nothing at all was found.
  *
  * @param sceneryRoot X-Plane's default scenery folder; nothing outside it is read
+ * @param lightTable X-Plane's own table of lights, which says what each lamp named here does
  */
 export async function loadApronScenery(
   sceneryRoot: string,
-  belt: TreeBelt
+  belt: TreeBelt,
+  lightTable: LightTable
 ): Promise<AircraftModel | null> {
   const airportRoot = path.join(sceneryRoot, AIRPORT);
   const { textures, load } = createTextureStore(
@@ -117,6 +177,8 @@ export async function loadApronScenery(
   );
   const model = emptyModel(textures);
   const parsed = new Map<string, Obj8Model | null>();
+  const lamps: HangarLight[] = [];
+  const seen: SeenLamp[] = [];
 
   const place = async (objPath: string, placement: AgpPlacement) => {
     if (!isInside(sceneryRoot, objPath)) return;
@@ -132,6 +194,8 @@ export async function loadApronScenery(
     const texture = await load(objDir, obj.header.texture);
     // No normal maps out here: at this distance they would cost a texture and show nothing.
     addParts(model, obj, placement, texture, null);
+    lamps.push(...placedLamps(obj, placement, lightTable));
+    seen.push(...placedSeenLamps(obj, placement, lightTable));
   };
 
   for (const standing of STANDING) {
@@ -209,5 +273,40 @@ export async function loadApronScenery(
     model.triangleCount += positions.length / 9;
   }
 
-  return model.parts.length > 0 ? model : null;
+  if (model.parts.length === 0) return null;
+
+  // The ground and the sky: X-Plane's apron concrete and its moon, each under a key of its own
+  // folder so neither can be taken for one of the scenery's textures.
+  const sharp = createTextureStore(sceneryRoot, [sceneryRoot], sceneryRoot, PAVEMENT_TEXTURE_PX);
+  const polPath = path.join(sceneryRoot, PAVEMENT);
+  const pol = await readIfFile(polPath);
+  const paved = pol ? parsePavement(pol.toString('utf-8')) : null;
+  const pavedStem = paved ? await sharp.load(path.dirname(polPath), paved.texture) : null;
+  const pavedTexture = pavedStem ? sharp.textures[pavedStem] : undefined;
+  const pavementKey = `pavement/${pavedStem}`;
+  if (pavedTexture) model.textures[pavementKey] = pavedTexture;
+
+  const linPath = path.join(sceneryRoot, TAXI_LINE);
+  const lin = await readIfFile(linPath);
+  const line = lin ? parsePaintedLine(lin.toString('utf-8')) : null;
+  const lineStem = line ? await sharp.load(path.dirname(linPath), line.texture) : null;
+  const lineTexture = lineStem ? sharp.textures[lineStem] : undefined;
+  const lineKey = `pavement/${lineStem}`;
+  if (lineTexture) model.textures[lineKey] = lineTexture;
+
+  const resources = path.dirname(sceneryRoot);
+  const sky = createTextureStore(resources, [resources], resources);
+  const moonStem = await sky.load(sceneryRoot, MOON);
+  const moonTexture = moonStem ? sky.textures[moonStem] : undefined;
+  const moonKey = `sky/${moonStem}`;
+  if (moonTexture) model.textures[moonKey] = moonTexture;
+
+  model.extras = {
+    seen,
+    pavement: paved && pavedTexture ? { texture: pavementKey, tile: paved.tile } : null,
+    taxiLine: line && lineTexture ? { ...line, texture: lineKey } : null,
+    moon: moonTexture ? moonKey : null,
+    lamps,
+  };
+  return model;
 }

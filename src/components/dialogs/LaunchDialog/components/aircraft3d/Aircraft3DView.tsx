@@ -23,7 +23,7 @@ import { FloorShadow } from './FloorShadow';
 import { FrameProbe } from './FrameProbe';
 import { Hangar, hangarSizeFor } from './Hangar';
 import { WalkAround } from './WalkAround';
-import { XPlaneHangar } from './XPlaneHangar';
+import { type HangarStanding, XPlaneHangar } from './XPlaneHangar';
 import { type BuiltLamps, LAMP_LAYER, buildAircraftLamps } from './aircraftLamps';
 import { type BuiltAircraft, buildAircraft } from './buildAircraft';
 import {
@@ -42,7 +42,7 @@ import {
 import { trimEffectChain } from './effectChain';
 import { flashAt } from './lampGlow';
 import { LENS_RADIUS, throughLens } from './lens';
-import { type OutsideAir, SCENERY_REACH } from './outdoors';
+import { APRON_REACH, type OutsideAir, SCENERY_REACH } from './outdoors';
 import { pictureRatioFor, pixelRatioFor } from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
 import { onDisc, withinPixel } from './sampling';
@@ -59,6 +59,9 @@ const WALKING_FIELD_OF_VIEW: Degrees = 60;
 const WALKING_NEAR: Meters = 0.1;
 /** How close to a wall a person on foot gets: clear of the columns that stand out from it. */
 const WALL_STANDOFF: Meters = 2;
+/** On foot outside, a person keeps this far inside the apron's edge, and this far either side of the door's middle. */
+const APRON_EDGE_STANDOFF: Meters = 25;
+const APRON_WALK_HALF_WIDTH: Meters = 120;
 /** The steepest the camera looks down from: nearly overhead. */
 const STEEPEST_PHI: Radians = 0.25;
 /** The roof's trusses hang down to about this share of the hall's height. */
@@ -132,6 +135,8 @@ interface Aircraft3DViewProps {
   lightsOn?: boolean;
   /** Where the sun stands where and when the flight starts; a clear afternoon when left out. */
   sun?: SunPlace;
+  /** Where the moon stands then; not drawn when left out. */
+  moon?: SunPlace;
   /** How much of the sky is cloud, 0 to 1; a few clouds when left out. */
   cloudCover?: number;
   /** The wind, rain and snow outside; still and dry when left out. */
@@ -178,6 +183,7 @@ function Scene({
   depthOfField = false,
   lightsOn = false,
   sun,
+  moon,
   cloudCover,
   wetApron = false,
   air,
@@ -190,7 +196,10 @@ function Scene({
   stats,
   takingPicture,
 }: SceneProps) {
-  const sky = useMemo(() => (sun ? skyAt(sun, cloudCover) : daySky()), [sun, cloudCover]);
+  const sky = useMemo(
+    () => (sun ? skyAt(sun, cloudCover, moon) : daySky()),
+    [sun, cloudCover, moon]
+  );
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const getState = useThree((state) => state.get);
@@ -487,6 +496,11 @@ function Scene({
 
   const [minX, minY, minZ] = model.boundsMin;
   const [maxX, maxY, maxZ] = model.boundsMax;
+  // For the developer panel's plan of the scene.
+  const planTag = useMemo(
+    () => ({ placed: [{ object: 'aircraft', min: [minX, minZ], max: [maxX, maxZ] }] }),
+    [minX, minZ, maxX, maxZ]
+  );
   const span = maxX - minX;
   const height = maxY - minY;
   const length = maxZ - minZ;
@@ -544,14 +558,32 @@ function Scene({
       : [hangar.width, hangar.depth];
     return { halfWidth: width / 2 - WALL_STANDOFF, halfDepth: depth / 2 - WALL_STANDOFF };
   }, [xplaneHangar, hangar.width, hangar.depth]);
-  const obstacles = useMemo(() => (aircraft ? [aircraft.object] : []), [aircraft]);
+  // What stands round the aircraft, and the door out onto the apron (X-Plane's hangar only).
+  const [standing, setStanding] = useState<HangarStanding | null>(null);
+  const [walkedOut, setWalkedOut] = useState(false);
+  const obstacles = useMemo(
+    () => [...(aircraft ? [aircraft.object] : []), ...(standing?.obstacles ?? [])],
+    [aircraft, standing]
+  );
+  const walkApron = useMemo(
+    () =>
+      standing && {
+        doorLeft: standing.doorway.left,
+        doorRight: standing.doorway.right,
+        open: doorOpen,
+        wall: 2 * WALL_STANDOFF,
+        reach: APRON_REACH - APRON_EDGE_STANDOFF,
+        halfWidth: APRON_WALK_HALF_WIDTH,
+      },
+    [standing, doorOpen]
+  );
   // Where the last glide ended. The controls are let go of for the whole glide and taken up
   // again only once their limits for the place arrived at are in force.
   const [stand, setStand] = useState({ outside: false, arrivals: 0 });
   const { outside } = stand;
   useEffect(() => {
-    skyGetsIn.current = !xplaneHangar || doorOpen || outside;
-  }, [xplaneHangar, doorOpen, outside]);
+    skyGetsIn.current = !xplaneHangar || doorOpen || outside || walkedOut;
+  }, [xplaneHangar, doorOpen, outside, walkedOut]);
   // The lens: the pilot's own when one is set, or the one that keeps the whole aircraft in view
   // from where the camera stands, wider inside a hall too small to step back in.
   const lensAt = (onApron: boolean): Degrees =>
@@ -637,6 +669,8 @@ function Scene({
           obstacles={obstacles}
           halfWidth={walkable.halfWidth}
           halfDepth={walkable.halfDepth}
+          apron={walkApron ?? undefined}
+          onOutside={setWalkedOut}
           onMoved={sceneChanged}
           locked={takingPicture && Boolean(picture?.traced)}
         />
@@ -672,6 +706,8 @@ function Scene({
           aircraftBeams={lamps?.beams ?? null}
           lampShadows={hangarLit}
           apron={apron}
+          shellShown={outside || walkedOut}
+          onStanding={setStanding}
           floorReflection={floorReflection && parts.floorMirror}
           sky={sky}
           wet={wetApron}
@@ -692,7 +728,11 @@ function Scene({
       {aircraft && (
         <>
           {/* Centred on the hangar's lead-in line, wheels on the floor. */}
-          <primitive object={parked} position={[-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2]} />
+          <primitive
+            object={parked}
+            userData={planTag}
+            position={[-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2]}
+          />
         </>
       )}
 

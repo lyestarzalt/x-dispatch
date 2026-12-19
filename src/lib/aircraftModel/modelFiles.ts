@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type { AircraftModelTexture } from '@/types/aircraftModel';
 import { trimDdsToSize } from './dds';
+import { LIGHT_TABLE_FILE, type LightTable, parseLightTable } from './lightTable';
 
 /** Long side of a preview texture in pixels: sharp at the size the preview is shown, a quarter of a 4096 livery. */
 export const PREVIEW_TEXTURE_PX = 2048;
@@ -68,4 +69,13 @@ export function createTextureStore(
     return stem;
   };
   return { textures, load };
+}
+
+/**
+ * X-Plane's table of lights, read from the installation; one with nothing in it when the file
+ * is not there, so every lamp then resolves to none.
+ */
+export async function readLightTable(xplanePath: string): Promise<LightTable> {
+  const text = await readIfFile(path.join(xplanePath, 'Resources', LIGHT_TABLE_FILE));
+  return parseLightTable(text?.toString('utf-8') ?? '');
 }

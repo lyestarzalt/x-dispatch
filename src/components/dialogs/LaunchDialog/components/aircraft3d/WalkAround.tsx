@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Mesh, type Object3D, Vector3 } from 'three';
+import { Mesh, type Object3D, PerspectiveCamera, Vector3 } from 'three';
 import { clamp } from '@/lib/utils/math';
-import type { Hertz, Meters, Radians, Seconds } from '@/types/units';
-import { WALKER, type WalkSpace, createWalkSpace, nearestFreePlace, walkStep } from './walkSpace';
+import type { Degrees, Hertz, Meters, Radians, Seconds } from '@/types/units';
+import {
+  WALKER,
+  type WalkApron,
+  type WalkSpace,
+  createWalkSpace,
+  nearestFreePlace,
+  offGround,
+  walkStep,
+} from './walkSpace';
 
 /** How far the view turns for each pixel the pointer is dragged. */
 const TURN_PER_PIXEL: Radians = 0.0028;
@@ -17,6 +25,13 @@ const CROUCH_RATE = 9;
 /** A frame after a pause is not walked as one long stride. */
 const LONGEST_STRIDE_S: Seconds = 0.05;
 const YAW_FIRST = 'YXZ';
+/**
+ * How far the wheel zooms on foot, by the angle the view takes in from top to bottom: out to a
+ * 16 mm lens on a full frame and in to a 200 mm one.
+ */
+const ZOOM: { widest: Degrees; narrowest: Degrees } = { widest: 74, narrowest: 6.9 };
+/** One notch of a mouse wheel (100 units) takes in about a tenth less or more. */
+const ZOOM_PER_WHEEL_UNIT = 0.001;
 
 /** The keys by position on the keyboard, so they sit under the same fingers on any layout. */
 const KEYS = {
@@ -68,8 +83,12 @@ interface WalkAroundProps {
   /** How far from the middle of the hall a person can go: across, and front to back. */
   halfWidth: Meters;
   halfDepth: Meters;
+  /** The apron beyond the door, when there is one to walk out onto. */
+  apron?: WalkApron;
   /** Called on every frame in which the view moved. */
   onMoved: () => void;
+  /** Called when the walker steps out of the hall, or back in. */
+  onOutside?: (outside: boolean) => void;
   /** The walker stands still and the keys do nothing, as while a picture is being traced. */
   locked?: boolean;
 }
@@ -83,15 +102,34 @@ export function WalkAround({
   obstacles,
   halfWidth,
   halfDepth,
+  apron,
   onMoved,
+  onOutside,
   locked = false,
 }: WalkAroundProps) {
   const getState = useThree((state) => state.get);
   const canvas = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
-  const space = useMemo(
-    () => walkSpaceAround(obstacles, halfWidth, halfDepth),
-    [obstacles, halfWidth, halfDepth]
+  // The plan covers the apron too when there is one; the door's state is not part of it.
+  const planHalfWidth = Math.max(halfWidth, apron?.halfWidth ?? 0);
+  const planHalfDepth = halfDepth + (apron?.reach ?? 0);
+  const plan = useMemo(
+    () => walkSpaceAround(obstacles, planHalfWidth, planHalfDepth),
+    [obstacles, planHalfWidth, planHalfDepth]
+  );
+  const space = useMemo<Pick<WalkSpace, 'blocked'>>(() => {
+    const ground = { halfWidth, halfDepth, apron };
+    return {
+      blocked: (x, z, headroom) => offGround(ground, x, z) || plan.blocked(x, z, headroom),
+    };
+  }, [plan, halfWidth, halfDepth, apron]);
+  const wasOutside = useRef(false);
+  useEffect(
+    () => () => {
+      if (wasOutside.current) onOutside?.(false);
+      wasOutside.current = false;
+    },
+    [onOutside]
   );
   const walker = useRef({
     x: 0,
@@ -102,6 +140,8 @@ export function WalkAround({
     stride: 0,
     turned: true,
   });
+  /** The lens the walk began with, which a drag is tuned for and which is put back after. */
+  const started = useRef<Degrees>(0);
   const held = useRef(new Set<string>());
   const stood = useRef(locked);
   useEffect(() => {
@@ -122,6 +162,7 @@ export function WalkAround({
       Math.max(halfWidth, halfDepth)
     );
     const turnedBefore = camera.rotation.order;
+    if (camera instanceof PerspectiveCamera) started.current = camera.fov;
     Object.assign(walker.current, {
       ...place,
       heading: Math.atan2(place.x, place.z),
@@ -131,6 +172,10 @@ export function WalkAround({
     });
     invalidate();
     return () => {
+      if (camera instanceof PerspectiveCamera && camera.fov !== started.current) {
+        camera.fov = started.current;
+        camera.updateProjectionMatrix();
+      }
       camera.rotation.order = turnedBefore;
     };
   }, [getState, space, halfWidth, halfDepth, invalidate]);
@@ -154,12 +199,13 @@ export function WalkAround({
     const onMove = (event: PointerEvent) => {
       if (!dragging) return;
       const now = walker.current;
-      now.heading -= event.movementX * TURN_PER_PIXEL;
-      now.pitch = clamp(
-        now.pitch - event.movementY * TURN_PER_PIXEL,
-        -STEEPEST_LOOK,
-        STEEPEST_LOOK
-      );
+      // Zoomed in, the same drag turns the view less, so what is looked at moves as far.
+      const { camera } = getState();
+      const perPixel =
+        TURN_PER_PIXEL *
+        (camera instanceof PerspectiveCamera ? Math.min(1, camera.fov / started.current) : 1);
+      now.heading -= event.movementX * perPixel;
+      now.pitch = clamp(now.pitch - event.movementY * perPixel, -STEEPEST_LOOK, STEEPEST_LOOK);
       now.turned = true;
       invalidate();
     };
@@ -167,6 +213,20 @@ export function WalkAround({
       dragging = false;
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     };
+    const onWheel = (event: WheelEvent) => {
+      const { camera } = getState();
+      if (!(camera instanceof PerspectiveCamera)) return;
+      event.preventDefault();
+      camera.fov = clamp(
+        camera.fov * Math.exp(event.deltaY * ZOOM_PER_WHEEL_UNIT),
+        ZOOM.narrowest,
+        ZOOM.widest
+      );
+      camera.updateProjectionMatrix();
+      walker.current.turned = true;
+      invalidate();
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', onKey);
     window.addEventListener('blur', letGo);
@@ -176,6 +236,7 @@ export function WalkAround({
     canvas.addEventListener('pointercancel', onUp);
     return () => {
       keys.clear();
+      canvas.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKey);
       window.removeEventListener('blur', letGo);
@@ -184,7 +245,7 @@ export function WalkAround({
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onUp);
     };
-  }, [canvas, invalidate]);
+  }, [canvas, invalidate, getState]);
 
   useFrame(({ camera }, elapsedS) => {
     const now = walker.current;
@@ -204,6 +265,11 @@ export function WalkAround({
     const walked = Math.hypot(next.x - now.x, next.z - now.z);
     now.x = next.x;
     now.z = next.z;
+    const isOutside = now.z < -halfDepth;
+    if (isOutside !== wasOutside.current) {
+      wasOutside.current = isOutside;
+      onOutside?.(isOutside);
+    }
     now.stride += (walked / WALKER.pace) * STEP_RATE * Math.PI * 2;
 
     const eyeWanted = crouched ? WALKER.crouchedEyeHeight : WALKER.eyeHeight;

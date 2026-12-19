@@ -42,7 +42,7 @@ import {
   stepBucket,
 } from '@/lib/analytics/buckets';
 import { gpuModel, gpuVendor } from '@/lib/analytics/gpu';
-import { sunPosition } from '@/lib/map/solar/solarPosition';
+import { moonPosition, sunPosition } from '@/lib/map/solar/solarPosition';
 import { type PictureSubject, pictureFileName, pictureText } from '@/lib/pictures/pictureFile';
 import { addPngText } from '@/lib/pictures/pngText';
 import { errorMessage } from '@/lib/utils/errors';
@@ -124,15 +124,21 @@ export function Aircraft3DPreview({
   const weatherConfig = useLaunchStore((s) => s.weatherConfig);
   const air = useMemo(() => outsideAir(weatherConfig, heading), [weatherConfig, heading]);
   const [openedAtMs] = useState(() => Date.now());
-  const sun = useMemo(() => {
+  const sunAndMoon = useMemo(() => {
     if (latitude === undefined || longitude === undefined) return undefined;
     const localHourNow = getHoursInTimezone(
       new Date(openedAtMs),
       tzlookup(latitude, longitude) || FALLBACK_TIME_ZONE
     );
     const atMs = flightInstant(timeOfDay, useRealWorldTime, openedAtMs, localHourNow);
-    const { altitude, azimuth } = sunPosition(atMs, latitude, longitude);
-    return { altitude, bearing: normalize360(azimuth - heading) };
+    const place = ({ altitude, azimuth }: { altitude: number; azimuth: number }) => ({
+      altitude,
+      bearing: normalize360(azimuth - heading),
+    });
+    return {
+      sun: place(sunPosition(atMs, latitude, longitude)),
+      moon: place(moonPosition(atMs, latitude, longitude)),
+    };
   }, [latitude, longitude, heading, timeOfDay, useRealWorldTime, openedAtMs]);
   const [view, setView] = useState<{ preset: CameraPreset; request: number }>();
   const lookFrom = (preset: CameraPreset) => {
@@ -340,7 +346,8 @@ export function Aircraft3DPreview({
               floorReflection={floorReflection}
               depthOfField={depthOfField}
               lightsOn={lightsOn}
-              sun={sun}
+              sun={sunAndMoon?.sun}
+              moon={sunAndMoon?.moon}
               cloudCover={clouds}
               wetApron={wetApron}
               air={air}

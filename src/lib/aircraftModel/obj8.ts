@@ -47,7 +47,15 @@ export interface Obj8Light {
   params: string[];
   /** Those animations, for turning a direction the values give. */
   orientation: Matrix4;
+  /**
+   * Set for a light X-Plane keeps turning (an airport beacon's lamps): a point on the axis it
+   * turns about and the axis, in the object's space.
+   */
+  spin: { pivot: [number, number, number]; axis: [number, number, number] } | null;
 }
+
+/** The dataref that turns an airport beacon's head, round and round for as long as it is dark. */
+const BEACON_TURNS = 'sim/graphics/animation/airport_beacon_rotation';
 
 export interface Obj8Model {
   header: Obj8Header;
@@ -130,12 +138,22 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
   const draws: Draw[] = [];
   const lights: Obj8Light[] = [];
   const gearTravel: Meters[] = [];
-  let top: { m: Matrix4; visible: boolean; lit: boolean; gear: number | null } = {
+  let top: {
+    m: Matrix4;
+    visible: boolean;
+    lit: boolean;
+    gear: number | null;
+    spin: Obj8Light['spin'];
+  } = {
     m: new Matrix4(),
     visible: true,
     lit: true,
     gear: null,
+    spin: null,
   };
+  // An object may hold the same thing several times over, each for a range of distance
+  // (`ATTR_LOD`). Only the nearest is read, which X-Plane has start at 0.
+  let nearest = true;
   /** The value a dataref has in this pose; an animation on a strut marks what it moves. */
   const datarefValue = (name: string | undefined, most = 0): number => {
     const gear = strutGear(name);
@@ -183,7 +201,13 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         for (let i = 1; i <= 10; i++) idx.push(n(i));
         break;
       case 'ANIM_begin':
-        top = { m: top.m.clone(), visible: top.visible, lit: top.lit, gear: top.gear };
+        top = {
+          m: top.m.clone(),
+          visible: top.visible,
+          lit: top.lit,
+          gear: top.gear,
+          spin: top.spin,
+        };
         stack.push(top);
         break;
       case 'ANIM_end':
@@ -226,6 +250,11 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         rotation?.keys.push([n(1), n(2)]);
         break;
       case 'ANIM_rotate_end': {
+        if (rotation?.dref === BEACON_TURNS) {
+          const pivot = new Vector3().applyMatrix4(top.m);
+          const axis = new Vector3(...rotation.axis).transformDirection(top.m);
+          top.spin = { pivot: [pivot.x, pivot.y, pivot.z], axis: [axis.x, axis.y, axis.z] };
+        }
         if (rotation) {
           const angle = keyed(rotation.keys, datarefValue(rotation.dref, mostKeyed(rotation.keys)));
           if (angle !== null) top.m.multiply(axisRotation(...rotation.axis, angle));
@@ -264,18 +293,22 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         break;
       case 'LIGHT_PARAM':
       case 'LIGHT_NAMED':
-        if (t[1] && top.lit) {
+        if (t[1] && top.lit && nearest) {
           const at = new Vector3(n(2), n(3), n(4)).applyMatrix4(top.m);
           lights.push({
             name: t[1],
             position: [at.x, at.y, at.z],
             params: t.slice(5),
             orientation: top.m.clone(),
+            spin: top.spin,
           });
         }
         break;
+      case 'ATTR_LOD':
+        nearest = n(1) === 0;
+        break;
       case 'TRIS':
-        if (top.visible && drawEnabled) {
+        if (top.visible && drawEnabled && nearest) {
           draws.push({
             offset: n(1),
             count: n(2),

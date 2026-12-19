@@ -15,26 +15,29 @@ import {
   HalfFloatType,
   type Object3D,
   PMREMGenerator,
+  Plane,
   type SpotLight,
   Vector3,
   WebGLCubeRenderTarget,
   type WebGLRenderTarget,
 } from 'three';
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
-import type { Meters, Seconds } from '@/types/units';
+import type { Meters, Milliseconds, Seconds } from '@/types/units';
 import { ConcreteFloor } from './ConcreteFloor';
 import { type BuiltApron, buildApron } from './apronScenery';
-import { type BuiltHangar, HANGAR_SKY, buildHangar } from './buildHangar';
+import { type BuiltHangar, HANGAR_SKY, LOWEST_DRAWN, buildHangar } from './buildHangar';
 import { floorMirrorShown } from './floorMirror';
 import { createHallLight, hideSurfaces } from './hallLight';
 import { type Radiance, meanRadiance } from './metering';
-import { type OutsideAir, STILL_AIR } from './outdoors';
+import { type Doorway, type OutsideAir, STILL_AIR, outdoorLampsOn } from './outdoors';
 import { clearReflectionRoom, setReflectionRoom } from './roomReflections';
 import type { SkyLook } from './skyLook';
 import { setWhiteBalance } from './whiteBalance';
 
 /** The most the outdoors moves on between two frames. */
 const MOST_OUTSIDE_STEP_S: Seconds = 0.1;
+/** How often the view is drawn for a turning beacon or a flashing lamp: 30 times a second. */
+const MOVING_LAMP_FRAME_MS: Milliseconds = 33;
 /** How long the door takes to run from shut to open. */
 const DOOR_TRAVEL_S: Seconds = 3;
 /** Side of each face of the reflection capture, in pixels. */
@@ -56,6 +59,12 @@ const CUBE_FACES = [0, 1, 2, 3, 4, 5];
  * its own colour.
  */
 const HAZE_DENSITY = 0.0005;
+
+/** What a person on foot has to walk round, and the door they can walk out through. */
+export interface HangarStanding {
+  obstacles: Object3D[];
+  doorway: Doorway;
+}
 
 interface XPlaneHangarProps {
   scene: HangarScene;
@@ -82,6 +91,10 @@ interface XPlaneHangarProps {
   lampShadows?: boolean;
   /** What stands outside on the apron (see `buildApron`); it arrives after the hall. */
   apron?: AircraftModel | null;
+  /** The outer walls and roof are shown: the camera stands out on the apron. */
+  shellShown?: boolean;
+  /** Told what stands in and around the hall and where its door is, once built; null when gone. */
+  onStanding?: (standing: HangarStanding | null) => void;
   /** The aircraft's landing and taxi lights while they are lit: they reach the apron too. */
   aircraftBeams?: SpotLight[] | null;
   /** The floor mirrors the aircraft (see `ConcreteFloor`). */
@@ -111,6 +124,8 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   lampSampler,
   lampShadows = false,
   apron,
+  shellShown = false,
+  onStanding,
   aircraftBeams = null,
   floorReflection = false,
   sky,
@@ -143,6 +158,15 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     };
   }, [scene, gl]);
 
+  // Nothing under the ground is drawn (see `LOWEST_DRAWN`): the hall, its outside and what
+  // stands round it all go through the renderer's own clipping plane.
+  useEffect(() => {
+    gl.clippingPlanes = [new Plane(new Vector3(0, 1, 0), -LOWEST_DRAWN)];
+    return () => {
+      gl.clippingPlanes = [];
+    };
+  }, [gl]);
+
   // The apron's scenery joins the hall once both are there.
   const [outside, setOutside] = useState<BuiltApron | null>(null);
   useEffect(() => {
@@ -154,7 +178,8 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       gl.capabilities.getMaxAnisotropy(),
       -hangar.size.depth / 2,
       hangar.size,
-      hangar.falling
+      hangar.falling,
+      hangar.floods
     ).then((result) => {
       if (cancelled) {
         result.dispose();
@@ -162,17 +187,33 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       }
       built = result;
       hangar.object.add(result.object);
+      hangar.setOutdoorTextures(result);
       setOutside(result);
     });
     return () => {
       cancelled = true;
       if (built) {
+        hangar.setOutdoorTextures(null);
         hangar.object.remove(built.object);
         built.dispose();
       }
       setOutside(null);
     };
   }, [hangar, apron, gl]);
+
+  useEffect(() => {
+    hangar?.setShell(shellShown);
+    onChanged?.();
+    invalidate();
+  }, [hangar, shellShown, onChanged, invalidate]);
+  useEffect(() => {
+    if (!hangar || !onStanding) return;
+    onStanding({
+      obstacles: outside ? [...hangar.standing, outside.object] : hangar.standing,
+      doorway: hangar.doorway,
+    });
+    return () => onStanding(null);
+  }, [hangar, outside, onStanding]);
 
   // Mirror reflections are aimed at this hall's walls, and the lamp sampler is handed out.
   useEffect(() => {
@@ -272,6 +313,17 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     invalidate();
   }, [hangar, air, invalidate]);
   const outsideClock = useRef(0);
+  // A beacon that turns and lamps that flash need frames of their own while they are lit and
+  // the camera is out among them; the view is otherwise drawn only when something changes.
+  const lampsMove = Boolean(outside?.moves) && shellShown && outdoorLampsOn(sky.dark) > 0;
+  useEffect(() => {
+    if (!lampsMove) return;
+    const timer = setInterval(() => {
+      onChanged?.();
+      invalidate();
+    }, MOVING_LAMP_FRAME_MS);
+    return () => clearInterval(timer);
+  }, [lampsMove, onChanged, invalidate]);
 
   useFrame((_, deltaS) => {
     if (!hangar) return;
@@ -280,6 +332,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     if (!frozen?.current) {
       outsideClock.current += Math.min(deltaS, MOST_OUTSIDE_STEP_S);
       hangar.setTime(outsideClock.current);
+      outside?.setTime(outsideClock.current);
     }
     // A view of the hall from anywhere but the camera is taken without the floor's mirror,
     // which is drawn for the camera's eye alone.
