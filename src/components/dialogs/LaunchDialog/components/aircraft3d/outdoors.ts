@@ -244,6 +244,7 @@ uniform sampler2D hazeTable;
 uniform vec3 sunDirection;
 uniform vec3 sun;
 uniform vec3 ambient;
+uniform float extinction;
 uniform vec3 cloud;
 uniform vec3 night;
 uniform float cover;
@@ -475,7 +476,9 @@ void main() {
 		// Grass beyond the apron, then haze up to the trees.
 		vec3 open = ( onGround + ambient ) / 3.1415927;
 		color = mix( color, mix( grass, snowCover, step( 0.001, snow ) ) * open, smoothstep( APRON_REACH - 15.0, APRON_REACH, length( ground - vec2( 0.0, doorZ ) ) ) );
-		color = mix( color, mix( trees * open, horizon, 0.5 ), smoothstep( 150.0, 900.0, reach ) );
+		color = mix( color, trees * open, smoothstep( 150.0, 900.0, reach ) );
+		// The air between takes its share of the light and gives the horizon's in its place.
+		color = mix( horizon, color, exp( - extinction * max( reach, 0.0 ) ) );
 	}
 	// Rain and snow fall between the eye and everything out there: first as a veil that takes
 	// the distance away, then as streaks or flakes, each column of the picture with its own.
@@ -595,6 +598,7 @@ export function buildOutdoors(
       cloud: { value: new Color(0, 0, 0) },
       night: { value: new Color(0, 0, 0) },
       cover: { value: 0 },
+      extinction: { value: 0 },
       lampsOn: { value: 0 },
       floodAt: { value: flooding.map((flood) => new Vector3(...flood.position)) },
       floodAim: { value: flooding.map((flood) => new Vector3(...flood.direction).normalize()) },
@@ -726,6 +730,7 @@ export function buildOutdoors(
       moonKnown = moon !== null;
       uniforms.moonDirection?.value.set(...(moon ?? [0, 1, 0]), moon && hasMoon ? 1 : 0);
       if (uniforms.cover) uniforms.cover.value = sky.cover;
+      if (uniforms.extinction) uniforms.extinction.value = sky.extinction;
       if (uniforms.lampsOn) uniforms.lampsOn.value = outdoorLampsOn(sky.dark);
       nightLit.value = outdoorLampsOn(sky.dark);
       if (uniforms.wet) uniforms.wet.value = wet ? 1 : 0;

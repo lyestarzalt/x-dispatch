@@ -1,5 +1,6 @@
 import { DataUtils } from 'three';
 import type { Nits, Seconds } from '@/types/units';
+import { BRIGHTEST_HELD } from './heldLight';
 import { SCENE_PER_NIT, nitsInScene } from './photometry';
 
 /** Linear red, green, blue. */
@@ -60,14 +61,14 @@ export function pixelLuminances(samples: Uint16Array[]): Float32Array {
   let at = 0;
   for (const pixels of samples) {
     for (let i = 0; i + 3 < pixels.length; i += 4) {
-      seen[at++] = Math.max(
-        0,
-        luminance([
-          DataUtils.fromHalfFloat(pixels[i] ?? 0),
-          DataUtils.fromHalfFloat(pixels[i + 1] ?? 0),
-          DataUtils.fromHalfFloat(pixels[i + 2] ?? 0),
-        ])
-      );
+      const read = luminance([
+        DataUtils.fromHalfFloat(pixels[i] ?? 0),
+        DataUtils.fromHalfFloat(pixels[i + 1] ?? 0),
+        DataUtils.fromHalfFloat(pixels[i + 2] ?? 0),
+      ]);
+      // A pixel past what the buffer holds comes back as infinity, or as no number once the
+      // glare pass has spread it: both are a sensor filled to the top there.
+      seen[at++] = read < BRIGHTEST_HELD ? Math.max(0, read) : BRIGHTEST_HELD;
     }
   }
   return seen;

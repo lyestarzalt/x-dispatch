@@ -61,7 +61,13 @@ import {
   roomInHall,
 } from './cameraPresets';
 import { entryTimeline } from './entryTiming';
-import { cloudCover, flightInstant, isWetWeather, outsideAir } from './flightConditions';
+import {
+  cloudCover,
+  flightInstant,
+  isWetWeather,
+  outsideAir,
+  visibility,
+} from './flightConditions';
 import { createPreviewStats, medianFrameMs } from './previewStats';
 import { type TraceProgress, canTracePictures } from './traceSupport';
 
@@ -115,6 +121,7 @@ export function Aircraft3DPreview({
   const useRealWorldTime = useLaunchStore((s) => s.useRealWorldTime);
   const wetApron = useLaunchStore((s) => isWetWeather(s.weatherConfig));
   const clouds = useLaunchStore((s) => cloudCover(s.weatherConfig));
+  const sight = useLaunchStore((s) => visibility(s.weatherConfig));
   // The aircraft stands on the heading of its stand or runway, so the sun is where it will be
   // out of the windscreen. With no stand chosen it faces north.
   const heading = startPosition?.heading ?? 0;
@@ -367,6 +374,7 @@ export function Aircraft3DPreview({
               sun={sunAndMoon?.sun}
               moon={sunAndMoon?.moon}
               cloudCover={clouds}
+              visibility={sight}
               wetApron={wetApron}
               air={air}
               view={view}

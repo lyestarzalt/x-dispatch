@@ -1,5 +1,5 @@
 import { Color } from 'three';
-import type { Degrees } from '@/types/units';
+import type { Degrees, Meters } from '@/types/units';
 import { type Direction, type Rgb, SKY_VIEW, directionAt, skyView, sunlight } from './atmosphere';
 import { SOLAR_ILLUMINANCE, luxInScene } from './photometry';
 
@@ -29,6 +29,22 @@ const SURROUNDINGS_RETURN = 0.12;
 const LUMA: Rgb = [0.2126, 0.7152, 0.0722];
 /** Rows of the sky table, from the horizon up, that an open door mostly looks at. */
 const LOW_SKY_ROWS = 8;
+
+/**
+ * What is left of a mark's contrast at the distance called the visibility: the 5% of the World
+ * Meteorological Organization's meteorological optical range, which reported visibility is.
+ */
+const CONTRAST_AT_VISIBILITY = 0.05;
+/** The air when the weather is not known: the visibility of the app's own clear weather. */
+export const CLEAR_VISIBILITY: Meters = 50_000;
+
+/**
+ * How much of the light the air takes out of a line of sight per metre (Koschmieder): what gets
+ * through a distance `d` is `exp(-extinction * d)`, and the rest is the air's own light.
+ */
+export function extinctionFor(visibility: Meters): number {
+  return -Math.log(CONTRAST_AT_VISIBILITY) / Math.max(visibility, 1);
+}
 
 /** Where the sun stands as seen from the hangar. */
 export interface SunPlace {
@@ -74,6 +90,8 @@ export interface SkyLook {
   moonDirection: Direction | null;
   /** How dark it is outdoors, 0 at midday to nearly 1 at night (see `DARKNESS_POWER`). */
   dark: number;
+  /** What the air takes out of a line of sight, per metre (see `extinctionFor`). */
+  extinction: number;
 }
 
 function luma(color: Rgb): number {
@@ -85,8 +103,14 @@ function luma(color: Rgb): number {
  *
  * @param cover the share of the sky under cloud, 0 to 1
  * @param moon where the moon stands; it is drawn, and gives no light of its own here
+ * @param visibility how far one sees in the weather
  */
-export function skyAt(sun: SunPlace, cover: number = FEW_CLOUDS, moon?: SunPlace): SkyLook {
+export function skyAt(
+  sun: SunPlace,
+  cover: number = FEW_CLOUDS,
+  moon?: SunPlace,
+  visibility: Meters = CLEAR_VISIBILITY
+): SkyLook {
   const clear = skyView(sun.altitude);
   const beam = sunlight(sun.altitude);
   const height = Math.max(0, Math.sin((sun.altitude * Math.PI) / 180));
@@ -136,6 +160,7 @@ export function skyAt(sun: SunPlace, cover: number = FEW_CLOUDS, moon?: SunPlace
     night: color(night),
     moonDirection: moon ? directionAt(moon.altitude, moon.bearing) : null,
     dark: 1 - Math.min(1, onGround / MIDDAY_ON_GROUND) ** DARKNESS_POWER,
+    extinction: extinctionFor(visibility),
   };
 }
 

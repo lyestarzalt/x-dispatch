@@ -63,6 +63,7 @@ uniform vec3 sunDirection;
 uniform vec3 sun;
 uniform vec3 ambient;
 uniform vec3 lowSky;
+uniform float extinction;
 uniform vec3 apronAlbedo;
 uniform float upright;
 uniform float roundHall;
@@ -97,9 +98,9 @@ void main() {
 		vec2 litUv = vec2( vUv.x, mix( vUv.y, 1.0 - vUv.y, litTurned ) );
 		color += texture2D( litMap, litUv ).rgb * litLuminance * ( litLevel < 0.0 ? lampsOn : litLevel );
 	}
-	// Distance fades into the sky near the horizon, as the ground does.
+	// The air between takes its share of the light and gives the horizon's in its place.
 	float away = length( vWorld - cameraPosition );
-	color = mix( color, lowSky, 0.6 * smoothstep( 150.0, 900.0, away ) );
+	color = mix( lowSky, color, exp( - extinction * away ) );
 	// Rain or snow in the air between: a veil that thickens with distance, then what falls.
 	color = mix( color, lowSky, 0.45 * max( rain, snow ) * smoothstep( 20.0, 260.0, away ) );
 	gl_FragColor = vec4( color + ambient / 3.1415927 * 1.6 * fallingGlint(), 1.0 );
@@ -129,6 +130,7 @@ uniform sampler2D map;
 uniform vec3 apronShade;
 uniform vec3 grassShade;
 uniform vec3 lowSky;
+uniform float extinction;
 uniform float doorZ;
 uniform vec3 hall;
 varying vec2 vUv;
@@ -140,7 +142,7 @@ void main() {
 	float outM = length( vGround.xz - vec2( 0.0, doorZ ) );
 	vec3 color = mix( apronShade, grassShade, smoothstep( ${(APRON_REACH - 15).toFixed(1)}, ${APRON_REACH.toFixed(1)}, outM ) );
 	float away = length( vGround - cameraPosition );
-	gl_FragColor = vec4( mix( color, lowSky, 0.5 * smoothstep( 150.0, 900.0, away ) ), 1.0 );
+	gl_FragColor = vec4( mix( lowSky, color, exp( - extinction * away ) ), 1.0 );
 }
 `;
 
@@ -192,6 +194,7 @@ export async function buildApron(
     sun: { value: new Color(0, 0, 0) },
     ambient: { value: new Color(0, 0, 0) },
     lowSky: { value: new Color(0, 0, 0) },
+    extinction: { value: 0 },
     apronAlbedo: { value: APRON },
     apronShade: { value: new Color(0, 0, 0) },
     grassShade: { value: new Color(0, 0, 0) },
@@ -301,6 +304,7 @@ export async function buildApron(
       shared.sun.value.copy(sky.sun);
       shared.ambient.value.copy(sky.ambient);
       shared.lowSky.value.copy(sky.lowSky);
+      shared.extinction.value = sky.extinction;
       const shade = (wet ? WET_DARKENS : 1) / Math.PI;
       shared.apronShade.value.copy(APRON).multiply(sky.ambient).multiplyScalar(shade);
       shared.grassShade.value

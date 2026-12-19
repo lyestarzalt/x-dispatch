@@ -1,7 +1,7 @@
 import type { Color } from 'three';
 import { describe, expect, it } from 'vitest';
 import { SCENE_PER_NIT } from './photometry';
-import { daySky, skyAt } from './skyLook';
+import { daySky, extinctionFor, skyAt } from './skyLook';
 
 const luma = (color: Color) => 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
 const at = (altitude: number, cover?: number) => skyAt({ altitude, bearing: 0 }, cover);
@@ -67,5 +67,20 @@ describe('skyAt', () => {
   it('keeps one midday look for when nothing is known', () => {
     expect(daySky()).toBe(daySky());
     expect(daySky().sunDirection[1]).toBeGreaterThan(0.5);
+  });
+});
+
+describe('extinctionFor', () => {
+  it("leaves a twentieth of a mark's contrast at the distance called the visibility", () => {
+    // WMO's meteorological optical range: 5% of the contrast is left at that distance.
+    expect(Math.exp(-extinctionFor(400) * 400)).toBeCloseTo(0.05, 10);
+    expect(extinctionFor(50_000)).toBeCloseTo(5.99e-5, 7);
+  });
+
+  it('is part of how the outdoors looks', () => {
+    const sun = { altitude: 30, bearing: 90 };
+    expect(skyAt(sun, 0, undefined, 400).extinction).toBe(extinctionFor(400));
+    expect(skyAt(sun).extinction).toBe(extinctionFor(50_000));
+    expect(daySky().extinction).toBe(extinctionFor(50_000));
   });
 });

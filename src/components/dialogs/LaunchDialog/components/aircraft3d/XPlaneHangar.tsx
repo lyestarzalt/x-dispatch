@@ -11,7 +11,6 @@ import {
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   CubeCamera,
-  FogExp2,
   HalfFloatType,
   type Object3D,
   PMREMGenerator,
@@ -24,6 +23,7 @@ import {
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 import type { Meters, Milliseconds, Seconds } from '@/types/units';
 import { ConcreteFloor } from './ConcreteFloor';
+import { createAir, setAir } from './airFog';
 import type { BuiltApron } from './apronScenery';
 import { type BuiltHangar, HANGAR_SKY, LOWEST_DRAWN } from './buildHangar';
 import { createCubeStrip } from './cubeStrip';
@@ -57,12 +57,6 @@ const PROBES_A_FRAME = 4;
 const SCENE_BACKGROUND = 'background';
 /** Side of each face of the view of the hall its haze takes its colour from, in pixels. */
 const METER_PX = 8;
-/**
- * The air of a hall is clear: across fifty metres of it a fortieth of the light is the dust's.
- * Any thicker and an open door, a thousand times brighter than the walls, veils the whole hall in
- * its own colour.
- */
-const HAZE_DENSITY = 0.0005;
 
 /** What a person on foot has to walk round, and the door they can walk out through. */
 export interface HangarStanding {
@@ -249,7 +243,8 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       gone: false,
     };
   }, []);
-  const haze = useMemo(() => new FogExp2(0x000000, HAZE_DENSITY), []);
+  // The hall's air is the weather's: as clear, or as thick, as the air outside its door.
+  const haze = useMemo(() => createAir(), []);
   useEffect(() => {
     world.fog = haze;
     return () => {
@@ -304,8 +299,9 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   useEffect(() => {
     hangar?.setSky(sky, wet);
     outside?.setSky(sky, wet);
+    setAir(haze, sky.extinction);
     markStale();
-  }, [hangar, outside, sky, wet, markStale]);
+  }, [hangar, outside, haze, sky, wet, markStale]);
 
   useEffect(() => {
     hangar?.setAir(air);
