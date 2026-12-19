@@ -10,6 +10,7 @@ import {
   simbriefFetchUrl,
   slimOfp,
   text,
+  transitionLevelDigits,
 } from './ofp';
 
 const ok = (body: unknown) => ({ data: JSON.stringify(body), error: null, statusCode: 200 });
@@ -181,6 +182,17 @@ describe('parseDurationSeconds', () => {
     expect(parseDurationSeconds('')).toBeNull();
     expect(parseDurationSeconds(undefined)).toBeNull();
     expect(parseDurationSeconds('soon')).toBeNull();
+  });
+});
+
+describe('transitionLevelDigits', () => {
+  it('reads feet as a level and keeps a level as it is', () => {
+    // DAAE in a SimBrief OFP of 2026-12-19: `trans_level` "07600", shown as FL07600 before.
+    expect(transitionLevelDigits('07600')).toBe('076');
+    expect(transitionLevelDigits('18000')).toBe('180');
+    expect(transitionLevelDigits('70')).toBe('070');
+    expect(transitionLevelDigits('')).toBe('');
+    expect(transitionLevelDigits(undefined)).toBe('');
   });
 });
 

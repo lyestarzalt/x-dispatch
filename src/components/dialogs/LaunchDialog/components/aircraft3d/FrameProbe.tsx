@@ -3,6 +3,7 @@ import { addAfterEffect, advance, useFrame, useThree } from '@react-three/fiber'
 import type { PerspectiveCamera } from 'three';
 import { sleep } from '@/lib/utils/async';
 import { usePreviewDebugStore } from '@/stores/previewDebugStore';
+import { entryTimeline } from './entryTiming';
 import {
   type FrameBench,
   FrameLog,
@@ -10,6 +11,7 @@ import {
   GpuTimer,
   type PreviewReading,
   sceneCensus,
+  scenePlan,
   spread,
 } from './frameTiming';
 import { exposedLuminance } from './metering';
@@ -106,6 +108,8 @@ export function FrameProbe({ onMoving }: FrameProbeProps) {
         exposedNits: exposedLuminance(gl.toneMappingExposure),
         fieldOfView: lens.fov,
         cameraDistance: lens.position.length(),
+        plan: scenePlan(scene, camera),
+        entry: entryTimeline.read(),
       };
     };
 

@@ -46,9 +46,10 @@ const OLDER: Record<string, { kind: AircraftLightKind; color: Rgb }> = {
  * would double the lamp; and the generic, spot and cabin lights, which only the aircraft's own
  * systems know the use of.
  *
- * The older forms say neither how bright a lamp is nor, reliably, where it points (their three
- * leading values are a colour in some aircraft and a direction in others), so those lamps come
- * out shining all round at no stated intensity.
+ * The older forms say neither how bright a lamp is nor, on their own line, where it points (their
+ * three leading values are a colour in some aircraft and a direction in others), so one of those
+ * lamps comes out shining all round at no stated intensity. `decodeAircraftLights` aims the ones
+ * whose beam the object gives on a line of its own.
  */
 export function decodeAircraftLight(light: Obj8Light): AircraftLight | null {
   const photometric = PHOTOMETRIC.exec(light.name);
@@ -72,4 +73,46 @@ export function decodeAircraftLight(light: Obj8Light): AircraftLight | null {
   const older = side ? { kind: 'navigation' as const, color: NAV_COLOR[side] } : OLDER[light.name];
   if (!older) return null;
   return { ...older, position: light.position, intensity: null, direction: null, coneCos: -1 };
+}
+
+/** The light an older landing or taxi lamp throws: `R G B INDEX SIZE WIDTH`. */
+const OLDER_SPILL = /^airplane_(landing|taxi)_sp$/;
+/**
+ * The axis X-Plane gives that light, in the space of the line itself: the fixed `0 0 -1` of
+ * the `SPILL_SW airplane_landing_sp` and `airplane_taxi_sp` rows of `lights.txt`.
+ */
+const OLDER_SPILL_AXIS = [0, 0, -1] as const;
+/** A lamp and the line of its beam are written at the same point; this far apart is the same. */
+const SAME_POINT_M = 0.01;
+
+/**
+ * The lamps an object's light lines stand for (see `decodeAircraftLight`). An older landing or
+ * taxi lamp is aimed along the beam the object gives it on its `_sp` line, at that line's width:
+ * the one place the older forms say where a lamp points. One with no such line throws no beam in
+ * X-Plane either, and stays shining all round.
+ */
+export function decodeAircraftLights(lights: Obj8Light[]): AircraftLight[] {
+  const lamps: AircraftLight[] = [];
+  for (const light of lights) {
+    const lamp = decodeAircraftLight(light);
+    if (lamp) lamps.push(lamp);
+  }
+  for (const light of lights) {
+    const kind = KINDS[OLDER_SPILL.exec(light.name)?.[1] ?? ''];
+    const width = parseFloat(light.params[5] ?? '');
+    if (!kind || !Number.isFinite(width)) continue;
+    const lamp = lamps.find(
+      (candidate) =>
+        candidate.kind === kind &&
+        candidate.direction === null &&
+        candidate.position.every(
+          (value, axis) => Math.abs(value - (light.position[axis] ?? 0)) < SAME_POINT_M
+        )
+    );
+    if (!lamp) continue;
+    const axis = new Vector3(...OLDER_SPILL_AXIS).transformDirection(light.orientation);
+    lamp.direction = [axis.x, axis.y, axis.z];
+    lamp.coneCos = width;
+  }
+  return lamps;
 }

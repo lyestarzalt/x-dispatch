@@ -1,5 +1,5 @@
 import { Color } from 'three';
-import type { Degrees } from '@/types/units';
+import type { Degrees, Meters } from '@/types/units';
 import { type Direction, type Rgb, SKY_VIEW, directionAt, skyView, sunlight } from './atmosphere';
 import { SOLAR_ILLUMINANCE, luxInScene } from './photometry';
 
@@ -29,6 +29,22 @@ const SURROUNDINGS_RETURN = 0.12;
 const LUMA: Rgb = [0.2126, 0.7152, 0.0722];
 /** Rows of the sky table, from the horizon up, that an open door mostly looks at. */
 const LOW_SKY_ROWS = 8;
+
+/**
+ * What is left of a mark's contrast at the distance called the visibility: the 5% of the World
+ * Meteorological Organization's meteorological optical range, which reported visibility is.
+ */
+const CONTRAST_AT_VISIBILITY = 0.05;
+/** The air when the weather is not known: the visibility of the app's own clear weather. */
+export const CLEAR_VISIBILITY: Meters = 50_000;
+
+/**
+ * How much of the light the air takes out of a line of sight per metre (Koschmieder): what gets
+ * through a distance `d` is `exp(-extinction * d)`, and the rest is the air's own light.
+ */
+export function extinctionFor(visibility: Meters): number {
+  return -Math.log(CONTRAST_AT_VISIBILITY) / Math.max(visibility, 1);
+}
 
 /** Where the sun stands as seen from the hangar. */
 export interface SunPlace {
@@ -70,8 +86,12 @@ export interface SkyLook {
   cover: number;
   /** The sky with no sun in it: starlight. */
   night: Color;
+  /** Towards the moon, as `sunDirection`; null when its place is not known. */
+  moonDirection: Direction | null;
   /** How dark it is outdoors, 0 at midday to nearly 1 at night (see `DARKNESS_POWER`). */
   dark: number;
+  /** What the air takes out of a line of sight, per metre (see `extinctionFor`). */
+  extinction: number;
 }
 
 function luma(color: Rgb): number {
@@ -82,10 +102,34 @@ function luma(color: Rgb): number {
  * The look of the outdoors with the sun there and this much cloud.
  *
  * @param cover the share of the sky under cloud, 0 to 1
+ * @param moon where the moon stands; it is drawn, and gives no light of its own here
+ * @param visibility how far one sees in the weather
  */
-export function skyAt(sun: SunPlace, cover: number = FEW_CLOUDS): SkyLook {
-  const clear = skyView(sun.altitude);
-  const beam = sunlight(sun.altitude);
+/**
+ * What a clear sky gives, on the preview's scale, measured from the sky that is drawn (see
+ * `LibrarySky`): the sun's light on a face turned to it, the sky's on level ground, and the
+ * sky's own brightness just above the horizon.
+ */
+export interface ClearSky {
+  sun: Rgb;
+  onGround: Rgb;
+  lowSky: Rgb;
+}
+
+export function skyAt(
+  sun: SunPlace,
+  cover: number = FEW_CLOUDS,
+  moon?: SunPlace,
+  visibility: Meters = CLEAR_VISIBILITY,
+  measured?: ClearSky | null
+): SkyLook {
+  // The model's unit is the sun above the air: its real figure, on the preview's scale.
+  const drawn = luxInScene(SOLAR_ILLUMINANCE);
+  const inModel = (value: Rgb) => value.map((each) => each / drawn) as Rgb;
+  const model = skyView(sun.altitude);
+  // Until the drawn sky has been measured, the preview's own model of it stands in.
+  const clear = measured ? { ...model, onGround: inModel(measured.onGround) } : model;
+  const beam = measured ? inModel(measured.sun) : sunlight(sun.altitude);
   const height = Math.max(0, Math.sin((sun.altitude * Math.PI) / 180));
   // Cloud is lit from above by the sun and the sky, and passes part of that down.
   const passes = CLOUD_PASSES.thin + (CLOUD_PASSES.thick - CLOUD_PASSES.thin) * cover;
@@ -101,8 +145,6 @@ export function skyAt(sun: SunPlace, cover: number = FEW_CLOUDS): SkyLook {
   ) as Rgb;
   const night = NIGHT_TINT.map((tint) => (tint * NIGHT_ON_GROUND) / Math.PI) as Rgb;
   const onGround = luma(direct) * height + luma(ambient) + NIGHT_ON_GROUND;
-  // The model's unit is the sun above the air: its real figure, on the preview's scale.
-  const drawn = luxInScene(SOLAR_ILLUMINANCE);
   const color = (value: Rgb, plus: Rgb = [0, 0, 0]) =>
     new Color(
       ((value[0] as number) + plus[0]) * drawn,
@@ -110,8 +152,8 @@ export function skyAt(sun: SunPlace, cover: number = FEW_CLOUDS): SkyLook {
       ((value[2] as number) + plus[2]) * drawn
     );
 
-  const lowSky: Rgb = [0, 0, 0];
-  const cells = LOW_SKY_ROWS * SKY_VIEW.width;
+  const lowSky: Rgb = measured ? inModel(measured.lowSky) : [0, 0, 0];
+  const cells = measured ? 0 : LOW_SKY_ROWS * SKY_VIEW.width;
   for (let cell = 0; cell < cells; cell++) {
     for (let c = 0; c < 3; c++) {
       lowSky[c] = (lowSky[c] as number) + (clear.air[cell * 4 + c] as number) / cells;
@@ -131,13 +173,18 @@ export function skyAt(sun: SunPlace, cover: number = FEW_CLOUDS): SkyLook {
     cloud: color(cloud, night),
     cover,
     night: color(night),
+    moonDirection: moon ? directionAt(moon.altitude, moon.bearing) : null,
     dark: 1 - Math.min(1, onGround / MIDDAY_ON_GROUND) ** DARKNESS_POWER,
+    extinction: extinctionFor(visibility),
   };
 }
+
+/** Where the sun stands when the flight's place and time are not known. */
+export const MIDDAY_SUN: SunPlace = { altitude: 50, bearing: 225 };
 
 let midday: SkyLook | null = null;
 /** A fine midday with the sun behind the left wing: the look when the place or hour is not known. */
 export function daySky(): SkyLook {
-  midday ??= skyAt({ altitude: 50, bearing: 225 });
+  midday ??= skyAt(MIDDAY_SUN);
   return midday;
 }

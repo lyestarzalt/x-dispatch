@@ -130,6 +130,9 @@ interface PlanBuilderState extends PlanDraft {
   panel: PlannerPanelSize;
   /** Which Explore tab is showing beside the planner; null when the flyout is closed. */
   explore: ExploreTab | null;
+  /** The SimBrief pane is shown in place of the plan: the plan's load, then Create OFP. */
+  simbriefPane: boolean;
+  setSimbriefPane: (open: boolean) => void;
   status: PlanBuilderStatus;
   result: RouteResolveResult | null;
   /** Resolved copies of the chosen procedures, supplied by the dialog once the airport data loads. */
@@ -335,6 +338,9 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       isOpen: false,
       panel: 'full',
       explore: null,
+      simbriefPane: false,
+      setSimbriefPane: (open) =>
+        set(open ? { simbriefPane: true, explore: null } : { simbriefPane: false }),
       status: 'idle',
       result: null,
       procedures: {},
@@ -374,9 +380,10 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
       },
 
       open: () => set({ isOpen: true, panel: 'full' }),
-      close: () => set({ isOpen: false, panel: 'full', explore: null }),
+      close: () => set({ isOpen: false, panel: 'full', explore: null, simbriefPane: false }),
       // The Explore flyout hangs off the full panel only.
-      setPanel: (panel) => set(panel === 'full' ? { panel } : { panel, explore: null }),
+      setPanel: (panel) =>
+        set(panel === 'full' ? { panel } : { panel, explore: null, simbriefPane: false }),
       setExplore: (tab) => set({ explore: tab }),
       openExplore: (tab) => set({ isOpen: true, panel: 'full', explore: tab }),
 
@@ -671,7 +678,7 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
         if (!departure) return;
         useAppStore.getState().requestSelectAirport(departure.icao);
         // The planner stays, as the compact read-out, beside the airport it just opened.
-        set({ panel: 'half', explore: null });
+        set({ panel: 'half', explore: null, simbriefPane: false });
       },
 
       undoDraft: null,

@@ -2,9 +2,9 @@ import type { WeatherConfig } from '@/components/dialogs/LaunchDialog/weatherTyp
 import { getPresetDefaults } from '@/components/dialogs/LaunchDialog/weatherTypes';
 import { toRadians } from '@/lib/utils/geomath/sphere';
 import { KNOTS_PER_MPS } from '@/lib/utils/units/constants';
-import type { Degrees, Milliseconds } from '@/types/units';
+import type { Degrees, Meters, Milliseconds } from '@/types/units';
 import { type OutsideAir, STILL_AIR } from './outdoors';
-import { FEW_CLOUDS } from './skyLook';
+import { CLEAR_VISIBILITY, FEW_CLOUDS } from './skyLook';
 
 const HOUR_MS: Milliseconds = 3_600_000;
 
@@ -30,6 +30,19 @@ export function cloudCover(weather: WeatherConfig): number {
   if (weather.mode === 'real') return FEW_CLOUDS;
   const state = weather.mode === 'preset' ? getPresetDefaults(weather.preset) : weather.custom;
   return state.clouds.reduce((most, layer) => Math.max(most, layer.cover), 0);
+}
+
+/** Metres in a kilometre, the unit the weather's visibility is set in. */
+const M_PER_KM = 1000;
+
+/**
+ * How far one sees in the weather the pilot chose. Live weather is not known here, so it counts
+ * as clear air.
+ */
+export function visibility(weather: WeatherConfig): Meters {
+  if (weather.mode === 'real') return CLEAR_VISIBILITY;
+  const state = weather.mode === 'preset' ? getPresetDefaults(weather.preset) : weather.custom;
+  return state.visibility_km * M_PER_KM;
 }
 
 /**

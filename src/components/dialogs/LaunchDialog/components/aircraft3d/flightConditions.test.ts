@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultWeatherConfig } from '@/components/dialogs/LaunchDialog/weatherTypes';
-import { cloudCover, flightInstant, isWetWeather, outsideAir } from './flightConditions';
-import { FEW_CLOUDS } from './skyLook';
+import {
+  cloudCover,
+  flightInstant,
+  isWetWeather,
+  outsideAir,
+  visibility,
+} from './flightConditions';
+import { CLEAR_VISIBILITY, FEW_CLOUDS } from './skyLook';
 
 describe('flightInstant', () => {
   const now = Date.UTC(2026, 11, 14, 12, 0);
@@ -84,5 +90,23 @@ describe('outsideAir', () => {
     const west = outsideAir({ ...base, mode: 'custom', custom }, 270).wind;
     expect(west[0]).toBeCloseTo(0);
     expect(west[1]).toBeCloseTo(10);
+  });
+});
+
+describe('visibility', () => {
+  const base = createDefaultWeatherConfig();
+
+  it("is the preset's, in metres", () => {
+    expect(visibility({ ...base, mode: 'preset', preset: 'foggy' })).toBe(400);
+    expect(visibility({ ...base, mode: 'preset', preset: 'clear' })).toBe(50_000);
+  });
+
+  it('is what the pilot set', () => {
+    const custom = { ...base.custom, visibility_km: 3 };
+    expect(visibility({ ...base, mode: 'custom', custom })).toBe(3000);
+  });
+
+  it('is clear air in live weather, which is not known here', () => {
+    expect(visibility({ ...base, mode: 'real' })).toBe(CLEAR_VISIBILITY);
   });
 });

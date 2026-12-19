@@ -24,6 +24,7 @@ import { useMapStore } from '@/stores/mapStore';
 import { PlanExportError, usePlanBuilderStore } from '@/stores/planBuilderStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { SaveAsDialog } from './SaveAsDialog';
+import { SendToSimbriefButton } from './SendToSimbriefButton';
 import type { MarkVisit } from './hooks/usePlanVisit';
 
 interface PlannerFooterProps {
@@ -88,7 +89,8 @@ export function PlannerFooter({ hidden, ready, markVisit }: PlannerFooterProps) 
           </span>
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      {/* Two rows: what to look at and where to start, then where the plan goes. */}
+      <div className="flex items-center gap-2">
         <Button
           variant={profileStripOpen ? 'secondary' : 'ghost'}
           size="xs"
@@ -116,25 +118,30 @@ export function PlannerFooter({ hidden, ready, markVisit }: PlannerFooterProps) 
           <PlaneTakeoff className="h-3.5 w-3.5" />
           <span className="max-sm:hidden">{t('planBuilder.setStart')}</span>
         </Button>
-        <div className="flex items-center">
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        <SendToSimbriefButton ready={ready} />
+        <div className="ml-auto flex min-w-0 items-center">
           <Button
             size="xs"
-            className="rounded-r-none"
+            className="min-w-0 rounded-r-none"
             onClick={() =>
               plannerSettings.askFileName ? setSaveAsOpen(true) : void handleSave(defaultFormat)
             }
             disabled={!ready || saving}
           >
-            <Save className="h-3.5 w-3.5" />
-            {defaultFormat === XPLANE
-              ? t('planBuilder.save')
-              : t('planBuilder.saveTo', { target: planExportFormat(defaultFormat).label })}
+            <Save className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">
+              {defaultFormat === XPLANE
+                ? t('planBuilder.save')
+                : t('planBuilder.saveTo', { target: planExportFormat(defaultFormat).label })}
+            </span>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 size="xs"
-                className="border-primary-foreground/20 rounded-l-none border-l px-1.5"
+                className="border-primary-foreground/20 shrink-0 rounded-l-none border-l px-1.5"
                 disabled={!ready || saving}
                 aria-label={t('planBuilder.saveFor')}
                 tooltip={t('planBuilder.saveFor')}

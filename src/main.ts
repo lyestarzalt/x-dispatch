@@ -24,7 +24,7 @@ import { errorMessage } from '@/lib/utils/errors';
 import { isRecord } from '@/lib/utils/typeGuards';
 import type { NauticalMiles } from '@/types/units';
 import { CONTENT_SECURITY_POLICY } from './config/csp';
-import { PROJECT_WEBSITE } from './config/links';
+import { NAVIGRAPH_RELAY_URL, PROJECT_WEBSITE } from './config/links';
 import { registerAddonManagerIPC } from './lib/addonManager/ipc';
 import { scaleBucket, widthBucket } from './lib/analytics/buckets';
 import { ANALYTICS_SHORTCUTS, type AnalyticsConsentState } from './lib/analytics/events';
@@ -103,14 +103,50 @@ import {
   buildJumpListCategories,
   parseRecentAirports,
 } from './lib/nativeShell/recentAirports';
+import { NavigraphSession } from './lib/navigraph/session';
 import { initRemoteAccess, stopRemoteAccess } from './lib/remote';
 import { broadcast, handle, on } from './lib/remote/handlerRegistry';
 import { isDiskFullEvent } from './lib/sentry/diskFullErrors';
 import { readLogTail } from './lib/sentry/logTail';
 import { scrubEventPaths } from './lib/sentry/scrubPaths';
 import { TRANSIENT_NET_ERROR_PATTERN } from './lib/sentry/transientNetErrors';
+import {
+  SIMBRIEF_AIRCRAFT_URL,
+  SIMBRIEF_USER_AIRFRAMES_URL,
+  type SimbriefAircraft,
+  parseSimbriefAircraft,
+  parseUserAirframes,
+} from './lib/simbrief/aircraft';
 import { validateDownloadArgs } from './lib/simbrief/downloadValidation';
-import { isSimbriefUser, parseOfpResponse, simbriefFetchUrl } from './lib/simbrief/ofp';
+import {
+  FLIGHT_ID_RE,
+  SIMBRIEF_FLIGHTPLANS_URL,
+  SIMBRIEF_INPUTS_URL,
+  type SimbriefLayout,
+  answerShape,
+  parseFlightList,
+  parseLayouts,
+} from './lib/simbrief/flightList';
+import {
+  SIMBRIEF_GENERATE_URL,
+  SIMBRIEF_LATEST_URL,
+  buildGenerateForm,
+  parseGenerateResponse,
+  parseSignedInResponse,
+  validateGenerateRequest,
+} from './lib/simbrief/generate';
+import {
+  type OfpHttpResult,
+  isSimbriefUser,
+  parseOfpResponse,
+  simbriefFetchUrl,
+} from './lib/simbrief/ofp';
+import {
+  type PerformanceResult,
+  parsePerformanceResponse,
+  performanceUrl,
+  validatePerformanceRequest,
+} from './lib/simbrief/performanceCalc';
 import type { StartupFailureReport } from './lib/startup/startupFallback';
 import {
   type GuidanceRoutes,
@@ -203,6 +239,7 @@ import type { LaunchFailure, LaunchResult } from './lib/xplaneServices/launch';
 import { parseLaunchEnv } from './lib/xplaneServices/launch/launchEnv';
 import { registerXPlaneLogIPC } from './lib/xplaneServices/log/ipc';
 import { ResolvedAirportProcedures } from './types/navigation';
+import type { SimBriefFetchResult } from './types/simbrief';
 import type { LoadingProgress, PlaneState } from './types/xplane';
 
 /** Named NAT track fixes are looked up within this radius of the nearest track coordinate. */
@@ -717,15 +754,27 @@ const DEFAULT_PROXY_FETCH_TIMEOUT_MS = 15_000;
 
 async function proxyFetch(
   url: string,
-  opts: { timeoutMs?: number; maxBytes?: number } = {}
+  opts: {
+    timeoutMs?: number;
+    maxBytes?: number;
+    /** GET unless a body is given. */
+    method?: 'GET' | 'POST';
+    headers?: Record<string, string>;
+    body?: string;
+    /** Statuses that are an ordinary answer here (a sign-in still pending), so not logged. */
+    quietStatuses?: readonly number[];
+  } = {}
 ): Promise<{ data: string | null; error: string | null; statusCode?: number }> {
   const timeoutMs = opts.timeoutMs ?? DEFAULT_PROXY_FETCH_TIMEOUT_MS;
   const maxBytes = opts.maxBytes ?? Infinity;
   const startedAt = Date.now();
 
   return new Promise((resolve) => {
-    const request = net.request(url);
+    const request = net.request({ url, method: opts.method ?? (opts.body ? 'POST' : 'GET') });
     request.setHeader('User-Agent', `X-Dispatch/${app.getVersion()}`);
+    for (const [name, value] of Object.entries(opts.headers ?? {})) {
+      request.setHeader(name, value);
+    }
     let data = '';
     let received = 0;
     let settled = false;
@@ -735,7 +784,7 @@ async function proxyFetch(
       settled = true;
       clearTimeout(timer);
       const elapsed = Date.now() - startedAt;
-      if (result.error) {
+      if (result.error && !opts.quietStatuses?.includes(result.statusCode ?? -1)) {
         logger.main.warn(`proxyFetch ${url} failed in ${elapsed}ms: ${result.error}`);
       }
       resolve(result);
@@ -783,8 +832,31 @@ async function proxyFetch(
       settle({ data: null, error: error.message });
     });
 
+    if (opts.body !== undefined) request.write(opts.body);
     request.end();
   });
+}
+
+let navigraphSessionInstance: NavigraphSession | null = null;
+
+/** The pilot's Navigraph sign-in. Every call goes through the relay, which holds the secret. */
+function navigraphSession(): NavigraphSession {
+  // A local `wrangler dev` relay can stand in while developing; a release always uses ours.
+  const relay = (!app.isPackaged && process.env.XD_NAVIGRAPH_RELAY) || NAVIGRAPH_RELAY_URL;
+  navigraphSessionInstance ??= new NavigraphSession({
+    file: path.join(app.getPath('userData'), 'navigraph-session.json'),
+    post: (route, fields) =>
+      proxyFetch(`${relay}${route}`, {
+        body: new URLSearchParams(fields).toString(),
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        timeoutMs: 15_000,
+        maxBytes: 64 * 1024,
+        // 400 is the answer to every poll until the pilot approves; the session logs the rest.
+        quietStatuses: [400],
+      }),
+    onChange: (status) => broadcast('navigraph:statusChanged', status),
+  });
+  return navigraphSessionInstance;
 }
 
 async function proxyDownload(
@@ -2729,6 +2801,181 @@ function registerIpcHandlers() {
     return result;
   });
 
+  // Navigraph sign-in (device flow) and SimBrief generation. Desktop only: the tokens are
+  // this PC's, and a tablet never starts a sign-in or a generation on its behalf.
+  handle('navigraph:status', () => navigraphSession().status());
+  handle('navigraph:startSignIn', () => navigraphSession().startSignIn());
+  handle('navigraph:completeSignIn', () => navigraphSession().completeSignIn());
+  handle('navigraph:cancelSignIn', () => navigraphSession().cancelSignIn());
+  handle('navigraph:signOut', () => navigraphSession().signOut());
+
+  /**
+   * One call to SimBrief's API v2 as the signed-in pilot; null when nobody is signed in.
+   * Sent once: a token SimBrief refuses (401) means nothing happened there, so that one case
+   * is sent again with a fresh token; no other failure is ever retried.
+   */
+  async function simbriefCallAsPilot(url: string, body?: string): Promise<OfpHttpResult | null> {
+    const session = navigraphSession();
+    let result: OfpHttpResult | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const token = await session.getAccessToken();
+      if (!token) break;
+      result = await proxyFetch(url, {
+        body,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+          ...(body === undefined ? {} : { 'Content-Type': 'application/x-www-form-urlencoded' }),
+        },
+        // SimBrief computes the whole OFP before it answers a generation.
+        timeoutMs: body === undefined ? 30_000 : 120_000,
+        maxBytes: 32 * 1024 * 1024,
+      });
+      if (result.statusCode !== 401) break;
+      session.discardAccessToken();
+    }
+    return result;
+  }
+
+  /** An OFP from the API as the signed-in pilot, with failures logged. */
+  async function simbriefAsPilot(
+    what: string,
+    url: string,
+    parse: (result: OfpHttpResult) => SimBriefFetchResult,
+    body?: string
+  ): Promise<SimBriefFetchResult> {
+    const startedAt = Date.now();
+    const answer = await simbriefCallAsPilot(url, body);
+    const result: SimBriefFetchResult = answer
+      ? parse(answer)
+      : { success: false, code: 'not_signed_in', error: 'Not signed in to Navigraph' };
+    if (!result.success) {
+      logger.main.warn(
+        `SimBrief ${what} failed in ${Date.now() - startedAt}ms: ${result.code} (${result.error})`
+      );
+    }
+    return result;
+  }
+
+  // SimBrief's aircraft types and their shared airframes: public, and the same for everyone,
+  // so one good answer serves the session.
+  let simbriefAircraft: SimbriefAircraft[] = [];
+  handle('simbrief:aircraft', async () => {
+    if (simbriefAircraft.length === 0) {
+      const result = await proxyFetch(SIMBRIEF_AIRCRAFT_URL, {
+        headers: { Accept: 'application/json' },
+        timeoutMs: 20_000,
+        maxBytes: 16 * 1024 * 1024,
+      });
+      simbriefAircraft = parseSimbriefAircraft(result.data);
+      if (simbriefAircraft.length === 0 && !result.error) {
+        logger.main.warn('SimBrief aircraft list: answer had no aircraft in it');
+      }
+    }
+    return simbriefAircraft;
+  });
+
+  // The signed-in pilot's own airframes; none when signed out or when the call fails.
+  handle('simbrief:userAirframes', async () => {
+    const answer = await simbriefCallAsPilot(SIMBRIEF_USER_AIRFRAMES_URL);
+    const airframes = parseUserAirframes(answer?.data ?? null);
+    // An empty list is a pilot with no airframe of their own, not an unread answer.
+    if (answer && airframes.length === 0 && answerShape(answer.data) !== '[0]') {
+      logger.main.warn(
+        `SimBrief own airframes: none read (HTTP ${answer.statusCode ?? answer.error}, shape ${answerShape(answer.data)})`
+      );
+    }
+    return airframes;
+  });
+
+  handle(
+    'simbrief:generate',
+    (_, raw: unknown): Promise<SimBriefFetchResult> | SimBriefFetchResult => {
+      const request = validateGenerateRequest(raw);
+      if (!request) {
+        logger.main.warn('SimBrief generate rejected: malformed request');
+        return { success: false, code: 'generate_failed', error: 'Invalid request' };
+      }
+      return simbriefAsPilot(
+        'generate',
+        SIMBRIEF_GENERATE_URL,
+        parseGenerateResponse,
+        new URLSearchParams(buildGenerateForm(request)).toString()
+      );
+    }
+  );
+
+  // The signed-in pilot's recent flight plans, and one of them in full by its ID.
+  handle('simbrief:flightplans', async () => {
+    const answer = await simbriefCallAsPilot(`${SIMBRIEF_FLIGHTPLANS_URL}?limit=8`);
+    const flights = parseFlightList(answer?.data ?? null);
+    if (answer && flights.length === 0 && answerShape(answer.data) !== '[0]') {
+      logger.main.warn(
+        `SimBrief flight list: no flights read (HTTP ${answer.statusCode ?? answer.error}, shape ${answerShape(answer.data)})`
+      );
+    }
+    return flights;
+  });
+  handle(
+    'simbrief:fetchFlightplan',
+    (_, id: unknown): Promise<SimBriefFetchResult> | SimBriefFetchResult => {
+      if (typeof id !== 'string' || !FLIGHT_ID_RE.test(id)) {
+        return { success: false, code: 'bad_response', error: 'Invalid flight plan ID' };
+      }
+      return simbriefAsPilot(
+        'flight plan',
+        `${SIMBRIEF_FLIGHTPLANS_URL}/${id}`,
+        parseSignedInResponse
+      );
+    }
+  );
+
+  // SimBrief's OFP layouts: public and the same for everyone, so one good answer serves the session.
+  let simbriefLayouts: SimbriefLayout[] = [];
+  handle('simbrief:layouts', async () => {
+    if (simbriefLayouts.length === 0) {
+      const result = await proxyFetch(SIMBRIEF_INPUTS_URL, {
+        headers: { Accept: 'application/json' },
+        timeoutMs: 20_000,
+      });
+      simbriefLayouts = parseLayouts(result.data);
+      if (simbriefLayouts.length === 0 && !result.error) {
+        logger.main.warn('SimBrief layouts: answer had no layouts in it');
+      }
+    }
+    return simbriefLayouts;
+  });
+
+  // SimBrief's takeoff and landing calculators, as the signed-in pilot. One call per click.
+  handle('simbrief:performance', async (_, raw: unknown): Promise<PerformanceResult> => {
+    const request = validatePerformanceRequest(raw);
+    if (!request) {
+      logger.main.warn('SimBrief performance rejected: malformed request');
+      return { success: false, code: 'failed', error: 'Invalid request' };
+    }
+    const startedAt = Date.now();
+    const answer = await simbriefCallAsPilot(performanceUrl(request));
+    const result: PerformanceResult = answer
+      ? parsePerformanceResponse(answer)
+      : { success: false, code: 'not_signed_in', error: 'Not signed in to Navigraph' };
+    if (result.success) {
+      logger.main.info(
+        `SimBrief ${request.kind} performance: shape ${answerShape(answer?.data ?? null)}`
+      );
+    }
+    if (!result.success) {
+      logger.main.warn(
+        `SimBrief ${request.kind} performance failed in ${Date.now() - startedAt}ms: ${result.code} (${result.error})`
+      );
+    }
+    return result;
+  });
+
+  // The signed-in pilot's latest OFP: no Pilot ID needed, and it reads a private plan too.
+  handle('simbrief:fetchLatestSignedIn', () =>
+    simbriefAsPilot('latest', SIMBRIEF_LATEST_URL, parseSignedInResponse)
+  );
+
   handle(
     'simbrief:downloadFmsFile',
     async (_, args: { url: string; targetDir: string; filename: string }) => {
@@ -2960,6 +3207,8 @@ function registerIpcHandlers() {
         logger.launcher.info(
           `3D preview of ${path.basename(acfPath)}: ${model ? `${model.triangleCount} triangles, ${Object.keys(model.textures).length} textures` : 'no exterior objects'} in ${Date.now() - startedAt} ms`
         );
+        await logUnreadObjectDirectives();
+        if (model) model.readMs = Date.now() - startedAt;
         return model;
       } catch (error) {
         logger.launcher.warn(`3D preview of ${path.basename(acfPath)} failed:`, error);
@@ -2968,6 +3217,14 @@ function registerIpcHandlers() {
     }
   );
 
+  /** Says once, in the log, which object-file directives the 3D preview's reader did not know. */
+  async function logUnreadObjectDirectives(): Promise<void> {
+    const { takeUnread } = await import('./lib/aircraftModel/modelFiles');
+    for (const { directive, objPath } of takeUnread()) {
+      logger.launcher.warn(`3D preview: unknown object directive ${directive} in ${objPath}`);
+    }
+  }
+
   handle('launcher:getHangarScene', async () => {
     const xplanePath = dataManager.getXPlanePath();
     if (!xplanePath) return null;
@@ -2975,10 +3232,16 @@ function registerIpcHandlers() {
     try {
       const { loadHangarScene, AIRPORT_SCENERY_DIR } =
         await import('./lib/aircraftModel/loadHangarScene');
-      const scene = await loadHangarScene(path.resolve(xplanePath, AIRPORT_SCENERY_DIR));
+      const { readLightTable } = await import('./lib/aircraftModel/modelFiles');
+      const scene = await loadHangarScene(
+        path.resolve(xplanePath, AIRPORT_SCENERY_DIR),
+        await readLightTable(xplanePath)
+      );
       logger.launcher.info(
         `3D preview hangar: ${scene ? `${scene.structure.triangleCount} triangles, ${scene.lights.length} lights` : 'not in this installation'} in ${Date.now() - startedAt} ms`
       );
+      await logUnreadObjectDirectives();
+      if (scene) scene.readMs = Date.now() - startedAt;
       return scene;
     } catch (error) {
       logger.launcher.warn('3D preview hangar failed:', error);
@@ -2993,12 +3256,19 @@ function registerIpcHandlers() {
     try {
       const { loadApronScenery, DEFAULT_SCENERY_DIR, TREE_BELTS } =
         await import('./lib/aircraftModel/loadApronScenery');
+      const { readLightTable } = await import('./lib/aircraftModel/modelFiles');
       const known = TREE_BELTS.find((name) => name === belt);
       if (!known) return null;
-      const scenery = await loadApronScenery(path.resolve(xplanePath, DEFAULT_SCENERY_DIR), known);
+      const scenery = await loadApronScenery(
+        path.resolve(xplanePath, DEFAULT_SCENERY_DIR),
+        known,
+        await readLightTable(xplanePath)
+      );
       logger.launcher.info(
         `3D preview apron (${known}): ${scenery ? `${Math.round(scenery.triangleCount)} triangles in ${scenery.parts.length} parts` : 'not in this installation'} in ${Date.now() - startedAt} ms`
       );
+      await logUnreadObjectDirectives();
+      if (scenery) scenery.readMs = Date.now() - startedAt;
       return scenery;
     } catch (error) {
       logger.launcher.warn('3D preview apron failed:', error);

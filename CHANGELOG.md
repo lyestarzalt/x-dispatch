@@ -9,32 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Set the field of view in the 3D preview.** A slider under Extras; Auto fits the whole aircraft.
+- **Create a SimBrief OFP from the planner.** Send to SimBrief turns the planner into a SimBrief pane: sign in with Navigraph, pick SimBrief's aircraft and airframe, set the load, and the OFP's route is drawn on the map as soon as it is made.
+- **Callsign, fuel policy and briefing options for a SimBrief OFP.** Contingency, reserve, extra fuel, taxi times, OFP layout, maps and NOTAMs are under More options.
+- **Recent SimBrief flight plans.** Signed in to Navigraph, the SimBrief window's Recent flight plans menu opens any of your recent OFPs.
+- **Recalculate takeoff and landing in the SimBrief Performance tab.** Change the runway, weight, flaps or surface and SimBrief gives the V-speeds, the configuration and how much of the runway it takes, with the latest METAR.
+- **Import your latest SimBrief OFP without a Pilot ID.** Signed in to Navigraph, the import uses your account.
+- **Walk out onto the apron in the 3D preview, with a hand torch.** With the hangar door open, Walk around goes out among the parked aircraft; F lights a torch and scrolling zooms.
+- **The apron at night in the 3D preview.** Floodlight masts, the beacon, taxi lights and lit lamp faces shine as X-Plane defines them, with the moon in its real place and phase.
+- **Fog and haze in the 3D preview.** The sky and the apron fade as far as the chosen weather's visibility lets you see.
+- **Ground equipment in the 3D preview.** Stairs, a tug and a boom lift in the hangar; loaders, carts and trucks outside, from X-Plane's own scenery.
+- **Set the field of view in the 3D preview.** A slider under Extras; Auto keeps the whole aircraft in view.
 
 ### Changed
 
-- **Airliners now open seen from the apron in the 3D preview instead of from inside the hangar.** The hangar is too small to show a long aircraft whole.
-- **The 3D preview now uses real light levels instead of boosted ones.** Light also bounces off the floor and walls onto the aircraft.
+- **Opening a .fms file is now a button in the planner's header instead of an entry in the Flight Plan menu.** The menu keeps Plan a flight and the two SimBrief entries, New OFP and Import an OFP.
+- **The 3D preview now opens from a View in 3D button on the aircraft picture instead of a small Picture / 3D switch, and almost at once instead of after three seconds or more.**
+- **The 3D preview now lights the scene at real light levels instead of boosted ones.** Daylight, lamps and aircraft lights have their real brightness, light bounces round the hall, and each hangar lamp throws its own shadow.
 - **The 3D preview's brightness is now set by the light on the aircraft instead of by the whole picture.** White aircraft look white, dark ones dark, and zooming no longer changes it.
-- **The hangar floor is now pale concrete instead of near black.**
-- **The aircraft's shadow now comes from the hangar's lamps instead of one dark patch.**
-- **High detail now shows liveries at 4096 pixels instead of 2048.**
-- **Ray-traced pictures are now sharper and take about two minutes instead of half a minute.**
-- **Saved pictures are now named after the aircraft, livery and time instead of all sharing one name.**
-- **Five birds now fly outside the hangar instead of twenty-six.**
+- **The hangar and apron in the 3D preview now use X-Plane's own concrete and a pale sealed floor instead of drawn patterns, and the hangar shows its walls and roof from outside.**
+- **Airliners now open seen from the apron in the 3D preview instead of through a wide lens inside the hangar.**
+- **High detail in the 3D preview now shows liveries at 4096 pixels instead of 2048.** Sharper paint close up, for four times the graphics memory.
+- **Ray-traced pictures now follow four times as many rays and take about two minutes instead of half a minute.** Saved pictures are named after the aircraft, livery and time.
 
 ### Fixed
 
-- **Depth of field no longer shows doubled outlines in close-ups.** The blurred parts keep smoothing for a few seconds after the camera stops.
+- **SimBrief transition level no longer shown as FL07600.** SimBrief gives it in feet, so 7,600 ft now reads FL076 in the briefing.
+- **Depth of field no longer shows doubled outlines in close-ups in the 3D preview.** The blurred parts keep smoothing for a few seconds after the camera stops.
 - **The 3D preview no longer stutters in High detail while you turn the camera.**
-- **The outside view no longer rises above the hangar roof.**
-- **Ray-traced pictures no longer come out grainy with the hangar door shut or dark with it open.**
-- **Daylight no longer leaks into the hangar through gaps in its walls and door.**
-- **The hangar no longer turns green at night with its door open.**
-- **Landing and taxi lights no longer stop at the open hangar door.**
-- **The hangar floor no longer glares like a mirror towards the open door.**
-- **A dark square with a grid no longer appears under the aircraft.**
-- **The A330 no longer stands with its nose wheel off the floor in the 3D preview.**
+- **Ray-traced pictures no longer come out grey and grainy with the hangar door shut, or dark and smeared with it open.**
+- **Daylight no longer leaks into the hangar in the 3D preview.** Gaps under the walls and between the door leaves showed as white streaks.
+- **The hangar floor no longer glares like a mirror towards the open door in the 3D preview.**
+- **The A330 no longer looks flat and matte, or stands with its nose wheel off the floor, in the 3D preview.**
 
 ## [2.26.0] - 2026-12-16
 

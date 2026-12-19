@@ -1,30 +1,85 @@
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import type { BloomEffect } from 'postprocessing';
 import {
   Color,
   HalfFloatType,
   type Object3D,
   PerspectiveCamera,
   Quaternion,
+  ShaderMaterial,
+  type Texture,
   Vector3,
   WebGLRenderTarget,
+  type WebGLRenderer,
 } from 'three';
-import type { Degrees, Meters } from '@/types/units';
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import type { Degrees, Meters, Milliseconds } from '@/types/units';
 import { hideSurfacesExcept } from './hallLight';
 import {
   adapt,
   createGreyCard,
   distanceToSeeWhole,
   drawnLuminances,
+  meanOf,
+  pixelLuminances,
   settledExposure,
 } from './metering';
 
+/** The meter's views of one reading: the picture, the picture without its subject, the lens's glare. */
+const BANDS = 2;
+/** Draws the glare pass's picture, at the strength the view adds it with, into the meter's own. */
+function createGlareCopy(): {
+  draw: (renderer: WebGLRenderer, lens: BloomEffect | null) => void;
+  dispose: () => void;
+} {
+  const map = { value: null as Texture | null };
+  const strength = { value: 0 };
+  const material = new ShaderMaterial({
+    uniforms: { map, strength },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4( position.xy, 0.0, 1.0 );
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D map;
+      uniform float strength;
+      varying vec2 vUv;
+      void main() {
+        gl_FragColor = vec4( strength > 0.0 ? texture2D( map, vUv ).rgb * strength : vec3( 0.0 ), 1.0 );
+      }
+    `,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const quad = new FullScreenQuad(material);
+  return {
+    draw: (renderer, lens) => {
+      // No glare has been drawn before the first frame: nothing is added then.
+      map.value = lens?.texture ?? null;
+      strength.value = lens?.texture ? lens.intensity : 0;
+      quad.render(renderer);
+    },
+    dispose: () => {
+      material.dispose();
+      quad.dispose();
+    },
+  };
+}
 /** Height of the meter's small view of the picture, in pixels; its width follows the canvas. */
 const METER_PX = 128;
 /** The lens the meter looks at the whole subject through. */
 const METER_FIELD_OF_VIEW: Degrees = 30;
-/** A reading costs one small view of the scene: at most one every this many frames. */
-const METER_EVERY = 6;
+/**
+ * A reading costs a small view of the scene and a fetch from the graphics card, which holds the
+ * window up until the card has caught up: at most one this often. The exposure still moves on
+ * every frame, towards the last reading.
+ */
+const METER_EVERY_MS: Milliseconds = 200;
 /** The camera is metered again once it has moved this share of its distance from the aircraft. */
 const MOVED_SHARE = 0.25;
 /** Or once it has turned this far, in radians. */
@@ -75,28 +130,44 @@ interface AutoExposureProps {
    * the same as the camera comes closer.
    */
   around: SubjectBall;
+  /**
+   * The view's glare pass: what the lens scatters over the picture reaches the sensor too, so the
+   * meter reads its last picture along with the scene (see `meteredLuminance`).
+   */
+  glare: RefObject<BloomEffect | null>;
   /** Called on every frame in which the exposure changed. */
   onChanged?: () => void;
 }
 
 /**
- * The camera's exposure, set as a photographer sets it with a grey card held at the subject:
- * it meters the light falling on the aircraft, all of it, seen from the side the camera is on,
- * and brings a grey card in that light to middle grey (see `settledExposure`), adapting over a
- * moment as an eye does. Reading the light and not the surfaces keeps each as bright as it is: a
- * white airliner comes out white and a dark one dark, and the floor the same grey under either.
- * Reading the whole aircraft and not the frame keeps the exposure where it is when the camera
- * only comes closer. Every light in the scene is in its real figure (see `photometry`), so this
- * is the one place the picture's brightness is set.
+ * The camera's automatic exposure, metered as a photographer does with a grey card and not off
+ * the picture: it reads the light falling on the aircraft, all of it, seen from the side the
+ * camera is on, adds what the lens's own glare lays over the picture, and brings a grey card in
+ * that light to middle grey (see `settledExposure`), adapting over a moment as an eye does.
+ * Reading the light and not the surfaces keeps each as bright as it is: a white airliner comes
+ * out white and a dark one dark. Reading the whole aircraft and not the frame keeps the exposure
+ * where it is when the camera only comes closer. Every light in the scene is in its real figure
+ * (see `photometry`), so this is the one place the picture's brightness is set.
  */
-export function AutoExposure({ dueRef, subject, around, onChanged }: AutoExposureProps) {
+export function AutoExposure({ dueRef, subject, around, glare, onChanged }: AutoExposureProps) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
-  const meter = useMemo(
-    () => new WebGLRenderTarget(METER_PX, METER_PX, { type: HalfFloatType }),
-    []
-  );
+  const meter = useMemo(() => {
+    const target = new WebGLRenderTarget(METER_PX, BANDS * METER_PX, { type: HalfFloatType });
+    target.scissorTest = true;
+    return target;
+  }, []);
   const pixels = useRef(new Uint16Array(0));
+  /** A reading asked of the graphics card and not yet back. */
+  const reading = useRef(false);
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
+  const glareCopy = useMemo(() => createGlareCopy(), []);
   const card = useMemo(() => createGreyCard(), []);
   const meterCamera = useMemo(() => new PerspectiveCamera(METER_FIELD_OF_VIEW), []);
   const cleared = useMemo(() => new Color(), []);
@@ -105,12 +176,12 @@ export function AutoExposure({ dueRef, subject, around, onChanged }: AutoExposur
     () => () => {
       card.dispose();
       meter.dispose();
+      glareCopy.dispose();
       gl.toneMappingExposure = 1;
     },
-    [card, meter, gl]
+    [card, meter, glareCopy, gl]
   );
   const goal = useRef<number | null>(null);
-  const frames = useRef(0);
   const lastReading = useRef({
     frame: -Infinity,
     at: new Vector3(Infinity, Infinity, Infinity),
@@ -125,8 +196,7 @@ export function AutoExposure({ dueRef, subject, around, onChanged }: AutoExposur
   useFrame((state, deltaS) => {
     const { gl: renderer, scene, size } = state;
     const camera = state.camera as PerspectiveCamera;
-    frames.current += 1;
-    const frame = frames.current;
+    const frame = performance.now();
     const at = camera.position;
     const atRest =
       at.distanceTo(before.at) < AT_REST_M &&
@@ -142,14 +212,36 @@ export function AutoExposure({ dueRef, subject, around, onChanged }: AutoExposur
       moved > MOVED_SHARE * Math.max(1, at.length()) ||
       turned > TURNED_RAD ||
       (atRest && changed);
-    if (wanted && frame - last.frame < METER_EVERY) {
+    if (wanted && (reading.current || frame - last.frame < METER_EVERY_MS)) {
       invalidate();
     } else if (wanted) {
       const width = Math.max(1, Math.round((METER_PX * size.width) / Math.max(1, size.height)));
-      if (meter.width !== width) meter.setSize(width, METER_PX);
-      if (pixels.current.length !== width * METER_PX * 4) {
-        pixels.current = new Uint16Array(width * METER_PX * 4);
+      // The views go into one picture, one above the other, and come back in one fetch: each
+      // fetch from the graphics card holds the window up for about as long whatever its size.
+      if (meter.width !== width) meter.setSize(width, BANDS * METER_PX);
+      const count = width * METER_PX * 4;
+      if (pixels.current.length !== BANDS * count) {
+        pixels.current = new Uint16Array(BANDS * count);
       }
+      const band = (index: number) => {
+        const y = index * METER_PX;
+        meter.viewport.set(0, y, width, METER_PX);
+        meter.scissor.set(0, y, width, METER_PX);
+        renderer.setRenderTarget(meter);
+      };
+      // The first reading is waited for, so no frame is shown before the exposure is set. Every
+      // later one is fetched without holding the window up: waiting on the graphics card for
+      // each was most of what made the view stutter while the hall's light settled.
+      const first = goal.current === null;
+      const both = pixels.current;
+      const onCard = both.subarray(0, count);
+      const scattered = both.subarray(count);
+      const settle = () => {
+        const lit = drawnLuminances(onCard);
+        if (lit.length > 0) {
+          goal.current = settledExposure(lit, meanOf(pixelLuminances([scattered])));
+        }
+      };
       // The whole subject, alone, from the side the camera is on: nothing stands in the way,
       // and how much of it the picture itself shows makes no difference.
       let eye = camera;
@@ -164,28 +256,45 @@ export function AutoExposure({ dueRef, subject, around, onChanged }: AutoExposur
       renderer.getClearColor(cleared);
       // Its shadows stay where they are: no shadow map is drawn again for this.
       const shadowsFollowed = renderer.shadowMap.autoUpdate;
-      const overridden = scene.overrideMaterial;
-      const background = scene.background;
       renderer.shadowMap.autoUpdate = false;
+      const background = scene.background;
+      const overridden = scene.overrideMaterial;
       // A grey card for every surface shows the light on each; nothing is painted behind.
       scene.overrideMaterial = card;
       scene.background = null;
       renderer.setClearColor(0x000000, 0);
-      renderer.setRenderTarget(meter);
+      band(0);
       renderer.clear();
       renderer.render(scene, eye);
-      renderer.readRenderTargetPixels(meter, 0, 0, width, METER_PX, pixels.current);
-      renderer.setRenderTarget(drawing);
       renderer.setClearColor(cleared, clearedTo);
       scene.background = background;
       scene.overrideMaterial = overridden;
       renderer.shadowMap.autoUpdate = shadowsFollowed;
       showAgain();
-      const lit = drawnLuminances(pixels.current);
-      const first = goal.current === null;
-      if (lit.length > 0) goal.current = settledExposure(lit);
-      if (first && goal.current !== null) renderer.toneMappingExposure = goal.current;
-      dueRef.current = false;
+      // The glare of the last frame drawn: none before the first, so that one is metered again.
+      band(1);
+      glareCopy.draw(renderer, glare.current);
+      const area = [meter, 0, 0, width, BANDS * METER_PX, both] as const;
+      const fetched = first
+        ? (renderer.readRenderTargetPixels(...area), null)
+        : renderer.readRenderTargetPixelsAsync(...area);
+      renderer.setRenderTarget(drawing);
+      if (first) {
+        settle();
+        if (goal.current !== null) renderer.toneMappingExposure = goal.current;
+      } else {
+        reading.current = true;
+        void fetched
+          ?.then(() => {
+            if (!gone.current) settle();
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            reading.current = false;
+            if (!gone.current) invalidate();
+          });
+      }
+      dueRef.current = first;
       lastReading.current = {
         frame,
         at: at.clone(),

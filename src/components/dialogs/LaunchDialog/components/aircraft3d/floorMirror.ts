@@ -8,6 +8,7 @@ import {
   Matrix4,
   type Mesh,
   NearestFilter,
+  NoBlending,
   type Object3D,
   OneFactor,
   PerspectiveCamera,
@@ -15,7 +16,6 @@ import {
   type PlaneGeometry,
   type Scene,
   ShaderMaterial,
-  SrcAlphaFactor,
   Vector2,
   Vector3,
   Vector4,
@@ -66,6 +66,7 @@ const THROUGH_FLOOR_ONLY = /* glsl */ `
 uniform vec4 lens;
 uniform mat4 toFloor;
 uniform vec2 halfFloor;
+uniform float outside;
 varying vec2 vAt;
 void main() {
 	// The floor's own space: it lies in the plane z = 0, facing +z.
@@ -73,6 +74,10 @@ void main() {
 	vec3 ray = mat3( toFloor ) * vec3( ( vAt.x + lens.z ) / lens.x, ( vAt.y + lens.w ) / lens.y, - 1.0 );
 	vec2 through = eye.xy - ray.xy * ( eye.z / ray.z );
 	bool reflected = ray.z > 0.0 && all( lessThanEqual( abs( through ), halfFloor ) );
+	// Drawn in two parts (see capture): the reflection keeps its colour and is marked 1, the
+	// rest is written 0. Multiplying the rest by 0 instead leaves no number where a pixel is
+	// brighter than the buffer holds.
+	if ( reflected == ( outside > 0.5 ) ) discard;
 	gl_FragColor = vec4( 0.0, 0.0, 0.0, reflected ? 1.0 : 0.0 );
 }
 `;
@@ -148,6 +153,7 @@ export function createFloorMirror(): FloorMirror {
       lens: { value: new Vector4() },
       toFloor: { value: new Matrix4() },
       halfFloor: { value: new Vector2() },
+      outside: { value: 0 },
     },
     vertexShader: WHOLE_PICTURE,
     fragmentShader: THROUGH_FLOOR_ONLY,
@@ -155,7 +161,7 @@ export function createFloorMirror(): FloorMirror {
     depthWrite: false,
     blending: CustomBlending,
     blendSrc: ZeroFactor,
-    blendDst: SrcAlphaFactor,
+    blendDst: OneFactor,
     blendSrcAlpha: OneFactor,
     blendDstAlpha: ZeroFactor,
   });
@@ -334,7 +340,15 @@ ${shader.fragmentShader}`.replace(
       gl.render(scene, mirrored);
       const cleared = gl.autoClear;
       gl.autoClear = false;
-      mask.render(gl);
+      const part = throughFloorOnly.uniforms.outside;
+      if (part) {
+        part.value = 0;
+        throughFloorOnly.blending = CustomBlending;
+        mask.render(gl);
+        part.value = 1;
+        throughFloorOnly.blending = NoBlending;
+        mask.render(gl);
+      }
       gl.autoClear = cleared;
       gl.setRenderTarget(drawnTo);
       gl.shadowMap.autoUpdate = shadowsFollowed;

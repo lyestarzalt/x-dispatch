@@ -20,7 +20,10 @@ import type { AppAction } from '@/lib/nativeShell/appUrl';
 import type { DesktopPrefs } from '@/lib/nativeShell/desktopPrefs';
 import type { NativeLabels } from '@/lib/nativeShell/labels';
 import type { AppMenuNode } from '@/lib/nativeShell/menuSerialization';
+import type { NavigraphStatus } from '@/lib/navigraph/types';
 import type { RemoteAccessStatus } from '@/lib/remote/types';
+import type { GenerateOfpRequest } from '@/lib/simbrief/generate';
+import type { PerformanceRequest } from '@/lib/simbrief/performanceCalc';
 import type { StartupFailureReport } from '@/lib/startup/startupFallback';
 import type { GuidanceRoutes } from '@/lib/taxiGuidance/windowRoutes';
 import type { FlightInit } from '@/lib/xplaneServices/client/generated/xplaneApi';
@@ -66,6 +69,7 @@ export type BridgeApis = Pick<
   | 'launcherAPI'
   | 'flightPlanAPI'
   | 'simbriefAPI'
+  | 'navigraphAPI'
   | 'xplaneServiceAPI'
   | 'addonManagerAPI'
   | 'debugAPI'
@@ -339,6 +343,25 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       fetchLatest: (pilotId: string) => t.invoke('simbrief:fetchLatest', pilotId),
       downloadFmsFile: (args: { url: string; targetDir: string; filename: string }) =>
         t.invoke('simbrief:downloadFmsFile', args),
+      generate: (request: GenerateOfpRequest) => t.invoke('simbrief:generate', request),
+      fetchLatestSignedIn: () => t.invoke('simbrief:fetchLatestSignedIn'),
+      getAircraft: () => t.invoke('simbrief:aircraft'),
+      getUserAirframes: () => t.invoke('simbrief:userAirframes'),
+      getFlightplans: () => t.invoke('simbrief:flightplans'),
+      fetchFlightplan: (id: string) => t.invoke('simbrief:fetchFlightplan', id),
+      getLayouts: () => t.invoke('simbrief:layouts'),
+      calculatePerformance: (request: PerformanceRequest) =>
+        t.invoke('simbrief:performance', request),
+    },
+
+    navigraphAPI: {
+      getStatus: () => t.invoke('navigraph:status'),
+      startSignIn: () => t.invoke('navigraph:startSignIn'),
+      completeSignIn: () => t.invoke('navigraph:completeSignIn'),
+      cancelSignIn: () => t.invoke('navigraph:cancelSignIn'),
+      signOut: () => t.invoke('navigraph:signOut'),
+      onStatus: (callback: (status: NavigraphStatus) => void) =>
+        t.on('navigraph:statusChanged', callback),
     },
 
     // X-Plane Service API - REST + WebSocket

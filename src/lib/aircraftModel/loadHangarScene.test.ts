@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { parseLightTable } from './lightTable';
 import { loadHangarScene } from './loadHangarScene';
 
 let root: string;
@@ -67,16 +68,24 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+/** The spot's line as it stands in X-Plane 12's `lights.txt`. */
+const LIGHTS = parseLightTable(
+  [
+    'LIGHT_PARAM_DEF spot_params_sp_pm 9 R G B A INTENSITY DX DY DZ WIDTH',
+    'SPILL_HW_DIR spot_params_sp_pm R G B A INTENSITY DX DY DZ WIDTH 0',
+  ].join('\n')
+);
+
 describe('loadHangarScene', () => {
   it('keeps the interior and the lamps, the door apart, and leaves out the shell and library objects', async () => {
-    const scene = await loadHangarScene(root);
+    const scene = await loadHangarScene(root, LIGHTS);
     expect(scene?.structure.parts).toHaveLength(2); // hall and lamp body
     expect(scene?.door?.parts).toHaveLength(1);
     expect(Object.keys(scene?.structure.textures ?? {})).toEqual(['textures/hangars_2_ALB']);
   });
 
   it('puts each lamp where the assembly places it, turned with its object', async () => {
-    const scene = await loadHangarScene(root);
+    const scene = await loadHangarScene(root, LIGHTS);
     expect(scene?.lights).toHaveLength(1);
     const lamp = scene?.lights[0];
     expect(lamp?.intensity).toBe(12500);
@@ -89,8 +98,24 @@ describe('loadHangarScene', () => {
     expect(lamp?.direction[1]).toBe(-1);
   });
 
+  it('stands equipment along the walls, measured from the hall it found', async () => {
+    expect((await loadHangarScene(root, LIGHTS))?.props).toBeNull();
+    write(
+      'Ramp_Equipment/Tow_Tractor_1.obj',
+      ['TEXTURE ../textures/hangars_2_ALB.png', ...TRIANGLE].join('\n')
+    );
+    const scene = await loadHangarScene(root, LIGHTS);
+    expect(scene?.props?.parts).toHaveLength(1);
+    // The hall with its lamp spans x 0..11 and ends at z 0; the tug's origin is 2 m in from the
+    // right wall and 26 m back from the door.
+    expect(scene?.props?.boundsMin[0]).toBeCloseTo(11 - 2, 6);
+    expect(scene?.props?.boundsMax[2]).toBeCloseTo(0 - 26, 6);
+    // The hall's own size is not changed by what stands in it.
+    expect(scene?.structure.boundsMax[0]).toBeCloseTo(11, 6);
+  });
+
   it('gives nothing when the installation has no such hangar', async () => {
     fs.rmSync(path.join(root, 'Common_Elements'), { recursive: true });
-    expect(await loadHangarScene(root)).toBeNull();
+    expect(await loadHangarScene(root, LIGHTS)).toBeNull();
   });
 });

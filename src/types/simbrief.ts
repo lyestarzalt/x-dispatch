@@ -548,7 +548,15 @@ export interface SimBriefOFP {
 
 /** Why a fetch failed, for the UI to translate. The raw message is kept for logs. */
 export type SimBriefErrorCode =
-  'invalid_user' | 'unknown_user' | 'no_plan' | 'bad_response' | 'network';
+  | 'invalid_user'
+  | 'unknown_user'
+  | 'no_plan'
+  | 'bad_response'
+  | 'network'
+  /** Generating needs a Navigraph sign-in, and there is none or SimBrief refused it. */
+  | 'not_signed_in'
+  /** SimBrief could not generate the plan; `error` carries its own reason. */
+  | 'generate_failed';
 
 /** IPC response type for SimBrief fetch */
 export type SimBriefFetchResult =

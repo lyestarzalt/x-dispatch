@@ -515,6 +515,18 @@ const CODE_PATTERN = /^[A-Z0-9]{2,7}$/;
  */
 const MODEL_PATTERN = /^[A-Za-z0-9 .+()-]{2,48}$/;
 
+/** How a SimBrief call failed, by the app's own code; SimBrief's reason text is never sent. */
+export const ANALYTICS_SIMBRIEF_ERRORS = [
+  'invalid_user',
+  'unknown_user',
+  'no_plan',
+  'bad_response',
+  'network',
+  'not_signed_in',
+  'generate_failed',
+  'other',
+] as const;
+
 type Rule =
   | { kind: 'enum'; values: readonly string[]; optional?: boolean }
   | { kind: 'code'; optional?: boolean }
@@ -766,6 +778,26 @@ const EVENT_SCHEMA = {
     filter: oneOf(ANALYTICS_EXPLORE_FILTERS),
   },
   simbrief_imported: {},
+  /**
+   * One visit to the planner's SimBrief pane, sent when it closes or the app quits (2.27): how
+   * far it got, never the flight. `created` is an OFP made, `failed` a Create that SimBrief or
+   * the network refused, `left` a visit without either.
+   */
+  simbrief_pane_closed: {
+    outcome: oneOf(['created', 'failed', 'left']),
+    signed_in: { kind: 'boolean' },
+    aircraft_type: { kind: 'code', optional: true },
+    /** SimBrief's default airframe, one of the pilot's own, or a shared add-on airframe. */
+    airframe: oneOf(['default', 'own', 'shared']),
+    /** Optional inputs changed from SimBrief's default: how many, never which or their values. */
+    options_set: { kind: 'count' },
+    /** With `failed`: why. */
+    error_code: optionalOneOf(ANALYTICS_SIMBRIEF_ERRORS),
+  },
+  /** A Navigraph sign-in started from its button, by how it ended (2.27). */
+  navigraph_sign_in: {
+    result: oneOf(['signed_in', 'denied', 'expired', 'cancelled', 'error']),
+  },
   /** A SimBrief plan written to an FMS folder, by download format. */
   fms_exported: { format: oneOf(ANALYTICS_FMS_FORMATS) },
   settings_tab_opened: { tab: oneOf(ANALYTICS_SETTINGS_TABS) },

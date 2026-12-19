@@ -23,6 +23,40 @@ export const WALKER: {
   briskPace: 3,
 };
 
+/** The apron in front of the hall's door, for a person who walks out through it. */
+export interface WalkApron {
+  /** The door's opening across the hall. */
+  doorLeft: Meters;
+  doorRight: Meters;
+  /** Whether the door stands open. */
+  open: boolean;
+  /** From the floor's edge inside the door to the first ground outside it: the wall between. */
+  wall: Meters;
+  /** How far out from the door the apron can be walked, and how far to either side. */
+  reach: Meters;
+  halfWidth: Meters;
+}
+
+/** The ground a person can be on: the hall's floor, and the apron beyond its door at negative z. */
+export interface WalkGround {
+  halfWidth: Meters;
+  halfDepth: Meters;
+  apron?: WalkApron;
+}
+
+/** Whether a place is off the ground a person can be on: beyond a wall, or in a shut doorway. */
+export function offGround(ground: WalkGround, x: Meters, z: Meters): boolean {
+  const { halfWidth, halfDepth, apron } = ground;
+  if (Math.abs(x) <= halfWidth && Math.abs(z) <= halfDepth) return false;
+  if (!apron) return true;
+  const outside = -halfDepth - apron.wall;
+  if (z < outside) return z < -halfDepth - apron.reach || Math.abs(x) > apron.halfWidth;
+  // In the wall's thickness: only the open doorway is a way through.
+  const inDoorway =
+    x >= apron.doorLeft + WALKER.bodyRadius && x <= apron.doorRight - WALKER.bodyRadius;
+  return !(apron.open && z < -halfDepth && inDoorway);
+}
+
 /** Side of one square of the floor plan. */
 const CELL: Meters = 0.2;
 /** A triangle is sampled no finer than this many steps a side, however large it is. */

@@ -1,8 +1,12 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, addAfterEffect, addEffect, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { type EffectComposer as EffectChain, ToneMappingMode } from 'postprocessing';
+import {
+  type BloomEffect,
+  type EffectComposer as EffectChain,
+  ToneMappingMode,
+} from 'postprocessing';
 import {
   Group,
   Spherical,
@@ -21,11 +25,13 @@ import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/un
 import { AutoExposure } from './AutoExposure';
 import { FloorShadow } from './FloorShadow';
 import { FrameProbe } from './FrameProbe';
+import { HandTorchLight } from './HandTorchLight';
 import { Hangar, hangarSizeFor } from './Hangar';
+import { LibrarySky } from './LibrarySky';
 import { WalkAround } from './WalkAround';
-import { XPlaneHangar } from './XPlaneHangar';
+import { type HangarStanding, XPlaneHangar } from './XPlaneHangar';
 import { type BuiltLamps, LAMP_LAYER, buildAircraftLamps } from './aircraftLamps';
-import { type BuiltAircraft, buildAircraft } from './buildAircraft';
+import type { BuiltAircraft } from './buildAircraft';
 import {
   type CameraFrame,
   type CameraPose,
@@ -41,13 +47,24 @@ import {
 } from './cameraPresets';
 import { createDepthRange } from './depthRange';
 import { trimEffectChain } from './effectChain';
+import { entryTimeline } from './entryTiming';
+import { HeldLightPass } from './heldLight';
+import { takeAircraft } from './keptScene';
 import { flashAt } from './lampGlow';
 import { blurWidthPx, lensRadius, throughLens } from './lens';
-import { type OutsideAir, SCENERY_REACH } from './outdoors';
+import { LENS_GLARE } from './metering';
+import { APRON_REACH, type OutsideAir, SCENERY_REACH } from './outdoors';
 import { pictureRatioFor, pixelRatioFor } from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
 import { onDisc, withinPixel } from './sampling';
-import { type SunPlace, daySky, skyAt } from './skyLook';
+import {
+  CLEAR_VISIBILITY,
+  type ClearSky,
+  MIDDAY_SUN,
+  type SunPlace,
+  daySky,
+  skyAt,
+} from './skyLook';
 import { StillFramePass, framesForBlur } from './stillFrame';
 import type { TraceProgress } from './traceSupport';
 import { tracePicture } from './tracedPicture';
@@ -60,6 +77,9 @@ const WALKING_FIELD_OF_VIEW: Degrees = 60;
 const WALKING_NEAR: Meters = 0.1;
 /** How close to a wall a person on foot gets: clear of the columns that stand out from it. */
 const WALL_STANDOFF: Meters = 2;
+/** On foot outside, a person keeps this far inside the apron's edge, and this far either side of the door's middle. */
+const APRON_EDGE_STANDOFF: Meters = 25;
+const APRON_WALK_HALF_WIDTH: Meters = 120;
 /** The steepest the camera looks down from: nearly overhead. */
 const STEEPEST_PHI: Radians = 0.25;
 /** The roof's trusses hang down to about this share of the hall's height. */
@@ -79,13 +99,6 @@ const FRAME_LOOP = 'demand';
 /** Edges are smoothed by the effect chain's own multisampled buffer. */
 const GL_OPTIONS = { antialias: false, powerPreference: 'high-performance' } as const;
 const AO_QUALITY = 'high';
-/**
- * How much of the light a camera lens scatters round where it falls, spread over every scale up
- * to the whole picture so that it fades away from the light as a lens's glare does. Taken from
- * all of the picture alike, so it is the same at any exposure: only what is far brighter than its
- * surroundings (a lamp, the sun) shows a halo.
- */
-const LENS_GLARE = 0.005;
 /** The lamps' and the sun's shadow maps are read softly. */
 const SHADOW_KIND = 'percentage';
 /** The part of the occlusion pass this view drives (the package ships no types). */
@@ -133,8 +146,12 @@ interface Aircraft3DViewProps {
   lightsOn?: boolean;
   /** Where the sun stands where and when the flight starts; a clear afternoon when left out. */
   sun?: SunPlace;
+  /** Where the moon stands then; not drawn when left out. */
+  moon?: SunPlace;
   /** How much of the sky is cloud, 0 to 1; a few clouds when left out. */
   cloudCover?: number;
+  /** How far one sees in the weather; clear air when not given. */
+  visibility?: Meters;
   /** The wind, rain and snow outside; still and dry when left out. */
   air?: OutsideAir;
   /** Rain has wetted the apron outside. */
@@ -179,7 +196,9 @@ function Scene({
   depthOfField = false,
   lightsOn = false,
   sun,
+  moon,
   cloudCover,
+  visibility,
   wetApron = false,
   air,
   view,
@@ -191,7 +210,12 @@ function Scene({
   stats,
   takingPicture,
 }: SceneProps) {
-  const sky = useMemo(() => (sun ? skyAt(sun, cloudCover) : daySky()), [sun, cloudCover]);
+  // What the drawn sky gives, once its tables are made (see `LibrarySky`).
+  const [clear, setClear] = useState<ClearSky | null>(null);
+  const sky = useMemo(() => {
+    if (sun) return skyAt(sun, cloudCover, moon, visibility, clear);
+    return clear ? skyAt(MIDDAY_SUN, undefined, undefined, undefined, clear) : daySky();
+  }, [sun, cloudCover, moon, visibility, clear]);
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const getState = useThree((state) => state.get);
@@ -209,6 +233,7 @@ function Scene({
   // Once the shading is back, the still picture is gathered (see `StillFramePass`).
   const occlusion = useRef<OcclusionPass | null>(null);
   const effects = useRef<EffectChain | null>(null);
+  const lensGlare = useRef<BloomEffect | null>(null);
   const fade = useRef(1);
   /** The camera has been still long enough for the still picture to be gathered. */
   const resting = useRef(false);
@@ -217,6 +242,7 @@ function Scene({
   const detail = useRef(highDetail);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const still = useMemo(() => new StillFramePass(), []);
+  const held = useMemo(() => new HeldLightPass(), []);
   const whiteBalance = useMemo(() => new WhiteBalanceEffect(), []);
   useEffect(() => () => whiteBalance.dispose(), [whiteBalance]);
   const lampSampler = useRef<((sample: number | null) => void) | null>(null);
@@ -231,6 +257,7 @@ function Scene({
   // Set when the light changed, for the camera's exposure to be metered again (see `AutoExposure`).
   const lightChanged = useRef(true);
   useEffect(() => () => still.dispose(), [still]);
+  useEffect(() => () => held.dispose(), [held]);
 
   // What goes wrong on the graphics card is not a React error, so it is reported from here: a
   // shader that fails to build is a fault in the preview (once per visit is enough to find it),
@@ -447,7 +474,9 @@ function Scene({
   useEffect(() => {
     let cancelled = false;
     let built: BuiltAircraft | null = null;
-    void buildAircraft(model, gl.capabilities.getMaxAnisotropy()).then((result) => {
+    const askedAt = performance.now();
+    void takeAircraft(model, gl.capabilities.getMaxAnisotropy()).then((result) => {
+      entryTimeline.mark('aircraftBuilt', { tookMs: performance.now() - askedAt });
       if (cancelled) {
         result.dispose();
         return;
@@ -460,10 +489,30 @@ function Scene({
     });
     return () => {
       cancelled = true;
+      // Out of the scene before its textures are freed: a frame drawn in between would send the
+      // freed pictures to the graphics card again, as pictures of no size.
+      built?.object.removeFromParent();
       built?.dispose();
       setAircraft(null);
     };
   }, [model, gl, invalidate, onReady, sceneChanged]);
+
+  // How long each frame holds the window up while the preview comes in (see `entryTiming`):
+  // from before anything is updated to after the picture is drawn.
+  useEffect(() => {
+    let begunAt = 0;
+    const stopBefore = addEffect(() => {
+      begunAt = performance.now();
+    });
+    const stopAfter = addAfterEffect(() => {
+      if (begunAt > 0) entryTimeline.frame(performance.now() - begunAt);
+      begunAt = 0;
+    });
+    return () => {
+      stopBefore();
+      stopAfter();
+    };
+  }, []);
 
   const lamps = useMemo(
     () => (lightsOn ? buildAircraftLamps(model.lights) : null),
@@ -506,6 +555,11 @@ function Scene({
 
   const [minX, minY, minZ] = model.boundsMin;
   const [maxX, maxY, maxZ] = model.boundsMax;
+  // For the developer panel's plan of the scene.
+  const planTag = useMemo(
+    () => ({ placed: [{ object: 'aircraft', min: [minX, minZ], max: [maxX, maxZ] }] }),
+    [minX, minZ, maxX, maxZ]
+  );
   const span = maxX - minX;
   const height = maxY - minY;
   const length = maxZ - minZ;
@@ -572,14 +626,39 @@ function Scene({
       : [hangar.width, hangar.depth];
     return { halfWidth: width / 2 - WALL_STANDOFF, halfDepth: depth / 2 - WALL_STANDOFF };
   }, [xplaneHangar, hangar.width, hangar.depth]);
-  const obstacles = useMemo(() => (aircraft ? [aircraft.object] : []), [aircraft]);
+  // What stands round the aircraft, and the door out onto the apron (X-Plane's hangar only).
+  const [standing, setStanding] = useState<HangarStanding | null>(null);
+  const [walkedOut, setWalkedOut] = useState(false);
+  // The walker's hand torch. Once lit it stays in the scene, dimmed when out, so that the
+  // shaders are built for it once.
+  const [torch, setTorch] = useState<'never' | 'out' | 'lit'>('never');
+  const toggleTorch = useCallback(() => {
+    setTorch((now) => (now === 'lit' ? 'out' : 'lit'));
+    sceneChanged();
+  }, [sceneChanged]);
+  const obstacles = useMemo(
+    () => [...(aircraft ? [aircraft.object] : []), ...(standing?.obstacles ?? [])],
+    [aircraft, standing]
+  );
+  const walkApron = useMemo(
+    () =>
+      standing && {
+        doorLeft: standing.doorway.left,
+        doorRight: standing.doorway.right,
+        open: doorOpen,
+        wall: 2 * WALL_STANDOFF,
+        reach: APRON_REACH - APRON_EDGE_STANDOFF,
+        halfWidth: APRON_WALK_HALF_WIDTH,
+      },
+    [standing, doorOpen]
+  );
   // Where the last glide ended. The controls are let go of for the whole glide and taken up
   // again only once their limits for the place arrived at are in force.
   const [stand, setStand] = useState({ outside: false, arrivals: 0 });
   const { outside } = stand;
   useEffect(() => {
-    skyGetsIn.current = !xplaneHangar || doorOpen || outside;
-  }, [xplaneHangar, doorOpen, outside]);
+    skyGetsIn.current = !xplaneHangar || doorOpen || outside || walkedOut;
+  }, [xplaneHangar, doorOpen, outside, walkedOut]);
   // The lens: the pilot's own when one is set, or the one that keeps the whole aircraft in view
   // from where the camera stands, wider inside a hall too small to step back in.
   const lensAt = (onApron: boolean): Degrees =>
@@ -665,10 +744,21 @@ function Scene({
           obstacles={obstacles}
           halfWidth={walkable.halfWidth}
           halfDepth={walkable.halfDepth}
+          apron={walkApron ?? undefined}
+          onOutside={setWalkedOut}
+          onTorch={toggleTorch}
           onMoved={sceneChanged}
           locked={takingPicture && Boolean(picture?.traced)}
         />
       )}
+      {xplaneHangar && (
+        <LibrarySky
+          sun={sky.sunDirection}
+          visibility={visibility ?? CLEAR_VISIBILITY}
+          onMeasured={setClear}
+        />
+      )}
+      {torch !== 'never' && <HandTorchLight on={walking && torch === 'lit'} />}
       {!walking && (
         <OrbitControls
           makeDefault
@@ -700,6 +790,8 @@ function Scene({
           aircraftBeams={lamps?.beams ?? null}
           lampShadows={hangarLit}
           apron={apron}
+          shellShown={outside || walkedOut}
+          onStanding={setStanding}
           floorReflection={floorReflection && parts.floorMirror}
           sky={sky}
           wet={wetApron}
@@ -720,18 +812,25 @@ function Scene({
       {aircraft && (
         <>
           {/* Centred on the hangar's lead-in line, wheels on the floor. */}
-          <primitive object={parked} position={[-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2]} />
+          <primitive
+            object={parked}
+            userData={planTag}
+            position={[-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2]}
+          />
         </>
       )}
 
       <AutoExposure
         dueRef={lightChanged}
+        glare={lensGlare}
         subject={aircraft ? parked : null}
         around={subjectBall}
         onChanged={sceneChanged}
       />
       {probed && <FrameProbe onMoving={sceneChanged} />}
       <EffectComposer ref={effects} multisampling={4} enableNormalPass={false}>
+        {/* First, so that no effect reads a pixel that is not a number (see `HeldLightPass`). */}
+        <primitive object={held} />
         {/* Soft shading in the gear bays and wing roots: the costliest effect, so only at rest. */}
         {parts.occlusion && (
           <N8AO
@@ -746,7 +845,13 @@ function Scene({
         {/* The lens's own glare: a little of all the light, spread round where it falls, so that
             only what is far brighter than its surroundings (a lamp, the sun) shows a halo. */}
         {parts.glare && (
-          <Bloom mipmapBlur luminanceThreshold={0} luminanceSmoothing={0} intensity={LENS_GLARE} />
+          <Bloom
+            ref={lensGlare}
+            mipmapBlur
+            luminanceThreshold={0}
+            luminanceSmoothing={0}
+            intensity={LENS_GLARE}
+          />
         )}
         {/* The camera's white balance, then its tone curve. */}
         <primitive object={whiteBalance} />

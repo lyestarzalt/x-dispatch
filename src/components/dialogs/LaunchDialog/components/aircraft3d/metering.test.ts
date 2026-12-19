@@ -18,6 +18,15 @@ import { nitsInScene } from './photometry';
 const half = (values: number[]) => Uint16Array.from(values.map((v) => DataUtils.toHalfFloat(v)));
 
 describe('metering', () => {
+  it('reads a pixel the buffer could not hold as the most it holds, never as no number', () => {
+    const broken = new Uint16Array([
+      0x7e00, 0x7e00, 0x7e00, 0x3c00, 0x7c00, 0x7c00, 0x7c00, 0x3c00,
+    ]);
+    const seen = pixelLuminances([broken]);
+    expect(Array.from(seen)).toEqual([65504, 65504]);
+    expect(Number.isFinite(settledExposure(seen, 65504))).toBe(true);
+  });
+
   it('averages half-float pixels, leaving alpha out', () => {
     const mean = meanRadiance(half([1, 0, 0, 1, 0, 0.5, 0, 1]));
     expect(mean[0]).toBeCloseTo(0.5, 3);
@@ -51,6 +60,26 @@ describe('metering', () => {
     const lit = settledExposure(withLamps);
     expect(lit).toBeLessThan(plain);
     expect(Math.log2(plain / lit)).toBeLessThan(0.2);
+  });
+
+  it('meters the glare a lamp throws over the picture, as the sensor receives it', () => {
+    // A landing light facing the camera in a dark hall: four pixels of lamp in a thousand.
+    const hall = new Float32Array(1000).fill(nitsInScene(1));
+    const withLamp = Float32Array.from(hall, (value, i) => (i < 4 ? nitsInScene(1e7) : value));
+    // The lens's glare as read back: 30 nits over the picture, taken as one veil.
+    const veil = nitsInScene(30);
+    expect(meteredLuminance(withLamp, 0, veil)).toBeCloseTo(
+      meteredLuminance(withLamp, 0) + veil,
+      6
+    );
+    const settled = settledExposure(withLamp, veil);
+    // The glare counts in what the picture is exposed for: it comes out near middle grey.
+    const reading = settled * meteredLuminance(withLamp, settled, veil);
+    expect(reading).toBeCloseTo(0.18, 3);
+    // Two stops under what the lamp's own face alone asks for.
+    expect(Math.log2(settledExposure(withLamp) / settled)).toBeGreaterThan(1.9);
+    // No glare read, no difference.
+    expect(settledExposure(hall, 0)).toBe(settledExposure(hall));
   });
 
   it('settles on a sunlit apron as on the plain mean when nothing is too bright', () => {

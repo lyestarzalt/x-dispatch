@@ -117,6 +117,55 @@ export function sunPosition(timeMs: number, lat: number, lon: number): SunPositi
   return { altitude: altitude * DEG, azimuth };
 }
 
+/** Mean distance of the Moon, in Earth radii: how far its place shifts for an observer not at Earth's centre. */
+const MOON_DISTANCE_EARTH_RADII = 60.27;
+
+/**
+ * Moon altitude and compass azimuth as seen from an observer, from the low-precision series of
+ * the Astronomical Almanac (good to a few tenths of a degree), lowered by its parallax. No
+ * refraction, as for the sun.
+ */
+export function moonPosition(timeMs: number, lat: number, lon: number): SunPosition {
+  const centuries = toDays(timeMs) / 36525;
+  const sin = (degrees: number, perCentury: number) =>
+    Math.sin(RAD * (degrees + perCentury * centuries));
+  const eclipticLon =
+    RAD *
+    (218.32 +
+      481267.881 * centuries +
+      6.29 * sin(135.0, 477198.87) -
+      1.27 * sin(259.3, -413335.36) +
+      0.66 * sin(235.7, 890534.22) +
+      0.21 * sin(269.9, 954397.74) -
+      0.19 * sin(357.5, 35999.05) -
+      0.11 * sin(186.5, 966404.03));
+  const eclipticLat =
+    RAD *
+    (5.13 * sin(93.3, 483202.02) +
+      0.28 * sin(228.2, 960400.89) -
+      0.28 * sin(318.3, 6003.15) -
+      0.17 * sin(217.6, -407332.21));
+  const dec = Math.asin(
+    Math.sin(eclipticLat) * Math.cos(OBLIQUITY) +
+      Math.cos(eclipticLat) * Math.sin(OBLIQUITY) * Math.sin(eclipticLon)
+  );
+  const ra = Math.atan2(
+    Math.sin(eclipticLon) * Math.cos(OBLIQUITY) - Math.tan(eclipticLat) * Math.sin(OBLIQUITY),
+    Math.cos(eclipticLon)
+  );
+  const phi = lat * RAD;
+  const hourAngle = sunCoords(timeMs).gmst + lon * RAD - ra;
+  const fromCentre = Math.asin(
+    Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(hourAngle)
+  );
+  const altitude = fromCentre - Math.asin(Math.cos(fromCentre) / MOON_DISTANCE_EARTH_RADII);
+  const fromSouth = Math.atan2(
+    Math.sin(hourAngle),
+    Math.cos(hourAngle) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)
+  );
+  return { altitude: altitude * DEG, azimuth: (fromSouth * DEG + 180 + 360) % 360 };
+}
+
 /**
  * 0 while the sun is up, 1 once it is six degrees below the horizon, with a
  * smooth ramp between. Drives every night-only effect so they come on

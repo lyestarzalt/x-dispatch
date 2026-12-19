@@ -406,6 +406,37 @@ declare global {
         targetDir: string;
         filename: string;
       }) => Promise<{ success: true; path: string } | { success: false; error: string }>;
+      /** Generates an OFP on the signed-in pilot's SimBrief account. One call per click. */
+      generate: (
+        request: import('@/lib/simbrief/generate').GenerateOfpRequest
+      ) => Promise<import('@/types/simbrief').SimBriefFetchResult>;
+      /** The signed-in pilot's latest OFP, without a Pilot ID. */
+      fetchLatestSignedIn: () => Promise<import('@/types/simbrief').SimBriefFetchResult>;
+      /** SimBrief's aircraft types with their shared airframes; empty when it cannot be read. */
+      getAircraft: () => Promise<import('@/lib/simbrief/aircraft').SimbriefAircraft[]>;
+      /** The signed-in pilot's saved airframes; empty when signed out. */
+      getUserAirframes: () => Promise<import('@/lib/simbrief/aircraft').SimbriefAirframe[]>;
+      /** The signed-in pilot's recent flight plans, newest first; empty when signed out. */
+      getFlightplans: () => Promise<import('@/lib/simbrief/flightList').SimbriefFlightSummary[]>;
+      /** One of the signed-in pilot's flight plans in full. */
+      fetchFlightplan: (id: string) => Promise<import('@/types/simbrief').SimBriefFetchResult>;
+      /** SimBrief's OFP layouts, most used first; empty when the list cannot be read. */
+      getLayouts: () => Promise<import('@/lib/simbrief/flightList').SimbriefLayout[]>;
+      /** SimBrief's takeoff or landing calculator. One call per click. */
+      calculatePerformance: (
+        request: import('@/lib/simbrief/performanceCalc').PerformanceRequest
+      ) => Promise<import('@/lib/simbrief/performanceCalc').PerformanceResult>;
+    };
+    navigraphAPI: {
+      getStatus: () => Promise<import('@/lib/navigraph/types').NavigraphStatus>;
+      startSignIn: () => Promise<import('@/lib/navigraph/types').SignInStart>;
+      /** Resolves when the pilot approved or denied, the code ran out, or it was cancelled. */
+      completeSignIn: () => Promise<import('@/lib/navigraph/types').SignInResult>;
+      cancelSignIn: () => Promise<void>;
+      signOut: () => Promise<void>;
+      onStatus: (
+        callback: (status: import('@/lib/navigraph/types').NavigraphStatus) => void
+      ) => () => void;
     };
     // REST + WebSocket (REST goes through IPC to avoid CORS)
     xplaneServiceAPI: {

@@ -14,7 +14,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Slider } from '@/components/ui/slider';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { aircraftStudio, aircraftVersionLabel } from '@/lib/utils/aircraftStudio';
 import { formatWeight } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/helpers';
@@ -23,6 +22,7 @@ import { useLaunchStore } from '@/stores/launchStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { Livery } from '@/types/aircraft';
 import { Aircraft3DPreview } from './aircraft3d/Aircraft3DPreview';
+import { usePreview3DPreload } from './aircraft3d/usePreview3DPreload';
 import {
   LIVERY_GAP,
   LIVERY_PADDING,
@@ -125,6 +125,7 @@ export function AircraftPreview() {
   const setThumbWidth = useLaunchStore((s) => s.setLiveryThumbWidth);
   const show3d = useLaunchStore((s) => s.preview3d);
   const setShow3d = useLaunchStore((s) => s.setPreview3d);
+  const seen3d = useLaunchStore((s) => s.preview3dSeen);
   // The model is read from the X-Plane folder on this computer, so a remote browser has no 3D view.
   const canShow3d = !window.appAPI?.isRemoteClient;
 
@@ -135,6 +136,12 @@ export function AircraftPreview() {
   const rawIndex = selectedAircraft?.liveries.findIndex((l) => l.name === selectedLivery) ?? -1;
   const currentIndex = rawIndex >= 0 ? rawIndex : 0;
   const currentLivery = selectedAircraft?.liveries[currentIndex];
+  usePreview3DPreload(
+    selectedAircraft?.path ?? null,
+    currentLivery?.name ?? '',
+    canShow3d && Boolean(currentLivery),
+    show3d
+  );
 
   // Navigation handlers
   const goToPrevious = () => {
@@ -278,26 +285,33 @@ export function AircraftPreview() {
               <LiveryPreview livery={currentLivery} fallbackImage={aircraftImage ?? undefined} />
             ))}
 
-          {canShow3d && (
-            <ToggleGroup
-              type="single"
-              variant="subtle"
-              size="xs"
-              className="absolute right-3 bottom-3 backdrop-blur-sm"
-              value={show3d ? '3d' : 'picture'}
-              // ToggleGroup yields '' when the active item is clicked again: keep the current view.
-              onValueChange={(value) => value && setShow3d(value === '3d')}
-            >
-              <ToggleGroupItem value="picture">
-                <ImageIcon />
-                <span className="truncate">{t('launcher.preview.picture')}</span>
-              </ToggleGroupItem>
-              <ToggleGroupItem value="3d">
-                <Box />
-                <span className="truncate">{t('launcher.preview.model3d')}</span>
-              </ToggleGroupItem>
-            </ToggleGroup>
-          )}
+          {canShow3d &&
+            (show3d ? (
+              <Button
+                variant="outline"
+                size="xs"
+                className="absolute right-3 bottom-3 max-w-[40%] min-w-0 backdrop-blur-sm"
+                onClick={() => setShow3d(false)}
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                <span className="truncate">{t('launcher.preview.backToPicture')}</span>
+              </Button>
+            ) : (
+              <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-center gap-1.5">
+                <Button
+                  className="pointer-events-auto max-w-full min-w-0"
+                  onClick={() => setShow3d(true)}
+                >
+                  <Box className="h-4 w-4" />
+                  <span className="truncate">{t('launcher.preview.viewIn3d')}</span>
+                </Button>
+                {!seen3d && (
+                  <span className="bg-secondary/80 text-muted-foreground max-w-full truncate rounded-lg px-2.5 py-1 text-xs backdrop-blur-sm">
+                    {t('launcher.preview.invite3d')}
+                  </span>
+                )}
+              </div>
+            ))}
 
           {/* Previous/Next Buttons */}
           {selectedAircraft.liveries.length > 1 && (

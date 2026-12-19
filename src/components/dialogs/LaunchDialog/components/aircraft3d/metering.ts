@@ -2,6 +2,7 @@ import { DataUtils, MeshStandardMaterial } from 'three';
 import { toRadians } from '@/lib/utils/geomath/sphere';
 import type { Degrees, Meters, Nits, Seconds } from '@/types/units';
 import { lightFromHall } from './hallLight';
+import { BRIGHTEST_HELD } from './heldLight';
 import { SCENE_PER_NIT, nitsInScene } from './photometry';
 
 /** Linear red, green, blue. */
@@ -36,6 +37,14 @@ const DARKEST_METERED: Nits = 0.92;
 /** The eye's time to get used to a change of light. */
 const ADAPTATION_S: Seconds = 0.7;
 
+/**
+ * How much of the light a camera lens scatters round where it falls, spread over every scale up
+ * to the whole picture so that it fades away from the light as a lens's glare does. Taken from
+ * all of the picture alike, so it is the same at any exposure: only what is far brighter than its
+ * surroundings (a lamp, the sun) shows a halo. The meter reads it too (see `meteredLuminance`).
+ */
+export const LENS_GLARE = 0.005;
+
 /** The mean of RGBA half-float pixels, as read back from a render target. */
 export function meanRadiance(pixels: Uint16Array): Radiance {
   const sum: Radiance = [0, 0, 0];
@@ -61,6 +70,14 @@ const SATURATION = 78 / 10;
 /** Halvings of the range of exposures: enough to bring forty stops to a ten-thousandth of one. */
 const EXPOSURE_ROUNDS = 24;
 
+/**
+ * A pixel past what the buffer holds comes back as infinity, or as no number once the glare
+ * pass has spread it: both are a sensor filled to the top there.
+ */
+function held(read: number): number {
+  return read < BRIGHTEST_HELD ? Math.max(0, read) : BRIGHTEST_HELD;
+}
+
 /** The luminance of each RGBA half-float pixel, in scene units. */
 export function pixelLuminances(samples: Uint16Array[]): Float32Array {
   const count = samples.reduce((sum, pixels) => sum + Math.floor(pixels.length / 4), 0);
@@ -68,14 +85,12 @@ export function pixelLuminances(samples: Uint16Array[]): Float32Array {
   let at = 0;
   for (const pixels of samples) {
     for (let i = 0; i + 3 < pixels.length; i += 4) {
-      seen[at++] = Math.max(
-        0,
-        luminance([
-          DataUtils.fromHalfFloat(pixels[i] ?? 0),
-          DataUtils.fromHalfFloat(pixels[i + 1] ?? 0),
-          DataUtils.fromHalfFloat(pixels[i + 2] ?? 0),
-        ])
-      );
+      const read = luminance([
+        DataUtils.fromHalfFloat(pixels[i] ?? 0),
+        DataUtils.fromHalfFloat(pixels[i + 1] ?? 0),
+        DataUtils.fromHalfFloat(pixels[i + 2] ?? 0),
+      ]);
+      seen[at++] = held(read);
     }
   }
   return seen;
@@ -88,10 +103,9 @@ export function pixelLuminances(samples: Uint16Array[]): Float32Array {
 export function drawnLuminances(pixels: Uint16Array): Float32Array {
   const drawn: number[] = [];
   for (let i = 0; i + 3 < pixels.length; i += 4) {
-    if (DataUtils.fromHalfFloat(pixels[i + 3] ?? 0) < 0.5) continue;
+    if (!(DataUtils.fromHalfFloat(pixels[i + 3] ?? 0) >= 0.5)) continue;
     drawn.push(
-      Math.max(
-        0,
+      held(
         luminance([
           DataUtils.fromHalfFloat(pixels[i] ?? 0),
           DataUtils.fromHalfFloat(pixels[i + 1] ?? 0),
@@ -101,6 +115,13 @@ export function drawnLuminances(pixels: Uint16Array): Float32Array {
     );
   }
   return Float32Array.from(drawn);
+}
+
+/** The mean of a reading, 0 for an empty one. */
+export function meanOf(seen: Float32Array): number {
+  let sum = 0;
+  for (const value of seen) sum += value;
+  return seen.length > 0 ? sum / seen.length : 0;
 }
 
 /**
@@ -117,13 +138,16 @@ export function distanceToSeeWhole(radius: Meters, fieldOfView: Degrees, aspect:
 /**
  * The scene's brightness as the camera's sensor reads it at this exposure: the mean, which the
  * meter constant in `DARKEST_METERED` is defined for, with every pixel brighter than the sensor
- * can hold counted as full (see `SATURATION`).
+ * can hold counted as full (see `SATURATION`). `veil` is what the lens lays over the picture by
+ * scattering its light (the mean of the view's own glare pass): it reaches the sensor with the
+ * light from the subject and before anything is clipped, so a lamp facing the camera raises the
+ * reading, as it does in a camera.
  */
-export function meteredLuminance(seen: Float32Array, exposure: number): number {
+export function meteredLuminance(seen: Float32Array, exposure: number, veil = 0): number {
   if (seen.length === 0) return 0;
   const full = (SATURATION * MIDDLE_GREY) / exposure;
   let sum = 0;
-  for (const value of seen) sum += Math.min(value, full);
+  for (const value of seen) sum += Math.min(value + veil, full);
   return sum / seen.length;
 }
 
@@ -147,16 +171,17 @@ export function ev100(sceneLuminance: Nits): number {
 }
 
 /**
- * The exposure a camera's automatic exposure settles on for these pixels: the one at which the
- * reading, with what the sensor cannot hold counted as full, comes to middle grey. A higher
- * exposure clips more and reads darker, so there is exactly one such exposure, between the one
- * for the reading with nothing clipped and the camera's longest; it is found by halving that
- * range, in stops.
+ * The exposure a camera's automatic exposure settles on for these pixels (with `veil` over them,
+ * see `meteredLuminance`): the one at which the reading, with what the sensor cannot
+ * hold counted as full, comes to middle grey. A higher exposure clips more and reads darker, so
+ * there is exactly one such exposure, between the one for the reading with nothing clipped and
+ * the camera's longest; it is found by halving that range, in stops. (Stepping from one reading
+ * to the next gets there too, but slowly when a lamp is in the middle of the frame.)
  */
-export function settledExposure(seen: Float32Array): number {
+export function settledExposure(seen: Float32Array, veil = 0): number {
   // What the picture's reading comes to at an exposure: it only rises with the exposure.
-  const reading = (exposure: number) => exposure * meteredLuminance(seen, exposure);
-  let low = exposureFor(meteredLuminance(seen, 0));
+  const reading = (exposure: number) => exposure * meteredLuminance(seen, exposure, veil);
+  let low = exposureFor(meteredLuminance(seen, 0, veil));
   let high = exposureFor(0);
   // Nothing clipped: the plain reading already stands.
   if (reading(low) >= MIDDLE_GREY * (1 - 1e-9)) return low;

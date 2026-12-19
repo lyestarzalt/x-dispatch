@@ -14,11 +14,14 @@ import {
 import type { AircraftModel, HangarLight, HangarScene } from '@/types/aircraftModel';
 import type { Meters, Radians } from '@/types/units';
 import { buildApronLamps } from './apronLamps';
+import { type BuiltApron, buildApron } from './apronScenery';
 import { buildBirds } from './birds';
 import { buildAircraft } from './buildAircraft';
 import { type PairedLamp, pairLamps } from './hangarLamps';
 import {
+  type Doorway,
   type FallingUniforms,
+  type FloodUniforms,
   type Floodlight,
   MOST_FLOODS,
   type OutsideAir,
@@ -57,6 +60,12 @@ const BLACKOUT_CLEAR: Meters = 0.5;
 const BLACKOUT_ON_DOOR: Meters = 0.02;
 /** And how far under the floor its bottom lies. */
 const BLACKOUT_UNDER_FLOOR: Meters = 0.01;
+/**
+ * X-Plane's buildings reach a couple of metres below the ground, to stand on sloping terrain.
+ * The ground here is drawn with the sky, behind everything, so nothing is drawn below this
+ * height: just under the dark box's bottom.
+ */
+export const LOWEST_DRAWN: Meters = -(BLACKOUT_UNDER_FLOOR + 0.01);
 const SUN_SHADOW = { mapPx: 2048, bias: -0.0005, normalBias: 0.06 };
 /**
  * The hall's lamps must not see the hall as something that casts a shadow, or the roof would
@@ -74,6 +83,16 @@ export interface BuiltHangar {
   object: Group;
   /** The hall's inner size: across the door, front to back, floor to ridge. */
   size: { width: Meters; depth: Meters; height: Meters };
+  /** What stands on the hall's floor besides the aircraft, for a person on foot to walk round. */
+  standing: Object3D[];
+  /** The door's opening across the hall, in the built hangar's own space. */
+  doorway: Doorway;
+  /** X-Plane's moon and apron concrete, once the apron's scenery has brought them. */
+  setOutdoorTextures: (
+    apron: Pick<BuiltApron, 'moon' | 'pavement' | 'taxiLine' | 'floods'> | null
+  ) => void;
+  /** Shows the outer walls and roof, for a camera standing out on the apron. */
+  setShell: (shown: boolean) => void;
   /** 0 is shut, 1 fully open. Moves the leaves and lets the daylight and the sun in. */
   setDoor: (open: number) => void;
   /** The hour outside (see `SkyLook`) and whether the apron is wet. */
@@ -82,6 +101,7 @@ export interface BuiltHangar {
   setAir: (air: OutsideAir) => void;
   /** The rain and snow outside, for the apron's scenery to draw over itself. */
   falling: FallingUniforms;
+  floods: FloodUniforms;
   /** Moves what moves outside (cloud, rain, birds) on to this many seconds. */
   setTime: (seconds: number) => void;
   /**
@@ -239,6 +259,20 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
   shadeFromSun(structure.object, shade);
   local.add(structure.object);
   disposables.push(structure);
+  // The hall itself, for the developer panel's plan of the scene.
+  local.userData.placed = [{ object: 'hall', min: [minX, minZ], max: [maxX, maxZ] }];
+  const standing: Object3D[] = [];
+  // What stands along the walls is lit and throws its shadow as the aircraft does.
+  if (scene.props) {
+    const props = await buildAircraft(scene.props, anisotropy, {
+      lacquer: false,
+      roomReflections: false,
+    });
+    props.object.userData.placed = scene.props.placed;
+    local.add(props.object);
+    disposables.push(props);
+    standing.push(props.object);
+  }
 
   // The lamps light the scene in pairs (see `pairLamps`); every lamp shows its own lit face.
   const lamps = scene.lights.filter((l) => indoors(l, hall) && shinesDown(l));
@@ -467,6 +501,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
   };
   const setSky = (sky: SkyLook, wet: boolean) => {
     outdoors.setSky(sky, wet);
+    shell?.setSky(sky, wet);
     lastSky = sky;
     birds.setSky(sky, fairWeather);
     taxiLamps.setSky(sky);
@@ -512,9 +547,48 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     }
   };
 
+  // The outer walls and roof, lit by the sun and sky as the rest of the apron is, and shown only
+  // to a camera standing outside (see `HangarScene.shell`).
+  let shell: BuiltApron | null = null;
+  if (scene.shell) {
+    shell = await buildApron(
+      scene.shell,
+      anisotropy,
+      -size.depth / 2,
+      size,
+      outdoors.falling,
+      outdoors.floods,
+      true
+    );
+    // In the hall's own space, not out from the door as the apron's scenery is.
+    shell.object.position.set(0, 0, 0);
+    shell.object.visible = false;
+    local.add(shell.object);
+    disposables.push(shell);
+  }
+
   return {
     object,
     size,
+    standing,
+    doorway,
+    setOutdoorTextures: (apron) => {
+      outdoors.setFloods(apron?.floods ?? []);
+      outdoors.setTextures(
+        apron?.moon ?? null,
+        apron?.pavement?.map ?? null,
+        apron?.pavement?.tile ?? [1, 1],
+        apron?.taxiLine ?? null
+      );
+    },
+    setShell: (shown) => {
+      if (!shell) return;
+      shell.object.visible = shown;
+      // The dark box is for an eye inside. From outside its lid shows over the eaves and its
+      // door side as a black wall, where the hall's real outside now stands. Only what is drawn
+      // goes: the copies that keep the sun out are on a layer of their own.
+      seal.visible = !shown;
+    },
     setDoor,
     setSky,
     sampleLamps,
@@ -522,6 +596,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     setAir,
     setTime,
     falling: outdoors.falling,
+    floods: outdoors.floods,
     refreshLampShadows,
     setAircraftBeams,
     setLamps,

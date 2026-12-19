@@ -17,7 +17,8 @@ function doorOf(...spans: [number, number][]): AircraftModel {
     glass: false,
     texture: 'door',
     normalMap: null,
-    normalMetalness: false,
+    gloss: null,
+    metalness: null,
   };
   return {
     parts: [part],

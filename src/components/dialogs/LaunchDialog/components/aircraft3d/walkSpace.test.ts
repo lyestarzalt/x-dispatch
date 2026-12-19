@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WALKER, createWalkSpace, nearestFreePlace, walkStep } from './walkSpace';
+import { WALKER, createWalkSpace, nearestFreePlace, offGround, walkStep } from './walkSpace';
 
 /** A 20 by 20 m hall with a wing 4 m wide across it at z = 0, `height` above the floor. */
 function hallWithWing(height: number) {
@@ -71,5 +71,29 @@ describe('nearestFreePlace', () => {
     const place = nearestFreePlace({ x: 0, z: -1.9 }, blocked, 10);
     expect(blocked(place.x, place.z)).toBe(false);
     expect(Math.hypot(place.x, place.z + 1.9)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('offGround', () => {
+  const apron = { doorLeft: -10, doorRight: 10, open: true, wall: 4, reach: 100, halfWidth: 60 };
+  const ground = { halfWidth: 40, halfDepth: 40, apron };
+
+  it('keeps a person inside the walls of a hall with no apron', () => {
+    expect(offGround({ halfWidth: 40, halfDepth: 40 }, 0, 39)).toBe(false);
+    expect(offGround({ halfWidth: 40, halfDepth: 40 }, 0, -41)).toBe(true);
+  });
+
+  it('lets a person out through the open doorway and nowhere else along the wall', () => {
+    expect(offGround(ground, 0, -42)).toBe(false);
+    expect(offGround(ground, 20, -42)).toBe(true);
+    expect(offGround({ ...ground, apron: { ...apron, open: false } }, 0, -42)).toBe(true);
+  });
+
+  it('gives the apron in front of the door, as far as it reaches', () => {
+    expect(offGround(ground, 55, -60)).toBe(false);
+    expect(offGround(ground, 65, -60)).toBe(true);
+    expect(offGround(ground, 0, -141)).toBe(true);
+    // Not round the side of the hangar.
+    expect(offGround(ground, 55, 0)).toBe(true);
   });
 });

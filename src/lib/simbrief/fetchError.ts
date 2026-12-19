@@ -8,6 +8,7 @@ const CODES: ReadonlySet<string> = new Set<SimBriefErrorCode>([
   'no_plan',
   'bad_response',
   'network',
+  'not_signed_in',
 ]);
 
 /**
@@ -17,5 +18,9 @@ const CODES: ReadonlySet<string> = new Set<SimBriefErrorCode>([
 export function describeSimbriefError(error: unknown, t: TFunction): string {
   const code = (error as { code?: unknown } | null)?.code;
   if (typeof code === 'string' && CODES.has(code)) return t(`simbrief.errors.${code}`);
+  // SimBrief's own reason (unknown aircraft type, no route found) is the useful part.
+  if (code === 'generate_failed') {
+    return t('simbrief.errors.generate_failed', { reason: errorMessage(error) });
+  }
   return errorMessage(error);
 }
