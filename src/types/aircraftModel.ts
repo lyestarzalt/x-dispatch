@@ -1,4 +1,4 @@
-import type { Candela, Meters, Milliseconds } from './units';
+import type { Candela, Meters, Milliseconds, Nits } from './units';
 
 /** A texture file's bytes, as read from the aircraft folder (DDS already cut down to preview size). */
 export interface AircraftModelTexture {
@@ -27,6 +27,12 @@ export interface AircraftModelPart {
    * draped triangle), above 0 it is drawn over what shares its depth (`ATTR_poly_os`).
    */
   layer?: number;
+  /**
+   * The night texture, where the surface gives off light of its own and its luminance is known.
+   * `level` is how far it is on, 0 to 1; null leaves that to the hour, full by night and off
+   * by day.
+   */
+  lit?: { texture: string; nits: Nits; level: number | null };
 }
 
 /** One channel of a texture, by its key in `AircraftModel.textures`. */

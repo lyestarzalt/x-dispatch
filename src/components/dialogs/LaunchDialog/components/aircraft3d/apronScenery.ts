@@ -28,6 +28,7 @@ import {
   type Floodlight,
   GRASS,
 } from './outdoors';
+import { nitsInScene } from './photometry';
 import type { SkyLook } from './skyLook';
 
 /** Below this the sun's shadows run off to the horizon and are left out. */
@@ -65,6 +66,10 @@ uniform vec3 lowSky;
 uniform vec3 apronAlbedo;
 uniform float upright;
 uniform float roundHall;
+uniform sampler2D litMap;
+uniform float litLuminance;
+uniform float litLevel;
+uniform float litTurned;
 varying vec2 vUv;
 varying vec3 vNormal;
 varying vec3 vWorld;
@@ -86,6 +91,12 @@ void main() {
 	vec3 fromGround = apronAlbedo * ( sun * max( sunDirection.y, 0.0 ) + ambient + floodsOn( vec3( vWorld.x, 0.0, vWorld.z ), vec3( 0.0, 1.0, 0.0 ) ) );
 	vec3 light = ( sun * facing + ambient * ( 0.5 + 0.5 * normal.y ) + fromGround * ( 0.5 - 0.5 * normal.y ) + floodsOn( vWorld, normal ) ) / 3.1415927;
 	vec3 color = paint.rgb * light;
+	// What the surface gives off by itself (X-Plane's night texture), at its own luminance:
+	// by the hour, as the lamps come on, unless the object holds it at a level of its own.
+	if ( litLuminance > 0.0 ) {
+		vec2 litUv = vec2( vUv.x, mix( vUv.y, 1.0 - vUv.y, litTurned ) );
+		color += texture2D( litMap, litUv ).rgb * litLuminance * ( litLevel < 0.0 ? lampsOn : litLevel );
+	}
 	// Distance fades into the sky near the horizon, as the ground does.
 	float away = length( vWorld - cameraPosition );
 	color = mix( color, lowSky, 0.6 * smoothstep( 150.0, 900.0, away ) );
@@ -208,6 +219,7 @@ export async function buildApron(
     geometry.setAttribute('position', new BufferAttribute(part.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(part.normals, 3));
     geometry.setAttribute('uv', new BufferAttribute(part.uvs, 2));
+    const litMap = part.lit ? await mapFor(part.lit.texture) : null;
     const lit = new ShaderMaterial({
       uniforms: {
         ...shared,
@@ -215,6 +227,13 @@ export async function buildApron(
         ...floods,
         map: { value: map },
         uvTransform,
+        litMap: { value: litMap ?? map },
+        litLuminance: { value: part.lit && litMap ? nitsInScene(part.lit.nits) : 0 },
+        litLevel: { value: part.lit?.level ?? -1 },
+        // A night texture stored the other way up from the day one is read turned over.
+        litTurned: {
+          value: litMap && Math.sign(litMap.repeat.y) !== Math.sign(map.repeat.y) ? 1 : 0,
+        },
         upright: { value: part.cutout ? 1 : 0 },
         roundHall: { value: roundHall ? 1 : 0 },
       },

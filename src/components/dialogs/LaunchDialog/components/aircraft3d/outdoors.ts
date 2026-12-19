@@ -18,7 +18,14 @@ import {
 import { toRadians } from '@/lib/utils/geomath/sphere';
 import type { Candela, Lux, Meters, Nits } from '@/types/units';
 import { PHASE_GLSL, type Rgb, SKY_VIEW, SUN_RADIUS } from './atmosphere';
-import { BRIGHTEST_STORED, intensityColor, luxInScene, nitsInScene, spotCone } from './photometry';
+import {
+  BRIGHTEST_STORED,
+  intensityColor,
+  luxInScene,
+  nightLit,
+  nitsInScene,
+  spotCone,
+} from './photometry';
 import type { SkyLook } from './skyLook';
 
 /** How much of the light that falls on them these send back, by colour. */
@@ -720,6 +727,7 @@ export function buildOutdoors(
       uniforms.moonDirection?.value.set(...(moon ?? [0, 1, 0]), moon && hasMoon ? 1 : 0);
       if (uniforms.cover) uniforms.cover.value = sky.cover;
       if (uniforms.lampsOn) uniforms.lampsOn.value = outdoorLampsOn(sky.dark);
+      nightLit.value = outdoorLampsOn(sky.dark);
       if (uniforms.wet) uniforms.wet.value = wet ? 1 : 0;
     },
     dispose: () => {

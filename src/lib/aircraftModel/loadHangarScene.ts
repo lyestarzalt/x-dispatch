@@ -17,6 +17,7 @@ import {
   createTextureStore,
   isInside,
   layerOf,
+  loadLits,
   loadSurface,
   pictureOnly,
   readIfFile,
@@ -200,11 +201,13 @@ export function addParts(
   placement: AgpPlacement,
   surface: PartSurface,
   /** The surface of the triangles draped on the ground, when the object names one. */
-  drapedSurface: PartSurface = surface
+  drapedSurface: PartSurface = surface,
+  /** The night texture of each mesh, in their order (see `loadLits`). */
+  lits: AircraftModelPart['lit'][] = []
 ): void {
   const min: [number, number] = [Infinity, Infinity];
   const max: [number, number] = [-Infinity, -Infinity];
-  for (const mesh of obj.meshes) {
+  for (const [index, mesh] of obj.meshes.entries()) {
     const positions = new Float32Array(mesh.positions);
     const normals = new Float32Array(mesh.normals);
     for (let i = 0; i < positions.length; i += 3) {
@@ -233,6 +236,7 @@ export function addParts(
       glass: false,
       ...(mesh.draped ? drapedSurface : surface),
       layer: layerOf(mesh),
+      lit: lits[index],
     };
     model.parts.push(part);
   }
@@ -288,12 +292,13 @@ export async function loadHangarScene(
 
     const objDir = path.dirname(objPath);
     const surface = await loadSurface(obj.header, objDir, load);
+    const lits = await loadLits(obj, objDir, load);
     const drapedSurface = obj.header.draped
       ? await loadSurface(obj.header.draped, objDir, load)
       : surface;
     if (outer) {
       // Seen from the apron, where no normal map shows.
-      addParts(shell, obj, placement, pictureOnly(surface), pictureOnly(drapedSurface));
+      addParts(shell, obj, placement, pictureOnly(surface), pictureOnly(drapedSurface), lits);
       continue;
     }
     addParts(
@@ -301,7 +306,8 @@ export async function loadHangarScene(
       obj,
       placement,
       surface,
-      drapedSurface
+      drapedSurface,
+      lits
     );
 
     lights.push(...placedLamps(obj, placement, lightTable));
@@ -327,7 +333,8 @@ export async function loadHangarScene(
       obj,
       propPlacement(prop, structure.boundsMin, structure.boundsMax),
       await loadSurface(obj.header, objDir, load),
-      obj.header.draped ? await loadSurface(obj.header.draped, objDir, load) : undefined
+      obj.header.draped ? await loadSurface(obj.header.draped, objDir, load) : undefined,
+      await loadLits(obj, objDir, load)
     );
   }
 

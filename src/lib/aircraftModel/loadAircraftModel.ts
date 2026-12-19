@@ -14,6 +14,7 @@ import {
   createTextureStore,
   isInside,
   layerOf,
+  loadLit,
   loadSurface,
   pictureOnly,
   readIfFile,
@@ -188,6 +189,7 @@ export async function loadAircraftModel(
         glass,
         ...surface,
         layer: layerOf(mesh),
+        lit: glass ? undefined : await loadLit(header, mesh, objDir, loadTexture),
       });
     }
   }

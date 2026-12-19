@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The moon in the 3D preview's sky.** In its real place and phase for the flight's date and time.
 - **Equipment in the hangar and on the apron in the 3D preview.** Stairs, a tug, extinguishers and a boom lift inside; loaders, baggage carts, trucks, a windsock and a beacon outside, all from X-Plane's own scenery.
 - **Apron lighting at night in the 3D preview.** Floodlight masts, obstruction lights and the airport beacon shine as X-Plane defines them, and the taxi lights and line paint are X-Plane's own.
+- **Night textures in the 3D preview.** Surfaces that X-Plane lights from within, such as a floodlight's lamp faces, glow after dark at the brightness their object states.
 - **Zoom while walking in the 3D preview.** Scroll to zoom in and out.
 - **Set the field of view in the 3D preview.** A slider under Extras narrows or widens the lens; Auto goes back to the one that keeps the whole aircraft in view.
 
@@ -27,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Airliners now open seen from the apron in the 3D preview instead of through a wide lens inside the hangar.** The hall is too small to step back in, which stretched long aircraft.
 - **The 3D preview now lights the scene at real light levels instead of boosted ones.** Daylight, hangar lamps, floodlights and aircraft lights each have their real brightness, and light now bounces off the floor and walls onto the aircraft.
 - **The 3D preview's camera now exposes for the aircraft and balances its colours instead of averaging the whole frame.** With the door open the aircraft stays visible against the daylight, and a hall lit by blue sky no longer looks blue.
-- **The 3D preview now shows the aircraft in about a second instead of three or more.** Its textures load together, and the view no longer stutters while the hangar's light settles.
+- **The 3D preview now opens almost at once instead of after three seconds or more.** The selected aircraft, the hangar and the apron are read while the picture is showing, and the hangar is built once and kept.
 - **The apron in the 3D preview now uses X-Plane's own concrete instead of a drawn pattern.**
 - **The hangar in the 3D preview now shows its outer walls and roof from outside instead of an open frame.**
 - **The hangar floor in the 3D preview is now pale concrete instead of near black.** It reflected a thirtieth of the light on it; it now reflects a quarter, as concrete does.

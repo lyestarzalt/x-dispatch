@@ -21,6 +21,13 @@ export const SOLAR_ILLUMINANCE: Lux = 127_500;
  */
 export const BRIGHTEST_STORED = 65_000;
 
+/**
+ * How far the night is on, 0 by day to 1 after dark, for every surface whose night texture
+ * (X-Plane's `TEXTURE_LIT`) follows the hour. One value shared by all of them; the outdoors
+ * sets it with the hour (see `outdoorLampsOn`).
+ */
+export const nightLit = { value: 0 };
+
 export function nitsInScene(luminance: Nits): number {
   return luminance * SCENE_PER_NIT;
 }

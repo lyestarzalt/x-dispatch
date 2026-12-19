@@ -8,13 +8,18 @@ import {
   Vector3,
   WebGLRenderTarget,
 } from 'three';
+import type { Milliseconds } from '@/types/units';
 import { hideSurfaces } from './hallLight';
 import { adapt, pixelLuminances, settledExposure, subjectWeights } from './metering';
 
 /** Height of the meter's small view of the picture, in pixels; its width follows the canvas. */
 const METER_PX = 32;
-/** A reading costs one small view of the scene: at most one every this many frames. */
-const METER_EVERY = 6;
+/**
+ * A reading costs a small view of the scene and a fetch from the graphics card, which holds the
+ * window up until the card has caught up: at most one this often. The exposure still moves on
+ * every frame, towards the last reading.
+ */
+const METER_EVERY_MS: Milliseconds = 200;
 /** The camera is metered again once it has moved this share of its distance from the aircraft. */
 const MOVED_SHARE = 0.25;
 /** Or once it has turned this far, in radians. */
@@ -43,13 +48,12 @@ interface AutoExposureProps {
 export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
-  const meter = useMemo(
-    () => new WebGLRenderTarget(METER_PX, METER_PX, { type: HalfFloatType }),
-    []
-  );
+  const meter = useMemo(() => {
+    const target = new WebGLRenderTarget(METER_PX, 2 * METER_PX, { type: HalfFloatType });
+    target.scissorTest = true;
+    return target;
+  }, []);
   const pixels = useRef(new Uint16Array(0));
-  /** The same view without the subject, read at the same time. */
-  const pixelsWithout = useRef(new Uint16Array(0));
   /** A reading asked of the graphics card and not yet back. */
   const reading = useRef(false);
   const gone = useRef(false);
@@ -67,7 +71,6 @@ export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) 
     [meter, gl]
   );
   const goal = useRef<number | null>(null);
-  const frames = useRef(0);
   const lastReading = useRef({
     frame: -Infinity,
     at: new Vector3(Infinity, Infinity, Infinity),
@@ -82,8 +85,7 @@ export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) 
   useFrame((state, deltaS) => {
     const { gl: renderer, scene, size } = state;
     const camera = state.camera as PerspectiveCamera;
-    frames.current += 1;
-    const frame = frames.current;
+    const frame = performance.now();
     const at = camera.position;
     const atRest =
       at.distanceTo(before.at) < AT_REST_M &&
@@ -99,21 +101,28 @@ export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) 
       moved > MOVED_SHARE * Math.max(1, at.length()) ||
       turned > TURNED_RAD ||
       (atRest && changed);
-    if (wanted && (reading.current || frame - last.frame < METER_EVERY)) {
+    if (wanted && (reading.current || frame - last.frame < METER_EVERY_MS)) {
       invalidate();
     } else if (wanted) {
       const width = Math.max(1, Math.round((METER_PX * size.width) / Math.max(1, size.height)));
-      if (meter.width !== width) meter.setSize(width, METER_PX);
-      if (pixels.current.length !== width * METER_PX * 4) {
-        pixels.current = new Uint16Array(width * METER_PX * 4);
-        pixelsWithout.current = new Uint16Array(width * METER_PX * 4);
-      }
+      // Both views go into one picture, one above the other, and come back in one fetch: each
+      // fetch from the graphics card holds the window up for about as long whatever its size.
+      if (meter.width !== width) meter.setSize(width, 2 * METER_PX);
+      const count = width * METER_PX * 4;
+      if (pixels.current.length !== 2 * count) pixels.current = new Uint16Array(2 * count);
+      const half = (upper: boolean) => {
+        const y = upper ? METER_PX : 0;
+        meter.viewport.set(0, y, width, METER_PX);
+        meter.scissor.set(0, y, width, METER_PX);
+        renderer.setRenderTarget(meter);
+      };
       // The first reading is waited for, so no frame is shown before the exposure is set. Every
       // later one is fetched without holding the window up: waiting on the graphics card for
       // each was most of what made the view stutter while the hall's light settled.
       const first = goal.current === null;
-      const with_ = pixels.current;
-      const without = pixelsWithout.current;
+      const both = pixels.current;
+      const with_ = both.subarray(0, count);
+      const without = both.subarray(count);
       const settle = () => {
         goal.current = settledExposure(
           pixelLuminances([with_]),
@@ -121,30 +130,29 @@ export function AutoExposure({ dueRef, subject, onChanged }: AutoExposureProps) 
         );
       };
       const drawing = renderer.getRenderTarget();
-      renderer.setRenderTarget(meter);
+      half(false);
       renderer.render(scene, camera);
-      const readWith = first
-        ? renderer.readRenderTargetPixels(meter, 0, 0, width, METER_PX, with_)
-        : renderer.readRenderTargetPixelsAsync(meter, 0, 0, width, METER_PX, with_);
       // The same view without the subject shows which pixels are its own. Its shadows stay
       // where they are: no shadow map is drawn again for this.
       const shadowsFollowed = renderer.shadowMap.autoUpdate;
       renderer.shadowMap.autoUpdate = false;
       const showAgain = hideSurfaces([subject]);
+      half(true);
       renderer.render(scene, camera);
       showAgain();
       renderer.shadowMap.autoUpdate = shadowsFollowed;
-      const readWithout = first
-        ? renderer.readRenderTargetPixels(meter, 0, 0, width, METER_PX, without)
-        : renderer.readRenderTargetPixelsAsync(meter, 0, 0, width, METER_PX, without);
+      const area = [meter, 0, 0, width, 2 * METER_PX, both] as const;
+      const fetched = first
+        ? (renderer.readRenderTargetPixels(...area), null)
+        : renderer.readRenderTargetPixelsAsync(...area);
       renderer.setRenderTarget(drawing);
       if (first) {
         settle();
         if (goal.current !== null) renderer.toneMappingExposure = goal.current;
       } else {
         reading.current = true;
-        void Promise.all([readWith, readWithout])
-          .then(() => {
+        void fetched
+          ?.then(() => {
             if (!gone.current) settle();
           })
           .catch(() => undefined)

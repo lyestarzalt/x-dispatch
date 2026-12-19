@@ -25,7 +25,7 @@ import { Hangar, hangarSizeFor } from './Hangar';
 import { WalkAround } from './WalkAround';
 import { type HangarStanding, XPlaneHangar } from './XPlaneHangar';
 import { type BuiltLamps, LAMP_LAYER, buildAircraftLamps } from './aircraftLamps';
-import { type BuiltAircraft, buildAircraft } from './buildAircraft';
+import type { BuiltAircraft } from './buildAircraft';
 import {
   type CameraFrame,
   type CameraPose,
@@ -41,6 +41,7 @@ import {
 } from './cameraPresets';
 import { trimEffectChain } from './effectChain';
 import { entryTimeline } from './entryTiming';
+import { takeAircraft } from './keptScene';
 import { flashAt } from './lampGlow';
 import { LENS_RADIUS, throughLens } from './lens';
 import { APRON_REACH, type OutsideAir, SCENERY_REACH } from './outdoors';
@@ -439,7 +440,7 @@ function Scene({
     let cancelled = false;
     let built: BuiltAircraft | null = null;
     const askedAt = performance.now();
-    void buildAircraft(model, gl.capabilities.getMaxAnisotropy()).then((result) => {
+    void takeAircraft(model, gl.capabilities.getMaxAnisotropy()).then((result) => {
       entryTimeline.mark('aircraftBuilt', { tookMs: performance.now() - askedAt });
       if (cancelled) {
         result.dispose();

@@ -39,7 +39,39 @@ describe('parseObj8', () => {
       metalness: { file: 'paint_NML.png', channel: 'b' },
       glass: true,
       draped: null,
+      lit: null,
     });
+  });
+
+  // flood_1_led_16m_dir.obj: its lamp faces glow at night at the luminance it states.
+  it('reads the night texture and the luminance the object gives it', () => {
+    const { header, meshes } = parseObj8(
+      obj(['TRIS 0 3'], ['TEXTURE_LIT flood_lights_1_LIT.png', 'GLOBAL_luminance 1000'])
+    );
+    expect(header.lit).toEqual({ file: 'flood_lights_1_LIT.png', nits: 1000 });
+    expect(meshes[0]?.lightLevel).toBeNull();
+  });
+
+  it('keeps apart the triangles whose night texture a dataref sets', () => {
+    const { meshes } = parseObj8(
+      obj(
+        [
+          'TRIS 0 3',
+          'ATTR_light_level 0 1 sim/cockpit2/switches/landing_lights_on 4000',
+          'TRIS 0 3',
+          'ATTR_light_level 0 1 laminar/a333/cabin_lights 500',
+          'TRIS 0 3',
+          'ATTR_light_level_reset',
+          'TRIS 0 3',
+        ],
+        ['TEXTURE_LIT paint_LIT.png']
+      )
+    );
+    expect(meshes.map((mesh) => [mesh.positions.length / 9, mesh.lightLevel])).toEqual([
+      [2, null],
+      [1, { ratio: 1, nits: 4000 }],
+      [1, { ratio: 0, nits: 500 }],
+    ]);
   });
 
   // The Airbus A330-300's fuselage (A330_trent_700.obj) names its maps X-Plane 12's way.

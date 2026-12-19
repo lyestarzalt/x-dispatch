@@ -1,9 +1,14 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type { AircraftModelTexture, PartSurface, TextureChannel } from '@/types/aircraftModel';
+import type {
+  AircraftModelPart,
+  AircraftModelTexture,
+  PartSurface,
+  TextureChannel,
+} from '@/types/aircraftModel';
 import { trimDdsToSize } from './dds';
 import { LIGHT_TABLE_FILE, type LightTable, parseLightTable } from './lightTable';
-import type { Obj8Channel, Obj8Mesh, Obj8Model, Obj8Surface } from './obj8';
+import type { Obj8Channel, Obj8Header, Obj8Mesh, Obj8Model, Obj8Surface } from './obj8';
 
 /** Long side of a preview texture in pixels: sharp at the size the preview is shown, a quarter of a 4096 livery. */
 export const PREVIEW_TEXTURE_PX = 2048;
@@ -103,6 +108,33 @@ export function pictureOnly(surface: PartSurface): PartSurface {
 export function layerOf(mesh: Pick<Obj8Mesh, 'draped' | 'polygonOffset'>): number | undefined {
   if (mesh.draped) return -1;
   return mesh.polygonOffset > 0 ? mesh.polygonOffset : undefined;
+}
+
+/**
+ * The night texture of a mesh, loaded (see `AircraftModelPart.lit`). Undefined where the object
+ * has none, where a dataref holds it off, or where nothing says how bright it is: the
+ * specification gives no luminance for a night texture that states none, so none is made up.
+ */
+export async function loadLit(
+  header: Obj8Header,
+  mesh: Pick<Obj8Mesh, 'lightLevel' | 'draped'>,
+  objDir: string,
+  load: TextureStore['load']
+): Promise<AircraftModelPart['lit']> {
+  const nits = mesh.lightLevel?.nits ?? header.lit?.nits ?? null;
+  if (!header.lit || mesh.draped || nits === null || nits <= 0) return undefined;
+  if (mesh.lightLevel?.ratio === 0) return undefined;
+  const texture = await load(objDir, header.lit.file);
+  return texture ? { texture, nits, level: mesh.lightLevel?.ratio ?? null } : undefined;
+}
+
+/** The night texture of each of an object's meshes, in their order. */
+export function loadLits(
+  obj: Obj8Model,
+  objDir: string,
+  load: TextureStore['load']
+): Promise<AircraftModelPart['lit'][]> {
+  return Promise.all(obj.meshes.map((mesh) => loadLit(obj.header, mesh, objDir, load)));
 }
 
 const reported = new Set<string>();

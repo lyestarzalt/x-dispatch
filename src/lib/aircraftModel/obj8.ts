@@ -33,6 +33,23 @@ export interface Obj8Header extends Obj8Surface {
    * names none, and they take the object's own.
    */
   draped: Obj8Surface | null;
+  /**
+   * The night texture (`TEXTURE_LIT`): what the surface gives off by itself, such as a lit
+   * window or a lamp's face. `nits` is the luminance of its white (`GLOBAL_luminance`); null
+   * when the object does not say, and the specification gives no figure to fall back on.
+   */
+  lit: { file: string; nits: number | null } | null;
+}
+
+/**
+ * `ATTR_light_level`: how bright the night texture is on these triangles, in place of X-Plane's
+ * own choice (full by night, none by day). `ratio` is where the dataref stands between the two
+ * values given, 0 to 1, in the pose this reader reads (see `POWERED`); `nits` the luminance at 1,
+ * null when the line gives none.
+ */
+export interface Obj8LightLevel {
+  ratio: number;
+  nits: number | null;
 }
 
 /** Triangles of one OBJ8 in a fixed pose, ready for a GPU buffer. Positions in metres. */
@@ -49,6 +66,8 @@ export interface Obj8Mesh {
   draped: boolean;
   /** `ATTR_poly_os`: above 0, drawn over whatever lies at the same depth. */
   polygonOffset: number;
+  /** Null where X-Plane itself decides how bright the night texture is. */
+  lightLevel: Obj8LightLevel | null;
   /**
    * The corners that ride on a landing gear's strut (its wheel and lower leg), as ranges of
    * corner numbers, each with X-Plane's number for the gear.
@@ -177,7 +196,6 @@ export const OBJ8_LEFT_OUT: Record<string, string> = {
   LIGHT_SPILL_CUSTOM: 'not drawn: a spill light with its own figures',
   TRIS_break: 'placement: a batching hint',
   // Lighting and material state.
-  TEXTURE_LIT: 'not drawn: the night texture (lit windows, signs)',
   TEXTURE_DRAPED_LIT: 'not drawn: the night texture of draped triangles',
   TEXTURE_MODULATOR: 'not drawn: detail texture',
   TEXTURE_CONTROL: 'not drawn: detail texture',
@@ -199,10 +217,6 @@ export const OBJ8_LEFT_OUT: Record<string, string> = {
   GLOBAL_shadow_blend: 'not drawn: every surface but glass is cut at half alpha',
   ATTR_shadow_blend: 'not drawn: every surface but glass is cut at half alpha',
   GLOBAL_tint: 'not drawn: variation between copies of one object',
-  GLOBAL_luminance: 'not drawn: brightness of the night texture',
-  GLOBAL_luminence: 'not drawn: brightness of the night texture',
-  ATTR_light_level: 'not drawn: brightness of the night texture',
-  ATTR_light_level_reset: 'not drawn: brightness of the night texture',
   GLOBAL_no_shadow: 'not drawn: every object casts a shadow',
   ATTR_shadow: 'not drawn: every object casts a shadow',
   ATTR_no_shadow: 'not drawn: every object casts a shadow',
@@ -285,6 +299,7 @@ interface Draw {
   doubleSided: boolean;
   draped: boolean;
   polygonOffset: number;
+  lightLevel: Obj8LightLevel | null;
   /** The gear whose strut this draw rides on, if any. */
   gear: number | null;
 }
@@ -302,7 +317,11 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
     metalness: null,
     glass: false,
     draped: null,
+    lit: null,
   };
+  let litFile: string | null = null;
+  let litNits: number | null = null;
+  let lightLevel: Obj8LightLevel | null = null;
   // What the texture lines say, put together once the whole file is read: `NORMAL_METALNESS`
   // may come before or after the texture it speaks of.
   const named = {
@@ -413,6 +432,26 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         else unread.add(`TEXTURE_MAP ${t[1] ?? ''}`.trim());
         break;
       }
+      case 'TEXTURE_LIT':
+        litFile = t.slice(1).join(' ') || null;
+        break;
+      // The specification spells it both ways.
+      case 'GLOBAL_luminance':
+      case 'GLOBAL_luminence':
+        litNits = Number.isFinite(n(1)) ? n(1) : null;
+        break;
+      case 'ATTR_light_level': {
+        const value = POWERED.test(t[3] ?? '') ? 1 : 0;
+        const span = n(2) - n(1);
+        lightLevel = {
+          ratio: span === 0 ? 0 : Math.min(1, Math.max(0, (value - n(1)) / span)),
+          nits: t[4] !== undefined && Number.isFinite(n(4)) ? n(4) : null,
+        };
+        break;
+      }
+      case 'ATTR_light_level_reset':
+        lightLevel = null;
+        break;
       case 'TEXTURE_DRAPED':
         named.drapedTexture = t.slice(1).join(' ') || null;
         break;
@@ -560,6 +599,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         drawEnabled = true;
         draped = false;
         polygonOffset = 0;
+        lightLevel = null;
         break;
       case 'ATTR_draped':
         draped = true;
@@ -579,6 +619,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
             doubleSided: noCull,
             draped,
             polygonOffset: draped ? 0 : polygonOffset,
+            lightLevel,
             gear: top.gear,
           });
         }
@@ -627,19 +668,34 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
     header.draped = surface(named.drapedTexture ?? header.texture, named.drapedNormal, null);
   }
 
+  if (litFile !== null) header.lit = { file: litFile, nits: litNits };
   const meshes: Obj8Mesh[] = [];
   const offsets = [...new Set(draws.map((draw) => draw.polygonOffset))].sort((a, b) => a - b);
+  // Every level at which the night texture is off is one and the same: unlit.
+  const levelKey = (level: Obj8LightLevel | null): string =>
+    level === null ? '' : level.ratio === 0 ? 'off' : `${level.ratio}|${level.nits}`;
+  const levels = [...new Set(draws.map((draw) => levelKey(draw.lightLevel)))].sort();
   for (const isDraped of [false, true]) {
     for (const offset of offsets) {
-      for (const doubleSided of [false, true]) {
-        const mine = draws.filter(
-          (draw) =>
-            draw.draped === isDraped &&
-            draw.polygonOffset === offset &&
-            draw.doubleSided === doubleSided
-        );
-        const mesh = bake(vt, idx, mine);
-        if (mesh) meshes.push({ ...mesh, doubleSided, draped: isDraped, polygonOffset: offset });
+      for (const level of levels) {
+        for (const doubleSided of [false, true]) {
+          const mine = draws.filter(
+            (draw) =>
+              draw.draped === isDraped &&
+              draw.polygonOffset === offset &&
+              levelKey(draw.lightLevel) === level &&
+              draw.doubleSided === doubleSided
+          );
+          const mesh = bake(vt, idx, mine);
+          if (!mesh) continue;
+          meshes.push({
+            ...mesh,
+            doubleSided,
+            draped: isDraped,
+            polygonOffset: offset,
+            lightLevel: mine[0]?.lightLevel ?? null,
+          });
+        }
       }
     }
   }

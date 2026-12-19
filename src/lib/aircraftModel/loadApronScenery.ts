@@ -14,7 +14,14 @@ import { type AgpPlacement, parseAgp } from './agp';
 import { parseForest, pickTree, seededRandom, treeCards } from './forest';
 import type { LightTable } from './lightTable';
 import { addParts, emptyModel, placedLamps, placedSeenLamps, turn } from './loadHangarScene';
-import { createTextureStore, isInside, pictureOnly, readIfFile, reportUnread } from './modelFiles';
+import {
+  createTextureStore,
+  isInside,
+  loadLits,
+  pictureOnly,
+  readIfFile,
+  reportUnread,
+} from './modelFiles';
 import { type Obj8Model, type Obj8Surface, parseObj8 } from './obj8';
 import { type TreeBelt } from './treeBelt';
 
@@ -203,7 +210,8 @@ export async function loadApronScenery(
       obj,
       placement,
       await picture(obj.header),
-      obj.header.draped ? await picture(obj.header.draped) : undefined
+      obj.header.draped ? await picture(obj.header.draped) : undefined,
+      await loadLits(obj, objDir, load)
     );
     lamps.push(...placedLamps(obj, placement, lightTable));
     seen.push(...placedSeenLamps(obj, placement, lightTable));

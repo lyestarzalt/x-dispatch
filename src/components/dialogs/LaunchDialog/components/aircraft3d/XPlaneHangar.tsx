@@ -24,12 +24,14 @@ import {
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 import type { Meters, Milliseconds, Seconds } from '@/types/units';
 import { ConcreteFloor } from './ConcreteFloor';
-import { type BuiltApron, buildApron } from './apronScenery';
-import { type BuiltHangar, HANGAR_SKY, LOWEST_DRAWN, buildHangar } from './buildHangar';
+import type { BuiltApron } from './apronScenery';
+import { type BuiltHangar, HANGAR_SKY, LOWEST_DRAWN } from './buildHangar';
+import { createCubeStrip } from './cubeStrip';
 import { entryTimeline } from './entryTiming';
 import { floorMirrorShown } from './floorMirror';
 import { createHallLight, hideSurfaces } from './hallLight';
-import { type Radiance, meanRadiance } from './metering';
+import { keptApron, keptHangar } from './keptScene';
+import { meanRadiance } from './metering';
 import { type Doorway, type OutsideAir, STILL_AIR, outdoorLampsOn } from './outdoors';
 import { clearReflectionRoom, setReflectionRoom } from './roomReflections';
 import type { SkyLook } from './skyLook';
@@ -45,6 +47,8 @@ const DOOR_TRAVEL_S: Seconds = 3;
 const REFLECTION_PX = 256;
 /** While the door moves, the reflections are taken again every this many frames. */
 const REFLECTION_EVERY = 6;
+/** The haze's colour is read again at most this often while the door moves. */
+const METER_EVERY_MS: Milliseconds = 200;
 /**
  * Probes that look at the hall again in one frame after its light changed (see `createHallLight`):
  * each costs six small views of the hall.
@@ -53,7 +57,6 @@ const PROBES_A_FRAME = 4;
 const SCENE_BACKGROUND = 'background';
 /** Side of each face of the view of the hall its haze takes its colour from, in pixels. */
 const METER_PX = 8;
-const CUBE_FACES = [0, 1, 2, 3, 4, 5];
 /**
  * The air of a hall is clear: across fifty metres of it a fortieth of the light is the dust's.
  * Any thicker and an open door, a thousand times brighter than the walls, veils the whole hall in
@@ -143,23 +146,17 @@ export const XPlaneHangar = memo(function XPlaneHangar({
 
   useEffect(() => {
     let cancelled = false;
-    let built: BuiltHangar | null = null;
     const askedAt = performance.now();
-    void buildHangar(scene, gl.capabilities.getMaxAnisotropy()).then((result) => {
+    // Built once for the session and kept (see `keptHangar`): nothing here frees it.
+    void keptHangar(scene).then((result) => {
       entryTimeline.mark('hangarBuilt', { tookMs: performance.now() - askedAt });
-      if (cancelled) {
-        result.dispose();
-        return;
-      }
-      built = result;
-      setHangar(result);
+      if (!cancelled) setHangar(result);
     });
     return () => {
       cancelled = true;
-      built?.dispose();
       setHangar(null);
     };
-  }, [scene, gl]);
+  }, [scene]);
 
   // Nothing under the ground is drawn (see `LOWEST_DRAWN`): the hall, its outside and what
   // stands round it all go through the renderer's own clipping plane.
@@ -177,19 +174,9 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     let cancelled = false;
     let built: BuiltApron | null = null;
     const askedAt = performance.now();
-    void buildApron(
-      apron,
-      gl.capabilities.getMaxAnisotropy(),
-      -hangar.size.depth / 2,
-      hangar.size,
-      hangar.falling,
-      hangar.floods
-    ).then((result) => {
+    void keptApron(apron, hangar).then((result) => {
       entryTimeline.mark('apronBuilt', { tookMs: performance.now() - askedAt });
-      if (cancelled) {
-        result.dispose();
-        return;
-      }
+      if (cancelled) return;
       built = result;
       hangar.object.add(result.object);
       hangar.setOutdoorTextures(result);
@@ -198,13 +185,13 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     return () => {
       cancelled = true;
       if (built) {
+        // Kept for the session with its hangar (see `keptApron`): taken out, not freed.
         hangar.setOutdoorTextures(null);
         hangar.object.remove(built.object);
-        built.dispose();
       }
       setOutside(null);
     };
-  }, [hangar, apron, gl]);
+  }, [hangar, apron]);
 
   useEffect(() => {
     hangar?.setShell(shellShown);
@@ -240,6 +227,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   const hallLight = useMemo(() => (hangar ? createHallLight(hangar.size) : null), [hangar]);
   useEffect(() => () => hallLight?.dispose(), [hallLight]);
   const lit = useRef(false);
+  const metered = useRef(-Infinity);
   useEffect(() => {
     lit.current = false;
   }, [hallLight]);
@@ -254,7 +242,8 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     return {
       target,
       camera: new CubeCamera(0.5, 1000, target),
-      pixels: CUBE_FACES.map(() => new Uint16Array(METER_PX * METER_PX * 4)),
+      // Read back as one strip of its six faces: one fetch from the graphics card, not six.
+      strip: createCubeStrip(METER_PX),
       /** Counts the readings asked for, so one that comes back late is not put over a newer one. */
       asked: 0,
       gone: false,
@@ -268,6 +257,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       setWhiteBalance(null);
       meter.gone = true;
       meter.target.dispose();
+      meter.strip.dispose();
     };
   }, [world, haze, meter]);
   const reflections = useRef<WebGLRenderTarget | null>(null);
@@ -374,29 +364,24 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       meter.camera.position.set(0, captureHeight, 0);
       meter.camera.update(gl, world);
       showAgain();
+      const drawing = gl.getRenderTarget();
+      meter.strip.draw(gl, meter.target.texture);
+      gl.setRenderTarget(drawing);
       const settle = () => {
-        const sum: Radiance = [0, 0, 0];
-        for (const pixels of meter.pixels) {
-          meanRadiance(pixels).forEach((value, channel) => (sum[channel]! += value / 6));
-        }
-        haze.color.setRGB(...sum);
+        const mean = meanRadiance(meter.strip.pixels);
+        haze.color.setRGB(...mean);
         // The same light is what the camera takes for white: the light all round the aircraft.
-        setWhiteBalance(sum);
+        setWhiteBalance(mean);
       };
       const asked = ++meter.asked;
-      const read = (face: number) => {
-        const into = meter.pixels[face] ?? new Uint16Array(0);
-        const area = [meter.target, 0, 0, METER_PX, METER_PX, into, face] as const;
-        return waitedFor
-          ? gl.readRenderTargetPixels(...area)
-          : gl.readRenderTargetPixelsAsync(...area);
-      };
-      const reads = CUBE_FACES.map(read);
+      const area = [meter.strip.target, 0, 0, 6 * METER_PX, METER_PX, meter.strip.pixels] as const;
       if (waitedFor) {
+        gl.readRenderTargetPixels(...area);
         settle();
         return;
       }
-      void Promise.all(reads)
+      void gl
+        .readRenderTargetPixelsAsync(...area)
         .then(() => {
           if (meter.gone || asked !== meter.asked) return;
           settle();
@@ -407,7 +392,9 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     };
 
     const goal = doorOpen ? 1 : 0;
-    if (door.current !== goal) {
+    // The hall is lit in full before its door moves: with the door open every probe looks out
+    // at the apron and the sky too, and the same first look took a second instead of a fifth.
+    if (door.current !== goal && (lit.current || !hallLight)) {
       const step = deltaS / DOOR_TRAVEL_S;
       door.current =
         goal > door.current
@@ -418,11 +405,17 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       lookRound(PROBES_A_FRAME);
       if (frame.current++ % REFLECTION_EVERY === 0) {
         takeReflections();
-        meterLight(false);
+        // Fetched from the graphics card, which holds the window up until the card has caught
+        // up: a few times a second is as often as the haze's colour needs it.
+        const now = performance.now();
+        if (now - metered.current >= METER_EVERY_MS) {
+          metered.current = now;
+          meterLight(false);
+        }
         if (lightChanged) lightChanged.current = true;
       }
       stale.current = true;
-    } else if (stale.current) {
+    } else if (stale.current || (!lit.current && hallLight)) {
       const lightingFrom = performance.now();
       const firstLight = !lit.current;
       hangar.setDoor(easeInOut(door.current));
@@ -438,8 +431,8 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       meterLight(firstLight);
       // After the captures, which hide the aircraft: its shadow is drawn with it in place.
       hangar.refreshLampShadows();
-      stale.current = false;
-      entryTimeline.mark('hallLit', { tookMs: performance.now() - lightingFrom });
+      stale.current = door.current !== goal;
+      if (firstLight) entryTimeline.mark('hallLit', { tookMs: performance.now() - lightingFrom });
       if (lightChanged) lightChanged.current = true;
     } else if (hallLight && hallLight.pending() > 0 && aircraft) {
       // Not while the aircraft is still on its way: its arrival lights the hall again from the

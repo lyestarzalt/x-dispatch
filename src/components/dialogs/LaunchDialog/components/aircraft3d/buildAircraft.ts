@@ -20,6 +20,7 @@ import {
 import { DDSLoader } from 'three/examples/jsm/loaders/DDSLoader.js';
 import type { AircraftModel, AircraftModelTexture, TextureChannel } from '@/types/aircraftModel';
 import { lightFromHall } from './hallLight';
+import { nightLit, nitsInScene } from './photometry';
 import { aimReflectionsAtRoom } from './roomReflections';
 import { spotCoordsPerPixel } from './spotCoordsPerPixel';
 
@@ -204,6 +205,21 @@ const xplanePacking = (gloss: Channel | null, metalness: Channel | null): Shader
   },
 });
 
+/**
+ * X-Plane's night texture follows the hour where the object sets no level of its own: full
+ * after dark, off by day (see `nightLit`).
+ */
+const NIGHT_TEXTURE_BY_HOUR: ShaderPatch = {
+  name: 'night-texture-by-hour',
+  apply: (shader) => {
+    shader.uniforms.nightLit = nightLit;
+    shader.fragmentShader = `uniform float nightLit;\n${shader.fragmentShader}`.replace(
+      '#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= nightLit;'
+    );
+  },
+};
+
 const CABIN_GLSL = `vec3( ${CABIN.r.toFixed(4)}, ${CABIN.g.toFixed(4)}, ${CABIN.b.toFixed(4)} )`;
 /** Lays the glass texture's tint over the cabin colour by its alpha, and makes the pane opaque. */
 const GLASS_TINT: ShaderPatch = {
@@ -249,6 +265,7 @@ export async function buildAircraft(
     void texture(part.normalMap, false);
     void texture(part.gloss?.texture ?? null, false);
     void texture(part.metalness?.texture ?? null, false);
+    void texture(part.lit?.texture ?? null, true);
   }
 
   for (const part of model.parts) {
@@ -294,6 +311,14 @@ export async function buildAircraft(
         metalness,
         lacquer: lacquer && gloss !== null,
       } satisfies XPlanePacking;
+    }
+    const litMap = await texture(part.lit?.texture ?? null, true);
+    if (part.lit && litMap) {
+      // What the surface gives off by itself, at the luminance the object states.
+      material.emissiveMap = litMap;
+      material.emissive.set(0xffffff);
+      material.emissiveIntensity = nitsInScene(part.lit.nits) * (part.lit.level ?? 1);
+      if (part.lit.level === null) patches.push(NIGHT_TEXTURE_BY_HOUR);
     }
     if (roomReflections) patches.push(ROOM_REFLECTIONS);
     patchShader(material, patches);

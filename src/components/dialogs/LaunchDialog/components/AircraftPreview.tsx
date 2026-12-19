@@ -23,6 +23,7 @@ import { useLaunchStore } from '@/stores/launchStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { Livery } from '@/types/aircraft';
 import { Aircraft3DPreview } from './aircraft3d/Aircraft3DPreview';
+import { usePreview3DPreload } from './aircraft3d/usePreview3DPreload';
 import {
   LIVERY_GAP,
   LIVERY_PADDING,
@@ -135,6 +136,12 @@ export function AircraftPreview() {
   const rawIndex = selectedAircraft?.liveries.findIndex((l) => l.name === selectedLivery) ?? -1;
   const currentIndex = rawIndex >= 0 ? rawIndex : 0;
   const currentLivery = selectedAircraft?.liveries[currentIndex];
+  usePreview3DPreload(
+    selectedAircraft?.path ?? null,
+    currentLivery?.name ?? '',
+    canShow3d && Boolean(currentLivery),
+    show3d
+  );
 
   // Navigation handlers
   const goToPrevious = () => {
