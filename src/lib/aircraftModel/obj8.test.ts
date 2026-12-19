@@ -28,6 +28,21 @@ const corners = (positions: Float32Array | undefined) =>
   );
 
 describe('parseObj8', () => {
+  it('gives a corner with no normal the facing of its triangle', () => {
+    // X-Plane's hangar has three such corners; a normal of no length cannot be lit.
+    const model = parseObj8(obj(['TRIS 0 3']).replace('VT 1 0 0 0 1 0 1 0', 'VT 1 0 0 0 0 0 1 0'));
+    expect(corners(model.meshes[0]?.normals)).toEqual([
+      [0, 1, 0],
+      [0, 1, 0],
+      [0, 1, 0],
+    ]);
+    // app_hangar1_int1.obj: no normals and all three corners in one line, so no facing either.
+    const sliver = obj(['TRIS 0 3'])
+      .replace(/VT (\S+ \S+ \S+) 0 1 0/g, 'VT $1 0 0 0')
+      .replace('VT 0 0 1', 'VT 2 0 0');
+    expect(parseObj8(sliver).meshes).toEqual([]);
+  });
+
   it('reads the material lines of the header', () => {
     const { header } = parseObj8(
       obj(['TRIS 0 3'], ['TEXTURE_NORMAL 1.0 paint_NML.png', 'NORMAL_METALNESS', 'BLEND_GLASS'])
@@ -50,6 +65,43 @@ describe('parseObj8', () => {
     );
     expect(header.lit).toEqual({ file: 'flood_lights_1_LIT.png', nits: 1000 });
     expect(meshes[0]?.lightLevel).toBeNull();
+  });
+
+  it('blends by default, as X-Plane does, and cuts where the object says so', () => {
+    const blend = (body: string[], header: string[] = []) =>
+      parseObj8(obj(body, header)).meshes.map((mesh) => mesh.blend);
+    expect(blend(['TRIS 0 3'])).toEqual([{ cutoff: null, shadowCutoff: null }]);
+    // Most of X-Plane's buildings: app_hangar1_ext1.obj says GLOBAL_no_blend 0.5.
+    expect(blend(['TRIS 0 3'], ['GLOBAL_no_blend 0.4'])).toEqual([
+      { cutoff: 0.4, shadowCutoff: 0.4 },
+    ]);
+    expect(blend(['TRIS 0 3'], ['GLOBAL_shadow_blend 0.5'])).toEqual([
+      { cutoff: null, shadowCutoff: 0.5 },
+    ]);
+    expect(
+      blend(
+        [
+          'ATTR_blend',
+          'TRIS 0 3',
+          'ATTR_no_blend',
+          'TRIS 0 3',
+          'ATTR_shadow_blend 0.9',
+          'TRIS 0 3',
+        ],
+        ['GLOBAL_no_blend 0.4']
+      )
+    ).toEqual([
+      { cutoff: 0.5, shadowCutoff: 0.5 },
+      { cutoff: null, shadowCutoff: null },
+      { cutoff: null, shadowCutoff: 0.9 },
+    ]);
+  });
+
+  it('gives draped triangles the blending of their own NO_BLEND line', () => {
+    const { meshes } = parseObj8(
+      obj(['TRIS 0 3', 'ATTR_draped', 'TRIS 0 3'], ['GLOBAL_no_blend 0.4', 'NO_BLEND 0.5'])
+    );
+    expect(meshes.map((mesh) => mesh.blend.cutoff)).toEqual([0.4, 0.5]);
   });
 
   it('keeps apart the triangles whose night texture a dataref sets', () => {

@@ -28,6 +28,13 @@ export interface AircraftModelPart {
    */
   layer?: number;
   /**
+   * What becomes of the texture's alpha (X-Plane's blend modes). `cutoff` is the alpha under
+   * which a pixel is not drawn, null where the surface is blended and shows through by as much
+   * as its alpha leaves; `shadowCutoff` the alpha under which it casts no shadow, null where
+   * the object gives none. Left out by parts made here, which are cut at half.
+   */
+  blend?: { cutoff: number | null; shadowCutoff: number | null };
+  /**
    * The night texture, where the surface gives off light of its own and its luminance is known.
    * `level` is how far it is on, 0 to 1; null leaves that to the hour, full by night and off
    * by day.

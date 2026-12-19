@@ -236,6 +236,7 @@ export function addParts(
       glass: false,
       ...(mesh.draped ? drapedSurface : surface),
       layer: layerOf(mesh),
+      blend: mesh.blend,
       lit: lits[index],
     };
     model.parts.push(part);

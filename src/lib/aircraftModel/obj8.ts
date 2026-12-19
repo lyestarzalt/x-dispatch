@@ -42,6 +42,23 @@ export interface Obj8Header extends Obj8Surface {
 }
 
 /**
+ * What becomes of a texture's alpha. X-Plane blends unless told otherwise: a pixel shows through
+ * by as much as its alpha leaves. `GLOBAL_no_blend` and `ATTR_no_blend` cut instead, every pixel
+ * either there or not, at the alpha given (a half when none is). The `shadow_blend` pair blends
+ * the picture and cuts the shadow.
+ */
+export interface Obj8Blend {
+  /** The alpha under which a pixel is not drawn; null where the surface is blended. */
+  cutoff: number | null;
+  /** The alpha under which a pixel casts no shadow; null where the object gives none. */
+  shadowCutoff: number | null;
+}
+
+const BLENDED: Obj8Blend = { cutoff: null, shadowCutoff: null };
+/** The cutoff of an `ATTR_no_blend` line that gives none. */
+const HALF_ALPHA = 0.5;
+
+/**
  * `ATTR_light_level`: how bright the night texture is on these triangles, in place of X-Plane's
  * own choice (full by night, none by day). `ratio` is where the dataref stands between the two
  * values given, 0 to 1, in the pose this reader reads (see `POWERED`); `nits` the luminance at 1,
@@ -68,6 +85,7 @@ export interface Obj8Mesh {
   polygonOffset: number;
   /** Null where X-Plane itself decides how bright the night texture is. */
   lightLevel: Obj8LightLevel | null;
+  blend: Obj8Blend;
   /**
    * The corners that ride on a landing gear's strut (its wheel and lower leg), as ranges of
    * corner numbers, each with X-Plane's number for the gear.
@@ -210,12 +228,6 @@ export const OBJ8_LEFT_OUT: Record<string, string> = {
   GLOBAL_specular: 'not drawn: gloss is always read at full strength, as X-Plane 12 objects set it',
   SPECULAR: 'not drawn: the same for draped triangles',
   ATTR_shiny_rat: 'not drawn: gloss is always read at full strength',
-  GLOBAL_no_blend: 'not drawn: every surface but glass is cut at half alpha',
-  NO_BLEND: 'not drawn: every surface but glass is cut at half alpha',
-  ATTR_no_blend: 'not drawn: every surface but glass is cut at half alpha',
-  ATTR_blend: 'not drawn: every surface but glass is cut at half alpha',
-  GLOBAL_shadow_blend: 'not drawn: every surface but glass is cut at half alpha',
-  ATTR_shadow_blend: 'not drawn: every surface but glass is cut at half alpha',
   GLOBAL_tint: 'not drawn: variation between copies of one object',
   GLOBAL_no_shadow: 'not drawn: every object casts a shadow',
   ATTR_shadow: 'not drawn: every object casts a shadow',
@@ -300,6 +312,7 @@ interface Draw {
   draped: boolean;
   polygonOffset: number;
   lightLevel: Obj8LightLevel | null;
+  blend: Obj8Blend;
   /** The gear whose strut this draw rides on, if any. */
   gear: number | null;
 }
@@ -322,6 +335,18 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
   let litFile: string | null = null;
   let litNits: number | null = null;
   let lightLevel: Obj8LightLevel | null = null;
+  // The blending the object starts in, the one in force, and the draped triangles' own.
+  let globalBlend: Obj8Blend = BLENDED;
+  let blend: Obj8Blend | null = null;
+  let drapedBlend: Obj8Blend = BLENDED;
+  const ratio = (word: string | undefined): number => {
+    const given = Number(word);
+    return word !== undefined && Number.isFinite(given) ? given : HALF_ALPHA;
+  };
+  const cut = (word: string | undefined): Obj8Blend => {
+    const at = ratio(word);
+    return { cutoff: at, shadowCutoff: at };
+  };
   // What the texture lines say, put together once the whole file is read: `NORMAL_METALNESS`
   // may come before or after the texture it speaks of.
   const named = {
@@ -451,6 +476,25 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
       }
       case 'ATTR_light_level_reset':
         lightLevel = null;
+        break;
+      case 'GLOBAL_no_blend':
+        globalBlend = cut(t[1]);
+        break;
+      case 'GLOBAL_shadow_blend':
+        globalBlend = { cutoff: null, shadowCutoff: ratio(t[1]) };
+        break;
+      // The draped triangles' own, among the standard shader's lines.
+      case 'NO_BLEND':
+        drapedBlend = cut(t[1]);
+        break;
+      case 'ATTR_no_blend':
+        blend = cut(t[1]);
+        break;
+      case 'ATTR_blend':
+        blend = BLENDED;
+        break;
+      case 'ATTR_shadow_blend':
+        blend = { cutoff: null, shadowCutoff: ratio(t[1]) };
         break;
       case 'TEXTURE_DRAPED':
         named.drapedTexture = t.slice(1).join(' ') || null;
@@ -600,6 +644,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         draped = false;
         polygonOffset = 0;
         lightLevel = null;
+        blend = null;
         break;
       case 'ATTR_draped':
         draped = true;
@@ -620,6 +665,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
             draped,
             polygonOffset: draped ? 0 : polygonOffset,
             lightLevel,
+            blend: draped ? drapedBlend : (blend ?? globalBlend),
             gear: top.gear,
           });
         }
@@ -672,9 +718,12 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
   const meshes: Obj8Mesh[] = [];
   const offsets = [...new Set(draws.map((draw) => draw.polygonOffset))].sort((a, b) => a - b);
   // Every level at which the night texture is off is one and the same: unlit.
-  const levelKey = (level: Obj8LightLevel | null): string =>
+  const lightKey = (level: Obj8LightLevel | null): string =>
     level === null ? '' : level.ratio === 0 ? 'off' : `${level.ratio}|${level.nits}`;
-  const levels = [...new Set(draws.map((draw) => levelKey(draw.lightLevel)))].sort();
+  // The night texture's level and the blending together: what the surface is drawn with.
+  const levelKey = (draw: Draw): string =>
+    `${lightKey(draw.lightLevel)}/${draw.blend.cutoff ?? 'blend'}/${draw.blend.shadowCutoff ?? ''}`;
+  const levels = [...new Set(draws.map(levelKey))].sort();
   for (const isDraped of [false, true]) {
     for (const offset of offsets) {
       for (const level of levels) {
@@ -683,7 +732,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
             (draw) =>
               draw.draped === isDraped &&
               draw.polygonOffset === offset &&
-              levelKey(draw.lightLevel) === level &&
+              levelKey(draw) === level &&
               draw.doubleSided === doubleSided
           );
           const mesh = bake(vt, idx, mine);
@@ -694,6 +743,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
             draped: isDraped,
             polygonOffset: offset,
             lightLevel: mine[0]?.lightLevel ?? null,
+            blend: mine[0]?.blend ?? BLENDED,
           });
         }
       }
@@ -713,6 +763,36 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
  * Checked against the stored normals: 39,710 of the Cessna 172's 39,721 faces agree once swapped.
  */
 const CORNER_ORDER = [0, 2, 1] as const;
+
+const edgeA = new Vector3();
+const edgeB = new Vector3();
+/**
+ * Gives each corner of the triangle starting at `first` that has no normal (a `VT` line of
+ * `0 0 0`, as three corners of X-Plane's hangar have) the facing of the triangle itself. A
+ * normal of no length cannot be lit: it comes out of the shader as a pixel that is not a number.
+ * Answers false for a triangle that has no facing either, its corners being in one line (the
+ * hangar's own case): it covers no area, and is left out.
+ */
+function faceNormals(positions: Float32Array, normals: Float32Array, first: number): boolean {
+  const at = first * 3;
+  const corner = (k: number) => at + k * 3;
+  const bare = [0, 1, 2].filter((k) => {
+    const n = corner(k);
+    const [x = 0, y = 0, z = 0] = normals.subarray(n, n + 3);
+    // Not "equal to nothing": a normal turned by a matrix that flattens it is not a number.
+    return !(x * x + y * y + z * z > 0);
+  });
+  if (bare.length === 0) return true;
+  const point = (k: number, into: Vector3) => into.fromArray(positions, corner(k));
+  const origin = point(0, new Vector3());
+  point(1, edgeA).sub(origin);
+  point(2, edgeB).sub(origin);
+  // Counter-clockwise from the front, the order the corners are written in.
+  const facing = edgeA.cross(edgeB).normalize();
+  if (!(facing.lengthSq() > 0)) return false;
+  for (const k of bare) facing.toArray(normals, corner(k));
+  return true;
+}
 
 function bake(
   vt: number[],
@@ -745,8 +825,15 @@ function bake(
         uvs.set([vt[v + 6] ?? 0, vt[v + 7] ?? 0], out * 2);
         out++;
       }
+      if (!faceNormals(positions, normals, out - 3)) out -= 3;
     }
     if (draw.gear !== null && out > start) gearRanges.push({ gear: draw.gear, start, end: out });
   }
-  return { positions, normals, uvs, gearRanges };
+  if (out === 0) return null;
+  return {
+    positions: positions.slice(0, out * 3),
+    normals: normals.slice(0, out * 3),
+    uvs: uvs.slice(0, out * 2),
+    gearRanges,
+  };
 }

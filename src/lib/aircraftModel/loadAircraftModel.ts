@@ -189,6 +189,7 @@ export async function loadAircraftModel(
         glass,
         ...surface,
         layer: layerOf(mesh),
+        blend: mesh.blend,
         lit: glass ? undefined : await loadLit(header, mesh, objDir, loadTexture),
       });
     }
