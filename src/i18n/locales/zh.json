@@ -1832,6 +1832,8 @@
       },
       "traceStart": "开始追踪",
       "tracing": {
+        "gathering": "正在拍摄图片",
+        "gatherWait": "图片完成前视角将被锁定。",
         "building": "正在准备场景",
         "compiling": "正在准备显卡",
         "rendering": "正在计算光线",

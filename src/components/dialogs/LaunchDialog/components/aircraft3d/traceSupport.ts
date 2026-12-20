@@ -2,7 +2,8 @@ import type { Milliseconds } from '@/types/units';
 
 /** What a traced picture is busy with, and how far along it is (null while that is not known). */
 export interface TraceProgress {
-  stage: 'building' | 'compiling' | 'rendering' | 'denoising';
+  /** `gathering` is the quick picture's one stage: the frames of its still. */
+  stage: 'gathering' | 'building' | 'compiling' | 'rendering' | 'denoising';
   done: number | null;
 }
 

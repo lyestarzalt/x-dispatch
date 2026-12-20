@@ -1832,6 +1832,8 @@
       },
       "traceStart": "Oblicz obraz",
       "tracing": {
+        "gathering": "Wykonywanie obrazu",
+        "gatherWait": "Widok jest zablokowany, dopóki obraz nie będzie gotowy.",
         "building": "Przygotowywanie sceny",
         "compiling": "Przygotowywanie karty graficznej",
         "rendering": "Obliczanie światła",

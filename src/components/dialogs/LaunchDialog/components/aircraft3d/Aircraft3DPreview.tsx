@@ -64,6 +64,7 @@ import {
   outsideAir,
   visibility,
 } from './flightConditions';
+import { PICTURE_LONG_SIDE_PX, PICTURE_SIZES, type PictureSize } from './pixelBudget';
 import { createPreviewStats, medianFrameMs } from './previewStats';
 import {
   TRACE_LONG_SIDE_PX,
@@ -285,24 +286,33 @@ export function Aircraft3DPreview({
     goToOpening.current();
   }, [model, visitOpenedAt]);
 
-  // The view as a PNG, 4K on its long side, handed to the system's save dialog.
+  // The view as a PNG of the size chosen, handed to the system's save dialog.
   const [picture, setPicture] = useState<{
     request: number;
+    size: PictureSize;
     traced?: TraceChoice;
     calledOff?: AbortSignal;
   }>();
   const [takingPicture, setTakingPicture] = useState(false);
-  // A traced picture takes a while: how far along it is, and the means to call it off.
+  // A picture takes a while, a traced one a long while: how far along it is, and the means to
+  // call it off.
   const [tracing, setTracing] = useState<TraceProgress | null>(null);
   const callOff = useRef<AbortController | null>(null);
+  const pictureSize = useLaunchStore((state) => state.quickPictureSize);
+  const setPictureSize = useLaunchStore((state) => state.setQuickPictureSize);
+  const choosePictureSize = (size: string) => {
+    if (size) setPictureSize(size as PictureSize);
+  };
   const takePicture = (traced?: TraceChoice) => {
     setTakingPicture(true);
-    callOff.current = traced ? new AbortController() : null;
-    setTracing(traced ? { stage: 'building', done: null } : null);
+    const stop = new AbortController();
+    callOff.current = stop;
+    setTracing({ stage: traced ? 'building' : 'gathering', done: null });
     setPicture((last) => ({
       request: (last?.request ?? 0) + 1,
+      size: pictureSize,
       traced,
-      calledOff: callOff.current?.signal,
+      calledOff: stop.signal,
     }));
   };
   // A stage with nothing done yet has no figure to show; the tracing stage is timed from the
@@ -347,6 +357,11 @@ export function Aircraft3DPreview({
   };
   const chooseTraceQuality = (quality: string) => {
     if (quality) setTraceChoice({ quality: quality as TraceQuality });
+  };
+  // Which of the two pictures the panel is set up for.
+  const [pictureKind, setPictureKind] = useState<'quick' | 'traced'>('quick');
+  const choosePictureKind = (kind: string) => {
+    if (kind === 'quick' || kind === 'traced') setPictureKind(kind);
   };
   const takeQuick = () => {
     setPictureMenu(false);
@@ -575,17 +590,26 @@ export function Aircraft3DPreview({
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-72 space-y-3 p-3">
-                <Button variant="outline" size="sm" className="w-full" onClick={takeQuick}>
-                  <span className="truncate">{t('launcher.preview.pictureQuick')}</span>
-                </Button>
-                <div className="space-y-2">
-                  <p className="xp-section-heading truncate">
-                    {t('launcher.preview.pictureTraced')}
-                  </p>
-                  <div className="flex items-center gap-3">
-                    <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
-                      {t('launcher.preview.traceSize.label')}
-                    </span>
+                <ToggleGroup
+                  type="single"
+                  size="sm"
+                  variant="outline"
+                  className="w-full"
+                  value={pictureKind}
+                  onValueChange={choosePictureKind}
+                >
+                  <ToggleGroupItem value="quick" className="min-w-0 flex-1 text-xs">
+                    <span className="truncate">{t('launcher.preview.pictureQuick')}</span>
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="traced" className="min-w-0 flex-1 text-xs">
+                    <span className="truncate">{t('launcher.preview.pictureTraced')}</span>
+                  </ToggleGroupItem>
+                </ToggleGroup>
+                <div className="flex items-center gap-3">
+                  <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
+                    {t('launcher.preview.traceSize.label')}
+                  </span>
+                  {pictureKind === 'traced' ? (
                     <ToggleGroup
                       type="single"
                       size="sm"
@@ -599,40 +623,66 @@ export function Aircraft3DPreview({
                         </ToggleGroupItem>
                       ))}
                     </ToggleGroup>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
-                      {t('launcher.preview.traceQuality.label')}
-                    </span>
+                  ) : (
                     <ToggleGroup
                       type="single"
                       size="sm"
                       variant="outline"
-                      value={traceChoice.quality}
-                      onValueChange={chooseTraceQuality}
+                      value={pictureSize}
+                      onValueChange={choosePictureSize}
                     >
-                      {TRACE_QUALITIES.map((quality) => (
-                        <ToggleGroupItem key={quality} value={quality} className="text-xs">
-                          <span className="truncate">
-                            {t(`launcher.preview.traceQuality.${quality}`)}
-                          </span>
+                      {PICTURE_SIZES.map((size) => (
+                        <ToggleGroupItem key={size} value={size} className="font-mono text-xs">
+                          {PICTURE_LONG_SIDE_PX[size]}
                         </ToggleGroupItem>
                       ))}
                     </ToggleGroup>
-                  </div>
-                  <p className="text-muted-foreground line-clamp-2 text-xs">
-                    {traceWaitMs === null
-                      ? t('launcher.preview.traceWait.unknown')
-                      : traceWaitMs < 60_000
-                        ? t('launcher.preview.traceWait.underMinute')
-                        : t('launcher.preview.traceWait.minutes', {
-                            count: Math.round(traceWaitMs / 60_000),
-                          })}
-                  </p>
-                  <Button size="sm" className="w-full" onClick={takeTraced}>
-                    <span className="truncate">{t('launcher.preview.traceStart')}</span>
-                  </Button>
+                  )}
                 </div>
+                {pictureKind === 'traced' && (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
+                        {t('launcher.preview.traceQuality.label')}
+                      </span>
+                      <ToggleGroup
+                        type="single"
+                        size="sm"
+                        variant="outline"
+                        value={traceChoice.quality}
+                        onValueChange={chooseTraceQuality}
+                      >
+                        {TRACE_QUALITIES.map((quality) => (
+                          <ToggleGroupItem key={quality} value={quality} className="text-xs">
+                            <span className="truncate">
+                              {t(`launcher.preview.traceQuality.${quality}`)}
+                            </span>
+                          </ToggleGroupItem>
+                        ))}
+                      </ToggleGroup>
+                    </div>
+                    <p className="text-muted-foreground line-clamp-2 text-xs">
+                      {traceWaitMs === null
+                        ? t('launcher.preview.traceWait.unknown')
+                        : traceWaitMs < 60_000
+                          ? t('launcher.preview.traceWait.underMinute')
+                          : t('launcher.preview.traceWait.minutes', {
+                              count: Math.round(traceWaitMs / 60_000),
+                            })}
+                    </p>
+                  </>
+                )}
+                <Button
+                  size="sm"
+                  className="w-full"
+                  onClick={pictureKind === 'traced' ? takeTraced : takeQuick}
+                >
+                  <span className="truncate">
+                    {pictureKind === 'traced'
+                      ? t('launcher.preview.traceStart')
+                      : t('launcher.preview.savePicture')}
+                  </span>
+                </Button>
               </PopoverContent>
             </Popover>
           ) : (
@@ -671,7 +721,7 @@ export function Aircraft3DPreview({
           {walking ? t('launcher.preview.walkHint') : t('launcher.preview.hint')}
         </p>
       )}
-      {/* Over everything while a picture is traced: the view is not to be turned meanwhile. */}
+      {/* Over everything while a picture is taken: the view is not to be turned meanwhile. */}
       {tracing && (
         <div className="bg-background/60 absolute inset-0 z-10 flex items-center justify-center p-3 backdrop-blur-sm">
           <div
@@ -696,13 +746,15 @@ export function Aircraft3DPreview({
               value={traceShare ?? 100}
             />
             <p className="text-muted-foreground line-clamp-2 text-xs">
-              {traceLeftMs === null
-                ? t('launcher.preview.tracing.wait')
-                : traceLeftMs < 60_000
-                  ? t('launcher.preview.tracing.underMinute')
-                  : t('launcher.preview.tracing.minutesLeft', {
-                      count: Math.round(traceLeftMs / 60_000),
-                    })}
+              {tracing.stage === 'gathering'
+                ? t('launcher.preview.tracing.gatherWait')
+                : traceLeftMs === null
+                  ? t('launcher.preview.tracing.wait')
+                  : traceLeftMs < 60_000
+                    ? t('launcher.preview.tracing.underMinute')
+                    : t('launcher.preview.tracing.minutesLeft', {
+                        count: Math.round(traceLeftMs / 60_000),
+                      })}
             </p>
             <Button
               variant="outline"

@@ -1832,6 +1832,8 @@
       },
       "traceStart": "Trazar la imagen",
       "tracing": {
+        "gathering": "Tomando la imagen",
+        "gatherWait": "La vista queda bloqueada hasta que la imagen esté lista.",
         "building": "Preparando la escena",
         "compiling": "Preparando la tarjeta gráfica",
         "rendering": "Trazando la luz",

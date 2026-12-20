@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
+  DEFAULT_PICTURE_SIZE,
+  type PictureSize,
+} from '@/components/dialogs/LaunchDialog/components/aircraft3d/pixelBudget';
+import {
   DEFAULT_TRACE_CHOICE,
   type TraceChoice,
 } from '@/components/dialogs/LaunchDialog/components/aircraft3d/traceSupport';
@@ -75,6 +79,8 @@ interface LaunchState {
 
   /** The costly extras switched on in the 3D preview; none until asked for (persisted). */
   previewExtras: PreviewExtra[];
+  /** The size last asked of a quick picture (persisted). */
+  quickPictureSize: PictureSize;
   /** The size and quality last asked of a ray-traced picture (persisted). */
   tracedPicture: TraceChoice;
   /**
@@ -124,6 +130,7 @@ interface LaunchState {
   toggleFavorite: (path: string) => void;
   setLiveryThumbWidth: (width: number) => void;
   setPreviewExtra: (extra: PreviewExtra, on: boolean) => void;
+  setQuickPictureSize: (size: PictureSize) => void;
   setTracedPicture: (choice: Partial<TraceChoice>) => void;
   setTracePace: (raysPerMs: number) => void;
   setIsLaunching: (value: boolean) => void;
@@ -164,6 +171,7 @@ export const useLaunchStore = create<LaunchState>()(
       favorites: [],
       liveryThumbWidth: LIVERY_THUMB_WIDTH.default,
       previewExtras: [],
+      quickPictureSize: DEFAULT_PICTURE_SIZE,
       tracedPicture: DEFAULT_TRACE_CHOICE,
       tracePace: null,
       preview3dSeen: false,
@@ -431,6 +439,7 @@ export const useLaunchStore = create<LaunchState>()(
           ),
         })),
 
+      setQuickPictureSize: (size) => set({ quickPictureSize: size }),
       setTracedPicture: (choice) =>
         set((state) => ({ tracedPicture: { ...state.tracedPicture, ...choice } })),
       setTracePace: (raysPerMs) => {
@@ -453,6 +462,7 @@ export const useLaunchStore = create<LaunchState>()(
         favorites: state.favorites,
         liveryThumbWidth: state.liveryThumbWidth,
         previewExtras: state.previewExtras,
+        quickPictureSize: state.quickPictureSize,
         tracedPicture: state.tracedPicture,
         tracePace: state.tracePace,
         preview3dSeen: state.preview3dSeen,
@@ -623,9 +633,14 @@ export const useLaunchStore = create<LaunchState>()(
           state.tracePace = null;
         }
 
+        // v14 → v15: the size of a quick picture
+        if (version < 15) {
+          state.quickPictureSize = DEFAULT_PICTURE_SIZE;
+        }
+
         return state as unknown as LaunchState;
       },
-      version: 14,
+      version: 15,
     }
   )
 );

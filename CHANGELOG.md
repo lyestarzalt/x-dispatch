@@ -9,12 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Choose the size of a quick picture.** The camera button offers 1920, 2560 or 3840 pixels, and the picture shows its progress while it is taken.
 - **Choose the size and quality of a ray-traced picture.** The camera button offers three sizes and Draft, Standard or Best, and says how long your computer will take before you start.
 
 ### Changed
 
+- **A quick picture is now 2560 pixels wide instead of 3840 unless you pick 4K.** It is ready much sooner, most of all with depth of field on.
 - **A standard ray-traced picture now follows 256 rays per pixel instead of 128.** It is sharper and takes about twice as long.
 - **A ray-traced picture now shows the time left instead of a bar that sits empty.** A spinner runs while the scene and the graphics card are being prepared.
+
+### Fixed
+
+- **Pictures no longer hang outside the hangar at night.** The apron's flashing lamps kept restarting the picture, so it never finished.
 
 ## [2.27.0] - 2026-12-19
 

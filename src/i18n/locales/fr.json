@@ -1832,6 +1832,8 @@
       },
       "traceStart": "Calculer l'image",
       "tracing": {
+        "gathering": "Prise de l'image",
+        "gatherWait": "La vue est verrouillée jusqu'à ce que l'image soit prête.",
         "building": "Préparation de la scène",
         "compiling": "Préparation de la carte graphique",
         "rendering": "Calcul de la lumière",

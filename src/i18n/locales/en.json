@@ -1832,6 +1832,8 @@
       },
       "traceStart": "Trace the picture",
       "tracing": {
+        "gathering": "Taking the picture",
+        "gatherWait": "The view is locked until the picture is ready.",
         "building": "Preparing the scene",
         "compiling": "Preparing the graphics card",
         "rendering": "Tracing light",

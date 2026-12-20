@@ -54,7 +54,12 @@ import { flashAt } from './lampGlow';
 import { blurWidthPx, lensRadius, throughLens } from './lens';
 import { LENS_GLARE } from './metering';
 import { APRON_REACH, type OutsideAir, SCENERY_REACH } from './outdoors';
-import { pictureRatioFor, pixelRatioFor } from './pixelBudget';
+import {
+  DEFAULT_PICTURE_SIZE,
+  type PictureSize,
+  pictureRatioFor,
+  pixelRatioFor,
+} from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
 import { onDisc, withinPixel } from './sampling';
 import {
@@ -66,7 +71,7 @@ import {
   skyAt,
 } from './skyLook';
 import { StillFramePass, framesForBlur } from './stillFrame';
-import type { TraceChoice, TraceProgress } from './traceSupport';
+import { TRACE_LONG_SIDE_PX, type TraceChoice, type TraceProgress } from './traceSupport';
 import { tracePicture } from './tracedPicture';
 import { WhiteBalanceEffect } from './whiteBalance';
 
@@ -163,7 +168,7 @@ interface Aircraft3DViewProps {
   /** Called once the aircraft is on screen. */
   onReady?: () => void;
   /** A new `request` takes the view as a picture, 4K on its long side, once it has settled. */
-  picture?: { request: number; traced?: TraceChoice; calledOff?: AbortSignal };
+  picture?: { request: number; size: PictureSize; traced?: TraceChoice; calledOff?: AbortSignal };
   /** The picture as a PNG, or null when the canvas could not give one. */
   onPicture?: (png: Blob | null) => void;
   /** How far along a traced picture is (see `tracePicture`). */
@@ -330,14 +335,18 @@ function Scene({
     },
     [onPicture]
   );
+  const tracedDue = useRef(false);
+  const gatheredPercent = useRef(-1);
   useEffect(() => {
     pictureDue.current = takingPicture;
     owed.current = takingPicture;
+    tracedDue.current = takingPicture && Boolean(picture?.traced);
+    gatheredPercent.current = -1;
     // The canvas changes size for the picture and back, and neither draws a frame by itself:
     // the still is gathered afresh at the new size.
     sceneChanged();
     invalidate();
-  }, [takingPicture, sceneChanged, invalidate]);
+  }, [takingPicture, picture, sceneChanged, invalidate]);
   // Called off, the picture is given up at once, wherever it had got to: the still not yet
   // gathered, the tracer still being built, or half traced. The tracer stops when it next looks.
   useEffect(() => {
@@ -429,8 +438,13 @@ function Scene({
     }
     // A frame nobody here asked for means something in the scene changed: gather again.
     // Focused on the aircraft; on foot the eye has no one thing to focus on, so no lens.
+    // Nor before a traced picture: the tracer has no lens, and the many frames a blur takes
+    // to gather would only be thrown away.
     const eye =
-      lens.current.open && !lens.current.walking && camera instanceof ThreePerspectiveCamera
+      lens.current.open &&
+      !lens.current.walking &&
+      !tracedDue.current &&
+      camera instanceof ThreePerspectiveCamera
         ? camera
         : null;
     const focus: Meters = camera.position.distanceTo(focusOn.set(0, lens.current.targetY, 0));
@@ -472,6 +486,14 @@ function Scene({
       if (eye) throughLens(eye, ...onDisc(still.frames, lensRadius(eye.fov)), focus);
     }
     lampSampler.current?.(still.frames);
+    // A quick picture waits on these frames, and through a lens they are many: say how far.
+    if (pictureDue.current && !tracedDue.current) {
+      const percent = Math.floor(still.share * 100);
+      if (percent !== gatheredPercent.current) {
+        gatheredPercent.current = percent;
+        onPictureProgress?.({ stage: 'gathering', done: percent / 100 });
+      }
+    }
     awaited.current = true;
     invalidate();
   });
@@ -802,6 +824,7 @@ function Scene({
           wet={wetApron}
           air={air}
           frozen={resting}
+          held={takingPicture}
           onChanged={sceneChanged}
           lightChanged={lightChanged}
         />
@@ -892,8 +915,12 @@ export default function Aircraft3DView(props: Aircraft3DViewProps) {
     },
     [onPicture]
   );
+  // A traced picture is drawn by the tracer at its own size: the canvas only lends it the sky
+  // behind, so it is given that size and no more.
   const pixelRatio = takingPicture
-    ? pictureRatioFor(size.widthPx, size.heightPx)
+    ? picture?.traced
+      ? TRACE_LONG_SIDE_PX[picture.traced.size] / Math.max(1, size.widthPx, size.heightPx)
+      : pictureRatioFor(size.widthPx, size.heightPx, picture?.size ?? DEFAULT_PICTURE_SIZE)
     : pixelRatioFor(size.widthPx, size.heightPx, window.devicePixelRatio, highDetail);
   useEffect(() => {
     const element = frame.current;

@@ -1832,6 +1832,8 @@
       },
       "traceStart": "Trace the portrait",
       "tracing": {
+        "gathering": "Paintin' the portrait",
+        "gatherWait": "The view be locked till the portrait be ready.",
         "building": "Readyin' the scene",
         "compiling": "Readyin' the graphics card",
         "rendering": "Chasin' the light",

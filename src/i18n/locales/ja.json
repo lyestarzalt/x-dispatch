@@ -1832,6 +1832,8 @@
       },
       "traceStart": "画像をトレース",
       "tracing": {
+        "gathering": "画像を撮影中",
+        "gatherWait": "画像が完成するまで視点は固定されます。",
         "building": "シーンを準備中",
         "compiling": "グラフィックカードを準備中",
         "rendering": "光を計算中",
