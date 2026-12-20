@@ -1831,6 +1831,22 @@
         "minutes": "Environ {{count}} min sur cet ordinateur"
       },
       "traceStart": "Calculer l'image",
+      "expand": "Plein écran",
+      "collapse": "Quitter le plein écran",
+      "interior": "Cockpit et cabine",
+      "seat": "Cockpit",
+      "seatStop": "Quitter le cockpit",
+      "seatHint": "W A S D pour bouger, Q et E descendre et monter, glisser pour regarder, Maj pour aller vite, molette pour zoomer",
+      "parts": {
+        "label": "Parties mobiles",
+        "reset": "Réinitialiser",
+        "gear": "Train rentré",
+        "flaps": "Volets",
+        "slats": "Becs",
+        "speedbrakes": "Aérofreins",
+        "reversers": "Inverseurs de poussée",
+        "doors": "Portes"
+      },
       "tracing": {
         "gathering": "Prise de l'image",
         "gatherWait": "La vue est verrouillée jusqu'à ce que l'image soit prête.",

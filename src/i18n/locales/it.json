@@ -1831,6 +1831,22 @@
         "minutes": "Circa {{count}} min su questo computer"
       },
       "traceStart": "Calcola l'immagine",
+      "expand": "Schermo intero",
+      "collapse": "Esci da schermo intero",
+      "interior": "Cockpit e cabina",
+      "seat": "Cockpit",
+      "seatStop": "Esci dal cockpit",
+      "seatHint": "W A S D per muoverti, Q ed E giù e su, trascina per guardare, Maiusc per andare veloce, rotella per lo zoom",
+      "parts": {
+        "label": "Parti mobili",
+        "reset": "Ripristina",
+        "gear": "Carrello su",
+        "flaps": "Flap",
+        "slats": "Slat",
+        "speedbrakes": "Aerofreni",
+        "reversers": "Inversori di spinta",
+        "doors": "Porte"
+      },
       "tracing": {
         "gathering": "Scatto dell'immagine",
         "gatherWait": "La vista resta bloccata finché l'immagine non è pronta.",

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Move the gear, flaps, slats, speedbrakes, reversers and doors in the 3D preview.** Switch on Moving parts under Extras; the panel can be dragged out of the way.
+- **See the cockpit and cabin in the 3D preview.** Switch on Cockpit and cabin under Extras, and the windows become see-through.
+- **Sit in the cockpit in the 3D preview.** The Cockpit button puts you at the pilot's seat, and W A S D moves you through the cabin.
+- **Full-screen 3D preview.** A button at the top right of the view fills the window, and Escape goes back.
+
 ## [2.28.0] - 2026-12-20
 
 ### Added

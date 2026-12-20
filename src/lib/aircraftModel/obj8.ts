@@ -91,12 +91,55 @@ export interface Obj8Mesh {
    * corner numbers, each with X-Plane's number for the gear.
    */
   gearRanges: { gear: number; start: number; end: number }[];
+  /**
+   * The corners of each part that moves (see `Obj8Pose.moving`), as ranges of corner numbers
+   * with the part's place in `Obj8Model.parts`. They come after every corner that stays put.
+   */
+  partRanges: { part: number; start: number; end: number }[];
 }
 
 /** The pose asked of the parts that X-Plane moves. */
 export interface Obj8Pose {
   /** How far each landing gear's strut is pushed in, by X-Plane's gear number; 0 when left out. */
   strutCompression?: Meters[];
+  /** Values for datarefs by name, in place of the ones the pose has by itself (`restValue`). */
+  values?: Record<string, number>;
+  /**
+   * The datarefs whose animations are kept as animations: what they carry is read in the pose
+   * all the same, and listed as a part with the chain that moves it (`Obj8Model.parts`).
+   */
+  moving?: (dataref: string) => boolean;
+}
+
+/**
+ * One step of what carries a moving part, from the object down to the part: a transform that
+ * never changes, or one a dataref drives. `keys` pair a dataref value with a place or an angle
+ * in degrees; `held` keeps the first and last key beyond their values (a keyframe table), where
+ * the two-value forms run on past them. `loop` above 0 wraps the dataref by that much.
+ */
+export type Obj8Motion =
+  | { kind: 'fixed'; matrix: number[] }
+  | {
+      kind: 'move';
+      dataref: string;
+      keys: [number, [number, number, number]][];
+      held: boolean;
+      loop: number;
+    }
+  | {
+      kind: 'turn';
+      dataref: string;
+      axis: [number, number, number];
+      keys: [number, number][];
+      held: boolean;
+      loop: number;
+    };
+
+/** A part of the object that moves: what carries it, and where that put it in the pose read. */
+export interface Obj8MovingPart {
+  chain: Obj8Motion[];
+  /** The chain's transform in the pose read, 16 numbers column by column. */
+  rest: number[];
 }
 
 /**
@@ -114,6 +157,8 @@ export interface Obj8Light {
   params: string[];
   /** Those animations, for turning a direction the values give. */
   orientation: Matrix4;
+  /** The moving part that carries the light (its place in `Obj8Model.parts`), if one does. */
+  part: number | null;
   /**
    * Set for a light X-Plane keeps turning (an airport beacon's lamps): a point on the axis it
    * turns about and the axis, in the object's space.
@@ -127,6 +172,8 @@ const BEACON_TURNS = 'sim/graphics/animation/airport_beacon_rotation';
 export interface Obj8Model {
   header: Obj8Header;
   lights: Obj8Light[];
+  /** The parts that move, when the pose asks for them (`Obj8Pose.moving`); none otherwise. */
+  parts: Obj8MovingPart[];
   /**
    * One for each way of drawing the object uses: single or double sided, draped or not, and
    * each polygon offset.
@@ -315,6 +362,47 @@ interface Draw {
   blend: Obj8Blend;
   /** The gear whose strut this draw rides on, if any. */
   gear: number | null;
+  /** The moving part this draw belongs to, if any. */
+  part: number | null;
+}
+
+/** The value a dataref has in the pose this reader reads by itself: gear down, all else at 0. */
+export function restValue(dataref: string): number {
+  return GEAR_DOWN.test(dataref) ? 1 : 0;
+}
+
+/** A dataref's value as a looping animation reads it: the remainder, never negative. */
+function looped(value: number, loop: number): number {
+  return loop > 0 ? value - Math.floor(value / loop) * loop : value;
+}
+
+/** The transform one step of a chain gives with its dataref at `value`. */
+function motionMatrix(motion: Obj8Motion, valueOf: (dataref: string) => number): Matrix4 {
+  if (motion.kind === 'fixed') return new Matrix4().fromArray(motion.matrix);
+  const x = looped(valueOf(motion.dataref), motion.loop);
+  if (motion.kind === 'move') {
+    const [first, last] = [motion.keys[0], motion.keys[motion.keys.length - 1]];
+    const at = motion.held
+      ? keyed(motion.keys, x)
+      : first && last
+        ? first[1].map((a, k) => interpolate(first[0], last[0], a, last[1][k] ?? a, x))
+        : null;
+    return new Matrix4().makeTranslation(at?.[0] ?? 0, at?.[1] ?? 0, at?.[2] ?? 0);
+  }
+  const [first, last] = [motion.keys[0], motion.keys[motion.keys.length - 1]];
+  const angle = motion.held
+    ? keyed(motion.keys, x)
+    : first && last
+      ? interpolate(first[0], last[0], first[1], last[1], x)
+      : null;
+  return axisRotation(...motion.axis, angle ?? 0);
+}
+
+/** Where a chain carries its part with the datarefs at the values given. */
+export function chainMatrix(chain: Obj8Motion[], valueOf: (dataref: string) => number): Matrix4 {
+  const matrix = new Matrix4();
+  for (const motion of chain) matrix.multiply(motionMatrix(motion, valueOf));
+  return matrix;
 }
 
 function axisRotation(x: number, y: number, z: number, degrees: number): Matrix4 {
@@ -369,26 +457,64 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
   const draws: Draw[] = [];
   const lights: Obj8Light[] = [];
   const gearTravel: Meters[] = [];
+  const parts: Obj8MovingPart[] = [];
   let top: {
     m: Matrix4;
     visible: boolean;
     lit: boolean;
     gear: number | null;
     spin: Obj8Light['spin'];
+    /** What carries this group as far as its last moving step, and `m` right after that step. */
+    chain: Obj8Motion[];
+    atMoving: Matrix4 | null;
+    /** The transforms that never change, since the last moving step. */
+    since: Matrix4;
+    part: number | null;
   } = {
     m: new Matrix4(),
     visible: true,
     lit: true,
     gear: null,
     spin: null,
+    chain: [],
+    atMoving: null,
+    since: new Matrix4(),
+    part: null,
+  };
+  /** A transform that stays as read. */
+  const fixed = (matrix: Matrix4): void => {
+    top.m.multiply(matrix);
+    if (pose.moving) top.since.multiply(matrix);
+  };
+  /** A transform a dataref drives: kept as a step of the chain when the pose asks for it. */
+  const driven = (motion: Exclude<Obj8Motion, { kind: 'fixed' }>, atRest: Matrix4): void => {
+    const [first, last] = [motion.keys[0], motion.keys[motion.keys.length - 1]];
+    if (!pose.moving?.(motion.dataref) || !first || !last || first[0] === last[0]) {
+      return fixed(atRest);
+    }
+    top.chain = [...top.chain, { kind: 'fixed', matrix: top.since.toArray() }, motion];
+    top.since = new Matrix4();
+    top.m.multiply(atRest);
+    top.atMoving = top.m.clone();
+    top.part = null;
+  };
+  /** The moving part the group now being read belongs to, listed when first asked for. */
+  const partNow = (): number | null => {
+    if (!top.atMoving) return null;
+    if (top.part === null) {
+      top.part = parts.push({ chain: top.chain, rest: top.atMoving.toArray() }) - 1;
+    }
+    return top.part;
   };
   // An object may hold the same thing several times over, each for a range of distance
   // (`ATTR_LOD`). Only the nearest is read, which X-Plane has start at 0.
   let nearest = true;
   /** The value a dataref has in this pose; an animation on a strut marks what it moves. */
   const datarefValue = (name: string | undefined, most = 0): number => {
+    const given = name === undefined ? undefined : pose.values?.[name];
+    if (given !== undefined) return given;
     const gear = strutGear(name);
-    if (gear === null) return GEAR_DOWN.test(name ?? '') ? 1 : 0;
+    if (gear === null) return restValue(name ?? '');
     top.gear = gear;
     if (most > (gearTravel[gear] ?? 0)) gearTravel[gear] = most;
     return pose.strutCompression?.[gear] ?? 0;
@@ -406,12 +532,9 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
     const found = /^\s*ANIM_keyframe_loop\s+(\S+)/.exec(text.slice(from, from + 80));
     return found ? Number(found[1]) || 0 : 0;
   };
-  /** A dataref's value as a looping animation reads it: the remainder, never negative. */
-  const looped = (value: number, loop: number): number =>
-    loop > 0 ? value - Math.floor(value / loop) * loop : value;
   let rotation: { axis: [number, number, number]; dref?: string; keys: [number, number][] } | null =
     null;
-  let translation: { dref?: string; keys: [number, number[]][] } | null = null;
+  let translation: { dref?: string; keys: [number, [number, number, number]][] } | null = null;
 
   let lineStart = 0;
   while (lineStart < text.length) {
@@ -524,6 +647,10 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
           lit: top.lit,
           gear: top.gear,
           spin: top.spin,
+          chain: top.chain,
+          atMoving: top.atMoving,
+          since: top.since.clone(),
+          part: top.part,
         };
         stack.push(top);
         break;
@@ -543,32 +670,40 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         // Read ahead by the animation it follows (see `loopAhead`).
         break;
       case 'ANIM_trans': {
-        const x = looped(datarefValue(t[9], Math.max(n(7), n(8)) || 0), loopAhead(lineStart));
-        top.m.multiply(
-          new Matrix4().makeTranslation(
-            interpolate(n(7), n(8), n(1), n(4), x),
-            interpolate(n(7), n(8), n(2), n(5), x),
-            interpolate(n(7), n(8), n(3), n(6), x)
-          )
+        const loop = loopAhead(lineStart);
+        const x = looped(datarefValue(t[9], Math.max(n(7), n(8)) || 0), loop);
+        const atRest = new Matrix4().makeTranslation(
+          interpolate(n(7), n(8), n(1), n(4), x),
+          interpolate(n(7), n(8), n(2), n(5), x),
+          interpolate(n(7), n(8), n(3), n(6), x)
+        );
+        const keys: [number, [number, number, number]][] = [
+          [n(7), [n(1), n(2), n(3)]],
+          [n(8), [n(4), n(5), n(6)]],
+        ];
+        driven({ kind: 'move', dataref: t[9] ?? '', keys, held: false, loop }, atRest);
+        break;
+      }
+      case 'ANIM_rotate': {
+        const loop = loopAhead(lineStart);
+        const x = looped(datarefValue(t[8], Math.max(n(6), n(7)) || 0), loop);
+        const atRest = axisRotation(n(1), n(2), n(3), interpolate(n(6), n(7), n(4), n(5), x));
+        driven(
+          {
+            kind: 'turn',
+            dataref: t[8] ?? '',
+            axis: [n(1), n(2), n(3)],
+            keys: [
+              [n(6), n(4)],
+              [n(7), n(5)],
+            ],
+            held: false,
+            loop,
+          },
+          atRest
         );
         break;
       }
-      case 'ANIM_rotate':
-        top.m.multiply(
-          axisRotation(
-            n(1),
-            n(2),
-            n(3),
-            interpolate(
-              n(6),
-              n(7),
-              n(4),
-              n(5),
-              looped(datarefValue(t[8], Math.max(n(6), n(7)) || 0), loopAhead(lineStart))
-            )
-          )
-        );
-        break;
       case 'ANIM_rotate_begin':
         rotation = { axis: [n(1), n(2), n(3)], dref: t[4], keys: [] };
         break;
@@ -582,11 +717,24 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
           top.spin = { pivot: [pivot.x, pivot.y, pivot.z], axis: [axis.x, axis.y, axis.z] };
         }
         if (rotation) {
+          const loop = loopAhead(lineStart);
           const angle = keyed(
             rotation.keys,
-            looped(datarefValue(rotation.dref, mostKeyed(rotation.keys)), loopAhead(lineStart))
+            looped(datarefValue(rotation.dref, mostKeyed(rotation.keys)), loop)
           );
-          if (angle !== null) top.m.multiply(axisRotation(...rotation.axis, angle));
+          if (angle !== null) {
+            driven(
+              {
+                kind: 'turn',
+                dataref: rotation.dref ?? '',
+                axis: rotation.axis,
+                keys: rotation.keys,
+                held: true,
+                loop,
+              },
+              axisRotation(...rotation.axis, angle)
+            );
+          }
         }
         rotation = null;
         break;
@@ -599,14 +747,23 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         break;
       case 'ANIM_trans_end': {
         if (translation) {
+          const loop = loopAhead(lineStart);
           const p = keyed(
             translation.keys,
-            looped(
-              datarefValue(translation.dref, mostKeyed(translation.keys)),
-              loopAhead(lineStart)
-            )
+            looped(datarefValue(translation.dref, mostKeyed(translation.keys)), loop)
           );
-          if (p) top.m.multiply(new Matrix4().makeTranslation(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0));
+          if (p) {
+            driven(
+              {
+                kind: 'move',
+                dataref: translation.dref ?? '',
+                keys: translation.keys,
+                held: true,
+                loop,
+              },
+              new Matrix4().makeTranslation(p[0] ?? 0, p[1] ?? 0, p[2] ?? 0)
+            );
+          }
         }
         translation = null;
         break;
@@ -632,6 +789,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
             position: [at.x, at.y, at.z],
             params: t.slice(5),
             orientation: top.m.clone(),
+            part: partNow(),
             spin: top.spin,
           });
         }
@@ -667,6 +825,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
             lightLevel,
             blend: draped ? drapedBlend : (blend ?? globalBlend),
             gear: top.gear,
+            part: partNow(),
           });
         }
         break;
@@ -753,6 +912,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
     header,
     meshes,
     lights,
+    parts,
     gearTravel: Array.from(gearTravel, (most) => most ?? 0),
     unread: [...unread],
   };
@@ -798,7 +958,11 @@ function bake(
   vt: number[],
   idx: number[],
   mine: Draw[]
-): Pick<Obj8Mesh, 'positions' | 'normals' | 'uvs' | 'gearRanges'> | null {
+): Pick<Obj8Mesh, 'positions' | 'normals' | 'uvs' | 'gearRanges' | 'partRanges'> | null {
+  // What moves comes after all that stays put, part by part; nothing is reordered otherwise.
+  if (mine.some((draw) => draw.part !== null)) {
+    mine = [...mine].sort((a, b) => (a.part ?? -1) - (b.part ?? -1));
+  }
   const corners = mine.reduce((sum, d) => sum + d.count - (d.count % 3), 0);
   if (corners === 0) return null;
   const positions = new Float32Array(corners * 3);
@@ -808,6 +972,7 @@ function bake(
   const normal = new Vector3();
   const normalMatrix = new Matrix3();
   const gearRanges: Obj8Mesh['gearRanges'] = [];
+  const partRanges: Obj8Mesh['partRanges'] = [];
   let out = 0;
   for (const draw of mine) {
     const start = out;
@@ -828,6 +993,11 @@ function bake(
       if (!faceNormals(positions, normals, out - 3)) out -= 3;
     }
     if (draw.gear !== null && out > start) gearRanges.push({ gear: draw.gear, start, end: out });
+    if (draw.part !== null && out > start) {
+      const last = partRanges[partRanges.length - 1];
+      if (last?.part === draw.part && last.end === start) last.end = out;
+      else partRanges.push({ part: draw.part, start, end: out });
+    }
   }
   if (out === 0) return null;
   return {
@@ -835,5 +1005,6 @@ function bake(
     normals: normals.slice(0, out * 3),
     uvs: uvs.slice(0, out * 2),
     gearRanges,
+    partRanges,
   };
 }

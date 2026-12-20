@@ -1831,6 +1831,22 @@
         "minutes": "About {{count}} min on this machine"
       },
       "traceStart": "Trace the portrait",
+      "expand": "Full sail view",
+      "collapse": "Back to the small view",
+      "interior": "Helm an' cabin",
+      "seat": "The helm",
+      "seatStop": "Leave the helm",
+      "seatHint": "W A S D to move, Q an' E down an' up, drag to look about, Shift to hurry, scroll to spyglass",
+      "parts": {
+        "label": "Movin' parts",
+        "reset": "Reset",
+        "gear": "Wheels up",
+        "flaps": "Flaps",
+        "slats": "Slats",
+        "speedbrakes": "Speedbrakes",
+        "reversers": "Thrust reversers",
+        "doors": "Hatches"
+      },
       "tracing": {
         "gathering": "Paintin' the portrait",
         "gatherWait": "The view be locked till the portrait be ready.",

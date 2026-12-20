@@ -447,6 +447,13 @@ export function isExteriorAcfObject(object: AcfObject): boolean {
   );
 }
 
+/** The cockpit and cabin of an intact aircraft: what `isExteriorAcfObject` leaves out. */
+export function isInteriorAcfObject(object: AcfObject): boolean {
+  return (
+    (object.flags & OBJECT_FLAG_INTERIOR) !== 0 && (object.flags & OBJECT_FLAG_BROKEN_ONLY) === 0
+  );
+}
+
 /** Window glass. Most aircraft say so here only: their OBJ has no `BLEND_GLASS` line. */
 export function isGlassAcfObject(object: AcfObject): boolean {
   return (object.flags & OBJECT_FLAG_GLASS) !== 0;

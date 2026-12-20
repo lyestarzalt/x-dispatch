@@ -41,6 +41,9 @@ const KEYS = {
   right: ['KeyD', 'ArrowRight'],
   brisk: ['ShiftLeft', 'ShiftRight'],
   crouch: ['KeyC', 'ControlLeft'],
+  // Seated only: the head goes up and down as well.
+  up: ['KeyE'],
+  down: ['KeyQ'],
 };
 /** Lights the hand torch or puts it out. */
 const TORCH_KEY = 'KeyF';
@@ -93,6 +96,12 @@ interface WalkAroundProps {
   onOutside?: (outside: boolean) => void;
   /** Called when the walker presses the key of the hand torch. */
   onTorch?: () => void;
+  /**
+   * The camera is the pilot's head instead of a person on the floor: it starts at this eye point
+   * facing `heading`, moves freely with the keys as X-Plane's inside view does, with nothing in
+   * its way, and stays within `reach` of where it began.
+   */
+  seat?: { eye: [Meters, Meters, Meters]; heading: Radians; reach: Meters };
   /** The walker stands still and the keys do nothing, as while a picture is being traced. */
   locked?: boolean;
 }
@@ -110,6 +119,7 @@ export function WalkAround({
   onMoved,
   onOutside,
   onTorch,
+  seat,
   locked = false,
 }: WalkAroundProps) {
   const getState = useThree((state) => state.get);
@@ -172,13 +182,13 @@ export function WalkAround({
     );
     const turnedBefore = camera.rotation.order;
     if (camera instanceof PerspectiveCamera) started.current = camera.fov;
-    Object.assign(walker.current, {
-      ...place,
-      heading: Math.atan2(place.x, place.z),
-      pitch: 0,
-      eye: WALKER.eyeHeight,
-      turned: true,
-    });
+    Object.assign(
+      walker.current,
+      seat
+        ? { x: seat.eye[0], z: seat.eye[2], eye: seat.eye[1], heading: seat.heading }
+        : { ...place, heading: Math.atan2(place.x, place.z), eye: WALKER.eyeHeight },
+      { pitch: 0, turned: true }
+    );
     invalidate();
     return () => {
       if (camera instanceof PerspectiveCamera && camera.fov !== started.current) {
@@ -187,7 +197,7 @@ export function WalkAround({
       }
       camera.rotation.order = turnedBefore;
     };
-  }, [getState, space, halfWidth, halfDepth, invalidate]);
+  }, [getState, space, halfWidth, halfDepth, seat, invalidate]);
 
   useEffect(() => {
     const keys = held.current;
@@ -269,6 +279,30 @@ export function WalkAround({
     const ahead = Number(pressed(KEYS.ahead)) - Number(pressed(KEYS.back));
     const aside = Number(pressed(KEYS.right)) - Number(pressed(KEYS.left));
 
+    if (seat) {
+      // A head moved about the cabin: level with the keys, up and down with two more.
+      const [eyeX, eyeY, eyeZ] = seat.eye;
+      const rise = Number(pressed(KEYS.up)) - Number(pressed(KEYS.down));
+      const pace = pressed(KEYS.brisk) ? WALKER.briskPace : WALKER.pace;
+      const next = walkStep(
+        now,
+        now.heading,
+        ahead,
+        aside,
+        pace * deltaS,
+        (x, z) => Math.hypot(x - eyeX, z - eyeZ) > seat.reach
+      );
+      const eye = clamp(now.eye + rise * pace * deltaS, eyeY - seat.reach, eyeY + seat.reach);
+      const moved = next.x !== now.x || next.z !== now.z || eye !== now.eye;
+      if (!moved && !now.turned) return;
+      Object.assign(now, { x: next.x, z: next.z, eye, turned: false });
+      camera.rotation.order = YAW_FIRST;
+      camera.rotation.set(now.pitch, now.heading, 0);
+      camera.position.set(now.x, now.eye, now.z);
+      onMoved();
+      if (moved) invalidate();
+      return;
+    }
     // Bent double while asked to, and for as long as there is no room to stand back up.
     const crouched = pressed(KEYS.crouch) || space.blocked(now.x, now.z, WALKER.headroom);
     const headroom = crouched ? WALKER.crouchedHeadroom : WALKER.headroom;

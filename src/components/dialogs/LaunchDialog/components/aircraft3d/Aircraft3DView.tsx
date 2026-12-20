@@ -14,6 +14,11 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import {
+  CONTROLS_AT_REST,
+  type ControlShares,
+  type MovingControl,
+} from '@/lib/aircraftModel/movingParts';
 import { errorMessage } from '@/lib/utils/errors';
 import { toRadians } from '@/lib/utils/geomath/sphere';
 import logger from '@/lib/utils/loggerRenderer';
@@ -31,7 +36,7 @@ import { LibrarySky } from './LibrarySky';
 import { WalkAround } from './WalkAround';
 import { type HangarStanding, XPlaneHangar } from './XPlaneHangar';
 import { type BuiltLamps, LAMP_LAYER, buildAircraftLamps } from './aircraftLamps';
-import type { BuiltAircraft } from './buildAircraft';
+import { type BuiltAircraft, buildAircraft } from './buildAircraft';
 import {
   type CameraFrame,
   type CameraPose,
@@ -167,6 +172,14 @@ interface Aircraft3DViewProps {
   walking?: boolean;
   /** Called once the aircraft is on screen. */
   onReady?: () => void;
+  /** How far each of the aircraft's moving parts is out; as the aircraft rests when left out. */
+  controls?: ControlShares;
+  /** With `walking`: the camera is the pilot's head, at the eye point the aircraft states. */
+  seated?: boolean;
+  /** The cockpit and cabin, once read: drawn inside the aircraft, moved by the same controls. */
+  interior?: AircraftModel | null;
+  /** Called with the controls that move something on the aircraft, once it is built. */
+  onMovingControls?: (controls: MovingControl[]) => void;
   /** A new `request` takes the view as a picture, 4K on its long side, once it has settled. */
   picture?: { request: number; size: PictureSize; traced?: TraceChoice; calledOff?: AbortSignal };
   /** The picture as a PNG, or null when the canvas could not give one. */
@@ -211,6 +224,10 @@ function Scene({
   view,
   walking = false,
   onReady,
+  controls,
+  interior,
+  seated = false,
+  onMovingControls,
   picture,
   onPicture,
   onPictureProgress,
@@ -555,6 +572,17 @@ function Scene({
       lamps?.dispose();
     };
   }, [lamps, sceneChanged, invalidate]);
+  useEffect(() => {
+    if (aircraft) onMovingControls?.(aircraft.controls);
+  }, [aircraft, onMovingControls]);
+  // The moving parts go where their controls stand, and the lamps on them go along.
+  useEffect(() => {
+    if (!aircraft) return;
+    aircraft.pose(controls ?? CONTROLS_AT_REST);
+    lamps?.carry(aircraft.carriedBy);
+    sceneChanged();
+    invalidate();
+  }, [aircraft, lamps, controls, sceneChanged, invalidate]);
   // A frame at each moment a beacon or a strobe comes on or goes off.
   useEffect(() => {
     if (!lamps?.flashes) return;
@@ -569,6 +597,59 @@ function Scene({
   }, [lamps, invalidate]);
   // The aircraft with its lamps, as one thing to place and to keep out of the room's reflections.
   const parked = useMemo(() => new Group(), []);
+  // The cockpit and cabin join it once they are read (see `useAircraftInterior`).
+  const [inside, setInside] = useState<BuiltAircraft | null>(null);
+  useEffect(() => {
+    if (!interior) return;
+    let cancelled = false;
+    let built: BuiltAircraft | null = null;
+    // A cabin is shut in by its own walls: it does not mirror the hall round the aircraft, and
+    // its cloth and leather carry no coat of lacquer as the paint outside does.
+    void buildAircraft(interior, gl.capabilities.getMaxAnisotropy(), {
+      lacquer: false,
+      roomReflections: false,
+    }).then((result) => {
+      if (cancelled) {
+        result.dispose();
+        return;
+      }
+      built = result;
+      result.seeThroughGlass(true);
+      parked.add(result.object);
+      setInside(result);
+    });
+    return () => {
+      cancelled = true;
+      built?.object.removeFromParent();
+      built?.dispose();
+      setInside(null);
+      sceneChanged();
+      invalidate();
+    };
+  }, [interior, gl, parked, sceneChanged, invalidate]);
+  useEffect(() => {
+    aircraft?.seeThroughGlass(inside !== null);
+    sceneChanged();
+    invalidate();
+  }, [aircraft, inside, sceneChanged, invalidate]);
+  useEffect(() => {
+    if (!inside) return;
+    inside.pose(controls ?? CONTROLS_AT_REST);
+    sceneChanged();
+    invalidate();
+  }, [inside, controls, sceneChanged, invalidate]);
+  // The pilot's eye point in the hall, facing the nose, and the cabin's length to move about in.
+  const seat = useMemo(() => {
+    if (!seated || !aircraft || !model.pilotEye) return null;
+    parked.updateWorldMatrix(true, false);
+    const eye = parked.localToWorld(new Vector3(...model.pilotEye));
+    const nose = new Vector3(0, 0, -1).transformDirection(parked.matrixWorld);
+    return {
+      eye: eye.toArray(),
+      heading: Math.atan2(-nose.x, -nose.z),
+      reach: model.boundsMax[2] - model.boundsMin[2],
+    };
+  }, [seated, aircraft, model, parked]);
   useEffect(() => {
     if (!aircraft) return;
     parked.add(aircraft.object);
@@ -775,6 +856,7 @@ function Scene({
           onOutside={setWalkedOut}
           onTorch={toggleTorch}
           onMoved={sceneChanged}
+          seat={seat ?? undefined}
           locked={takingPicture && Boolean(picture?.traced)}
         />
       )}

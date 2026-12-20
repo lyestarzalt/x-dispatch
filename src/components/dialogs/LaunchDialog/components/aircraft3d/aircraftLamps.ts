@@ -4,12 +4,14 @@ import {
   Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  Matrix4,
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
   SpotLight,
   Uniform,
   Vector2,
+  Vector3,
 } from 'three';
 import type { AircraftLight } from '@/types/aircraftModel';
 import { type LampBeam, type LampCard, lampBeams, lampCards } from './lampGlow';
@@ -108,6 +110,11 @@ export interface BuiltLamps {
   flashes: boolean;
   /** Lights or darkens the beacons and the strobes. */
   setFlash: (beacon: boolean, strobe: boolean) => void;
+  /**
+   * Moves the lamps that ride on a moving part (a landing light on a gear leg) with it:
+   * `carriedBy` gives where a part now is from where it rests, null for one that is not there.
+   */
+  carry: (carriedBy: (part: number) => Matrix4 | null) => void;
   dispose: () => void;
 }
 
@@ -159,9 +166,11 @@ export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
     lens[i] = lamp.radius;
     flashSet[i] = FLASH_SET[lamp.kind] ?? 0;
   });
-  geometry.setAttribute('centre', new InstancedBufferAttribute(centre, 3));
+  const centres = new InstancedBufferAttribute(centre, 3);
+  const aims = new InstancedBufferAttribute(beam, 4);
+  geometry.setAttribute('centre', centres);
   geometry.setAttribute('intensity', new InstancedBufferAttribute(intensity, 3));
-  geometry.setAttribute('beam', new InstancedBufferAttribute(beam, 4));
+  geometry.setAttribute('beam', aims);
   geometry.setAttribute('edge', new InstancedBufferAttribute(edge, 2));
   geometry.setAttribute('lens', new InstancedBufferAttribute(lens, 1));
   geometry.setAttribute('flashSet', new InstancedBufferAttribute(flashSet, 1));
@@ -192,14 +201,42 @@ export function buildAircraftLamps(lights: AircraftLight[]): BuiltLamps | null {
   const object = new Group();
   object.add(discs);
 
-  const beams = lampBeams(lights).slice(0, MOST_BEAMS).map(beamOf);
+  const thrown = lampBeams(lights).slice(0, MOST_BEAMS);
+  const beams = thrown.map(beamOf);
   for (const spot of beams) object.add(spot, spot.target);
+  const at = new Vector3();
+  const along = new Vector3();
+  const carry: BuiltLamps['carry'] = (carriedBy) => {
+    cards.forEach((lamp, i) => {
+      const carried = lamp.part === undefined ? null : carriedBy(lamp.part);
+      if (!carried) return;
+      at.fromArray(lamp.position)
+        .applyMatrix4(carried)
+        .toArray(centre, i * 3);
+      if (lamp.direction)
+        along
+          .fromArray(lamp.direction)
+          .transformDirection(carried)
+          .toArray(beam, i * 4);
+    });
+    centres.needsUpdate = true;
+    aims.needsUpdate = true;
+    thrown.forEach((lamp, i) => {
+      const carried = lamp.part === undefined ? null : carriedBy(lamp.part);
+      const spot = beams[i];
+      if (!carried || !spot) return;
+      spot.position.fromArray(lamp.position).applyMatrix4(carried);
+      along.fromArray(lamp.direction).transformDirection(carried);
+      spot.target.position.copy(spot.position).add(along);
+    });
+  };
 
   return {
     object,
     beams,
     flashes: flashSet.some((set) => set > 0),
     setFlash: (beacon, strobe) => flashing.value.set(beacon ? 1 : 0, strobe ? 1 : 0),
+    carry,
     dispose: () => {
       geometry.dispose();
       card.dispose();

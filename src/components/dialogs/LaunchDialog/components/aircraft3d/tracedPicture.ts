@@ -1,4 +1,5 @@
 import {
+  BufferAttribute,
   BufferGeometry,
   type Camera,
   CubeCamera,
@@ -173,8 +174,24 @@ export function solidCopy(
       const source = object.geometry as BufferGeometry;
       const geometry = new BufferGeometry();
       geometry.setIndex(source.index);
+      // A moving part is a stretch of the corners its buffers hold (see `buildAircraft`): only
+      // that stretch is the part. The tracer reads whole buffers, so it is given the stretch.
+      const { start, count } = source.drawRange;
+      const whole = source.index !== null || !Number.isFinite(count);
       for (const [name, attribute] of Object.entries(source.attributes)) {
-        geometry.setAttribute(name, attribute);
+        const { itemSize } = attribute;
+        geometry.setAttribute(
+          name,
+          whole
+            ? attribute
+            : new BufferAttribute(
+                (attribute.array as Float32Array).subarray(
+                  start * itemSize,
+                  (start + count) * itemSize
+                ),
+                itemSize
+              )
+        );
       }
       for (const group of source.groups) {
         geometry.addGroup(group.start, group.count, group.materialIndex);

@@ -3182,7 +3182,7 @@ function registerIpcHandlers() {
 
   handle(
     'launcher:getAircraftModel',
-    async (_, acfPath: unknown, liveryName: unknown, fullTextures: unknown) => {
+    async (_, acfPath: unknown, liveryName: unknown, fullTextures: unknown, interior: unknown) => {
       if (typeof acfPath !== 'string' || typeof liveryName !== 'string') return null;
       const xplanePath = dataManager.getXPlanePath();
       if (!xplanePath) return null;
@@ -3202,10 +3202,11 @@ function registerIpcHandlers() {
           acfFile,
           liveryName,
           aircraftRoot,
-          fullTextures === true ? FULL_TEXTURE_PX : PREVIEW_TEXTURE_PX
+          fullTextures === true ? FULL_TEXTURE_PX : PREVIEW_TEXTURE_PX,
+          interior === true ? 'interior' : 'exterior'
         );
         logger.launcher.info(
-          `3D preview of ${path.basename(acfPath)}: ${model ? `${model.triangleCount} triangles, ${Object.keys(model.textures).length} textures` : 'no exterior objects'} in ${Date.now() - startedAt} ms`
+          `3D preview of ${path.basename(acfPath)}${interior === true ? ' (interior)' : ''}: ${model ? `${model.triangleCount} triangles, ${Object.keys(model.textures).length} textures` : 'no objects'} in ${Date.now() - startedAt} ms`
         );
         await logUnreadObjectDirectives();
         if (model) model.readMs = Date.now() - startedAt;

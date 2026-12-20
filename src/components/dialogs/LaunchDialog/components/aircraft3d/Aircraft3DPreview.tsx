@@ -10,16 +10,21 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Armchair,
   Camera,
   DoorClosed,
   DoorOpen,
   Footprints,
   Lightbulb,
   LightbulbOff,
+  Maximize2,
+  Minimize2,
   RotateCcw,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import tzlookup from 'tz-lookup';
+import { type WidgetPosition, useDragPosition } from '@/components/Map/hooks/useDragPosition';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -29,6 +34,12 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { usePageHide } from '@/hooks/usePageHide';
+import {
+  CONTROLS_AT_REST,
+  type ControlShares,
+  MOVING_CONTROLS,
+  type MovingControl,
+} from '@/lib/aircraftModel/movingParts';
 import { treeBeltAt } from '@/lib/aircraftModel/treeBelt';
 import {
   dialogTimeBucket,
@@ -44,7 +55,13 @@ import { errorMessage } from '@/lib/utils/errors';
 import { cn } from '@/lib/utils/helpers';
 import logger from '@/lib/utils/loggerRenderer';
 import { normalize360 } from '@/lib/utils/math';
-import { trackEvent, useAircraftModel, useApronScenery, useHangarScene } from '@/queries';
+import {
+  trackEvent,
+  useAircraftInterior,
+  useAircraftModel,
+  useApronScenery,
+  useHangarScene,
+} from '@/queries';
 import { useAppStore } from '@/stores/appStore';
 import { PREVIEW_EXTRAS, useLaunchStore } from '@/stores/launchStore';
 import type { Degrees, Milliseconds } from '@/types/units';
@@ -185,10 +202,26 @@ export function Aircraft3DPreview({
   const [lens, setLens] = useState<Degrees>();
   // On foot the camera is the pilot's own; leaving puts it back where the preview opens.
   const [walking, setWalking] = useState(false);
+  const [seated, setSeated] = useState(false);
+  // The cockpit and cabin are larger than the outside, so they are read only when asked for.
+  const [insideWanted, setInsideWanted] = useState(false);
   const toggleWalking = () => {
     visit.current.walked = true;
-    if (walking) lookFrom(opening);
+    if (walking || seated) lookFrom(opening);
+    setSeated(false);
     setWalking(!walking);
+  };
+  // Seated: the camera is the pilot's head, once the cockpit is there to sit in.
+  const toggleSeated = () => {
+    if (seated) lookFrom(opening);
+    else setInsideWanted(true);
+    setWalking(false);
+    setSeated(!seated);
+  };
+  // The cockpit cannot be sat in once it is no longer drawn.
+  const showInside = (shown: boolean) => {
+    if (!shown && seated) toggleSeated();
+    setInsideWanted(shown);
   };
   const toggleDoor = () => {
     // Shutting the door on a camera standing outside would leave it facing a wall.
@@ -298,6 +331,50 @@ export function Aircraft3DPreview({
   // call it off.
   const [tracing, setTracing] = useState<TraceProgress | null>(null);
   const callOff = useRef<AbortController | null>(null);
+  // How far each moving part of the aircraft is out; a new aircraft starts as it rests.
+  const [parts, setParts] = useState<ControlShares>(CONTROLS_AT_REST);
+  const [movingControls, setMovingControls] = useState<MovingControl[]>([]);
+  const [partsShown, setPartsShown] = useState(false);
+  const [partsPlace, setPartsPlace] = useState<WidgetPosition>(null);
+  const {
+    stripRef: partsCard,
+    position: partsAt,
+    handleMouseDown: dragParts,
+    handleDoubleClick: homeParts,
+  } = useDragPosition(partsPlace, setPartsPlace);
+  // The view over the whole window below the title bar, until asked back or Escape is pressed (which would
+  // otherwise close the dialog under it).
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    const back = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      setExpanded(false);
+    };
+    window.addEventListener('keydown', back, true);
+    return () => window.removeEventListener('keydown', back, true);
+  }, [expanded]);
+  const [partsOf, setPartsOf] = useState(model);
+  if (partsOf !== model) {
+    setPartsOf(model);
+    setParts(CONTROLS_AT_REST);
+    setMovingControls([]);
+    setInsideWanted(false);
+    setSeated(false);
+  }
+  // The cockpit and cabin are larger than the outside, so they are read only when asked for.
+  const { data: interior, isFetching: interiorLoading } = useAircraftInterior(
+    acfPath,
+    liveryName,
+    fullTextures,
+    insideWanted
+  );
+  const movePart = (control: MovingControl, out: number) =>
+    setParts((now) => ({ ...now, [control]: control === 'gear' ? 1 - out : out }));
+  const partsAtRest = MOVING_CONTROLS.every(
+    (control) => parts[control] === CONTROLS_AT_REST[control]
+  );
   const pictureSize = useLaunchStore((state) => state.quickPictureSize);
   const setPictureSize = useLaunchStore((state) => state.setQuickPictureSize);
   const choosePictureSize = (size: string) => {
@@ -431,7 +508,12 @@ export function Aircraft3DPreview({
     </div>
   );
   return (
-    <div ref={frame} className="relative h-full w-full">
+    <div
+      ref={frame}
+      className={cn(
+        expanded ? 'bg-background fixed inset-x-0 top-9 bottom-0 z-50' : 'relative h-full w-full'
+      )}
+    >
       {model && !hangarPending && (
         <SectionErrorBoundary name="aircraft-3d-preview">
           <Suspense fallback={loading}>
@@ -453,8 +535,12 @@ export function Aircraft3DPreview({
               wetApron={wetApron}
               air={air}
               view={view}
-              walking={walking}
+              walking={walking || seated}
+              seated={seated}
               onReady={onReady}
+              controls={parts}
+              interior={insideWanted ? interior : null}
+              onMovingControls={setMovingControls}
               picture={picture}
               onPicture={savePicture}
               onPictureProgress={noteTracing}
@@ -542,8 +628,80 @@ export function Aircraft3DPreview({
                   {t('launcher.preview.lensHint')}
                 </span>
               </div>
+              {movingControls.length > 0 && (
+                <label className="flex cursor-pointer items-center gap-3">
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {t('launcher.preview.parts.label')}
+                  </span>
+                  <Switch checked={partsShown} onCheckedChange={setPartsShown} />
+                </label>
+              )}
+              <label className="flex cursor-pointer items-center gap-3">
+                <span className="min-w-0 flex-1 truncate text-sm">
+                  {t('launcher.preview.interior')}
+                </span>
+                {interiorLoading && <Spinner className="size-3.5 shrink-0" />}
+                <Switch checked={insideWanted} onCheckedChange={showInside} />
+              </label>
             </PopoverContent>
           </Popover>
+        </div>
+      )}
+      {/* At the side and out of the aircraft's way: the parts are watched while they move. */}
+      {!busy && partsShown && movingControls.length > 0 && (
+        <div
+          ref={partsCard}
+          className={cn(
+            'bg-popover/80 border-border z-10 w-60 max-w-[calc(100%-1.5rem)] space-y-2 rounded-lg border p-3 backdrop-blur-sm',
+            partsAt ? 'fixed' : 'absolute top-3 left-3'
+          )}
+          style={partsAt ? { left: partsAt.x, top: partsAt.y } : undefined}
+        >
+          {/* Dragged by its heading only: a drag on a slider moves the part, not the card. */}
+          <div
+            className="flex cursor-grab items-center gap-2 select-none active:cursor-grabbing"
+            onMouseDown={dragParts}
+            onDoubleClick={homeParts}
+          >
+            <span className="xp-section-heading min-w-0 flex-1 truncate">
+              {t('launcher.preview.parts.label')}
+            </span>
+            <Button
+              variant="outline"
+              size="xs"
+              className="shrink-0"
+              disabled={partsAtRest}
+              onClick={() => setParts(CONTROLS_AT_REST)}
+            >
+              {t('launcher.preview.parts.reset')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="shrink-0"
+              aria-label={t('common.close')}
+              title={t('common.close')}
+              onClick={() => setPartsShown(false)}
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+          {movingControls.map((control) => (
+            <div key={control} className="flex items-center gap-3">
+              <span className="w-24 shrink-0 truncate text-xs">
+                {t(`launcher.preview.parts.${control}`)}
+              </span>
+              <Slider
+                className="min-w-0 flex-1"
+                min={0}
+                max={1}
+                step={0.01}
+                value={[control === 'gear' ? 1 - parts.gear : parts[control]]}
+                onValueChange={([out]) => movePart(control, out ?? 0)}
+                aria-label={t(`launcher.preview.parts.${control}`)}
+              />
+            </div>
+          ))}
         </div>
       )}
       {!busy && (
@@ -559,7 +717,21 @@ export function Aircraft3DPreview({
               {walking ? t('launcher.preview.walkStop') : t('launcher.preview.walk')}
             </span>
           </Button>
+          {model?.pilotEye && (
+            <Button
+              variant={seated ? 'default' : 'outline'}
+              size="xs"
+              className="min-w-0 backdrop-blur-sm"
+              onClick={toggleSeated}
+            >
+              <Armchair className="h-3.5 w-3.5" />
+              <span className="truncate">
+                {seated ? t('launcher.preview.seatStop') : t('launcher.preview.seat')}
+              </span>
+            </Button>
+          )}
           {!walking &&
+            !seated &&
             VIEW_BUTTONS.filter((preset) => preset !== 'outside' || hangar).map((preset) => (
               <Button
                 key={preset}
@@ -714,11 +886,29 @@ export function Aircraft3DPreview({
               <RotateCcw className="h-3.5 w-3.5" />
             </Button>
           )}
+          <Button
+            variant="outline"
+            size="icon-sm"
+            className="shrink-0 backdrop-blur-sm"
+            aria-label={t(expanded ? 'launcher.preview.collapse' : 'launcher.preview.expand')}
+            title={t(expanded ? 'launcher.preview.collapse' : 'launcher.preview.expand')}
+            onClick={() => setExpanded((on) => !on)}
+          >
+            {expanded ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
+          </Button>
         </div>
       )}
       {!busy && (
         <p className="text-muted-foreground pointer-events-none absolute bottom-12 left-3 max-w-[calc(100%-1.5rem)] truncate text-xs">
-          {walking ? t('launcher.preview.walkHint') : t('launcher.preview.hint')}
+          {seated
+            ? t('launcher.preview.seatHint')
+            : walking
+              ? t('launcher.preview.walkHint')
+              : t('launcher.preview.hint')}
         </p>
       )}
       {/* Over everything while a picture is taken: the view is not to be turned meanwhile. */}

@@ -1831,6 +1831,22 @@
         "minutes": "About {{count}} min on this computer"
       },
       "traceStart": "Trace the picture",
+      "expand": "Full screen",
+      "collapse": "Leave full screen",
+      "interior": "Cockpit and cabin",
+      "seat": "Cockpit",
+      "seatStop": "Leave cockpit",
+      "seatHint": "W A S D to move, Q and E down and up, drag to look, Shift to hurry, scroll to zoom",
+      "parts": {
+        "label": "Moving parts",
+        "reset": "Reset",
+        "gear": "Gear up",
+        "flaps": "Flaps",
+        "slats": "Slats",
+        "speedbrakes": "Speedbrakes",
+        "reversers": "Thrust reversers",
+        "doors": "Doors"
+      },
       "tracing": {
         "gathering": "Taking the picture",
         "gatherWait": "The view is locked until the picture is ready.",

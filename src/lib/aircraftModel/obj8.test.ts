@@ -1,5 +1,6 @@
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { OBJ8_LEFT_OUT, parseObj8 } from './obj8';
+import { OBJ8_LEFT_OUT, chainMatrix, parseObj8, restValue } from './obj8';
 
 /** A one-triangle OBJ8 with the given lines between the index table and the draw. */
 function obj(body: string[], header: string[] = []): string {
@@ -433,5 +434,80 @@ describe('parseObj8', () => {
     const pressed = parseObj8(obj(strut), { strutCompression: [0.05] });
     expect(corners(pressed.meshes[0]?.positions).slice(0, 3)).toContainEqual([0, 0, 0]);
     expect(corners(pressed.meshes[0]?.positions).slice(3)).toContainEqual([0, 0.0604, 0]);
+  });
+
+  describe('moving parts', () => {
+    // A flap on a hinge set back from the wing, carried in turn by a gear leg that swings.
+    const body = [
+      'TRIS 0 3',
+      'ANIM_begin',
+      'ANIM_trans 0 2 0 0 2 0 0 0 none',
+      'ANIM_rotate_begin 0 0 1 sim/flightmodel2/gear/deploy_ratio[0]',
+      'ANIM_rotate_key 0 90',
+      'ANIM_rotate_key 1 0',
+      'ANIM_rotate_end',
+      'TRIS 0 3',
+      'ANIM_begin',
+      'ANIM_trans 3 0 0 3 0 0 0 0 none',
+      'ANIM_rotate 1 0 0 0 40 0 40 sim/flightmodel2/wing/flap1_deg[1]',
+      'ANIM_trans 0 0 1 0 0 1 0 0 none',
+      'TRIS 0 3',
+      'LIGHT_NAMED landing 0 0 0',
+      'ANIM_end',
+      'ANIM_end',
+    ];
+    const moving = (dataref: string) => /deploy_ratio|flap1_deg/.test(dataref);
+    const sorted = (positions: Float32Array | undefined) =>
+      corners(positions)
+        .map((corner) => corner.join(','))
+        .sort();
+
+    it('reads the same triangles in the same pose, the moving ones last and listed by part', () => {
+      const still = parseObj8(obj(body));
+      const model = parseObj8(obj(body), { moving });
+      expect(still.parts).toEqual([]);
+      expect(still.meshes[0]?.partRanges).toEqual([]);
+      expect(sorted(model.meshes[0]?.positions)).toEqual(sorted(still.meshes[0]?.positions));
+      expect(model.parts).toHaveLength(2);
+      expect(model.meshes[0]?.partRanges).toEqual([
+        { part: 0, start: 3, end: 6 },
+        { part: 1, start: 6, end: 9 },
+      ]);
+      expect(model.lights[0]?.part).toBe(1);
+    });
+
+    it('carries each part by its chain: at rest where it was read, elsewhere as a fresh read', () => {
+      const model = parseObj8(obj(body), { moving });
+      for (const part of model.parts) {
+        const atRest = chainMatrix(part.chain, restValue).toArray();
+        atRest.forEach((value, i) => expect(value).toBeCloseTo(part.rest[i] ?? NaN, 6));
+      }
+      const values: Record<string, number> = {
+        'sim/flightmodel2/gear/deploy_ratio[0]': 0.25,
+        'sim/flightmodel2/wing/flap1_deg[1]': 30,
+      };
+      const posed = parseObj8(obj(body), { moving, values });
+      const mesh = model.meshes[0];
+      const carried: string[] = [];
+      for (const { part, start, end } of mesh?.partRanges ?? []) {
+        const { chain, rest } = model.parts[part] ?? { chain: [], rest: [] };
+        const delta = chainMatrix(chain, (name) => values[name] ?? 0).multiply(
+          chainMatrix([{ kind: 'fixed', matrix: rest }], restValue).invert()
+        );
+        for (let corner = start; corner < end; corner++) {
+          const at = new Vector3().fromArray(mesh?.positions ?? [], corner * 3).applyMatrix4(delta);
+          carried.push(
+            at
+              .toArray()
+              .map((v) => Math.round(v * 1e4) / 1e4 || 0)
+              .join(',')
+          );
+        }
+      }
+      const fresh = corners(posed.meshes[0]?.positions)
+        .slice(3)
+        .map((corner) => corner.map((v) => v || 0).join(','));
+      expect(carried.sort()).toEqual(fresh.sort());
+    });
   });
 });

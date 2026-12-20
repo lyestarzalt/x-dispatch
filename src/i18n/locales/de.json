@@ -1831,6 +1831,22 @@
         "minutes": "Etwa {{count}} Min. auf diesem Computer"
       },
       "traceStart": "Bild berechnen",
+      "expand": "Vollbild",
+      "collapse": "Vollbild verlassen",
+      "interior": "Cockpit und Kabine",
+      "seat": "Cockpit",
+      "seatStop": "Cockpit verlassen",
+      "seatHint": "W A S D bewegen, Q und E runter und hoch, ziehen zum Umsehen, Shift schneller, Scrollen zoomt",
+      "parts": {
+        "label": "Bewegliche Teile",
+        "reset": "Zurücksetzen",
+        "gear": "Fahrwerk ein",
+        "flaps": "Klappen",
+        "slats": "Vorflügel",
+        "speedbrakes": "Bremsklappen",
+        "reversers": "Schubumkehr",
+        "doors": "Türen"
+      },
       "tracing": {
         "gathering": "Bild wird aufgenommen",
         "gatherWait": "Die Ansicht ist gesperrt, bis das Bild fertig ist.",

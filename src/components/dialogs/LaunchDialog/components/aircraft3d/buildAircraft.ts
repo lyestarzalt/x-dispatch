@@ -8,6 +8,7 @@ import {
   Group,
   LinearFilter,
   LinearMipmapLinearFilter,
+  Matrix4,
   Mesh,
   MeshPhysicalMaterial,
   NoColorSpace,
@@ -18,6 +19,14 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { DDSLoader } from 'three/examples/jsm/loaders/DDSLoader.js';
+import {
+  type ControlShares,
+  MOVING_CONTROLS,
+  type MovingControl,
+  drivenExtents,
+  drivenValue,
+} from '@/lib/aircraftModel/movingParts';
+import { chainMatrix } from '@/lib/aircraftModel/obj8';
 import type { AircraftModel, AircraftModelTexture, TextureChannel } from '@/types/aircraftModel';
 import { lightFromHall } from './hallLight';
 import { nightLit, nitsInScene } from './photometry';
@@ -72,6 +81,14 @@ const SPOT_COORDS_PER_PIXEL: ShaderPatch = { name: 'spot-per-pixel', apply: spot
 
 export interface BuiltAircraft {
   object: Group;
+  /** The controls that move something on this aircraft, in the order they are offered. */
+  controls: MovingControl[];
+  /** Puts every moving part where the controls, this far out, carry it. */
+  pose: (shares: ControlShares) => void;
+  /** Where a moving part now is from where it rests; null for a part that is not there. */
+  carriedBy: (part: number) => Matrix4 | null;
+  /** Whether its panes are seen through, as once a cabin is drawn behind them, or stand for it. */
+  seeThroughGlass: (through: boolean) => void;
   /** Frees the GPU buffers and textures. */
   dispose: () => void;
 }
@@ -221,19 +238,26 @@ const NIGHT_TEXTURE_BY_HOUR: ShaderPatch = {
 };
 
 const CABIN_GLSL = `vec3( ${CABIN.r.toFixed(4)}, ${CABIN.g.toFixed(4)}, ${CABIN.b.toFixed(4)} )`;
-/** Lays the glass texture's tint over the cabin colour by its alpha, and makes the pane opaque. */
-const GLASS_TINT: ShaderPatch = {
-  name: 'xplane-glass-tint',
-  apply: (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      ShaderChunk.map_fragment.replace(
-        'diffuseColor *= sampledDiffuseColor;',
-        `diffuseColor = vec4( mix( ${CABIN_GLSL}, sampledDiffuseColor.rgb, sampledDiffuseColor.a ), 1.0 );`
-      )
-    );
-  },
-};
+/**
+ * Lays the glass texture's tint over the cabin colour by its alpha, and makes the pane opaque.
+ * Once the cabin is drawn (`cabinShown` at 1) the pane is the tint alone, as thin as its alpha
+ * has it, and the cabin is seen through it.
+ */
+function glassTint(cabinShown: { value: number }): ShaderPatch {
+  return {
+    name: 'xplane-glass-tint',
+    apply: (shader) => {
+      shader.uniforms.cabinShown = cabinShown;
+      shader.fragmentShader = `uniform float cabinShown;\n${shader.fragmentShader}`.replace(
+        '#include <map_fragment>',
+        ShaderChunk.map_fragment.replace(
+          'diffuseColor *= sampledDiffuseColor;',
+          `diffuseColor = mix( vec4( mix( ${CABIN_GLSL}, sampledDiffuseColor.rgb, sampledDiffuseColor.a ), 1.0 ), sampledDiffuseColor, cabinShown );`
+        )
+      );
+    },
+  };
+}
 
 /**
  * Turns a loaded model into meshes with X-Plane's material model: reflectance 0.04 with a normal
@@ -246,6 +270,23 @@ export async function buildAircraft(
 ): Promise<BuiltAircraft> {
   const object = new Group();
   const disposables: { dispose: () => void }[] = [];
+  // The panes that stand in for a cabin until one is drawn behind them (see `glassTint`).
+  const cabinShown = { value: 0 };
+  const panes: MeshPhysicalMaterial[] = [];
+  // A moving part is carried from where the resting pose has it to where its chain puts it:
+  // out of the aircraft's space into its object's, back to before the chain, then through it.
+  const moving = model.moving ?? [];
+  const extents = drivenExtents(moving.map((part) => part.chain));
+  const carriers = moving.map(({ chain, rest, frame }) => {
+    const group = new Group();
+    group.matrixAutoUpdate = false;
+    object.add(group);
+    const before = new Matrix4().fromArray(frame);
+    const after = new Matrix4().fromArray(rest).invert().multiply(before.clone().invert());
+    return { group, chain, before, after };
+  });
+  const used = new Set(moving.flatMap((part) => part.controls));
+  const controls = MOVING_CONTROLS.filter((control) => used.has(control));
   const cache = new Map<string, Promise<Texture | null>>();
   const texture = (key: string | null, srgb: boolean): Promise<Texture | null> => {
     const source = key ? model.textures[key] : undefined;
@@ -296,7 +337,10 @@ export async function buildAircraft(
       polygonOffsetUnits: -(part.layer ?? 0),
     });
     const patches: ShaderPatch[] = [SPOT_COORDS_PER_PIXEL, HALL_LIGHT];
-    if (part.glass && map) patches.push(GLASS_TINT);
+    if (part.glass && map) {
+      patches.push(glassTint(cabinShown));
+      panes.push(material);
+    }
     if (!part.glass && (normalMap || gloss || metalness)) {
       material.normalMap = normalMap;
       if (gloss) material.roughnessMap = glossMap;
@@ -322,16 +366,60 @@ export async function buildAircraft(
     }
     if (roomReflections) patches.push(ROOM_REFLECTIONS);
     patchShader(material, patches);
-    const mesh = new Mesh(geometry, material);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    object.add(mesh);
     disposables.push(geometry, material);
+    const ranges = part.ranges ?? [];
+    const draw = (shape: BufferGeometry, into: Group) => {
+      const mesh = new Mesh(shape, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      into.add(mesh);
+    };
+    // All that stays put is one draw, as it always was; each moving part is a draw of its own
+    // out of the same buffers, under the group that carries the part.
+    const still = ranges[0]?.start ?? Infinity;
+    if (still > 0) {
+      if (Number.isFinite(still)) geometry.setDrawRange(0, still);
+      draw(geometry, object);
+    }
+    for (const { part: index, start, end } of ranges) {
+      const carrier = carriers[index];
+      if (!carrier) continue;
+      const piece = new BufferGeometry();
+      for (const [name, attribute] of Object.entries(geometry.attributes)) {
+        piece.setAttribute(name, attribute);
+      }
+      piece.setDrawRange(start, end - start);
+      draw(piece, carrier.group);
+      disposables.push(piece);
+    }
   }
 
   for (const pending of cache.values()) {
     const decoded = await pending;
     if (decoded) disposables.push(decoded);
   }
-  return { object, dispose: () => disposables.forEach((d) => d.dispose()) };
+  const pose = (shares: ControlShares): void => {
+    const valueOf = (dataref: string) => drivenValue(dataref, extents, shares);
+    for (const { group, chain, before, after } of carriers) {
+      group.matrix.copy(before).multiply(chainMatrix(chain, valueOf)).multiply(after);
+      group.matrixWorldNeedsUpdate = true;
+    }
+  };
+  const carriedBy = (part: number): Matrix4 | null => carriers[part]?.group.matrix ?? null;
+  return {
+    object,
+    controls,
+    pose,
+    carriedBy,
+    seeThroughGlass: (through) => {
+      cabinShown.value = through ? 1 : 0;
+      for (const pane of panes) {
+        if (pane.transparent === through) continue;
+        pane.transparent = through;
+        pane.depthWrite = !through;
+        pane.needsUpdate = true;
+      }
+    },
+    dispose: () => disposables.forEach((d) => d.dispose()),
+  };
 }

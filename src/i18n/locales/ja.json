@@ -1831,6 +1831,22 @@
         "minutes": "このコンピューターで約{{count}}分"
       },
       "traceStart": "画像をトレース",
+      "expand": "全画面",
+      "collapse": "全画面を終了",
+      "interior": "コックピットと客室",
+      "seat": "コックピット",
+      "seatStop": "コックピットを出る",
+      "seatHint": "W A S D で移動、Q と E で下と上、ドラッグで見回す、Shift で速く、スクロールでズーム",
+      "parts": {
+        "label": "可動部",
+        "reset": "リセット",
+        "gear": "ギアアップ",
+        "flaps": "フラップ",
+        "slats": "スラット",
+        "speedbrakes": "スピードブレーキ",
+        "reversers": "逆推力装置",
+        "doors": "ドア"
+      },
       "tracing": {
         "gathering": "画像を撮影中",
         "gatherWait": "画像が完成するまで視点は固定されます。",

@@ -1831,6 +1831,22 @@
         "minutes": "这台电脑大约需要 {{count}} 分钟"
       },
       "traceStart": "开始追踪",
+      "expand": "全屏",
+      "collapse": "退出全屏",
+      "interior": "驾驶舱和客舱",
+      "seat": "驾驶舱",
+      "seatStop": "离开驾驶舱",
+      "seatHint": "W A S D 移动，Q 和 E 下降和上升，拖动环顾，Shift 加速，滚轮缩放",
+      "parts": {
+        "label": "活动部件",
+        "reset": "重置",
+        "gear": "收起落架",
+        "flaps": "襟翼",
+        "slats": "缝翼",
+        "speedbrakes": "减速板",
+        "reversers": "反推",
+        "doors": "舱门"
+      },
       "tracing": {
         "gathering": "正在拍摄图片",
         "gatherWait": "图片完成前视角将被锁定。",

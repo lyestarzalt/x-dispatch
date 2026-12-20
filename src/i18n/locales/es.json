@@ -1831,6 +1831,22 @@
         "minutes": "Unos {{count}} min en este equipo"
       },
       "traceStart": "Trazar la imagen",
+      "expand": "Pantalla completa",
+      "collapse": "Salir de pantalla completa",
+      "interior": "Cabina y cabina de pasajeros",
+      "seat": "Cabina",
+      "seatStop": "Salir de la cabina",
+      "seatHint": "W A S D para moverte, Q y E bajar y subir, arrastra para mirar, Mayús para ir rápido, rueda para zoom",
+      "parts": {
+        "label": "Partes móviles",
+        "reset": "Restablecer",
+        "gear": "Tren arriba",
+        "flaps": "Flaps",
+        "slats": "Slats",
+        "speedbrakes": "Aerofrenos",
+        "reversers": "Reversas",
+        "doors": "Puertas"
+      },
       "tracing": {
         "gathering": "Tomando la imagen",
         "gatherWait": "La vista queda bloqueada hasta que la imagen esté lista.",
