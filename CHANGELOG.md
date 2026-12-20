@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.28.0] - 2026-12-20
+
 ### Added
 
 - **Choose the size of a quick picture.** The camera button offers 1920, 2560 or 3840 pixels, and the picture shows its progress while it is taken.
@@ -1357,7 +1359,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.27.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.28.0...HEAD
+[2.28.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.27.0...v2.28.0
 [2.27.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.26.0...v2.27.0
 [2.26.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.25.0...v2.26.0
 [2.25.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.24.0...v2.25.0
