@@ -1816,7 +1816,21 @@
       "savePicture": "Guardar imagen",
       "pictureQuick": "Imagen rápida",
       "pictureTraced": "Imagen con trazado de rayos",
-      "pictureTracedBest": "Imagen con trazado de rayos, máxima calidad",
+      "traceSize": {
+        "label": "Tamaño"
+      },
+      "traceQuality": {
+        "label": "Calidad",
+        "draft": "Borrador",
+        "standard": "Estándar",
+        "best": "Máxima"
+      },
+      "traceWait": {
+        "unknown": "La primera imagen muestra cuánto tarda este equipo.",
+        "underMinute": "Menos de un minuto en este equipo",
+        "minutes": "Unos {{count}} min en este equipo"
+      },
+      "traceStart": "Trazar la imagen",
       "tracing": {
         "building": "Preparando la escena",
         "compiling": "Preparando la tarjeta gráfica",

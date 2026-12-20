@@ -9,11 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **A best-quality ray-traced picture in the 3D preview.** It follows twice the rays for sharper fine detail and takes about twice as long.
+- **Choose the size and quality of a ray-traced picture.** The camera button offers three sizes and Draft, Standard or Best, and says how long your computer will take before you start.
 
 ### Changed
 
-- **Ray-traced pictures now follow 256 rays per pixel instead of 128.** They are sharper and take about four minutes instead of two and a half.
+- **A standard ray-traced picture now follows 256 rays per pixel instead of 128.** It is sharper and takes about twice as long.
 - **A ray-traced picture now shows the time left instead of a bar that sits empty.** A spinner runs while the scene and the graphics card are being prepared.
 
 ## [2.27.0] - 2026-12-19

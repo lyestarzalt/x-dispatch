@@ -1816,7 +1816,21 @@
       "savePicture": "Bild speichern",
       "pictureQuick": "Schnelles Bild",
       "pictureTraced": "Raytracing-Bild",
-      "pictureTracedBest": "Raytracing-Bild, beste Qualität",
+      "traceSize": {
+        "label": "Größe"
+      },
+      "traceQuality": {
+        "label": "Qualität",
+        "draft": "Entwurf",
+        "standard": "Standard",
+        "best": "Beste"
+      },
+      "traceWait": {
+        "unknown": "Das erste Bild zeigt, wie lange dieser Computer braucht.",
+        "underMinute": "Unter einer Minute auf diesem Computer",
+        "minutes": "Etwa {{count}} Min. auf diesem Computer"
+      },
+      "traceStart": "Bild berechnen",
       "tracing": {
         "building": "Szene wird vorbereitet",
         "compiling": "Grafikkarte wird vorbereitet",

@@ -1816,7 +1816,21 @@
       "savePicture": "Save a picture",
       "pictureQuick": "Quick picture",
       "pictureTraced": "Ray-traced picture",
-      "pictureTracedBest": "Ray-traced picture, best",
+      "traceSize": {
+        "label": "Size"
+      },
+      "traceQuality": {
+        "label": "Quality",
+        "draft": "Draft",
+        "standard": "Standard",
+        "best": "Best"
+      },
+      "traceWait": {
+        "unknown": "The first picture shows how long this computer takes.",
+        "underMinute": "Under a minute on this computer",
+        "minutes": "About {{count}} min on this computer"
+      },
+      "traceStart": "Trace the picture",
       "tracing": {
         "building": "Preparing the scene",
         "compiling": "Preparing the graphics card",

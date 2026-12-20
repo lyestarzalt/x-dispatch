@@ -22,17 +22,12 @@ import {
 import tzlookup from 'tz-lookup';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
 import { Slider } from '@/components/ui/slider';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { usePageHide } from '@/hooks/usePageHide';
 import { treeBeltAt } from '@/lib/aircraftModel/treeBelt';
 import {
@@ -71,11 +66,18 @@ import {
 } from './flightConditions';
 import { createPreviewStats, medianFrameMs } from './previewStats';
 import {
+  TRACE_LONG_SIDE_PX,
+  TRACE_QUALITIES,
+  TRACE_SIZES,
+  type TraceChoice,
   type TraceProgress,
   type TraceQuality,
   type TraceReading,
+  type TraceSize,
   canTracePictures,
+  traceEstimate,
   traceTimeLeft,
+  tracedPictureSize,
 } from './traceSupport';
 
 /** The views offered as buttons, in the order shown; `outside` needs X-Plane's hangar. */
@@ -286,14 +288,14 @@ export function Aircraft3DPreview({
   // The view as a PNG, 4K on its long side, handed to the system's save dialog.
   const [picture, setPicture] = useState<{
     request: number;
-    traced?: TraceQuality;
+    traced?: TraceChoice;
     calledOff?: AbortSignal;
   }>();
   const [takingPicture, setTakingPicture] = useState(false);
   // A traced picture takes a while: how far along it is, and the means to call it off.
   const [tracing, setTracing] = useState<TraceProgress | null>(null);
   const callOff = useRef<AbortController | null>(null);
-  const takePicture = (traced?: TraceQuality) => {
+  const takePicture = (traced?: TraceChoice) => {
     setTakingPicture(true);
     callOff.current = traced ? new AbortController() : null;
     setTracing(traced ? { stage: 'building', done: null } : null);
@@ -318,8 +320,42 @@ export function Aircraft3DPreview({
     tracedFrom.current ??= reading;
     setTraceLeftMs(traceTimeLeft(tracedFrom.current, reading));
   }, []);
-  const takeTraced = () => takePicture('standard');
-  const takeBest = () => takePicture('best');
+  const traceChoice = useLaunchStore((state) => state.tracedPicture);
+  const setTraceChoice = useLaunchStore((state) => state.setTracedPicture);
+  const tracePace = useLaunchStore((state) => state.tracePace);
+  const setTracePace = useLaunchStore((state) => state.setTracePace);
+  const [pictureMenu, setPictureMenu] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  // The view's shape is read as the panel opens: a traced picture keeps it.
+  const [viewShape, setViewShape] = useState<{ width: number; height: number } | null>(null);
+  const openPictureMenu = (open: boolean) => {
+    const shown = frame.current;
+    if (open && shown) setViewShape({ width: shown.clientWidth, height: shown.clientHeight });
+    setPictureMenu(open);
+  };
+  // The wait a traced picture of this size and quality will be, from this computer's last one.
+  const traceWaitMs =
+    tracePace === null || !viewShape
+      ? null
+      : traceEstimate(
+          tracedPictureSize(viewShape, traceChoice.size),
+          traceChoice.quality,
+          tracePace
+        );
+  const chooseTraceSize = (size: string) => {
+    if (size) setTraceChoice({ size: size as TraceSize });
+  };
+  const chooseTraceQuality = (quality: string) => {
+    if (quality) setTraceChoice({ quality: quality as TraceQuality });
+  };
+  const takeQuick = () => {
+    setPictureMenu(false);
+    takePicture();
+  };
+  const takeTraced = () => {
+    setPictureMenu(false);
+    takePicture(traceChoice);
+  };
   const savePicture = useCallback(
     (png: Blob | null) => {
       setTakingPicture(false);
@@ -380,7 +416,7 @@ export function Aircraft3DPreview({
     </div>
   );
   return (
-    <div className="relative h-full w-full">
+    <div ref={frame} className="relative h-full w-full">
       {model && !hangarPending && (
         <SectionErrorBoundary name="aircraft-3d-preview">
           <Suspense fallback={loading}>
@@ -407,6 +443,7 @@ export function Aircraft3DPreview({
               picture={picture}
               onPicture={savePicture}
               onPictureProgress={noteTracing}
+              onPicturePace={setTracePace}
               stats={stats}
             />
           </Suspense>
@@ -520,8 +557,8 @@ export function Aircraft3DPreview({
               </Button>
             ))}
           {canTrace ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+            <Popover open={pictureMenu} onOpenChange={openPictureMenu}>
+              <PopoverTrigger asChild>
                 <Button
                   variant="outline"
                   size="icon-sm"
@@ -536,19 +573,68 @@ export function Aircraft3DPreview({
                     <Camera className="h-3.5 w-3.5" />
                   )}
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => takePicture()}>
-                  {t('launcher.preview.pictureQuick')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={takeTraced}>
-                  {t('launcher.preview.pictureTraced')}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={takeBest}>
-                  {t('launcher.preview.pictureTracedBest')}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72 space-y-3 p-3">
+                <Button variant="outline" size="sm" className="w-full" onClick={takeQuick}>
+                  <span className="truncate">{t('launcher.preview.pictureQuick')}</span>
+                </Button>
+                <div className="space-y-2">
+                  <p className="xp-section-heading truncate">
+                    {t('launcher.preview.pictureTraced')}
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
+                      {t('launcher.preview.traceSize.label')}
+                    </span>
+                    <ToggleGroup
+                      type="single"
+                      size="sm"
+                      variant="outline"
+                      value={traceChoice.size}
+                      onValueChange={chooseTraceSize}
+                    >
+                      {TRACE_SIZES.map((size) => (
+                        <ToggleGroupItem key={size} value={size} className="font-mono text-xs">
+                          {TRACE_LONG_SIDE_PX[size]}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
+                      {t('launcher.preview.traceQuality.label')}
+                    </span>
+                    <ToggleGroup
+                      type="single"
+                      size="sm"
+                      variant="outline"
+                      value={traceChoice.quality}
+                      onValueChange={chooseTraceQuality}
+                    >
+                      {TRACE_QUALITIES.map((quality) => (
+                        <ToggleGroupItem key={quality} value={quality} className="text-xs">
+                          <span className="truncate">
+                            {t(`launcher.preview.traceQuality.${quality}`)}
+                          </span>
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                  <p className="text-muted-foreground line-clamp-2 text-xs">
+                    {traceWaitMs === null
+                      ? t('launcher.preview.traceWait.unknown')
+                      : traceWaitMs < 60_000
+                        ? t('launcher.preview.traceWait.underMinute')
+                        : t('launcher.preview.traceWait.minutes', {
+                            count: Math.round(traceWaitMs / 60_000),
+                          })}
+                  </p>
+                  <Button size="sm" className="w-full" onClick={takeTraced}>
+                    <span className="truncate">{t('launcher.preview.traceStart')}</span>
+                  </Button>
+                </div>
+              </PopoverContent>
+            </Popover>
           ) : (
             <Button
               variant="outline"

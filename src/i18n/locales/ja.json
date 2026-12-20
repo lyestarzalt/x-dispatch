@@ -1816,7 +1816,21 @@
       "savePicture": "画像を保存",
       "pictureQuick": "クイック画像",
       "pictureTraced": "レイトレース画像",
-      "pictureTracedBest": "レイトレース画像（最高品質）",
+      "traceSize": {
+        "label": "サイズ"
+      },
+      "traceQuality": {
+        "label": "品質",
+        "draft": "下書き",
+        "standard": "標準",
+        "best": "最高"
+      },
+      "traceWait": {
+        "unknown": "最初の1枚で、このコンピューターでの所要時間がわかります。",
+        "underMinute": "このコンピューターで1分未満",
+        "minutes": "このコンピューターで約{{count}}分"
+      },
+      "traceStart": "画像をトレース",
       "tracing": {
         "building": "シーンを準備中",
         "compiling": "グラフィックカードを準備中",

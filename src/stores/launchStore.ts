@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
+  DEFAULT_TRACE_CHOICE,
+  type TraceChoice,
+} from '@/components/dialogs/LaunchDialog/components/aircraft3d/traceSupport';
+import {
   LIVERY_THUMB_WIDTH,
   clampLiveryThumbWidth,
 } from '@/components/dialogs/LaunchDialog/components/liveryGrid';
@@ -71,6 +75,13 @@ interface LaunchState {
 
   /** The costly extras switched on in the 3D preview; none until asked for (persisted). */
   previewExtras: PreviewExtra[];
+  /** The size and quality last asked of a ray-traced picture (persisted). */
+  tracedPicture: TraceChoice;
+  /**
+   * Rays this computer followed a millisecond the last time it traced a picture, null until it
+   * has: what the next picture's wait is told from (persisted).
+   */
+  tracePace: number | null;
 
   // UI State
   isLaunching: boolean;
@@ -113,6 +124,8 @@ interface LaunchState {
   toggleFavorite: (path: string) => void;
   setLiveryThumbWidth: (width: number) => void;
   setPreviewExtra: (extra: PreviewExtra, on: boolean) => void;
+  setTracedPicture: (choice: Partial<TraceChoice>) => void;
+  setTracePace: (raysPerMs: number) => void;
   setIsLaunching: (value: boolean) => void;
   setPreview3d: (on: boolean) => void;
   setLaunchError: (error: string | null) => void;
@@ -151,6 +164,8 @@ export const useLaunchStore = create<LaunchState>()(
       favorites: [],
       liveryThumbWidth: LIVERY_THUMB_WIDTH.default,
       previewExtras: [],
+      tracedPicture: DEFAULT_TRACE_CHOICE,
+      tracePace: null,
       preview3dSeen: false,
 
       addLogbookEntry: (entry) =>
@@ -416,6 +431,11 @@ export const useLaunchStore = create<LaunchState>()(
           ),
         })),
 
+      setTracedPicture: (choice) =>
+        set((state) => ({ tracedPicture: { ...state.tracedPicture, ...choice } })),
+      setTracePace: (raysPerMs) => {
+        if (Number.isFinite(raysPerMs) && raysPerMs > 0) set({ tracePace: raysPerMs });
+      },
       setIsLaunching: (value) => set({ isLaunching: value }),
       setPreview3d: (on) =>
         set((state) => ({ preview3d: on, preview3dSeen: state.preview3dSeen || on })),
@@ -433,6 +453,8 @@ export const useLaunchStore = create<LaunchState>()(
         favorites: state.favorites,
         liveryThumbWidth: state.liveryThumbWidth,
         previewExtras: state.previewExtras,
+        tracedPicture: state.tracedPicture,
+        tracePace: state.tracePace,
         preview3dSeen: state.preview3dSeen,
         selectedAircraftPath: state.selectedAircraftPath,
         selectedLivery: state.selectedLivery,
@@ -595,9 +617,15 @@ export const useLaunchStore = create<LaunchState>()(
           state.preview3dSeen = state.preview3dSeen === true;
         }
 
+        // v13 → v14: the size and quality of a ray-traced picture, and this computer's pace
+        if (version < 14) {
+          state.tracedPicture = DEFAULT_TRACE_CHOICE;
+          state.tracePace = null;
+        }
+
         return state as unknown as LaunchState;
       },
-      version: 13,
+      version: 14,
     }
   )
 );

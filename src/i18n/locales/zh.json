@@ -1816,7 +1816,21 @@
       "savePicture": "保存图片",
       "pictureQuick": "快速图片",
       "pictureTraced": "光线追踪图片",
-      "pictureTracedBest": "光线追踪图片（最佳质量）",
+      "traceSize": {
+        "label": "尺寸"
+      },
+      "traceQuality": {
+        "label": "质量",
+        "draft": "草稿",
+        "standard": "标准",
+        "best": "最佳"
+      },
+      "traceWait": {
+        "unknown": "第一张图片会显示这台电脑需要多长时间。",
+        "underMinute": "这台电脑不到一分钟",
+        "minutes": "这台电脑大约需要 {{count}} 分钟"
+      },
+      "traceStart": "开始追踪",
       "tracing": {
         "building": "正在准备场景",
         "compiling": "正在准备显卡",

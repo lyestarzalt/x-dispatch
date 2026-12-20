@@ -1816,7 +1816,21 @@
       "savePicture": "Salva immagine",
       "pictureQuick": "Immagine rapida",
       "pictureTraced": "Immagine in ray tracing",
-      "pictureTracedBest": "Immagine in ray tracing, qualità massima",
+      "traceSize": {
+        "label": "Dimensione"
+      },
+      "traceQuality": {
+        "label": "Qualità",
+        "draft": "Bozza",
+        "standard": "Standard",
+        "best": "Massima"
+      },
+      "traceWait": {
+        "unknown": "La prima immagine mostra quanto impiega questo computer.",
+        "underMinute": "Meno di un minuto su questo computer",
+        "minutes": "Circa {{count}} min su questo computer"
+      },
+      "traceStart": "Calcola l'immagine",
       "tracing": {
         "building": "Preparazione della scena",
         "compiling": "Preparazione della scheda grafica",

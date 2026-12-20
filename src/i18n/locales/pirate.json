@@ -1816,7 +1816,21 @@
       "savePicture": "Keep a portrait",
       "pictureQuick": "Quick portrait",
       "pictureTraced": "Ray-traced portrait",
-      "pictureTracedBest": "Ray-traced portrait, finest",
+      "traceSize": {
+        "label": "Size"
+      },
+      "traceQuality": {
+        "label": "Quality",
+        "draft": "Sketch",
+        "standard": "Fair",
+        "best": "Finest"
+      },
+      "traceWait": {
+        "unknown": "The first portrait shows how long this machine takes.",
+        "underMinute": "Under a minute on this machine",
+        "minutes": "About {{count}} min on this machine"
+      },
+      "traceStart": "Trace the portrait",
       "tracing": {
         "building": "Readyin' the scene",
         "compiling": "Readyin' the graphics card",

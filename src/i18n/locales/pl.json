@@ -1816,7 +1816,21 @@
       "savePicture": "Zapisz obraz",
       "pictureQuick": "Szybki obraz",
       "pictureTraced": "Obraz ze śledzeniem promieni",
-      "pictureTracedBest": "Obraz ze śledzeniem promieni, najlepsza jakość",
+      "traceSize": {
+        "label": "Rozmiar"
+      },
+      "traceQuality": {
+        "label": "Jakość",
+        "draft": "Szkic",
+        "standard": "Standard",
+        "best": "Najlepsza"
+      },
+      "traceWait": {
+        "unknown": "Pierwszy obraz pokaże, ile trwa to na tym komputerze.",
+        "underMinute": "Poniżej minuty na tym komputerze",
+        "minutes": "Około {{count}} min na tym komputerze"
+      },
+      "traceStart": "Oblicz obraz",
       "tracing": {
         "building": "Przygotowywanie sceny",
         "compiling": "Przygotowywanie karty graficznej",
