@@ -31,20 +31,18 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import type { Meters, Milliseconds } from '@/types/units';
 import { SCENERY_REACH } from './outdoors';
 import { LIGHT_TIGHT, LIT_FACE } from './photometry';
-import type { TraceProgress } from './traceSupport';
+import {
+  TRACE_SAMPLES,
+  type TraceChoice,
+  type TraceProgress,
+  type TraceReading,
+  tracedPictureSize,
+} from './traceSupport';
 import { createTracedMaterials } from './tracedMaterials';
 import { whiteBalance } from './whiteBalance';
 
 type TracedMaterials = ReturnType<typeof createTracedMaterials>;
 
-/**
- * Rays followed for every pixel of the picture, about a second each on a recent laptop. The
- * denoiser takes out what grain they leave, and with it whatever fine detail the grain was
- * hiding: at 32 the concrete and the roof sheets came out smeared, at 256 they are sharp.
- */
-const SAMPLES = 128;
-/** A traced picture is this long on its long side: every pixel costs, and it has no jagged edges to hide. */
-const LONG_SIDE_PX = 2560;
 /**
  * Nobody turns the view while a picture is traced, so each frame may keep the graphics card
  * busy this long; and the work a frame is given where the card cannot time itself.
@@ -257,16 +255,22 @@ export async function tracePicture(
      * as grain.
      */
     skyGetsIn: boolean;
+    /** The picture's size and how long it is worked on. */
+    choice: TraceChoice;
+    /**
+     * Called once the picture is traced, with the rays this computer followed a millisecond
+     * while it was: what the next picture's wait is told from (see `traceEstimate`).
+     */
+    onPace?: (raysPerMs: number) => void;
     onProgress?: (progress: TraceProgress) => void;
     signal?: AbortSignal;
   }
 ): Promise<Blob | null> {
-  const { skyGetsIn, onProgress, signal } = options;
+  const { skyGetsIn, choice, onPace, onProgress, signal } = options;
   // All that is read from the preview is read now, in the frame that drew it: its picture is
   // gone from the canvas once the frame is handed over, and the scene may move on.
-  const { width, height } = gl.domElement;
-  const scale = Math.min(1, LONG_SIDE_PX / Math.max(width, height));
-  const size = { width: Math.round(width * scale), height: Math.round(height * scale) };
+  const size = tracedPictureSize(gl.domElement, choice.size);
+  const samples = TRACE_SAMPLES[choice.quality];
   const drawn = createImageBitmap(gl.domElement);
   const exposure = gl.toneMappingExposure;
   const panorama = surroundings(gl, scene, camera);
@@ -323,7 +327,7 @@ export async function tracePicture(
 
     const tracer = new WebGPUPathTracer(renderer);
     made.push(tracer);
-    tracer.maxSamples = SAMPLES;
+    tracer.maxSamples = samples;
     tracer.maxBounces = BOUNCES;
     tracer.targetFrameTime = FRAME.targetMs;
     tracer.frameBudget = FRAME.untimedSteps;
@@ -334,7 +338,17 @@ export async function tracePicture(
     // A denoiser that fails is done without: the picture is finished with the grain left in.
     denoiser.addEventListener('error', () => tracer.setDenoiser(null));
     tracer.setDenoiser(denoiser);
+    // The pace is read between the first rays and the last: before them the card is still
+    // being prepared, which the next picture's size and rays have no part in.
+    const paced: { first: TraceReading | null; latest: TraceReading | null } = {
+      first: null,
+      latest: null,
+    };
     tracer.addEventListener('progress', (event) => {
+      if (event.stage === 'rendering' && event.progress) {
+        paced.latest = { done: event.progress, at: performance.now() };
+        paced.first ??= paced.latest;
+      }
       onProgress?.({ stage: event.stage, done: event.progress });
     });
     await tracer.setScene(traced, eye);
@@ -354,6 +368,10 @@ export async function tracePicture(
       step();
     });
     if (!finished) return null;
+    if (paced.first && paced.latest && paced.latest.at > paced.first.at) {
+      const rays = size.width * size.height * samples * (paced.latest.done - paced.first.done);
+      if (rays > 0) onPace?.(rays / (paced.latest.at - paced.first.at));
+    }
     // The traced light goes through the same camera as the preview's: the exposure the preview
     // settled on (see `AutoExposure`), its white balance (see `WhiteBalanceEffect`), then the
     // renderer's tone curve. Both pictures are of the same light in the same units, so where the

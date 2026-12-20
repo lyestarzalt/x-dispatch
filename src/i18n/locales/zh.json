@@ -1816,13 +1816,32 @@
       "savePicture": "保存图片",
       "pictureQuick": "快速图片",
       "pictureTraced": "光线追踪图片",
+      "traceSize": {
+        "label": "尺寸"
+      },
+      "traceQuality": {
+        "label": "质量",
+        "draft": "草稿",
+        "standard": "标准",
+        "best": "最佳"
+      },
+      "traceWait": {
+        "unknown": "第一张图片会显示这台电脑需要多长时间。",
+        "underMinute": "这台电脑不到一分钟",
+        "minutes": "这台电脑大约需要 {{count}} 分钟"
+      },
+      "traceStart": "开始追踪",
       "tracing": {
+        "gathering": "正在拍摄图片",
+        "gatherWait": "图片完成前视角将被锁定。",
         "building": "正在准备场景",
         "compiling": "正在准备显卡",
         "rendering": "正在计算光线",
         "denoising": "正在清理图片",
         "percent": "{{percent}}%",
-        "wait": "请稍候，大约需要两分钟。图片完成前视角将被锁定。"
+        "wait": "需要几分钟。图片完成前视角将被锁定。",
+        "minutesLeft": "大约还需 {{count}} 分钟",
+        "underMinute": "剩余不到一分钟"
       },
       "highDetail": "高细节",
       "highDetailHint": "全分辨率、更清晰的涂装和灯光在飞机上的阴影。需要性能强劲的显卡。",

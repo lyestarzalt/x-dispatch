@@ -1816,13 +1816,32 @@
       "savePicture": "Guardar imagen",
       "pictureQuick": "Imagen rápida",
       "pictureTraced": "Imagen con trazado de rayos",
+      "traceSize": {
+        "label": "Tamaño"
+      },
+      "traceQuality": {
+        "label": "Calidad",
+        "draft": "Borrador",
+        "standard": "Estándar",
+        "best": "Máxima"
+      },
+      "traceWait": {
+        "unknown": "La primera imagen muestra cuánto tarda este equipo.",
+        "underMinute": "Menos de un minuto en este equipo",
+        "minutes": "Unos {{count}} min en este equipo"
+      },
+      "traceStart": "Trazar la imagen",
       "tracing": {
+        "gathering": "Tomando la imagen",
+        "gatherWait": "La vista queda bloqueada hasta que la imagen esté lista.",
         "building": "Preparando la escena",
         "compiling": "Preparando la tarjeta gráfica",
         "rendering": "Trazando la luz",
         "denoising": "Limpiando la imagen",
         "percent": "{{percent}} %",
-        "wait": "Espera, tarda unos dos minutos. La vista queda bloqueada hasta que la imagen esté lista."
+        "wait": "Tarda varios minutos. La vista queda bloqueada hasta que la imagen esté lista.",
+        "minutesLeft": "Quedan unos {{count}} min",
+        "underMinute": "Queda menos de un minuto"
       },
       "highDetail": "Alto detalle",
       "highDetailHint": "Resolución completa, pintura más nítida y sombras de las lámparas sobre el avión. Requiere una tarjeta gráfica potente.",

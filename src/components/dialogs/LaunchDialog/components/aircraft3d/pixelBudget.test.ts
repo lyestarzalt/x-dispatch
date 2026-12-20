@@ -26,13 +26,15 @@ describe('pixelRatioFor', () => {
 });
 
 describe('pictureRatioFor', () => {
-  it('draws a saved picture 3840 pixels on its long side', () => {
-    expect(pictureRatioFor(1280, 720) * 1280).toBe(3840);
-    expect(pictureRatioFor(600, 1200) * 1200).toBe(3840);
+  it('draws a saved picture at the size asked for on its long side', () => {
+    expect(pictureRatioFor(1280, 720, 'full') * 1280).toBe(3840);
+    expect(pictureRatioFor(600, 1200, 'full') * 1200).toBe(3840);
+    expect(pictureRatioFor(1280, 720, 'large') * 1280).toBe(2560);
+    expect(pictureRatioFor(1280, 720, 'medium') * 1280).toBe(1920);
   });
 
   it('neither shrinks a large preview nor blows a small one up past four times', () => {
-    expect(pictureRatioFor(5120, 1440)).toBe(1);
-    expect(pictureRatioFor(400, 300)).toBe(4);
+    expect(pictureRatioFor(5120, 1440, 'full')).toBe(1);
+    expect(pictureRatioFor(400, 300, 'full')).toBe(4);
   });
 });

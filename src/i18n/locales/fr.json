@@ -1816,13 +1816,32 @@
       "savePicture": "Enregistrer une image",
       "pictureQuick": "Image rapide",
       "pictureTraced": "Image en lancer de rayons",
+      "traceSize": {
+        "label": "Taille"
+      },
+      "traceQuality": {
+        "label": "Qualité",
+        "draft": "Brouillon",
+        "standard": "Standard",
+        "best": "Maximale"
+      },
+      "traceWait": {
+        "unknown": "La première image montre le temps que met cet ordinateur.",
+        "underMinute": "Moins d'une minute sur cet ordinateur",
+        "minutes": "Environ {{count}} min sur cet ordinateur"
+      },
+      "traceStart": "Calculer l'image",
       "tracing": {
+        "gathering": "Prise de l'image",
+        "gatherWait": "La vue est verrouillée jusqu'à ce que l'image soit prête.",
         "building": "Préparation de la scène",
         "compiling": "Préparation de la carte graphique",
         "rendering": "Calcul de la lumière",
         "denoising": "Nettoyage de l'image",
         "percent": "{{percent}} %",
-        "wait": "Patientez, cela prend environ deux minutes. La vue est verrouillée jusqu'à ce que l'image soit prête."
+        "wait": "Cela prend plusieurs minutes. La vue est verrouillée jusqu'à ce que l'image soit prête.",
+        "minutesLeft": "Encore {{count}} min environ",
+        "underMinute": "Moins d'une minute restante"
       },
       "highDetail": "Haute qualité",
       "highDetailHint": "Pleine résolution, livrée plus nette et ombres des lampes sur l'avion. Demande une carte graphique puissante.",

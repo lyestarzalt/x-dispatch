@@ -123,6 +123,11 @@ export class StillFramePass extends Pass {
     return this.gathered;
   }
 
+  /** How much of the still is gathered, 0 to 1. */
+  get share(): number {
+    return Math.min(1, this.gathered / this.wanted);
+  }
+
   get complete(): boolean {
     return this.gatheringNow && this.gathered >= this.wanted;
   }

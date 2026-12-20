@@ -1816,13 +1816,32 @@
       "savePicture": "Save a picture",
       "pictureQuick": "Quick picture",
       "pictureTraced": "Ray-traced picture",
+      "traceSize": {
+        "label": "Size"
+      },
+      "traceQuality": {
+        "label": "Quality",
+        "draft": "Draft",
+        "standard": "Standard",
+        "best": "Best"
+      },
+      "traceWait": {
+        "unknown": "The first picture shows how long this computer takes.",
+        "underMinute": "Under a minute on this computer",
+        "minutes": "About {{count}} min on this computer"
+      },
+      "traceStart": "Trace the picture",
       "tracing": {
+        "gathering": "Taking the picture",
+        "gatherWait": "The view is locked until the picture is ready.",
         "building": "Preparing the scene",
         "compiling": "Preparing the graphics card",
         "rendering": "Tracing light",
         "denoising": "Cleaning up the picture",
         "percent": "{{percent}}%",
-        "wait": "Please wait, this takes about two minutes. The view is locked until the picture is ready."
+        "wait": "This takes several minutes. The view is locked until the picture is ready.",
+        "minutesLeft": "About {{count}} min left",
+        "underMinute": "Less than a minute left"
       },
       "highDetail": "High detail",
       "highDetailHint": "Full resolution, sharper paint and lamp shadows on the aircraft. Needs a strong graphics card.",

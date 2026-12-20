@@ -85,6 +85,8 @@ interface XPlaneHangarProps {
    * still then, as in a photograph, so the frames gathered agree.
    */
   frozen?: RefObject<boolean>;
+  /** A picture is being taken: the lamps outside stay as they are, or it would never settle. */
+  held?: boolean;
   /** The lamps shadow the aircraft itself (see `BuiltHangar.setLampShadows`). */
   lampShadows?: boolean;
   /** What stands outside on the apron (see `buildApron`); it arrives after the hall. */
@@ -130,6 +132,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   wet = false,
   air = STILL_AIR,
   frozen,
+  held = false,
   onChanged,
   lightChanged,
 }: XPlaneHangarProps) {
@@ -312,13 +315,13 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   // the camera is out among them; the view is otherwise drawn only when something changes.
   const lampsMove = Boolean(outside?.moves) && shellShown && outdoorLampsOn(sky.dark) > 0;
   useEffect(() => {
-    if (!lampsMove) return;
+    if (!lampsMove || held) return;
     const timer = setInterval(() => {
       onChanged?.();
       invalidate();
     }, MOVING_LAMP_FRAME_MS);
     return () => clearInterval(timer);
-  }, [lampsMove, onChanged, invalidate]);
+  }, [lampsMove, held, onChanged, invalidate]);
 
   useFrame((_, deltaS) => {
     if (!hangar) return;

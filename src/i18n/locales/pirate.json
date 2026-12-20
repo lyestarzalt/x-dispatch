@@ -1816,13 +1816,32 @@
       "savePicture": "Keep a portrait",
       "pictureQuick": "Quick portrait",
       "pictureTraced": "Ray-traced portrait",
+      "traceSize": {
+        "label": "Size"
+      },
+      "traceQuality": {
+        "label": "Quality",
+        "draft": "Sketch",
+        "standard": "Fair",
+        "best": "Finest"
+      },
+      "traceWait": {
+        "unknown": "The first portrait shows how long this machine takes.",
+        "underMinute": "Under a minute on this machine",
+        "minutes": "About {{count}} min on this machine"
+      },
+      "traceStart": "Trace the portrait",
       "tracing": {
+        "gathering": "Paintin' the portrait",
+        "gatherWait": "The view be locked till the portrait be ready.",
         "building": "Readyin' the scene",
         "compiling": "Readyin' the graphics card",
         "rendering": "Chasin' the light",
         "denoising": "Swabbin' the portrait",
         "percent": "{{percent}}%",
-        "wait": "Hold fast, 'tis about two minutes. The view be locked till the portrait be ready."
+        "wait": "'Tis a few minutes' work. The view be locked till the portrait be ready.",
+        "minutesLeft": "About {{count}} min to go",
+        "underMinute": "Less than a minute to go"
       },
       "highDetail": "Fine detail",
       "highDetailHint": "Full sharpness, crisper paint an' lamp shadows on the vessel. Needs a mighty graphics card, arr.",
