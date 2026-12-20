@@ -1816,13 +1816,16 @@
       "savePicture": "Guardar imagem",
       "pictureQuick": "Imagem rápida",
       "pictureTraced": "Imagem com traçado de raios",
+      "pictureTracedBest": "Imagem com traçado de raios, qualidade máxima",
       "tracing": {
         "building": "A preparar a cena",
         "compiling": "A preparar a placa gráfica",
         "rendering": "A calcular a luz",
         "denoising": "A limpar a imagem",
         "percent": "{{percent}}%",
-        "wait": "Aguarde, demora cerca de dois minutos. A vista fica bloqueada até a imagem estar pronta."
+        "wait": "Demora alguns minutos. A vista fica bloqueada até a imagem estar pronta.",
+        "minutesLeft": "Faltam cerca de {{count}} min",
+        "underMinute": "Falta menos de um minuto"
       },
       "highDetail": "Alto detalhe",
       "highDetailHint": "Resolução total, pintura mais nítida e sombras das lâmpadas no avião. Requer uma placa gráfica potente.",

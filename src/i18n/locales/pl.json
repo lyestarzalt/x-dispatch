@@ -1816,13 +1816,16 @@
       "savePicture": "Zapisz obraz",
       "pictureQuick": "Szybki obraz",
       "pictureTraced": "Obraz ze śledzeniem promieni",
+      "pictureTracedBest": "Obraz ze śledzeniem promieni, najlepsza jakość",
       "tracing": {
         "building": "Przygotowywanie sceny",
         "compiling": "Przygotowywanie karty graficznej",
         "rendering": "Obliczanie światła",
         "denoising": "Oczyszczanie obrazu",
         "percent": "{{percent}}%",
-        "wait": "Poczekaj, to potrwa około dwóch minut. Widok jest zablokowany, dopóki obraz nie będzie gotowy."
+        "wait": "To potrwa kilka minut. Widok jest zablokowany, dopóki obraz nie będzie gotowy.",
+        "minutesLeft": "Zostało około {{count}} min",
+        "underMinute": "Została mniej niż minuta"
       },
       "highDetail": "Wysoka jakość",
       "highDetailHint": "Pełna rozdzielczość, ostrzejsze malowanie i cienie lamp na samolocie. Wymaga mocnej karty graficznej.",

@@ -31,18 +31,20 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import type { Meters, Milliseconds } from '@/types/units';
 import { SCENERY_REACH } from './outdoors';
 import { LIGHT_TIGHT, LIT_FACE } from './photometry';
-import type { TraceProgress } from './traceSupport';
+import type { TraceProgress, TraceQuality } from './traceSupport';
 import { createTracedMaterials } from './tracedMaterials';
 import { whiteBalance } from './whiteBalance';
 
 type TracedMaterials = ReturnType<typeof createTracedMaterials>;
 
 /**
- * Rays followed for every pixel of the picture, about a second each on a recent laptop. The
+ * Rays followed for every pixel of the picture, about a second each on a recent laptop (a
+ * 2064 by 1502 picture took 52 s at 32 and 143 s at 128, of which some 22 s is the start). The
  * denoiser takes out what grain they leave, and with it whatever fine detail the grain was
- * hiding: at 32 the concrete and the roof sheets came out smeared, at 256 they are sharp.
+ * hiding: at 32 the concrete and the roof sheets came out smeared, at 256 they are sharp. The
+ * best picture halves the grain left to it again, for twice the wait.
  */
-const SAMPLES = 128;
+const SAMPLES: Record<TraceQuality, number> = { standard: 256, best: 512 };
 /** A traced picture is this long on its long side: every pixel costs, and it has no jagged edges to hide. */
 const LONG_SIDE_PX = 2560;
 /**
@@ -257,11 +259,12 @@ export async function tracePicture(
      * as grain.
      */
     skyGetsIn: boolean;
+    quality: TraceQuality;
     onProgress?: (progress: TraceProgress) => void;
     signal?: AbortSignal;
   }
 ): Promise<Blob | null> {
-  const { skyGetsIn, onProgress, signal } = options;
+  const { skyGetsIn, quality, onProgress, signal } = options;
   // All that is read from the preview is read now, in the frame that drew it: its picture is
   // gone from the canvas once the frame is handed over, and the scene may move on.
   const { width, height } = gl.domElement;
@@ -323,7 +326,7 @@ export async function tracePicture(
 
     const tracer = new WebGPUPathTracer(renderer);
     made.push(tracer);
-    tracer.maxSamples = SAMPLES;
+    tracer.maxSamples = SAMPLES[quality];
     tracer.maxBounces = BOUNCES;
     tracer.targetFrameTime = FRAME.targetMs;
     tracer.frameBudget = FRAME.untimedSteps;

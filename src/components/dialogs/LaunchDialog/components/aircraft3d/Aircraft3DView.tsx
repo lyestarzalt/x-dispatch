@@ -66,7 +66,7 @@ import {
   skyAt,
 } from './skyLook';
 import { StillFramePass, framesForBlur } from './stillFrame';
-import type { TraceProgress } from './traceSupport';
+import type { TraceProgress, TraceQuality } from './traceSupport';
 import { tracePicture } from './tracedPicture';
 import { WhiteBalanceEffect } from './whiteBalance';
 
@@ -163,7 +163,7 @@ interface Aircraft3DViewProps {
   /** Called once the aircraft is on screen. */
   onReady?: () => void;
   /** A new `request` takes the view as a picture, 4K on its long side, once it has settled. */
-  picture?: { request: number; traced?: boolean; calledOff?: AbortSignal };
+  picture?: { request: number; traced?: TraceQuality; calledOff?: AbortSignal };
   /** The picture as a PNG, or null when the canvas could not give one. */
   onPicture?: (png: Blob | null) => void;
   /** How far along a traced picture is (see `tracePicture`). */
@@ -368,6 +368,7 @@ function Scene({
     const stops = [leaving.current.signal, ...(picture.calledOff ? [picture.calledOff] : [])];
     tracePicture(gl, scene, camera as ThreePerspectiveCamera, {
       skyGetsIn: skyGetsIn.current,
+      quality: picture.traced,
       // Nothing more is said of a picture that was given up while the tracer winds down.
       onProgress: (progress) => owed.current && onPictureProgress?.(progress),
       signal: AbortSignal.any(stops),

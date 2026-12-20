@@ -1816,13 +1816,16 @@
       "savePicture": "画像を保存",
       "pictureQuick": "クイック画像",
       "pictureTraced": "レイトレース画像",
+      "pictureTracedBest": "レイトレース画像（最高品質）",
       "tracing": {
         "building": "シーンを準備中",
         "compiling": "グラフィックカードを準備中",
         "rendering": "光を計算中",
         "denoising": "画像を仕上げ中",
         "percent": "{{percent}}%",
-        "wait": "2分ほどお待ちください。画像が完成するまで視点は固定されます。"
+        "wait": "数分かかります。画像が完成するまで視点は固定されます。",
+        "minutesLeft": "残り約{{count}}分",
+        "underMinute": "残り1分未満"
       },
       "highDetail": "高精細",
       "highDetailHint": "フル解像度、より鮮明な塗装、機体へのランプの影。高性能なグラフィックカードが必要です。",

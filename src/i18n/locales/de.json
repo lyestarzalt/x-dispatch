@@ -1816,13 +1816,16 @@
       "savePicture": "Bild speichern",
       "pictureQuick": "Schnelles Bild",
       "pictureTraced": "Raytracing-Bild",
+      "pictureTracedBest": "Raytracing-Bild, beste Qualität",
       "tracing": {
         "building": "Szene wird vorbereitet",
         "compiling": "Grafikkarte wird vorbereitet",
         "rendering": "Licht wird berechnet",
         "denoising": "Bild wird bereinigt",
         "percent": "{{percent}} %",
-        "wait": "Bitte warten, das dauert etwa zwei Minuten. Die Ansicht ist gesperrt, bis das Bild fertig ist."
+        "wait": "Das dauert einige Minuten. Die Ansicht ist gesperrt, bis das Bild fertig ist.",
+        "minutesLeft": "Noch etwa {{count}} Min.",
+        "underMinute": "Noch weniger als eine Minute"
       },
       "highDetail": "Hohe Details",
       "highDetailHint": "Volle Auflösung, schärfere Lackierung und Lampenschatten auf dem Flugzeug. Braucht eine starke Grafikkarte.",

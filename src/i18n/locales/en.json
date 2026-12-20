@@ -1816,13 +1816,16 @@
       "savePicture": "Save a picture",
       "pictureQuick": "Quick picture",
       "pictureTraced": "Ray-traced picture",
+      "pictureTracedBest": "Ray-traced picture, best",
       "tracing": {
         "building": "Preparing the scene",
         "compiling": "Preparing the graphics card",
         "rendering": "Tracing light",
         "denoising": "Cleaning up the picture",
         "percent": "{{percent}}%",
-        "wait": "Please wait, this takes about two minutes. The view is locked until the picture is ready."
+        "wait": "This takes several minutes. The view is locked until the picture is ready.",
+        "minutesLeft": "About {{count}} min left",
+        "underMinute": "Less than a minute left"
       },
       "highDetail": "High detail",
       "highDetailHint": "Full resolution, sharper paint and lamp shadows on the aircraft. Needs a strong graphics card.",

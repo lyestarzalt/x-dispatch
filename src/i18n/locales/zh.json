@@ -1816,13 +1816,16 @@
       "savePicture": "保存图片",
       "pictureQuick": "快速图片",
       "pictureTraced": "光线追踪图片",
+      "pictureTracedBest": "光线追踪图片（最佳质量）",
       "tracing": {
         "building": "正在准备场景",
         "compiling": "正在准备显卡",
         "rendering": "正在计算光线",
         "denoising": "正在清理图片",
         "percent": "{{percent}}%",
-        "wait": "请稍候，大约需要两分钟。图片完成前视角将被锁定。"
+        "wait": "需要几分钟。图片完成前视角将被锁定。",
+        "minutesLeft": "大约还需 {{count}} 分钟",
+        "underMinute": "剩余不到一分钟"
       },
       "highDetail": "高细节",
       "highDetailHint": "全分辨率、更清晰的涂装和灯光在飞机上的阴影。需要性能强劲的显卡。",

@@ -46,12 +46,13 @@ import { moonPosition, sunPosition } from '@/lib/map/solar/solarPosition';
 import { type PictureSubject, pictureFileName, pictureText } from '@/lib/pictures/pictureFile';
 import { addPngText } from '@/lib/pictures/pngText';
 import { errorMessage } from '@/lib/utils/errors';
+import { cn } from '@/lib/utils/helpers';
 import logger from '@/lib/utils/loggerRenderer';
 import { normalize360 } from '@/lib/utils/math';
 import { trackEvent, useAircraftModel, useApronScenery, useHangarScene } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
 import { PREVIEW_EXTRAS, useLaunchStore } from '@/stores/launchStore';
-import type { Degrees } from '@/types/units';
+import type { Degrees, Milliseconds } from '@/types/units';
 import { getHoursInTimezone } from '../SunArc';
 import {
   type CameraPreset,
@@ -69,7 +70,13 @@ import {
   visibility,
 } from './flightConditions';
 import { createPreviewStats, medianFrameMs } from './previewStats';
-import { type TraceProgress, canTracePictures } from './traceSupport';
+import {
+  type TraceProgress,
+  type TraceQuality,
+  type TraceReading,
+  canTracePictures,
+  traceTimeLeft,
+} from './traceSupport';
 
 /** The views offered as buttons, in the order shown; `outside` needs X-Plane's hangar. */
 const VIEW_BUTTONS = ['front', 'side', 'rear', 'top', 'outside'] as const;
@@ -279,14 +286,14 @@ export function Aircraft3DPreview({
   // The view as a PNG, 4K on its long side, handed to the system's save dialog.
   const [picture, setPicture] = useState<{
     request: number;
-    traced?: boolean;
+    traced?: TraceQuality;
     calledOff?: AbortSignal;
   }>();
   const [takingPicture, setTakingPicture] = useState(false);
   // A traced picture takes a while: how far along it is, and the means to call it off.
   const [tracing, setTracing] = useState<TraceProgress | null>(null);
   const callOff = useRef<AbortController | null>(null);
-  const takePicture = (traced = false) => {
+  const takePicture = (traced?: TraceQuality) => {
     setTakingPicture(true);
     callOff.current = traced ? new AbortController() : null;
     setTracing(traced ? { stage: 'building', done: null } : null);
@@ -296,6 +303,23 @@ export function Aircraft3DPreview({
       calledOff: callOff.current?.signal,
     }));
   };
+  // A stage with nothing done yet has no figure to show; the tracing stage is timed from the
+  // first reading of it (see `traceTimeLeft`).
+  const traceShare = tracing?.done ? Math.round(tracing.done * 100) : null;
+  const tracedFrom = useRef<TraceReading | null>(null);
+  const [traceLeftMs, setTraceLeftMs] = useState<Milliseconds | null>(null);
+  const noteTracing = useCallback((progress: TraceProgress) => {
+    setTracing(progress);
+    if (progress.stage !== 'rendering' || progress.done === null) {
+      tracedFrom.current = null;
+      return void setTraceLeftMs(null);
+    }
+    const reading = { done: progress.done, at: performance.now() };
+    tracedFrom.current ??= reading;
+    setTraceLeftMs(traceTimeLeft(tracedFrom.current, reading));
+  }, []);
+  const takeTraced = () => takePicture('standard');
+  const takeBest = () => takePicture('best');
   const savePicture = useCallback(
     (png: Blob | null) => {
       setTakingPicture(false);
@@ -382,7 +406,7 @@ export function Aircraft3DPreview({
               onReady={onReady}
               picture={picture}
               onPicture={savePicture}
-              onPictureProgress={setTracing}
+              onPictureProgress={noteTracing}
               stats={stats}
             />
           </Suspense>
@@ -517,8 +541,11 @@ export function Aircraft3DPreview({
                 <DropdownMenuItem onSelect={() => takePicture()}>
                   {t('launcher.preview.pictureQuick')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => takePicture(true)}>
+                <DropdownMenuItem onSelect={takeTraced}>
                   {t('launcher.preview.pictureTraced')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={takeBest}>
+                  {t('launcher.preview.pictureTracedBest')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -565,24 +592,31 @@ export function Aircraft3DPreview({
             role="status"
             className="bg-popover border-border flex w-72 max-w-full min-w-0 flex-col gap-3 rounded-lg border p-4"
           >
-            <div className="flex min-w-0 items-baseline justify-between gap-3">
+            <div className="flex min-w-0 items-center justify-between gap-3">
               <span className="text-foreground min-w-0 truncate text-sm">
                 {t(`launcher.preview.tracing.${tracing.stage}`)}
               </span>
-              {tracing.done !== null && (
+              {traceShare === null ? (
+                <Spinner className="size-3.5 shrink-0" />
+              ) : (
                 <span className="text-muted-foreground shrink-0 font-mono text-xs">
-                  {t('launcher.preview.tracing.percent', {
-                    percent: Math.round(tracing.done * 100),
-                  })}
+                  {t('launcher.preview.tracing.percent', { percent: traceShare })}
                 </span>
               )}
             </div>
+            {/* With no figure yet the whole bar pulses: the work is going on, not stuck at nought. */}
             <Progress
-              className="h-1"
-              value={tracing.done === null ? 0 : Math.round(tracing.done * 100)}
+              className={cn('h-1', traceShare === null && 'animate-pulse')}
+              value={traceShare ?? 100}
             />
             <p className="text-muted-foreground line-clamp-2 text-xs">
-              {t('launcher.preview.tracing.wait')}
+              {traceLeftMs === null
+                ? t('launcher.preview.tracing.wait')
+                : traceLeftMs < 60_000
+                  ? t('launcher.preview.tracing.underMinute')
+                  : t('launcher.preview.tracing.minutesLeft', {
+                      count: Math.round(traceLeftMs / 60_000),
+                    })}
             </p>
             <Button
               variant="outline"

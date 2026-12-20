@@ -1816,13 +1816,16 @@
       "savePicture": "Enregistrer une image",
       "pictureQuick": "Image rapide",
       "pictureTraced": "Image en lancer de rayons",
+      "pictureTracedBest": "Image en lancer de rayons, qualité maximale",
       "tracing": {
         "building": "Préparation de la scène",
         "compiling": "Préparation de la carte graphique",
         "rendering": "Calcul de la lumière",
         "denoising": "Nettoyage de l'image",
         "percent": "{{percent}} %",
-        "wait": "Patientez, cela prend environ deux minutes. La vue est verrouillée jusqu'à ce que l'image soit prête."
+        "wait": "Cela prend plusieurs minutes. La vue est verrouillée jusqu'à ce que l'image soit prête.",
+        "minutesLeft": "Encore {{count}} min environ",
+        "underMinute": "Moins d'une minute restante"
       },
       "highDetail": "Haute qualité",
       "highDetailHint": "Pleine résolution, livrée plus nette et ombres des lampes sur l'avion. Demande une carte graphique puissante.",

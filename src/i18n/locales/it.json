@@ -1816,13 +1816,16 @@
       "savePicture": "Salva immagine",
       "pictureQuick": "Immagine rapida",
       "pictureTraced": "Immagine in ray tracing",
+      "pictureTracedBest": "Immagine in ray tracing, qualità massima",
       "tracing": {
         "building": "Preparazione della scena",
         "compiling": "Preparazione della scheda grafica",
         "rendering": "Calcolo della luce",
         "denoising": "Pulizia dell'immagine",
         "percent": "{{percent}}%",
-        "wait": "Attendi, ci vuole circa due minuti. La vista resta bloccata finché l'immagine non è pronta."
+        "wait": "Ci vogliono alcuni minuti. La vista resta bloccata finché l'immagine non è pronta.",
+        "minutesLeft": "Circa {{count}} min rimanenti",
+        "underMinute": "Meno di un minuto rimanente"
       },
       "highDetail": "Alto dettaglio",
       "highDetailHint": "Risoluzione piena, livrea più nitida e ombre delle lampade sull'aereo. Richiede una scheda grafica potente.",
