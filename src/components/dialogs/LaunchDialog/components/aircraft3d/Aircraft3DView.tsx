@@ -108,26 +108,29 @@ const VIEW_LAYERS = 1 | (1 << LAMP_LAYER);
 const FRAME_LOOP = 'demand';
 /** Edges are smoothed by the effect chain's own multisampled buffer. */
 const GL_OPTIONS = { antialias: false, powerPreference: 'high-performance' } as const;
-const AO_QUALITY = 'high';
+/** The soft shading's preset at rest: 64 rays a pixel under a tight blur. */
+const AO_QUALITY = 'High';
+/**
+ * And while the camera moves in high detail: a quarter of the rays for a frame on screen a
+ * sixtieth of a second, under the wider blur the library pairs with that count. Fewer rays
+ * under the tight blur leave blotches that slide over plain surfaces as the view turns.
+ */
+const AO_QUALITY_MOVING = 'Medium';
 /** The lamps' and the sun's shadow maps are read softly. */
 const SHADOW_KIND = 'percentage';
 /** The part of the occlusion pass this view drives (the package ships no types). */
 interface OcclusionPass {
   enabled: boolean;
-  configuration: { intensity: number; aoSamples: number };
+  configuration: { intensity: number };
+  setQualityMode(mode: typeof AO_QUALITY | typeof AO_QUALITY_MOVING): void;
 }
 /** After the effect chain has drawn the frame (it draws at priority 1). */
 const AFTER_EFFECTS = 2;
 /** How long the camera must be still before the full-quality frame is drawn. */
 const SETTLE_MS: Milliseconds = 220;
 const AO_INTENSITY = 3.2;
-/** Rays per pixel of the soft shading at rest: what `AO_QUALITY` sets. */
-const AO_SAMPLES: number = 64;
-/**
- * And while the camera moves in high detail, where a quarter of them shade a frame that is on
- * screen for a sixtieth of a second.
- */
-const AO_SAMPLES_MOVING: number = 16;
+/** How far the soft shading reaches, as a share of the space in view. */
+const AO_REACH_SHARE = 0.035;
 /** The shading fades in over this long once the camera rests, so it does not flash on. */
 const AO_FADE_MS: Milliseconds = 250;
 
@@ -315,7 +318,7 @@ function Scene({
   const sceneChanged = useCallback(() => {
     resting.current = false;
     if (occlusion.current) {
-      if (detail.current) occlusion.current.configuration.aoSamples = AO_SAMPLES_MOVING;
+      if (detail.current) occlusion.current.setQualityMode(AO_QUALITY_MOVING);
       else occlusion.current.enabled = false;
     }
     if (still.gathering) {
@@ -329,7 +332,7 @@ function Scene({
       resting.current = true;
       const pass = occlusion.current;
       if (pass) {
-        pass.configuration.aoSamples = AO_SAMPLES;
+        pass.setQualityMode(AO_QUALITY);
         if (!pass.enabled) {
           fade.current = 0;
           pass.configuration.intensity = 0;
@@ -673,6 +676,10 @@ function Scene({
   const length = maxZ - minZ;
   // The hangar, the lights and the camera all scale from the aircraft's longer side.
   const reach = Math.max(span, length);
+  // The soft shading reaches the same share of the space it is seen in: the aircraft from the
+  // hall, the cabin's width from the pilot's seat, where the aircraft's would cover the screen.
+  const shadedSpace =
+    seat && interior ? Math.min(interior.boundsMax[0] - interior.boundsMin[0], reach) : reach;
   const hangar = hangarSizeFor(reach, height);
   // The fuselage, not the fin, is what the camera turns about.
   const targetY = height * 0.3;
@@ -946,10 +953,10 @@ function Scene({
           <N8AO
             ref={occlusion}
             halfRes
-            aoRadius={reach * 0.035}
+            aoRadius={shadedSpace * AO_REACH_SHARE}
             distanceFalloff={1}
             intensity={AO_INTENSITY}
-            quality={AO_QUALITY}
+            quality={AO_QUALITY.toLowerCase() as Lowercase<typeof AO_QUALITY>}
           />
         )}
         {/* The lens's own glare: a little of all the light, spread round where it falls, so that
