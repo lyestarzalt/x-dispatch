@@ -438,10 +438,16 @@ export interface AcfObject {
  * Bits of `_obj_flags`, read off Laminar's Cessna 172 and Boeing 737-800 (not from documentation):
  * the cockpit and cabin objects carry bit 1, the broken-airframe pieces carry bit 512. The outer
  * panes carry bit 8192 on those two and on the Lancair Evolution and the Citation X (all 8194).
+ * Bit 256 marks the depth pre-fill hull on every Laminar aircraft that has one (`prefill.obj` and
+ * the like, 288 to 297): untextured, never seen in X-Plane.
  */
 const OBJECT_FLAG_INTERIOR = 1;
+const OBJECT_FLAG_PREFILL = 256;
 const OBJECT_FLAG_BROKEN_ONLY = 512;
 const OBJECT_FLAG_GLASS = 8192;
+
+/** Never drawn: a broken-airframe piece or the depth pre-fill hull. */
+const OBJECT_FLAGS_HIDDEN = OBJECT_FLAG_PREFILL | OBJECT_FLAG_BROKEN_ONLY;
 
 /** The 3D objects an `.acf` attaches (`P _obja/<n>/...` lines), in file order. */
 export function acfObjects(content: string): AcfObject[] {
@@ -481,18 +487,14 @@ export function acfObjects(content: string): AcfObject[] {
   return objects;
 }
 
-/** Seen from outside on an intact aircraft: neither cockpit/cabin nor a broken-airframe piece. */
+/** Seen from outside on an intact aircraft: not cockpit/cabin, broken airframe or pre-fill. */
 export function isExteriorAcfObject(object: AcfObject): boolean {
-  return (
-    (object.flags & OBJECT_FLAG_INTERIOR) === 0 && (object.flags & OBJECT_FLAG_BROKEN_ONLY) === 0
-  );
+  return (object.flags & (OBJECT_FLAG_INTERIOR | OBJECT_FLAGS_HIDDEN)) === 0;
 }
 
-/** The cockpit and cabin of an intact aircraft: what `isExteriorAcfObject` leaves out. */
+/** The cockpit and cabin of an intact aircraft, less the pre-fill hull. */
 export function isInteriorAcfObject(object: AcfObject): boolean {
-  return (
-    (object.flags & OBJECT_FLAG_INTERIOR) !== 0 && (object.flags & OBJECT_FLAG_BROKEN_ONLY) === 0
-  );
+  return (object.flags & OBJECT_FLAG_INTERIOR) !== 0 && (object.flags & OBJECT_FLAGS_HIDDEN) === 0;
 }
 
 /** Window glass. Most aircraft say so here only: their OBJ has no `BLEND_GLASS` line. */

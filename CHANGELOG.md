@@ -14,10 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Sit in the cockpit in the 3D preview.** The Cockpit button puts you at the pilot's seat, and W A S D moves you through the cabin.
 - **Full-screen 3D preview.** A button at the top right of the view fills the window, and Escape goes back.
 - **See weight and balance on the 3D preview.** The Balance button shows each seat, cargo bay and tank with its load, and the centre of gravity against its limits as you move the sliders.
+- **Tour your aircraft in the 3D preview.** The Tour button films it at dawn, nose to tail; every Laminar aircraft gets its own narrated film with subtitles.
 - **Centre of gravity in the weight and balance dialog.** A gauge under the weight chart shows where the centre of gravity sits between its limits.
 
 ### Fixed
 
+- **Grey flicker on the MD-82 and other Laminar aircraft in the 3D preview is gone.** A hidden inner shell X-Plane never draws was drawn over the skin.
 - **Weight and balance no longer lists tanks that hold no fuel.** The Boeing 737-800 showed sliders for six empty tanks such as Sump Cell and Box Beam.
 
 ## [2.28.0] - 2026-12-20

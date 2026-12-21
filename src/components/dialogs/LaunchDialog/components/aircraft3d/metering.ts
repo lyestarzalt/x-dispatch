@@ -1,6 +1,6 @@
 import { DataUtils, MeshStandardMaterial } from 'three';
 import { toRadians } from '@/lib/utils/geomath/sphere';
-import type { Degrees, Meters, Nits, Seconds } from '@/types/units';
+import type { Degrees, Lux, Meters, Nits, Seconds } from '@/types/units';
 import { lightFromHall } from './hallLight';
 import { BRIGHTEST_HELD } from './heldLight';
 import { SCENE_PER_NIT, nitsInScene } from './photometry';
@@ -158,6 +158,16 @@ export function meteredLuminance(seen: Float32Array, exposure: number, veil = 0)
  */
 export function exposureFor(metered: number): number {
   return MIDDLE_GREY / Math.max(metered, nitsInScene(DARKEST_METERED));
+}
+
+/**
+ * The light an exposure is set for, as an incident-light meter reads it: the illuminance that
+ * brings a matt grey card facing it to middle grey. The card sends back its share of the light
+ * over π (Lambert), so its luminance is `0.18 * illuminance / π`, and the exposure brings that
+ * to 0.18.
+ */
+export function incidentForExposure(exposure: number): Lux {
+  return Math.PI / (exposure * SCENE_PER_NIT);
 }
 
 /** The scene brightness an exposure brings to middle grey, in real units: `exposureFor` undone. */

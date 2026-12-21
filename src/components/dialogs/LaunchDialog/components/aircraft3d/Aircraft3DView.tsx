@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import { Canvas, addAfterEffect, addEffect, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
@@ -26,7 +26,7 @@ import { smoothstep } from '@/lib/utils/math';
 import { useDebugStore } from '@/stores/debugStore';
 import { ALL_PREVIEW_PARTS, usePreviewDebugStore } from '@/stores/previewDebugStore';
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
-import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
+import type { Degrees, Lux, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
 import { AutoExposure } from './AutoExposure';
 import { type BalanceLabels, BalanceOverlay } from './BalanceOverlay';
 import { FloorShadow } from './FloorShadow';
@@ -52,6 +52,16 @@ import {
   roomInHall,
   steepestUnder,
 } from './cameraPresets';
+import {
+  TOUR_EXPOSURE,
+  TOUR_FADE_S,
+  TOUR_SUN,
+  type TourAct,
+  type TourLook,
+  type TourPoint,
+  actAt,
+  tourActs,
+} from './cinematicTour';
 import { createDepthRange } from './depthRange';
 import { trimEffectChain } from './effectChain';
 import { entryTimeline } from './entryTiming';
@@ -59,7 +69,7 @@ import { HeldLightPass } from './heldLight';
 import { takeAircraft } from './keptScene';
 import { flashAt } from './lampGlow';
 import { blurWidthPx, lensRadius, throughLens } from './lens';
-import { LENS_GLARE } from './metering';
+import { LENS_GLARE, incidentForExposure } from './metering';
 import { APRON_REACH, type OutsideAir, SCENERY_REACH } from './outdoors';
 import {
   DEFAULT_PICTURE_SIZE,
@@ -78,6 +88,10 @@ import {
   skyAt,
 } from './skyLook';
 import { StillFramePass, framesForBlur } from './stillFrame';
+import { KEY_OVER_HALL, createStudioRig } from './studioRig';
+import { type TourScript, VOICE_AIR_S, scriptPlans } from './tourScripts';
+import { clearViewPast, findTourSubjects } from './tourSubjects';
+import { type TourVoice, hushVoice, lineLengths } from './tourVoice';
 import { TRACE_LONG_SIDE_PX, type TraceChoice, type TraceProgress } from './traceSupport';
 import { tracePicture } from './tracedPicture';
 import { WhiteBalanceEffect } from './whiteBalance';
@@ -98,6 +112,14 @@ const STEEPEST_PHI: Radians = 0.25;
 const TRUSS_HEIGHT_SHARE = 0.55;
 /** How long the camera takes to glide to a preset. */
 const GLIDE_S: Seconds = 0.7;
+/** A tour frame never steps further than this, so a stalled frame does not skip a shot. */
+const TOUR_STEP_LIMIT_S: Seconds = 0.1;
+/**
+ * A tour's change of light is made in the dark, and the picture comes back only once the hall's
+ * light has settled: at least this long, and never longer than the most.
+ */
+const SETTING_LEAST_S: Seconds = 0.3;
+const SETTING_MOST_S: Seconds = 3;
 /** Outside, the camera keeps to the apron in front of the door: this far either side of head-on. */
 const OUTSIDE_SWING: Radians = 0.5;
 /** Outside, the camera may step back this much farther than where the view opens. */
@@ -185,6 +207,15 @@ interface Aircraft3DViewProps {
   interior?: AircraftModel | null;
   /** Weight and balance drawn over the aircraft; none, and the preview is a picture. */
   balance?: { marks: BalanceMarks; labels: BalanceLabels } | null;
+  /**
+   * A new `request` films the aircraft (see `tourActs`), from its own `script` when it has one;
+   * null calls a running tour off.
+   */
+  tour?: { request: number; script: TourScript | null; voice: TourVoice | null } | null;
+  /** Called once a tour has handed the camera back. */
+  onTourEnd?: () => void;
+  /** The id of the line being spoken in a tour, for its subtitle; null between lines. */
+  onTourLine?: (id: string | null) => void;
   /** Called with the controls that move something on the aircraft, once it is built. */
   onMovingControls?: (controls: MovingControl[]) => void;
   /** A new `request` takes the view as a picture, 4K on its long side, once it has settled. */
@@ -202,6 +233,8 @@ interface Aircraft3DViewProps {
 interface SceneProps extends Aircraft3DViewProps {
   /** The picture asked for is being drawn at its own size: hand it over once it has settled. */
   takingPicture: boolean;
+  /** Black over the canvas, which a tour fades in and out across its cuts. */
+  curtainRef: RefObject<HTMLDivElement | null>;
 }
 
 /** How far from the middle of the hall the camera can go before it nears a wall. */
@@ -229,6 +262,10 @@ function Scene({
   wetApron = false,
   air,
   view,
+  tour,
+  onTourEnd,
+  onTourLine,
+  curtainRef,
   walking = false,
   onReady,
   controls,
@@ -245,10 +282,15 @@ function Scene({
 }: SceneProps) {
   // What the drawn sky gives, once its tables are made (see `LibrarySky`).
   const [clear, setClear] = useState<ClearSky | null>(null);
+  // A tour lights the hall as it films each act (see `TourLook`); otherwise the pilot's light.
+  const [tourLook, setTourLook] = useState<TourLook | null>(null);
+  const touring = tourLook !== null;
   const sky = useMemo(() => {
+    // A tour is filmed at dawn under a clear sky, whatever the flight's hour and weather.
+    if (touring) return skyAt(TOUR_SUN, 0, undefined, CLEAR_VISIBILITY, clear);
     if (sun) return skyAt(sun, cloudCover, moon, visibility, clear);
     return clear ? skyAt(MIDDAY_SUN, undefined, undefined, undefined, clear) : daySky();
-  }, [sun, cloudCover, moon, visibility, clear]);
+  }, [touring, sun, cloudCover, moon, visibility, clear]);
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const getState = useThree((state) => state.get);
@@ -566,6 +608,9 @@ function Scene({
     };
   }, []);
 
+  // The tour is filmed in the dawn's own light: the hall's lamps would wash out its colour.
+  const hallLampsOn = !touring && hangarLit;
+  const mirrorFloor = touring || floorReflection;
   const lamps = useMemo(
     () => (lightsOn ? buildAircraftLamps(model.lights) : null),
     [lightsOn, model.lights]
@@ -849,6 +894,241 @@ function Scene({
     setStand((last) => ({ outside: arrivedOutside, arrivals: last.arrivals + 1 }));
   });
 
+  // The tour (see `tourActs`). The controls are let go of while it runs. Each act's light is set
+  // in the dark: the picture goes black, the hall is lit for the act, the exposure is taken once
+  // the light has settled and held, as a film camera's stop is, and the act comes up from
+  // black. Called off, it goes dark, hands the pilot's own view and light back, and comes back.
+  const tourRun = useRef<{
+    /** Planned once the picture is dark: the rays the planning takes hold the window up. */
+    acts: TourAct[] | null;
+    /** The act being set or filmed; `acts.length` while going back to the pilot's view. */
+    act: number;
+    phase: 'darkening' | 'setting' | 'rolling' | 'returning';
+    /** How long the tour has been in this phase, and how many frames. */
+    inPhaseS: Seconds;
+    frames: number;
+    /** How dark the picture was as it began to darken. */
+    from: number;
+    /** The act's exposure has been asked for (see `AutoExposure`'s `snapRef`). */
+    metered: boolean;
+    /** The act's key, set a stop over the hall's light once its exposure is taken. */
+    key: Lux;
+    /** A shot has moved parts away from the pilot's controls. */
+    posed: boolean;
+    /** The shot whose line is playing. */
+    speaking: string | null;
+  } | null>(null);
+  const rig = useMemo(() => createStudioRig(), []);
+  useEffect(() => () => rig.dispose(), [rig]);
+  // The rig joins the scene with the first tour and stays, dark, so its shaders are built once.
+  const [rigUsed, setRigUsed] = useState(false);
+  const exposureHold = useRef(false);
+  const snapExposure = useRef(false);
+  const exposureBias = useRef(1);
+  const hallSettled = useRef(true);
+  const rigEye = useMemo(() => new Vector3(), []);
+  const rigSubject = useMemo(() => new Vector3(), []);
+  const tourRequest = tour?.request;
+  if (tourRequest !== undefined && !rigUsed) setRigUsed(true);
+  // Called off: back to the pilot's view through black, unless already on the way.
+  const callOffTour = useCallback(() => {
+    const run = tourRun.current;
+    if (run && run.act < (run.acts?.length ?? Infinity)) {
+      run.act = run.acts?.length ?? 0;
+      run.acts ??= [];
+      run.phase = 'darkening';
+      run.from = Number(curtainRef.current?.style.opacity) || 0;
+      run.inPhaseS = 0;
+    }
+    invalidate();
+  }, [curtainRef, invalidate]);
+  // Another aircraft chosen mid-tour: the film was planned on this one, so it stops.
+  useEffect(() => () => callOffTour(), [model, callOffTour]);
+  useEffect(() => {
+    if (tourRequest === undefined) {
+      callOffTour();
+      return;
+    }
+    if (!aircraft) return;
+    glide.current = null;
+    tourRun.current = {
+      acts: null,
+      act: 0,
+      phase: 'darkening',
+      inPhaseS: 0,
+      frames: 0,
+      from: Number(curtainRef.current?.style.opacity) || 0,
+      metered: false,
+      key: 0,
+      posed: false,
+      speaking: null,
+    };
+    const { controls } = getState();
+    if (controls && 'enabled' in controls) controls.enabled = false;
+    invalidate();
+    // Only a new request starts a tour: the frame changing under it does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourRequest]);
+  useFrame((state, deltaS) => {
+    const run = tourRun.current;
+    if (!run || !aircraft) return;
+    const stepS = Math.min(deltaS, TOUR_STEP_LIMIT_S);
+    const eye = state.camera as ThreePerspectiveCamera;
+    const darken = (dark: number) => {
+      if (curtainRef.current) curtainRef.current.style.opacity = String(dark);
+    };
+    const frameAt = (position: TourPoint, look: TourPoint, lens: Degrees) => {
+      eye.position.set(...position);
+      eye.lookAt(...look);
+      eye.fov = lens;
+      eye.updateProjectionMatrix();
+    };
+    const light = (subject: TourPoint, size: Meters, share: number) =>
+      rig.aim(rigEye.copy(eye.position), rigSubject.set(...subject), size, share * run.key);
+    // The pilot's own view, where the last act ends and where a tour called off goes back to.
+    const handBack = () => {
+      const pose = presetPose('quarter', cameraFrame);
+      target.set(0, targetY, 0);
+      spherical.set(pose.radius, pose.phi, pose.theta);
+      eye.position.setFromSpherical(spherical).add(target);
+      frameAt(eye.position.toArray(), [0, targetY, 0], lensAt(false));
+    };
+    // A shot's moving parts over the pilot's own controls; none puts the pilot's back.
+    const pose = (parts: Partial<ControlShares> | null) => {
+      const shares = { ...(controls ?? CONTROLS_AT_REST), ...parts };
+      aircraft.pose(shares);
+      inside?.pose(shares);
+      lamps?.carry(aircraft.carriedBy);
+      run.posed = parts !== null;
+    };
+    if (run.posed && run.phase !== 'rolling') pose(null);
+    const voice = tour?.voice ?? null;
+    // Each shot speaks its own line from its first frame; out of the film, nothing is said.
+    const speak = (id: string | null) => {
+      if (id === run.speaking) return;
+      hushVoice(voice);
+      run.speaking = id;
+      const line = id === null ? undefined : voice?.get(id);
+      if (line) void line.play().catch(() => undefined);
+      onTourLine?.(line ? id : null);
+    };
+    if (run.phase !== 'rolling') speak(null);
+    const enter = (phase: typeof run.phase) => {
+      run.phase = phase;
+      run.inPhaseS = 0;
+      run.frames = 0;
+    };
+    // Sets the next act's light and its opening frame, in the dark.
+    const setAct = () => {
+      enter('setting');
+      run.metered = false;
+      const act = run.acts?.[run.act];
+      setTourLook(act ? act.look : null);
+      exposureHold.current = act !== undefined;
+      exposureBias.current = act ? TOUR_EXPOSURE : 1;
+      const opening = act?.shots[0]?.at(0);
+      if (opening) {
+        frameAt(opening.position, opening.look, opening.lens);
+        // Dark while the hall's light is metered: the key is set from that reading.
+        light(opening.subject, opening.subjectSize, 0);
+      } else {
+        handBack();
+        light([0, targetY, 0], reach, 0);
+      }
+    };
+    const finish = () => {
+      tourRun.current = null;
+      onTourLine?.(null);
+      darken(0);
+      setTourLook(null);
+      exposureHold.current = false;
+      exposureBias.current = 1;
+      lightChanged.current = true;
+      light([0, targetY, 0], reach, 0);
+      setStand((last) => ({ outside: false, arrivals: last.arrivals + 1 }));
+      onTourEnd?.();
+    };
+    sceneChanged();
+    invalidate();
+    run.inPhaseS += stepS;
+    run.frames += 1;
+    const acts = run.acts;
+
+    if (run.phase === 'darkening') {
+      const dark = run.from + (1 - run.from) * smoothstep(run.inPhaseS / TOUR_FADE_S);
+      darken(dark);
+      if (dark < 1) return;
+      if (!acts) {
+        const offset: TourPoint = [-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2];
+        const spokenFor = lineLengths(voice);
+        const finaleLine = spokenFor.finale;
+        const end = presetPose('quarter', cameraFrame);
+        run.acts = tourActs(
+          {
+            subjects: findTourSubjects(aircraft.object, model, offset),
+            aspect: state.size.width / Math.max(1, state.size.height),
+            orbit: {
+              target: [0, targetY, 0],
+              radius: end.radius,
+              phi: end.phi,
+              endTheta: end.theta,
+              lens: lensAt(false),
+            },
+            halfWidth: walkable.halfWidth,
+            halfDepth: walkable.halfDepth,
+            ceiling: ceiling ?? hangar.height,
+          },
+          clearViewPast(aircraft.object),
+          tour?.script ? scriptPlans(tour.script, offset, spokenFor) : undefined,
+          finaleLine === undefined ? undefined : finaleLine + VOICE_AIR_S
+        );
+      }
+      setAct();
+      return;
+    }
+
+    if (run.phase === 'setting') {
+      darken(1);
+      const settled = run.inPhaseS >= SETTING_LEAST_S && run.frames >= 3 && hallSettled.current;
+      if (!run.metered && (settled || run.inPhaseS >= SETTING_MOST_S)) {
+        snapExposure.current = true;
+        run.metered = true;
+      } else if (run.metered && (!snapExposure.current || run.inPhaseS >= 2 * SETTING_MOST_S)) {
+        snapExposure.current = false;
+        // The key is set against the hall's light, as metered before the film's stop is taken off.
+        run.key = KEY_OVER_HALL * incidentForExposure(state.gl.toneMappingExposure / TOUR_EXPOSURE);
+        enter(run.act < (acts?.length ?? 0) ? 'rolling' : 'returning');
+      }
+      return;
+    }
+
+    if (run.phase === 'returning') {
+      darken(1 - smoothstep(run.inPhaseS / TOUR_FADE_S));
+      if (run.inPhaseS >= TOUR_FADE_S) finish();
+      return;
+    }
+
+    const act = acts?.[run.act];
+    const last = run.act === (acts?.length ?? 0) - 1;
+    const moment = act ? actAt(act, run.inPhaseS, !last) : null;
+    if (!moment) {
+      if (last) {
+        handBack();
+        finish();
+      } else {
+        run.act += 1;
+        setAct();
+      }
+      return;
+    }
+    const { frame } = moment;
+    speak(act?.shots[moment.shot]?.id ?? null);
+    if (frame.parts || run.posed) pose(frame.parts);
+    frameAt(frame.position, frame.look, frame.lens);
+    light(frame.subject, frame.subjectSize, frame.rig);
+    darken(moment.dark);
+  });
+
   return (
     <>
       <PerspectiveCamera
@@ -875,11 +1155,12 @@ function Scene({
       {xplaneHangar && (
         <LibrarySky
           sun={sky.sunDirection}
-          visibility={visibility ?? CLEAR_VISIBILITY}
+          visibility={touring ? CLEAR_VISIBILITY : (visibility ?? CLEAR_VISIBILITY)}
           onMeasured={setClear}
         />
       )}
       {torch !== 'never' && <HandTorchLight on={walking && torch === 'lit'} />}
+      {rigUsed && rig.objects.map((lamp) => <primitive key={lamp.uuid} object={lamp} />)}
       {!walking && (
         <OrbitControls
           makeDefault
@@ -904,23 +1185,24 @@ function Scene({
         <XPlaneHangar
           scene={xplaneHangar}
           doorOpen={doorOpen}
-          lampsOn={hangarLit}
+          lampsOn={hallLampsOn}
           captureHeight={targetY}
           aircraft={aircraft ? parked : null}
           lampSampler={lampSampler}
           aircraftBeams={lamps?.beams ?? null}
-          lampShadows={hangarLit}
+          lampShadows={hallLampsOn}
           apron={apron}
           shellShown={outside || walkedOut}
           onStanding={setStanding}
-          floorReflection={floorReflection && parts.floorMirror}
+          floorReflection={mirrorFloor && parts.floorMirror}
           sky={sky}
-          wet={wetApron}
+          wet={wetApron && !touring}
           air={air}
           frozen={resting}
           held={takingPicture}
           onChanged={sceneChanged}
           lightChanged={lightChanged}
+          settledRef={hallSettled}
         />
       ) : (
         <Suspense fallback={null}>
@@ -948,6 +1230,9 @@ function Scene({
         subject={aircraft ? parked : null}
         around={subjectBall}
         onChanged={sceneChanged}
+        holdRef={exposureHold}
+        snapRef={snapExposure}
+        biasRef={exposureBias}
       />
       {probed && <FrameProbe onMoving={sceneChanged} />}
       {/* Over the finished picture, after the effect chain: see `BalanceOverlay`. */}
@@ -1005,6 +1290,7 @@ export default function Aircraft3DView(props: Aircraft3DViewProps) {
   // The canvas takes its pixel ratio as a prop and applies it again on every render, so the
   // budget is worked out here, from the size of the frame the canvas fills.
   const frame = useRef<HTMLDivElement>(null);
+  const curtain = useRef<HTMLDivElement>(null);
   const { highDetail = false, picture, onPicture } = props;
   const [size, setSize] = useState({ widthPx: 1, heightPx: 1 });
   // A picture is drawn at its own pixel ratio, then the preview goes back to its budget.
@@ -1038,7 +1324,7 @@ export default function Aircraft3DView(props: Aircraft3DViewProps) {
   }, []);
 
   return (
-    <div ref={frame} className="h-full w-full">
+    <div ref={frame} className="relative h-full w-full">
       <Canvas
         frameloop={FRAME_LOOP}
         shadows={SHADOW_KIND}
@@ -1046,8 +1332,15 @@ export default function Aircraft3DView(props: Aircraft3DViewProps) {
         gl={GL_OPTIONS}
         className="h-full w-full"
       >
-        <Scene {...props} onPicture={pictureTaken} takingPicture={takingPicture} />
+        <Scene
+          {...props}
+          onPicture={pictureTaken}
+          takingPicture={takingPicture}
+          curtainRef={curtain}
+        />
       </Canvas>
+      {/* A tour's cuts dip through black (see `tourAt`). */}
+      <div ref={curtain} className="pointer-events-none absolute inset-0 bg-black opacity-0" />
     </div>
   );
 }

@@ -1877,7 +1877,8 @@
         "rear": "Hinten",
         "top": "Oben",
         "outside": "Außen",
-        "reset": "Ansicht zurücksetzen"
+        "reset": "Ansicht zurücksetzen",
+        "label": "Ansichten"
       },
       "lens": "Sichtfeld",
       "lensAuto": "Auto",
@@ -1887,6 +1888,221 @@
         "button": "Schwerpunkt",
         "title": "Gewicht und Schwerpunkt",
         "cg": "SP"
+      },
+      "tour": {
+        "start": "Rundgang",
+        "stop": "Rundgang beenden",
+        "lines": {
+          "a330": {
+            "nose": "Das ist der Airbus A330. Entworfen von Franzosen, Deutschen, Spaniern und Briten … so fangen in Europa normalerweise Kriege an.",
+            "windscreen": "Es gibt kein Steuerhorn. Nur einen kleinen Joystick, denn die Franzosen finden, Steuerhörner sind was für Bauern und Amerikaner.",
+            "nose-gear": "Diese zwei winzigen Räder lenken zweihundert Tonnen. Ich habe in Kriegsfilmen weniger Heldentum gesehen.",
+            "intake": "Der Fan vorne hat zweieinhalb Meter Durchmesser. Da passt ein Fiat Panda rein. Ehrlich gesagt das Beste, was dem Panda je passieren könnte.",
+            "reversers": "Bei der Landung öffnet sich das Triebwerk hinten und bläst alles nach vorn. Als würde man sein Auto bremsen, indem man in einen Orkan fährt. Großartig.",
+            "bogie": "Acht Haupträder, jedes mit eigener Bremse. Mein erstes Auto hatte vier Räder und an guten Tagen zwei Bremsen.",
+            "wing": "Die Flügel werden in Wales gebaut. Dann fliegt man sie nach Frankreich, die Franzosen schrauben sie an … und kassieren den ganzen Ruhm. Typisch.",
+            "winglet": "Das Winglet. Es beruhigt die Luft an der Flügelspitze und spart ein paar Prozent Treibstoff. Viel wichtiger: Es sieht fantastisch aus.",
+            "door": "Der Frachtraum. Hier kommt Ihr Koffer in Manchester rein und eine Woche später in Málaga wieder raus, nach einem schöneren Urlaub als Ihrem.",
+            "tail": "Das Seitenleitwerk kommt aus Deutschland. Das merkt man: Es ist seit dreißig Jahren jeden einzelnen Tag pünktlich.",
+            "finale": "Vier Länder haben ihn gebaut, und in dreißig Jahren gab es auf 37.000 Fuß nicht einen einzigen Streit. Europa … nimm dir ein Beispiel."
+          },
+          "b738": {
+            "nose": "Das ist die Boeing 737. Erstflug 1967, damit ist sie älter als die meisten Piloten, die sie fliegen … und deutlich zuverlässiger.",
+            "windscreen": "Neben den Knien der Piloten drehen sich zwei große Räder von selbst und klackern wie ein Spielautomat. Das ist die Trimmung. Sie zahlt nie aus.",
+            "intake": "Schauen Sie auf die Unterseite des Triebwerks. Sie ist flach. Die 737 steht so tief, dass kein rundes hinpasste … also hat man es plattgedrückt. Ingenieurskunst.",
+            "reversers": "Bei der Landung gleitet die Verkleidung zurück und das Ganze brüllt wie ein wütender Stier. Wer eingenickt war, ist jetzt hellwach.",
+            "main-gear": "Die Haupträder haben keine Klappen. Sie falten sich einfach in den Bauch und bleiben dort, gut sichtbar, wie das Hinterteil eines Bauarbeiters.",
+            "wing": "Vorflügel raus, Klappen runter, Spoiler hoch. Der Flügel nimmt sich praktisch selbst auseinander … und landet dadurch irgendwie besser.",
+            "winglet": "Winglets. Das Luftfahrt-Gegenstück zum Heckspoiler am Kleinwagen. Nur dass diese hier wirklich funktionieren. Rund vier Prozent weniger Sprit.",
+            "door": "Sie wurde so tief gebaut, dass Flughäfen in den Sechzigern sie ohne Leitern beladen konnten. Sechzig Jahre später ist sie nicht gewachsen. Die Flughäfen auch nicht.",
+            "tail": "Boeing hat fast fünftausend Stück genau dieser Version gebaut. Fünftausend. Das ist kein Flugzeug mehr, das ist eine Spezies.",
+            "finale": "Sie ist nicht glamourös und nicht aufregend. Aber wenn Sie je im Urlaub waren, wette ich mein Haus, dass Sie in einer davon saßen."
+          },
+          "md82": {
+            "nose": "Das ist die MD-82. Lang, schmal und so laut, dass Piloten sie Mad Dog nannten. Liebevoll. Meistens.",
+            "windscreen": "Uhren und Schalter. Keine Bildschirme, kein Unsinn. Der Flugcomputer ist der Pilot, der den meisten Kaffee getrunken hat.",
+            "side": "Fünf Sitze nebeneinander und ein Rumpf, der immer weiter und weiter geht. Weniger Flugzeug als ein Flur mit Ambitionen.",
+            "main-gear": "Kurze Beine, weil die Triebwerke hinten sitzen. Sie steht tief, wie ein Dackel mit Flugschein.",
+            "wing": "An diesem Flügel hängt nichts, also ist er sauber und schlicht. Vorflügel raus, Klappen runter, und sie kommt schön langsam rein.",
+            "intake": "Mit den Triebwerken ganz hier hinten ist es im Cockpit herrlich ruhig. In Reihe dreißig dagegen …",
+            "reversers": "Die Schubumkehrer sind zwei große Schaufeln, die hinter dem Triebwerk zuschlagen. Der Lärm ist biblisch.",
+            "tail": "Das T-Leitwerk sitzt ganz oben, so weit weg von dem Krach, wie die Konstrukteure es nur irgendwie hinbekamen.",
+            "finale": "Laut, durstig und geliebt von jedem Piloten, der sie je geflogen ist. So baut man sie nicht mehr. Die Nachbarn sind begeistert."
+          },
+          "citx": {
+            "nose": "Das ist die Cessna Citation X. Als die Concorde in Rente ging, wurde sie das schnellste zivile Flugzeug der Welt. Ein Businessjet. Stellen Sie sich das vor.",
+            "windscreen": "Mach 0,92. Das ist kein Businessjet. Das ist ein Fluchtwagen mit Hausbar.",
+            "intake": "Zwei Rolls-Royce-Triebwerke, hinten montiert, wo der Vorstandschef sie nicht hört. Rolls-Royce, ja … gebaut in Indianapolis. Sagen Sie es nicht dem Chef.",
+            "reversers": "Schubumkehr. Denn schnell fahren kann jeder Idiot. Anhalten ist der schlaue Teil.",
+            "wing": "Der Flügel ist um siebenunddreißig Grad gepfeilt, mehr als bei einem Airliner. Selbst hier geparkt sieht sie aus, als wäre sie zu spät dran.",
+            "main-gear": "Winzige Räder. Sie verbringen ihr Leben meist eingeklappt und ignoriert, wie eine Fitnessstudio-Mitgliedschaft.",
+            "side": "Die erste Citation war so langsam, dass Piloten sie Slowtation nannten. Cessna hat das persönlich genommen … und die schnellste der Welt gebaut.",
+            "tail": "Das T-Leitwerk thront hoch über den Triebwerken, wie ein Butler, der sich aus dem Streit heraushält.",
+            "finale": "Seitdem kamen schnellere Jets. Aber eine Zeit lang, wenn man schnell woanders sein musste … war es diese hier."
+          },
+          "sf50": {
+            "nose": "Das ist der Cirrus Vision Jet. Ein Triebwerk, ein Pilot … und dieser Pilot ist meistens der Zahnarzt, der ihn gekauft hat.",
+            "windscreen": "Wird der Pilot ohnmächtig, drückt ein Passagier einen Knopf, und er sucht sich einen Flughafen und landet selbst. Technisch gesehen … ist der Zahnarzt also optional.",
+            "engine": "Das Triebwerk sitzt oben. Nicht unter dem Flügel, nicht im Heck. Oben. Wie ein Hut auf einer Hochzeit.",
+            "wing": "Ein gerader, schlichter Flügel mit großen Klappen, damit der Zahnarzt auch kurz landen kann, ohne die Patienten zu erschrecken.",
+            "main-gear": "Das Fahrwerk klappt ein, denn es ist ein Jet … und ein Jet hat Ansprüche.",
+            "side": "Und in der Nase ein Fallschirm. Für das ganze Flugzeug. Das sagt alles darüber, wie sehr man dem Zahnarzt vertraut.",
+            "tail": "Ein V-Leitwerk, denn der Abgasstrahl muss irgendwohin, und niemand wollte das Seitenruder anzünden.",
+            "finale": "Der erste einmotorige Jet, den man tatsächlich kaufen konnte. Klein, clever … und mit eigenem Fallschirm."
+          },
+          "baron": {
+            "nose": "Das ist die Beechcraft Baron. Zwei Motoren, sechs Ledersitze und die Ausstrahlung eines Mannes, der ein Boot besitzt.",
+            "windscreen": "Zwei Gashebel, zwei Propellerhebel, zwei Gemischhebel. Doppelt so viele Hebel, doppelt so viel Spaß … doppelte Rechnung.",
+            "propeller": "Zwei Motoren, der Sicherheit wegen. Fluglehrer sagen allerdings: Fällt einer aus, bringt einen der andere nur zum Unfallort. Schneller.",
+            "main-gear": "Das Fahrwerk fährt ein. Das bringt rund zwanzig Knoten … und eine Sache mehr, die man vor der Landung vergessen kann.",
+            "wing": "Der Flügel hat sich seit den Sechzigern kaum verändert, vor allem weil sich bei Beechcraft niemand traut, ihn anzufassen.",
+            "door": "Große Türen hinten. Da kommen die Golfschläger rein. Dann das Gepäck. Dann, wenn noch Platz ist, die Passagiere.",
+            "tail": "Ein völlig normales Leitwerk. Beechcraft hat es bei der Bonanza mal mit einem V-Leitwerk versucht, und Piloten streiten seitdem darüber.",
+            "finale": "Gebaut seit 1961 und bis heute in Produktion. Die Baron weigert sich einfach, aus der Mode zu kommen … wie ein gutes Paar Budapester."
+          },
+          "kingair": {
+            "nose": "Das ist die King Air. Beechcraft hat über siebentausend davon gebaut, mehr als von jedem anderen Business-Turboprop. Das sind viele Vorstandschefs.",
+            "windscreen": "Das ist ein Cockpit für richtiges Wetter. Nicht das aus dem Prospekt. Das mit Eis drin.",
+            "propeller": "Die Triebwerke sind Pratt & Whitney PT6. Davon wurden über fünfzigtausend gebaut. Piloten vertrauen ihnen mehr als ihrer eigenen Bank.",
+            "main-gear": "Die Haupträder klappen in die Triebwerksgondeln. Ordentlich. Aufgeräumt. Sehr Kansas.",
+            "wing": "Klappen runter, und sie kommt auf Pisten rein, die die meisten Jets nicht mal ansehen würden. Die meisten Jetpiloten auch nicht.",
+            "door": "Die Treppentür. Runterklappen, die Stufen sind eingebaut, damit niemand Wichtiges je auf eine Leiter warten muss.",
+            "tail": "Sie fliegt seit 1964, und das Leitwerk hat sich kaum verändert. Was funktioniert, lässt man in Ruhe.",
+            "finale": "Sie ist nicht schnell und nicht glamourös. Sie kommt einfach, bei Nebel, bei Schnee, jeden einzelnen Tag. Ein Briefträger mit Flügeln."
+          },
+          "f14": {
+            "nose": "Das ist die Grumman F-14 Tomcat. Gebaut, um von einem Schiff katapultiert zu werden … und dann wieder auf einem zu landen. Absichtlich.",
+            "windscreen": "Zwei Sitze. Der Mann vorn fliegt, der Mann hinten denkt. Im Grunde eine Ehe.",
+            "intake": "In diesen Lufteinläufen bewegen sich Rampen von selbst und bremsen die Luft für die Triebwerke ab. Bei doppelter Schallgeschwindigkeit. Clever.",
+            "main-gear": "Ein Fahrwerk, gebaut, um mit zweihundertvierzig Sachen auf ein Trägerdeck zu knallen. Jedes einzelne Mal. Denken Sie an Ihre Knie.",
+            "wing": "Die Navy-Besatzungen nannten sie den Truthahn. Denn im Anflug, wenn alles herumflattert … sieht sie genau so aus.",
+            "speedbrake": "Die Luftbremse klappt zwischen den Seitenleitwerken hoch, wie der Deckel eines Treteimers. Nicht ihr würdevollster Moment.",
+            "side": "Neunzehn Meter purer Siebziger-Jahre-Lässigkeit. Die Navy hat sie 2006 ausgemustert, und nichts seitdem sah auch nur halb so gut aus.",
+            "finale": "Jeder Pilot, der ein Poster an der Kinderzimmerwand hatte, weiß genau, was das ist. Seine Mutter auch. Sie musste es abstauben."
+          },
+          "f4": {
+            "nose": "Das ist die F-4 Phantom. Der lebende Beweis, dass mit genug Schub sogar ein Ziegelstein fliegt.",
+            "canopy": "Zwei Sitze. Der Kerl hinten bekommt das Radar und absolut keine Aussicht. Wie Beifahrer in einem Kohlebergwerk.",
+            "intake": "Lufteinläufe so groß wie Mülltonnen, für zwei Triebwerke, die Sprit trinken wie eine Rugbymannschaft Bier.",
+            "main-gear": "Ein Fahrwerk für Flugzeugträger, denn die Phantom war zuerst ein Navy-Jet. Dann hat die Air Force sie ausgeliehen. Dann alle anderen.",
+            "wing": "Schauen Sie auf die Flügelspitzen. Sie knicken nach oben. Das Höhenleitwerk knickt nach unten. Gebaut von einem Ausschuss, der nicht miteinander redete.",
+            "tail": "Das Höhenleitwerk hängt dreiundzwanzig Grad nach unten, um aus dem Abwind des Flügels zu bleiben. Oder weil es eine sehr lange Woche hatte.",
+            "side": "Die Besatzungen nannten sie Double Ugly. Auch Rhino. Und mein Favorit: der weltweit führende Lieferant von MiG-Ersatzteilen.",
+            "finale": "Brutal, laut, verqualmt … und absolut großartig. Der schönste Ziegelstein, der je abgehoben hat."
+          },
+          "s76": {
+            "nose": "Das ist die Sikorsky S-76, benannt nach 1976, Amerikas zweihundertstem Geburtstag. Amerika mag Geburtstage.",
+            "windscreen": "Zwei Piloten, zwei Triebwerke. Denn über der Nordsee im Februar ist von allem eins nicht genug.",
+            "rotor": "Hubschrauberpiloten sagen, das ist kein Fluggerät. Das sind zehntausend Teile, die in enger Formation fliegen. Und hoffen.",
+            "main-gear": "Die Räder klappen ein. An einem Hubschrauber. Das ist wie ein Spoiler am Traktor. Unnötig. Fabelhaft.",
+            "side": "Das ist der Bus zu den Bohrinseln. Niemand an Bord fährt in den Urlaub, und niemand hat eine schöne Zeit.",
+            "tail-rotor": "Der Heckrotor. Er verhindert, dass sich das Ganze wie ein Karussell dreht. Ziemlich wichtig.",
+            "finale": "Ruhig, schnell und diskret teuer. Das ist der Hubschrauber für Leute, die Personal haben."
+          },
+          "r22": {
+            "nose": "Das ist die Robinson R22. Zwei Sitze, ein Motor und eine Glaskuppel zum Reinsetzen … wie ein Goldfisch mit Pilotenschein.",
+            "windscreen": "Mehr Hubschrauberpiloten haben auf diesem gelernt als auf irgendetwas anderem. Man merkt es. Sie haben alle dasselbe nervöse Zucken.",
+            "rotor": "Die Behörden haben für diesen Hubschrauber eigene Regeln geschrieben. Das ist nie ein gutes Zeichen. Wie ein Hund mit eigenem Absatz im Mietvertrag.",
+            "engine": "Der Motor sitzt offen direkt hinter Ihrem Rücken. Gemütlich, so wie ein Lagerfeuer gemütlich ist.",
+            "skids": "Keine Räder. Kufen. Eine R22 landet man nicht. Man setzt sie vorsichtig ab … und entschuldigt sich.",
+            "tail-rotor": "Ein langer dünner Heckausleger mit einem winzigen Rotor am Ende, der Sie ungefähr in die richtige Richtung zeigen lässt.",
+            "side": "Sie wiegt weniger als ein Familienkombi. Und trotzdem … schwebt sie. Wissenschaft ist etwas Wunderbares.",
+            "finale": "Klein, billig und nervös. Wer das beherrscht, für den fühlt sich alles, was danach kommt, wie ein Sofa an.",
+            "floats": "Das hier ist die Mariner. Schwimmer an den Kufen, damit sie auf dem Wasser landen kann. Praktisch, denn in einer R22 weiß man nie so genau, wo man landet."
+          },
+          "ask21": {
+            "nose": "Das ist die ASK 21. Kein Motor, kein Sprit, und trotzdem bleiben Segelflugzeuge stundenlang oben, getragen von aufsteigender Luft. Der Rekord liegt bei dreitausend Kilometern. Das schaffe ich nicht mal im Auto.",
+            "windscreen": "Zwei Sitze. Sie vorn. Ihr Fluglehrer hinten … seufzend. Ganz leise.",
+            "airbrakes": "Die Bremsklappen. Denn ohne Motor ist nicht das Hochkommen das Schwierige. Sondern das Runterkommen.",
+            "wingspan": "Siebzehn Meter Flügel und eine Gleitzahl von vierunddreißig. Aus anderthalb Kilometern Höhe losgelassen, gleitet sie gut fünfzig Kilometer weit. Ungefähr.",
+            "wheel": "Ein Rad. Es ist ein Segelflugzeug, keine Limousine.",
+            "side": "Segelflieger sind so besessen vom Luftwiderstand, dass manche Wischer einbauen, die tote Fliegen vom Flügel kratzen. Im Flug. Das denke ich mir nicht aus.",
+            "tail": "Sie ist so brav, dass sie nicht einmal richtig trudelt. Um Trudeln zu lehren, schraubt man Gewichte ans Heck. Man besticht sie, im Grunde.",
+            "finale": "Und wenn die Thermik ausgeht, landet man auf einem Acker, ruft einen Freund an, und der holt einen mit dem Anhänger ab. Das ist der Plan. Ehrlich."
+          },
+          "aerolite": {
+            "nose": "Das ist die Aerolite 103. In Amerika braucht man dafür keinen Pilotenschein, kein Tauglichkeitszeugnis und nicht mal eine Zulassung. Zum Angeln braucht man einen Schein. Hierfür nicht.",
+            "seat": "Das ist das Cockpit. Ja, das ist alles. Ein Sitz, ein Knüppel … und der Himmel.",
+            "engine": "Der Motor sitzt hinter Ihnen und schiebt. Zwischen Ihnen und der Aussicht ist also nichts, außer Ihrer eigenen Todesangst.",
+            "wing": "Laut Gesetz darf sie höchstens 115 Kilo wiegen. Idealerweise der Pilot auch.",
+            "side": "Sie fasst knapp neunzehn Liter Sprit. Auch das ist Gesetz. Planen Sie Ihre Mittagspause sorgfältig.",
+            "tail": "Rohre, Drähte und Stoff. Es ist ein Drachen. Ein Drachen mit Ehrgeiz und einem sehr kleinen Motor.",
+            "finale": "Der billigste Weg in den Himmel … abgesehen von einem sehr großen Trampolin."
+          },
+          "alia": {
+            "nose": "Das ist die Beta Alia. Sie startet senkrecht wie ein Hubschrauber und fliegt dann auf einem Flügel wie ein Flugzeug. Und sie ist elektrisch. Natürlich ist sie das.",
+            "windscreen": "Hier drin gibt es keine Tankanzeige. Es gibt einen Akkustand in Prozent. Also macht der Pilot den ganzen Flug lang, was jeder E-Auto-Fahrer tut … er starrt darauf.",
+            "lift-rotor": "Vier Rotoren, um sie senkrecht hochzuheben. Schweben ist das Hungrigste, was sie tut. Das ist wie ein Tesla, der zu Beginn einer langen Reise einen Burnout macht.",
+            "wing": "Ein fünfzehn Meter langer Flügel, nach dem Vorbild der Küstenseeschwalbe, eines Vogels, der jedes Jahr von der Arktis in die Antarktis fliegt. Ohne ein einziges Mal an einer Ladesäule zu halten.",
+            "pusher": "Und ein Propeller hinten, der sie anschiebt. Leise. So leise, dass man sie nicht kommen hört. Wie jedes E-Auto auf einem Supermarktparkplatz.",
+            "side": "Beta baut eigene Ladesäulen an Flugplätzen. Und ja, man kann sein E-Auto daran anschließen. Jetzt streiten die Flugzeugbauer über Stecker. Genau wie die Autobauer. Fortschritt.",
+            "finale": "Ist das die Zukunft? Vielleicht. Es ist das Leiseste in diesem Hangar, es riecht nicht nach Benzin … und irgendwo erzählt Ihnen schon ein E-Auto-Fahrer davon."
+          },
+          "c172": {
+            "nose": "Das ist die Cessna 172. Von keinem anderen Flugzeug der Geschichte wurden mehr gebaut. Der Golf der Lüfte.",
+            "windscreen": "Wenn Sie je eine Flugstunde hatten, saßen Sie genau hier und umklammerten dieses Steuerhorn, als schulde es Ihnen Geld.",
+            "propeller": "Piloten fliegen damit zu einem anderen Flugplatz, nur zum Mittagessen. Das nennt man den Hundert-Dollar-Hamburger. Bei den heutigen Spritpreisen ist es ein Dreihundert-Dollar-Hamburger.",
+            "main-gear": "Festes Fahrwerk. Nichts klappt ein, also kann man nichts vergessen. Vernünftig. Zutiefst vernünftig.",
+            "wing": "Ein Hochdecker, damit man den Boden sieht. Praktisch, denn dahin geht es ja.",
+            "door": "Zwei Türen. Schließen Sie sie richtig, sonst klappern sie den ganzen Weg, und Ihr Fluglehrer wird es erwähnen. Wiederholt.",
+            "tail": "Gebaut seit 1956. Das Leitwerk ist seitdem ein bisschen nach hinten gepfeilt worden. Die Idee hat sich überhaupt nicht verändert.",
+            "finale": "Sie ist nicht schnell, nicht hübsch, und niemand hatte je ein Poster von ihr an der Wand. Aber sie hat der halben Welt das Fliegen beigebracht.",
+            "floats": "Schwimmer statt Räder. Jetzt ist jeder See eine Piste, und allein Kanada hat mehr als die Hälfte aller Seen der Welt. Vor jedem Flug pumpt man das Wasser aus den Schwimmern. Wie bei einem Ruderboot… einem sehr teuren Ruderboot."
+          },
+          "sr22": {
+            "nose": "Das ist die Cirrus SR22. Verbundwerkstoff, schnell und sehr zufrieden mit sich selbst. Eine Sportlimousine mit Flügeln.",
+            "windscreen": "Kein Steuerhorn. Stattdessen ein Sidestick, damit Ihre Knie frei sind für die wichtige Aufgabe, einen Kaffee zu halten.",
+            "propeller": "Dreihundertzehn PS in einem Viersitzer. Das ist ein Hot Hatch, und dann noch etwas mehr.",
+            "main-gear": "Festes Fahrwerk, in so ordentlichen Verkleidungen, dass man schwören würde, sie sei schneller, als sie ist.",
+            "wing": "Klappen runter, und sie kommt rein wie ein viel teureres Flugzeug. Was sie, fairerweise, fast ist.",
+            "parachute": "Hinter der Kabine ein Fallschirm für das ganze Flugzeug. Cirrus sagt seinen Piloten: früh ziehen, oft ziehen. Der einzige Luftfahrt-Rat, der klingt, als käme er vom Zahnarzt.",
+            "door": "Die Türen schwingen nach oben. Sehr dramatisch. Kopf einziehen. Jeder vergisst es einmal.",
+            "tail": "Seit über zwanzig Jahren das meistverkaufte Kolbenflugzeug der Welt. Das hatte der Zahnarzt, bevor er den Jet kaufte.",
+            "finale": "Schnell, bequem, und sie bringt ihren eigenen Fallschirm mit. Was mehr ist, als die meisten von uns sagen können."
+          },
+          "rv10": {
+            "nose": "Das ist die Van's RV-10. Ein viersitziges Flugzeug, das jemand in seiner Garage gebaut hat … statt, sagen wir, mit seiner Familie zu reden.",
+            "windscreen": "Jede Niete hier drin hat der Besitzer selbst gesetzt. Es sind Tausende. Jede davon ist ein Wochenende, das er nie zurückbekommt.",
+            "propeller": "Zweihundertsechzig PS, zu Hause angeschraubt. Möglicherweise im Licht einer Stirnlampe.",
+            "doors": "Flügeltüren. An einem Eigenbau. Irgendwer hat eindeutig zu viele Supersportwagen-Videos gesehen. Und ich bin dafür.",
+            "main-gear": "Festes Fahrwerk mit Radverkleidungen. Vor allem, um schnell auszusehen. Und teilweise, wie sich zeigt, um schnell zu sein.",
+            "wing": "Der Flügel kam im Karton. Die Klappen kamen im Karton. Die Geduld, alles zusammenzubauen, nicht.",
+            "tail": "Jeder Erbauer sagt Ihnen, er sei zu neunzig Prozent fertig. Und dann braucht er für die letzten zehn Prozent noch einmal genauso lange.",
+            "finale": "Gebaut, nicht gekauft. Und jeder Besitzer erzählt Ihnen alles darüber. Ausführlich. Beim Abendessen. Zweimal."
+          },
+          "lancair": {
+            "nose": "Das ist die Lancair Evolution. Ein Bausatzflugzeug. Mit Turbine. Als Bausatz. Langsam, langsam.",
+            "windscreen": "Sie hat eine Druckkabine, also geht es im Hemd auf achtundzwanzigtausend Fuß. Ein Airliner mit Ihrem Namen drauf.",
+            "propeller": "Siebenhundertfünfzig PS Turbine. Als Bausatz. Wie ein Kampfjet aus Möbeln zum Selbstaufbauen.",
+            "main-gear": "Das Fahrwerk klappt ein, denn das Ding ist viel zu schnell, um es baumeln zu lassen.",
+            "wing": "Ein Flügel aus Kohlefaser. Leichter als Aluminium, stärker als Aluminium … und mit dem passenden Preis.",
+            "door": "Eine Tür. Durch die der Besitzer einsteigt, mit selbstzufriedenem Blick. Jedes einzelne Mal.",
+            "tail": "Schneller als manche Businessjets und gebaut in einer Garage von einem Typen namens Dave. Wahrscheinlich.",
+            "finale": "Ein Eigenbau, der reist wie ein Jet. Was auch immer Sie tun, erzählen Sie es nicht den Jet-Leuten."
+          },
+          "pa18": {
+            "nose": "Das ist die Piper Super Cub. Sie landet auf einer Kiesbank, einem Strand, einem Gletscher … oder, wenn Sie nicht aufpassen, auf dem Rasen Ihres Nachbarn.",
+            "door": "Die Tür ist zweigeteilt. Oben klappt hoch, unten klappt runter, und Sie fliegen mit dem Ellbogen draußen, wie ein Lkw-Fahrer.",
+            "propeller": "Hundertfünfzig PS. Nicht viel. Sie braucht nicht viel. Das Ganze wiegt etwa so viel wie ein Klavier.",
+            "main-gear": "Dicke, weiche Reifen. Pisten sind ihrer Meinung nach optional.",
+            "wing": "Klappen runter, und sie fliegt mit kaum siebzig Stundenkilometern. Bei starkem Gegenwind fliegt sie sogar rückwärts. Langsam. Während eine Kuh zusieht.",
+            "side": "Stoff über Rohre gespannt. Löcher mit Klebeband flicken und weiter. Das ist echtes Buschfliegen.",
+            "tail": "Ein Spornrad. Am Boden sieht man nicht über die Nase, also rollt man im Zickzack, wie ein Mann, der seinen Autoschlüssel sucht.",
+            "finale": "Langsam, einfach, und sie kommt absolut überallhin. Der Land Rover der Lüfte."
+          },
+          "l5": {
+            "nose": "Das ist die Stinson L-5 Sentinel. Im Zweiten Weltkrieg nannten Soldaten sie den fliegenden Jeep. Von einem Soldaten gibt es kein größeres Lob.",
+            "door": "Hinten geht sie auf, und eine Trage gleitet hinein. Soldaten nannten diese Flugzeuge die Grashüpfer. Für einen Verwundeten war es das schönste Flugzeug des Krieges.",
+            "propeller": "Hundertfünfundachtzig PS. Genug, um über die Hecke am Ende des Feldes zu kommen. Meistens.",
+            "main-gear": "Lange Beine und weiche Federn, gebaut für gepflügte Felder, nicht für Flughäfen. An der Front gab es nicht viele Flughäfen.",
+            "wing": "Klappen runter, und sie landet auf dem Acker eines Bauern. Das tat sie oft. Die Bauern wurden selten gefragt.",
+            "side": "Über dreieinhalbtausend wurden in etwa drei Jahren gebaut. Das sind drei am Tag. Im Krieg. Mit Lebensmittelmarken.",
+            "tail": "Stoff, Holz und Stahlrohr. Einige fliegen noch, achtzig Jahre später. Was mehr ist, als ich von allem sagen kann, was ich je gekauft habe.",
+            "finale": "Keine Waffen. Keine Panzerung. Nur ein kleines, tapferes Flugzeug, das hinflog, wo immer es gebraucht wurde."
+          }
+        },
+        "narrated": "Film mit Erzähler und Untertiteln",
+        "silent": "Film"
       }
     },
     "specs": {

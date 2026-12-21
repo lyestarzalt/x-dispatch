@@ -1877,7 +1877,8 @@
         "rear": "Stern",
         "top": "Crow's nest",
         "outside": "Outside",
-        "reset": "Reset yer view"
+        "reset": "Reset yer view",
+        "label": "Views"
       },
       "lens": "Spyglass width",
       "lensAuto": "Auto",
@@ -1887,6 +1888,221 @@
         "button": "Trim",
         "title": "Cargo an’ trim",
         "cg": "CG"
+      },
+      "tour": {
+        "start": "Grand tour",
+        "stop": "Belay the tour",
+        "lines": {
+          "a330": {
+            "nose": "This be the Airbus A330. Drawn up by the French, the Germans, the Spaniards an' the British… which be how Europe usually ends up at war, arr.",
+            "windscreen": "There be no ship's wheel. Just a wee joystick, for the French reckon wheels be for landlubbers an' Americans.",
+            "nose-gear": "Them two tiny wheels steer two hundred tonnes. I've seen less heroism in tales o' the high seas.",
+            "intake": "The fan up front be two an' a half metres across. Ye could sail a Fiat Panda into it. Best thing that ever befell the Panda, says I.",
+            "reversers": "On landin', the back o' the engine opens an' blows everythin' forwards. Like stoppin' yer cart by sailin' it into a hurricane. Brilliant.",
+            "bogie": "Eight main wheels, each with its own brake. Me first cart had four wheels an', on a fair day, two brakes.",
+            "wing": "The wings be made in Wales. Then they be flown to France, where the French bolt 'em on… an' plunder all the credit. Typical.",
+            "winglet": "The winglet. It tidies the wind at the tip an' saves a few doubloons o' fuel. More important, it looks fantastic.",
+            "door": "The hold. Yer sea chest goes in here at Manchester, an' comes out a week later in Malaga, havin' had a finer voyage than ye.",
+            "tail": "The tail be made in Germany. Ye can tell, for it's made port on time every single day for thirty years.",
+            "finale": "Four nations built her, an' in thirty years she's never once had a mutiny at thirty-seven thousand feet. Europe… take note."
+          },
+          "b738": {
+            "nose": "This is the Boeing 737. It first flew in 1967, which makes it older than most of the pilots flying it… and considerably more dependable.",
+            "windscreen": "Beside the pilots' knees, two big wheels spin on their own and clack away like a fruit machine. That's the trim. It never pays out.",
+            "intake": "Look at the bottom of the engine. It's flat. The 737 sits so low there simply wasn't room for a round one… so they squashed it. Engineering.",
+            "reversers": "On landing, the cowl slides back and the whole thing roars like a cross bull. Anyone who'd nodded off is now very much awake.",
+            "main-gear": "The main wheels have no doors. They just fold into the belly and stay there, on show, like a builder's bottom.",
+            "wing": "Slats out, flaps down, spoilers up. The wing basically takes itself to pieces… and somehow lands better for it.",
+            "winglet": "Winglets. The aviation equivalent of a spoiler on a hatchback. Except these actually work. About four percent less fuel.",
+            "door": "It was built low so sixties airports could load it without ladders. Sixty years on, it still hasn't grown. Neither have the airports.",
+            "tail": "Boeing built nearly five thousand of this exact version. Five thousand. That's not an aeroplane, that's a species.",
+            "finale": "It isn't glamorous, and it isn't exciting. But if you've ever been on holiday, I'd bet my house you've been in one of these."
+          },
+          "md82": {
+            "nose": "This is the MD-82. Long, thin, and so loud that pilots called it the Mad Dog. Affectionately. Mostly.",
+            "windscreen": "Dials and switches. No screens, no nonsense. The flight computer is whichever pilot has had the most coffee.",
+            "side": "Five seats across, and a fuselage that goes on, and on, and on. It's less an aeroplane than a corridor with ambition.",
+            "main-gear": "Short legs, because the engines are at the back. It sits low, like a dachshund that went to flight school.",
+            "wing": "Nothing hangs off this wing, so it's clean and simple. Slats out, flaps down, and in it comes, nice and slow.",
+            "intake": "With the engines all the way back here, the cockpit is lovely and quiet. The passengers in row thirty, however…",
+            "reversers": "The reversers are two great buckets that slam shut behind the engine. The noise is biblical.",
+            "tail": "The T-tail sits right up top, as far from all that racket as the designers could possibly get it.",
+            "finale": "Noisy, thirsty, and loved by every pilot who ever flew one. They don't make them like this any more. The neighbours are delighted."
+          },
+          "citx": {
+            "nose": "This is the Cessna Citation Ten. When Concorde retired, this became the fastest civil aircraft in the world. A business jet. Imagine.",
+            "windscreen": "Mach point nine two. That's not a business jet. That's a getaway car with a drinks cabinet.",
+            "intake": "Two Rolls-Royce engines, mounted out back where the chairman can't hear them. Rolls-Royce, yes… built in Indianapolis. Don't tell the chairman.",
+            "reversers": "Reversers. Because any idiot can go fast. Stopping is the clever bit.",
+            "wing": "The wing is swept back thirty-seven degrees, more than an airliner's. Even parked in here, it looks like it's late for something.",
+            "main-gear": "Tiny wheels. They spend most of their lives folded up and ignored, like a gym membership.",
+            "side": "The first Citation was so slow, pilots called it the Slowtation. Cessna took that personally… and built the fastest one on Earth.",
+            "tail": "The T-tail sits right up above those engines, like a butler standing well back from the argument.",
+            "finale": "Faster jets have come along since. But for a while, if you needed to be somewhere else, quickly… this was it."
+          },
+          "sf50": {
+            "nose": "This is the Cirrus Vision Jet. One engine, one pilot… and that pilot is usually the dentist who bought it.",
+            "windscreen": "If the pilot passes out, a passenger presses one button and it finds an airport and lands itself. So, technically… the dentist is optional.",
+            "engine": "The engine is on top. Not under the wing, not in the tail. On top. Like it's wearing a hat to a wedding.",
+            "wing": "A straight, simple wing with big flaps, so the dentist can land somewhere short without frightening the patients.",
+            "main-gear": "The gear folds away, because it's a jet… and a jet has standards.",
+            "side": "And in the nose, a parachute. For the whole aeroplane. Which tells you everything about how much they trust the dentist.",
+            "tail": "A V-tail, because the exhaust has to go somewhere, and nobody fancied setting fire to the rudder.",
+            "finale": "The first single-engine jet you could actually buy. Small, clever… and it comes with its own parachute."
+          },
+          "baron": {
+            "nose": "This is the Beechcraft Baron. Two engines, six leather seats, and the general air of a man who owns a boat.",
+            "windscreen": "Two throttles, two propeller levers, two mixtures. Twice the controls, twice the fun… twice the bill.",
+            "propeller": "Two engines, for safety. Although instructors will tell you that if one quits, the other just flies you to the scene of the accident. Quicker.",
+            "main-gear": "The gear retracts. That's about twenty knots faster… and one more thing to forget before landing.",
+            "wing": "The wing has barely changed since the sixties, mainly because nobody at Beechcraft has had the nerve to touch it.",
+            "door": "Big doors at the back. That's where the golf clubs go. Then the luggage. Then, if there's room, the passengers.",
+            "tail": "A perfectly normal tail. Beechcraft once tried a V-tail, on the Bonanza, and pilots have been arguing about it ever since.",
+            "finale": "Built since 1961, and still being built today. The Baron simply refuses to go out of fashion… like a good pair of brogues."
+          },
+          "kingair": {
+            "nose": "This is the King Air. Beechcraft have built more than seven thousand of them, more than any other business turboprop. That's a lot of chairmen.",
+            "windscreen": "This is a cockpit for flying in proper weather. Not the brochure kind. The kind with ice in it.",
+            "propeller": "The engines are Pratt and Whitney PT6s. They've built more than fifty thousand. Pilots trust them more than their own banks.",
+            "main-gear": "The main wheels fold up into the engines. Neat. Tidy. Very Kansas.",
+            "wing": "Flaps down, and it'll get into a runway that most jets wouldn't even look at. Nor would most jet pilots.",
+            "door": "The airstair door. Fold it down and the steps are built in, so nobody important ever has to wait for a ladder.",
+            "tail": "It's been flying since 1964, and the tail has barely changed. If it works, leave it alone.",
+            "finale": "It's not fast, and it's not glamorous. It just turns up, in fog, in snow, every single day. A postman with wings."
+          },
+          "f14": {
+            "nose": "This is the Grumman F-14 Tomcat. Designed to be fired off a ship… and then come back and land on one. On purpose.",
+            "windscreen": "Two seats. The man in the front flies it, the man in the back does the thinking. It's a marriage, essentially.",
+            "intake": "Inside these intakes there are ramps that move on their own, slowing the air down for the engines. At twice the speed of sound. Clever.",
+            "main-gear": "Gear built for slamming onto a carrier deck at a hundred and fifty miles an hour. Every single time. Think of your knees.",
+            "wing": "Navy crews called it the Turkey. Because on approach, with everything flapping about… that's precisely what it looks like.",
+            "speedbrake": "The speed brake pops up between the tails, like the lid of a pedal bin. Not its most dignified moment.",
+            "side": "Nineteen metres of pure nineteen-seventies swagger. The Navy retired it in 2006, and nothing since has looked half as good.",
+            "finale": "Every pilot who had a poster on their bedroom wall knows exactly what this is. So does their mum, who had to dust it."
+          },
+          "f4": {
+            "nose": "This is the F-4 Phantom. Living proof that if you put enough thrust behind it, even a brick will fly.",
+            "canopy": "Two seats. The chap in the back gets the radar, and absolutely no view. Like being a passenger down a coal mine.",
+            "intake": "Intakes the size of dustbins, feeding two engines that drink fuel the way a rugby team drinks lager.",
+            "main-gear": "Gear built for carrier decks, because the Phantom was a Navy jet first. Then the Air Force borrowed it. Then everyone did.",
+            "wing": "Look at the wing tips. They bend up. The tail bends down. It looks like it was built by a committee that wasn't speaking.",
+            "tail": "The tailplane droops twenty-three degrees, to keep it clear of the wing's wake. Or because it's had a very long week.",
+            "side": "Its crews called it Double Ugly. Also the Rhino. And, my favourite, the world's leading distributor of MiG parts.",
+            "finale": "Brutal, loud, smoky… and utterly magnificent. The best-looking brick ever to leave the ground."
+          },
+          "s76": {
+            "nose": "This is the Sikorsky S-76, named in honour of 1976, America's two-hundredth birthday. America does like a birthday.",
+            "windscreen": "Two pilots, two engines. Because over the North Sea in February, one of anything is not enough.",
+            "rotor": "Helicopter pilots will tell you this isn't one aircraft. It's ten thousand parts flying in close formation. Hoping.",
+            "main-gear": "The wheels fold away. On a helicopter. That's like putting a spoiler on a tractor. Unnecessary. Fabulous.",
+            "side": "This is the bus to the oil rigs. Nobody on board is going on holiday, and nobody is having a nice time.",
+            "tail-rotor": "The tail rotor. It stops the whole thing spinning round like a fairground ride. Rather important.",
+            "finale": "Smooth, quick, and quietly expensive. This is the helicopter for people who have staff."
+          },
+          "r22": {
+            "nose": "This is the Robinson R22. Two seats, one engine, and a bubble to sit in… like a goldfish with a licence.",
+            "windscreen": "More helicopter pilots learnt in one of these than in anything else. You can tell. They all have the same nervous twitch.",
+            "rotor": "The authorities wrote special rules just for this helicopter. That's never a good sign. It's like a dog with its own section in the lease.",
+            "engine": "The engine is out in the open, right behind your back. It's cosy, in the way a bonfire is cosy.",
+            "skids": "No wheels. Skids. You don't land an R22. You put it down gently… and apologise.",
+            "tail-rotor": "A long thin tail, and a tiny rotor on the end, keeping you pointed in roughly the right direction.",
+            "side": "It weighs less than a family hatchback. And yet… it hovers. Science is a wonderful thing.",
+            "finale": "Small, cheap and twitchy. Master this, and everything you ever fly afterwards will feel like a sofa.",
+            "floats": "This one's the Mariner. Floats on the skids, so it can land on water. Which is handy, because in an R22 you're never entirely sure where you'll end up."
+          },
+          "ask21": {
+            "nose": "This is the ASK 21. No engine, no fuel, and yet gliders stay up for hours, riding rising air. The record is three thousand kilometres. I can't do that in a car.",
+            "windscreen": "Two seats. You in the front. Your instructor in the back… sighing. Very quietly.",
+            "airbrakes": "The airbrakes. Because when you haven't got an engine, the hard part isn't going up. It's coming down.",
+            "wingspan": "Seventeen metres of wing, and a glide of thirty-four to one. Let go of it a mile up and it'll take you thirty-four miles. Ish.",
+            "wheel": "One wheel. It's a glider, not a limousine.",
+            "side": "Glider pilots are so obsessed with drag, some fit wipers to scrape dead flies off the wing. In flight. I'm not making that up.",
+            "tail": "It's so well behaved it won't even spin properly. To teach spinning, you bolt weights to the tail. Bribe it, basically.",
+            "finale": "And when the rising air runs out, you land in a field, phone a friend, and they come and fetch you in a trailer. That's the plan. Honestly."
+          },
+          "aerolite": {
+            "nose": "This is the Aerolite 103. In America you don't need a licence to fly it, or a medical, or even to register it. You need a licence to go fishing. Not for this.",
+            "seat": "This is the cockpit. Yes, that's all of it. A seat, a stick… and the sky.",
+            "engine": "The engine sits behind you, pushing. So there's nothing between you and the view, except your own terror.",
+            "wing": "By law it has to weigh less than two hundred and fifty-four pounds. Ideally, so should the pilot.",
+            "side": "It carries five gallons of fuel. That's also the law. Plan your lunch stop carefully.",
+            "tail": "Tubes, wires and fabric. It's a kite. A kite with ambition and a very small engine.",
+            "finale": "The cheapest way into the sky… short of a very large trampoline."
+          },
+          "alia": {
+            "nose": "This is the BETA Alia. It takes off straight up like a helicopter, then flies along on a wing like an aeroplane. And it's electric. Of course it is.",
+            "windscreen": "There's no fuel gauge in here. There's a battery percentage. So the pilot spends the whole flight doing what every electric car owner does… staring at it.",
+            "lift-rotor": "Four rotors to lift it straight up. Hovering is the hungriest thing it does. It's the equivalent of a Tesla doing a burnout at the start of a long journey.",
+            "wing": "A fifteen-metre wing, modelled on the arctic tern, a bird that flies from the Arctic to the Antarctic every year. Without once stopping at a charger.",
+            "pusher": "And one propeller at the back, to shove it along. Quietly. So quietly you won't hear it coming. Like every electric car in a supermarket car park.",
+            "side": "BETA are building their own chargers at airports. And yes, you can plug your electric car into them. Now the aircraft makers are arguing about plugs. Just like the car makers did. Progress.",
+            "finale": "Is this the future? Maybe. It's the quietest thing in this hangar, it doesn't smell of petrol… and somewhere, an electric car owner is already telling you about it."
+          },
+          "c172": {
+            "nose": "This is the Cessna 172. More of these have been built than any other aeroplane in history. It's the Ford Fiesta of the skies.",
+            "windscreen": "If you've ever had a flying lesson, you sat right here, gripping that yoke like it owed you money.",
+            "propeller": "Pilots fly these to another airport just for lunch. They call it the hundred-dollar hamburger. With fuel prices now, it's a three-hundred-dollar hamburger.",
+            "main-gear": "Fixed gear. Nothing folds away, so there's nothing to forget. Sensible. Deeply, deeply sensible.",
+            "wing": "A high wing, so you can see the ground. Which is handy, because that's where you're going.",
+            "door": "Two doors. Shut them properly, or they'll rattle all the way there, and your instructor will mention it. Repeatedly.",
+            "tail": "Built since 1956. The tail's been swept back a bit since then. The idea hasn't changed at all.",
+            "finale": "It's not quick, it's not pretty, and nobody has ever had one on a poster. But it taught half the world to fly.",
+            "floats": "Floats instead of wheels. Now every lake is a runway, and Canada alone has more than half the world's lakes. Before each flight, you pump the water out of the floats. Like a rowing boat… A very expensive rowing boat."
+          },
+          "sr22": {
+            "nose": "This is the Cirrus SR22. Composite, quick, and very pleased with itself. A sports saloon with wings.",
+            "windscreen": "No control column. Instead, a side yoke, which frees up your knees for the important business of holding a coffee.",
+            "propeller": "Three hundred and ten horsepower, in a four-seater. That's a hot hatch, and then some.",
+            "main-gear": "Fixed gear, in fairings so tidy you'd swear it was quicker than it is.",
+            "wing": "Flaps down, and it comes in like a far more expensive aeroplane. Which, to be fair, it very nearly is.",
+            "parachute": "Behind the cabin, a parachute for the whole aeroplane. Cirrus tell their pilots: pull early, pull often. The only aviation advice that sounds like it came from a dentist.",
+            "door": "The doors swing up. Very dramatic. Mind your head. Everyone forgets once.",
+            "tail": "The best-selling piston aeroplane in the world for more than twenty years. It's what the dentist owned before he bought the jet.",
+            "finale": "Fast, comfortable, and it brings its own parachute. Which is more than most of us can say."
+          },
+          "rv10": {
+            "nose": "This is the Van's RV-10. A four-seat aeroplane that somebody built in their garage… instead of, say, talking to their family.",
+            "windscreen": "Every rivet in here was put in by the owner. There are thousands. Every one of them is a weekend he'll never get back.",
+            "propeller": "Two hundred and sixty horsepower, bolted on at home. Possibly by the light of a head torch.",
+            "doors": "Gull-wing doors. On a homebuilt. Somebody, somewhere, watched far too many supercar videos. And I approve.",
+            "main-gear": "Fixed gear in spats. Mostly to look fast. And partly, it turns out, to be fast.",
+            "wing": "The wing came in a box. The flaps came in a box. The patience to put them together did not.",
+            "tail": "Every builder will tell you it's ninety percent done. And then they'll spend the same again on the last ten percent.",
+            "finale": "Built, not bought. And every owner will tell you all about it. At length. Over dinner. Twice."
+          },
+          "lancair": {
+            "nose": "This is the Lancair Evolution. It's a kit plane. With a turbine engine. In a kit. Steady on.",
+            "windscreen": "It's pressurised, so you can take it to twenty-eight thousand feet in your shirtsleeves. An airliner, with your name on it.",
+            "propeller": "Seven hundred and fifty horsepower of turbine. In a kit. It's like building a fighter jet out of flat-pack furniture.",
+            "main-gear": "The gear folds away, because this thing is far too quick to leave it dangling.",
+            "wing": "Carbon fibre wing. Lighter than aluminium, stronger than aluminium… and priced like it.",
+            "door": "One door. Where the owner climbs in, looking smug. Every single time.",
+            "tail": "Faster than some business jets, and built in a garage by a bloke called Dave. Probably.",
+            "finale": "A homebuilt that cruises like a jet. Whatever you do, don't tell the jet people."
+          },
+          "pa18": {
+            "nose": "This is the Piper Super Cub. It'll land on a gravel bar, a beach, a glacier… or, if you're not careful, your neighbour's lawn.",
+            "door": "The door splits in two. Top flips up, bottom drops down, and you fly along with your elbow out, like a lorry driver.",
+            "propeller": "A hundred and fifty horsepower. Not much. It doesn't need much. The whole thing weighs about as much as a piano.",
+            "main-gear": "Big soft tyres. Runways are, in its opinion, optional.",
+            "wing": "Flaps down, and it'll fly at barely forty-five miles an hour. Into a strong wind, it'll even go backwards. Slowly. While a cow watches.",
+            "side": "Fabric stretched over tubes. Patch the holes with tape and carry on. That's proper bush flying.",
+            "tail": "A tail wheel. On the ground you can't see over the nose, so you taxi in zigzags, like a man looking for his car keys.",
+            "finale": "Slow, simple, and it'll go absolutely anywhere. The Land Rover of the sky."
+          },
+          "l5": {
+            "nose": "This is the Stinson L-5 Sentinel. In the Second World War, soldiers called it the Flying Jeep. From a soldier, there's no higher praise.",
+            "door": "The back opens up, and a stretcher slides in. Soldiers called these the Grasshoppers. To a wounded man, it was the best-looking aeroplane in the war.",
+            "propeller": "A hundred and eighty-five horsepower. Enough to clear the hedge at the end of the field. Usually.",
+            "main-gear": "Long legs and soft springs, built for ploughed fields, not airports. There weren't many airports at the front.",
+            "wing": "Flaps down, and it'll land in a farmer's field. It frequently did. The farmers were rarely consulted.",
+            "side": "More than three and a half thousand were built in about three years. That's three a day. During a war. On rations.",
+            "tail": "Fabric, wood and steel tube. Several are still flying, eighty years on. Which is more than I can say for anything I've ever bought.",
+            "finale": "No guns. No armour. Just a small, brave aeroplane that went wherever it was needed."
+          }
+        },
+        "narrated": "Narrated film, with subtitles",
+        "silent": "Film"
       }
     },
     "specs": {

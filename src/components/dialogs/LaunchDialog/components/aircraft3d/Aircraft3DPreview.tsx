@@ -11,7 +11,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   Armchair,
+  AudioLines,
   Camera,
+  Clapperboard,
   DoorClosed,
   DoorOpen,
   Footprints,
@@ -19,21 +21,32 @@ import {
   LightbulbOff,
   Maximize2,
   Minimize2,
+  Rotate3d,
   RotateCcw,
   Scale,
   SlidersHorizontal,
+  Square,
   X,
 } from 'lucide-react';
 import tzlookup from 'tz-lookup';
 import { type WidgetPosition, useDragPosition } from '@/components/Map/hooks/useDragPosition';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePageHide } from '@/hooks/usePageHide';
 import { useUnits } from '@/hooks/useUnits';
 import {
@@ -71,6 +84,8 @@ import type { Degrees, Milliseconds } from '@/types/units';
 import { getHoursInTimezone } from '../SunArc';
 import { BalanceCard } from './BalanceCard';
 import type { BalanceLabels } from './BalanceOverlay';
+import { PreviewToolButton } from './PreviewToolButton';
+import { TourSubtitle } from './TourSubtitle';
 import type { BalanceMarks } from './balanceMarks';
 import {
   type CameraPreset,
@@ -79,6 +94,7 @@ import {
   openingView,
   roomInHall,
 } from './cameraPresets';
+import { FILM_ASPECT } from './cinematicTour';
 import { entryTimeline } from './entryTiming';
 import {
   cloudCover,
@@ -89,6 +105,8 @@ import {
 } from './flightConditions';
 import { PICTURE_LONG_SIDE_PX, PICTURE_SIZES, type PictureSize } from './pixelBudget';
 import { createPreviewStats, medianFrameMs } from './previewStats';
+import { type TourScript, tourScriptFor } from './tourScripts';
+import { type TourVoice, hushVoice, loadTourVoice } from './tourVoice';
 import {
   TRACE_LONG_SIDE_PX,
   TRACE_QUALITIES,
@@ -107,6 +125,10 @@ import {
 /** The views offered as buttons, in the order shown; `outside` needs X-Plane's hangar. */
 const VIEW_BUTTONS = ['front', 'side', 'rear', 'top', 'outside'] as const;
 
+/** The preview's two toolbars: one small bar each, icons only but the tour, out of the picture. */
+const TOOLBAR_CLASS =
+  'bg-popover/80 border-border flex min-w-0 items-center gap-0.5 rounded-lg border p-0.5 backdrop-blur-sm';
+
 const FALLBACK_TIME_ZONE = 'UTC';
 /** The view inside the hall: the one the preview opens on when the hall has room for it. */
 const INSIDE_VIEW: CameraPreset = 'quarter';
@@ -124,6 +146,8 @@ interface Aircraft3DPreviewProps {
   aircraftName: string;
   /** Shown in place of the 3D view when the aircraft has none: its picture. */
   fallback: ReactNode;
+  /** Told when a tour starts and ends, so what lies over the view can make way for the film. */
+  onTouring?: (touring: boolean) => void;
 }
 
 /** The selected aircraft and livery in 3D, with its picture when there is nothing to draw. */
@@ -133,6 +157,7 @@ export function Aircraft3DPreview({
   aircraftCode,
   aircraftName,
   fallback,
+  onTouring,
 }: Aircraft3DPreviewProps) {
   const { t } = useTranslation();
   // High detail also asks for the aircraft's textures at their full size.
@@ -351,16 +376,71 @@ export function Aircraft3DPreview({
   // The view over the whole window below the title bar, until asked back or Escape is pressed (which would
   // otherwise close the dialog under it).
   const [expanded, setExpanded] = useState(false);
+  // The tour: asked for with a new request, called off with null. The cards and buttons stay
+  // hidden until it has handed the camera back, and the picture is cropped to a film's shape.
+  const [tour, setTour] = useState<{
+    request: number;
+    script: TourScript | null;
+    voice: TourVoice | null;
+  } | null>(null);
+  // Its narration, loaded as it starts so each cut can wait for its line: undefined while loading.
+  const [tourVoice, setTourVoice] = useState<TourVoice | null | undefined>(null);
+  const voiceAsked = useRef(0);
+  const [touring, setTouring] = useState(false);
+  useEffect(() => onTouring?.(touring), [touring, onTouring]);
+  const [letterbox, setLetterbox] = useState(0);
+  // The line the narrator is speaking, shown as a subtitle in the film's bottom bar.
+  const [spokenLine, setSpokenLine] = useState<string | null>(null);
+  // A tour films the cockpit through its windscreen, so it waits for the cockpit and cabin to be
+  // read, and leaves them as the pilot had them once it is over.
+  const [tourAsked, setTourAsked] = useState(false);
+  const insideBefore = useRef(false);
+  // Laminar's own aircraft have a narrated film; the Tour button carries a mark for it.
+  const narrated = Boolean(tourScriptFor(acfPath)?.voice);
+  const startTour = () => {
+    const shown = frame.current;
+    if (shown) {
+      setLetterbox(Math.max(0, (shown.clientHeight - shown.clientWidth / FILM_ASPECT) / 2));
+    }
+    insideBefore.current = insideWanted;
+    setInsideWanted(true);
+    setTourAsked(true);
+    setTouring(true);
+    const asked = ++voiceAsked.current;
+    setTourVoice(undefined);
+    void loadTourVoice(tourScriptFor(acfPath)).then((voice) => {
+      if (voiceAsked.current === asked) setTourVoice(voice);
+    });
+  };
+  const stopTour = useCallback(() => {
+    // Not begun yet: nothing to hand back.
+    if (tourAsked) {
+      setTourAsked(false);
+      setTouring(false);
+      setInsideWanted(insideBefore.current);
+    }
+    setTour(null);
+    setSpokenLine(null);
+    setLetterbox(0);
+  }, [tourAsked]);
+  const tourOver = useCallback(() => {
+    setTour(null);
+    setSpokenLine(null);
+    setTouring(false);
+    setLetterbox(0);
+    setInsideWanted(insideBefore.current);
+  }, []);
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded && !touring) return;
     const back = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
-      setExpanded(false);
+      if (touring) stopTour();
+      else setExpanded(false);
     };
     window.addEventListener('keydown', back, true);
     return () => window.removeEventListener('keydown', back, true);
-  }, [expanded]);
+  }, [expanded, touring, stopTour]);
   const [partsOf, setPartsOf] = useState(model);
   if (partsOf !== model) {
     setPartsOf(model);
@@ -368,14 +448,30 @@ export function Aircraft3DPreview({
     setMovingControls([]);
     setInsideWanted(false);
     setSeated(false);
+    // A tour still waiting for the last aircraft's cabin is not begun on this one.
+    if (tourAsked) {
+      setTourAsked(false);
+      setTouring(false);
+      setLetterbox(0);
+    }
   }
   // The cockpit and cabin are larger than the outside, so they are read only when asked for.
-  const { data: interior, isFetching: interiorLoading } = useAircraftInterior(
-    acfPath,
-    liveryName,
-    fullTextures,
-    insideWanted
-  );
+  const {
+    data: interior,
+    isFetching: interiorLoading,
+    isError: interiorFailed,
+  } = useAircraftInterior(acfPath, liveryName, fullTextures, insideWanted);
+  if (tourAsked && (interior !== undefined || interiorFailed) && tourVoice !== undefined) {
+    setTourAsked(false);
+    setTour((last) => ({
+      request: (last?.request ?? 0) + 1,
+      script: tourScriptFor(acfPath),
+      voice: tourVoice,
+    }));
+  }
+  // A tour called off or over, or the preview closed: its narration stops with it.
+  const spoken = tour?.voice ?? null;
+  useEffect(() => () => hushVoice(spoken), [spoken]);
   // Weight and balance over the aircraft: the load the Weight & Fuel dialog sets, where it sits.
   const [balanceShown, setBalanceShown] = useState(false);
   const units = useUnits();
@@ -567,6 +663,8 @@ export function Aircraft3DPreview({
   }
 
   const busy = isPending || isPlaceholderData || shownModel !== model;
+  // The cards and buttons, hidden while a tour runs.
+  const chrome = !busy && !touring;
   const loading = (
     <div className="absolute inset-0 flex items-center justify-center">
       <Spinner className="text-primary size-6" />
@@ -578,6 +676,8 @@ export function Aircraft3DPreview({
       className={cn(
         expanded ? 'bg-background fixed inset-x-0 top-9 bottom-0 z-50' : 'relative h-full w-full'
       )}
+      // A click anywhere on the view calls a running tour off.
+      onPointerDown={touring ? stopTour : undefined}
     >
       {model && !hangarPending && (
         <SectionErrorBoundary name="aircraft-3d-preview">
@@ -600,12 +700,15 @@ export function Aircraft3DPreview({
               wetApron={wetApron}
               air={air}
               view={view}
+              tour={tour}
+              onTourEnd={tourOver}
+              onTourLine={setSpokenLine}
               walking={walking || seated}
               seated={seated}
               onReady={onReady}
               controls={parts}
               interior={insideWanted ? interior : null}
-              balance={balanceView}
+              balance={touring ? null : balanceView}
               onMovingControls={setMovingControls}
               picture={picture}
               onPicture={savePicture}
@@ -617,35 +720,37 @@ export function Aircraft3DPreview({
         </SectionErrorBoundary>
       )}
       {busy && loading}
-      {!busy && (
-        <div className="absolute bottom-3 left-3 flex max-w-[55%] min-w-0 gap-2">
+      {chrome && (
+        <div className={cn(TOOLBAR_CLASS, 'absolute bottom-3 left-3')}>
           {hangar && (
-            <Button variant="outline" size="sm" className="min-w-0" onClick={toggleDoor}>
-              {doorOpen ? <DoorClosed className="h-4 w-4" /> : <DoorOpen className="h-4 w-4" />}
-              <span className="truncate">
-                {doorOpen ? t('launcher.preview.closeDoor') : t('launcher.preview.openDoor')}
-              </span>
-            </Button>
+            <PreviewToolButton
+              label={doorOpen ? t('launcher.preview.closeDoor') : t('launcher.preview.openDoor')}
+              onClick={toggleDoor}
+            >
+              {doorOpen ? (
+                <DoorClosed className="h-3.5 w-3.5" />
+              ) : (
+                <DoorOpen className="h-3.5 w-3.5" />
+              )}
+            </PreviewToolButton>
           )}
           {hangar && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="min-w-0"
+            <PreviewToolButton
+              label={hangarLit ? t('launcher.preview.lampsOff') : t('launcher.preview.lampsOn')}
               onClick={() => setHangarLit(!hangarLit)}
             >
-              {hangarLit ? <LightbulbOff className="h-4 w-4" /> : <Lightbulb className="h-4 w-4" />}
-              <span className="truncate">
-                {hangarLit ? t('launcher.preview.lampsOff') : t('launcher.preview.lampsOn')}
-              </span>
-            </Button>
+              {hangarLit ? (
+                <LightbulbOff className="h-3.5 w-3.5" />
+              ) : (
+                <Lightbulb className="h-3.5 w-3.5" />
+              )}
+            </PreviewToolButton>
           )}
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="min-w-0">
-                <SlidersHorizontal className="h-4 w-4" />
-                <span className="truncate">{t('launcher.preview.extras')}</span>
-              </Button>
+              <PreviewToolButton label={t('launcher.preview.extras')}>
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+              </PreviewToolButton>
             </PopoverTrigger>
             <PopoverContent side="top" align="start" className="space-y-3 p-3">
               {PREVIEW_EXTRAS.map((extra) => (
@@ -719,7 +824,7 @@ export function Aircraft3DPreview({
           </Popover>
         </div>
       )}
-      {!busy && balanceShown && balanceAircraft && balance && (
+      {chrome && balanceShown && balanceAircraft && balance && (
         <BalanceCard
           aircraft={balanceAircraft}
           balance={balance}
@@ -727,7 +832,7 @@ export function Aircraft3DPreview({
         />
       )}
       {/* At the side and out of the aircraft's way: the parts are watched while they move. */}
-      {!busy && partsShown && movingControls.length > 0 && (
+      {chrome && partsShown && movingControls.length > 0 && (
         <div
           ref={partsCard}
           className={cn(
@@ -783,65 +888,75 @@ export function Aircraft3DPreview({
           ))}
         </div>
       )}
-      {!busy && (
-        <div className="absolute top-3 right-3 flex max-w-[calc(100%-1.5rem)] min-w-0 gap-1">
-          <Button
-            variant={walking ? 'default' : 'outline'}
-            size="xs"
-            className="min-w-0 backdrop-blur-sm"
+      {chrome && (
+        <div className={cn(TOOLBAR_CLASS, 'absolute top-3 right-3 max-w-[calc(100%-1.5rem)]')}>
+          {!walking && !seated && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="xs" className="min-w-0" onClick={startTour}>
+                  <Clapperboard className="h-3.5 w-3.5" />
+                  <span className="truncate">{t('launcher.preview.tour.start')}</span>
+                  {narrated && <AudioLines className="text-primary h-3 w-3" aria-hidden />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {narrated ? t('launcher.preview.tour.narrated') : t('launcher.preview.tour.silent')}
+              </TooltipContent>
+            </Tooltip>
+          )}
+          {!walking && !seated && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <PreviewToolButton label={t('launcher.preview.views.label')}>
+                  <Rotate3d className="h-3.5 w-3.5" />
+                </PreviewToolButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {VIEW_BUTTONS.filter((preset) => preset !== 'outside' || hangar).map((preset) => (
+                  <DropdownMenuItem key={preset} onSelect={() => lookFrom(preset)}>
+                    {t(`launcher.preview.views.${preset}`)}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => lookFrom(opening)}>
+                  <RotateCcw className="h-4 w-4" />
+                  {t('launcher.preview.views.reset')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          <Separator orientation="vertical" className="mx-0.5 h-4" />
+          <PreviewToolButton
+            label={walking ? t('launcher.preview.walkStop') : t('launcher.preview.walk')}
+            active={walking}
             onClick={toggleWalking}
           >
             <Footprints className="h-3.5 w-3.5" />
-            <span className="truncate">
-              {walking ? t('launcher.preview.walkStop') : t('launcher.preview.walk')}
-            </span>
-          </Button>
+          </PreviewToolButton>
           {model?.pilotEye && (
-            <Button
-              variant={seated ? 'default' : 'outline'}
-              size="xs"
-              className="min-w-0 backdrop-blur-sm"
+            <PreviewToolButton
+              label={seated ? t('launcher.preview.seatStop') : t('launcher.preview.seat')}
+              active={seated}
               onClick={toggleSeated}
             >
               <Armchair className="h-3.5 w-3.5" />
-              <span className="truncate">
-                {seated ? t('launcher.preview.seatStop') : t('launcher.preview.seat')}
-              </span>
-            </Button>
+            </PreviewToolButton>
           )}
           {balanceAircraft && (
-            <Button
-              variant={balanceShown ? 'default' : 'outline'}
-              size="xs"
-              className="min-w-0 backdrop-blur-sm"
+            <PreviewToolButton
+              label={t('launcher.preview.balance.button')}
+              active={balanceShown}
               onClick={() => showBalance(!balanceShown)}
             >
               <Scale className="h-3.5 w-3.5" />
-              <span className="truncate">{t('launcher.preview.balance.button')}</span>
-            </Button>
+            </PreviewToolButton>
           )}
-          {!walking &&
-            !seated &&
-            VIEW_BUTTONS.filter((preset) => preset !== 'outside' || hangar).map((preset) => (
-              <Button
-                key={preset}
-                variant="outline"
-                size="xs"
-                className="min-w-0 backdrop-blur-sm"
-                onClick={() => lookFrom(preset)}
-              >
-                <span className="truncate">{t(`launcher.preview.views.${preset}`)}</span>
-              </Button>
-            ))}
+          <Separator orientation="vertical" className="mx-0.5 h-4" />
           {canTrace ? (
             <Popover open={pictureMenu} onOpenChange={openPictureMenu}>
               <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  className="shrink-0 backdrop-blur-sm"
-                  aria-label={t('launcher.preview.savePicture')}
-                  title={t('launcher.preview.savePicture')}
+                <PreviewToolButton
+                  label={t('launcher.preview.savePicture')}
                   disabled={takingPicture}
                 >
                   {takingPicture ? (
@@ -849,7 +964,7 @@ export function Aircraft3DPreview({
                   ) : (
                     <Camera className="h-3.5 w-3.5" />
                   )}
-                </Button>
+                </PreviewToolButton>
               </PopoverTrigger>
               <PopoverContent align="end" className="w-72 space-y-3 p-3">
                 <ToggleGroup
@@ -948,12 +1063,8 @@ export function Aircraft3DPreview({
               </PopoverContent>
             </Popover>
           ) : (
-            <Button
-              variant="outline"
-              size="icon-sm"
-              className="shrink-0 backdrop-blur-sm"
-              aria-label={t('launcher.preview.savePicture')}
-              title={t('launcher.preview.savePicture')}
+            <PreviewToolButton
+              label={t('launcher.preview.savePicture')}
               disabled={takingPicture}
               onClick={() => takePicture()}
             >
@@ -962,26 +1073,10 @@ export function Aircraft3DPreview({
               ) : (
                 <Camera className="h-3.5 w-3.5" />
               )}
-            </Button>
+            </PreviewToolButton>
           )}
-          {!walking && (
-            <Button
-              variant="outline"
-              size="icon-sm"
-              className="shrink-0 backdrop-blur-sm"
-              aria-label={t('launcher.preview.views.reset')}
-              title={t('launcher.preview.views.reset')}
-              onClick={() => lookFrom(opening)}
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            size="icon-sm"
-            className="shrink-0 backdrop-blur-sm"
-            aria-label={t(expanded ? 'launcher.preview.collapse' : 'launcher.preview.expand')}
-            title={t(expanded ? 'launcher.preview.collapse' : 'launcher.preview.expand')}
+          <PreviewToolButton
+            label={t(expanded ? 'launcher.preview.collapse' : 'launcher.preview.expand')}
             onClick={() => setExpanded((on) => !on)}
           >
             {expanded ? (
@@ -989,10 +1084,10 @@ export function Aircraft3DPreview({
             ) : (
               <Maximize2 className="h-3.5 w-3.5" />
             )}
-          </Button>
+          </PreviewToolButton>
         </div>
       )}
-      {!busy && (
+      {chrome && (
         <p className="text-muted-foreground pointer-events-none absolute bottom-12 left-3 max-w-[calc(100%-1.5rem)] truncate text-xs">
           {seated
             ? t('launcher.preview.seatHint')
@@ -1000,6 +1095,27 @@ export function Aircraft3DPreview({
               ? t('launcher.preview.walkHint')
               : t('launcher.preview.hint')}
         </p>
+      )}
+      {/* The film's bars: they close in as a tour starts and open again as it ends. */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 bg-black transition-[height] duration-700"
+        style={{ height: letterbox }}
+      />
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-0 bg-black transition-[height] duration-700"
+        style={{ height: letterbox }}
+      />
+      {touring && <TourSubtitle voice={tour?.script?.voice} line={spokenLine} barPx={letterbox} />}
+      {touring && (
+        <Button
+          variant="outline"
+          size="xs"
+          className="absolute right-3 bottom-3 min-w-0 backdrop-blur-sm"
+          onClick={stopTour}
+        >
+          <Square className="h-3.5 w-3.5" />
+          <span className="truncate">{t('launcher.preview.tour.stop')}</span>
+        </Button>
       )}
       {/* Over everything while a picture is taken: the view is not to be turned meanwhile. */}
       {tracing && (

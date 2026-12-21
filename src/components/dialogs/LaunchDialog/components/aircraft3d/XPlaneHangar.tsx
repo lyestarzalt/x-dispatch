@@ -103,6 +103,11 @@ interface XPlaneHangarProps {
   onChanged?: () => void;
   /** Set when the light changed, for the camera's exposure to be metered again. */
   lightChanged?: { current: boolean };
+  /**
+   * Kept up to date with whether the hall's light has settled since it last changed (the lamps,
+   * the door, the aircraft's beams): a film cuts to a new light only once it has.
+   */
+  settledRef?: { current: boolean };
 }
 
 function easeInOut(x: number): number {
@@ -135,6 +140,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   held = false,
   onChanged,
   lightChanged,
+  settledRef,
 }: XPlaneHangarProps) {
   const gl = useThree((state) => state.gl);
   const world = useThree((state) => state.scene);
@@ -391,6 +397,10 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     };
 
     const goal = doorOpen ? 1 : 0;
+    if (settledRef) {
+      settledRef.current =
+        door.current === goal && !stale.current && !(hallLight && hallLight.pending() > 0);
+    }
     // The hall is lit in full before its door moves: with the door open every probe looks out
     // at the apron and the sky too, and the same first look took a second instead of a fifth.
     if (door.current !== goal && (lit.current || !hallLight)) {

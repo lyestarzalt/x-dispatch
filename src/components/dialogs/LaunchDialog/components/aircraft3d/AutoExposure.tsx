@@ -137,6 +137,21 @@ interface AutoExposureProps {
   glare: RefObject<BloomEffect | null>;
   /** Called on every frame in which the exposure changed. */
   onChanged?: () => void;
+  /**
+   * True while a film is shot (see `cinematicTour`): the exposure is held, as a film camera's
+   * stop is for a lit set, and read again only when `snapRef` asks.
+   */
+  holdRef?: RefObject<boolean>;
+  /**
+   * Set to have the next reading waited for and taken at once, without adapting: for a cut while
+   * the picture is black. Cleared once it is taken.
+   */
+  snapRef?: RefObject<boolean>;
+  /**
+   * What the metered exposure is multiplied by: 1 exposes a grey card to middle grey, less
+   * holds white paint off white so its shine reads. Read at each metering.
+   */
+  biasRef?: RefObject<number>;
 }
 
 /**
@@ -149,7 +164,16 @@ interface AutoExposureProps {
  * where it is when the camera only comes closer. Every light in the scene is in its real figure
  * (see `photometry`), so this is the one place the picture's brightness is set.
  */
-export function AutoExposure({ dueRef, subject, around, glare, onChanged }: AutoExposureProps) {
+export function AutoExposure({
+  dueRef,
+  subject,
+  around,
+  glare,
+  onChanged,
+  holdRef,
+  snapRef,
+  biasRef,
+}: AutoExposureProps) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const meter = useMemo(() => {
@@ -207,11 +231,15 @@ export function AutoExposure({ dueRef, subject, around, glare, onChanged }: Auto
     const moved = at.distanceTo(last.at);
     const turned = camera.quaternion.angleTo(last.facing);
     const changed = moved > AT_REST_M || turned > AT_REST_RAD || camera.fov !== last.fov;
-    const wanted =
-      dueRef.current ||
-      moved > MOVED_SHARE * Math.max(1, at.length()) ||
-      turned > TURNED_RAD ||
-      (atRest && changed);
+    const held = holdRef?.current === true;
+    const snap = snapRef?.current === true;
+    const wanted = held
+      ? snap
+      : snap ||
+        dueRef.current ||
+        moved > MOVED_SHARE * Math.max(1, at.length()) ||
+        turned > TURNED_RAD ||
+        (atRest && changed);
     if (wanted && (reading.current || frame - last.frame < METER_EVERY_MS)) {
       invalidate();
     } else if (wanted) {
@@ -232,14 +260,15 @@ export function AutoExposure({ dueRef, subject, around, glare, onChanged }: Auto
       // The first reading is waited for, so no frame is shown before the exposure is set. Every
       // later one is fetched without holding the window up: waiting on the graphics card for
       // each was most of what made the view stutter while the hall's light settled.
-      const first = goal.current === null;
+      const first = goal.current === null || snap;
       const both = pixels.current;
       const onCard = both.subarray(0, count);
       const scattered = both.subarray(count);
       const settle = () => {
         const lit = drawnLuminances(onCard);
         if (lit.length > 0) {
-          goal.current = settledExposure(lit, meanOf(pixelLuminances([scattered])));
+          goal.current =
+            settledExposure(lit, meanOf(pixelLuminances([scattered]))) * (biasRef?.current ?? 1);
         }
       };
       // The whole subject, alone, from the side the camera is on: nothing stands in the way,
@@ -282,6 +311,7 @@ export function AutoExposure({ dueRef, subject, around, glare, onChanged }: Auto
       if (first) {
         settle();
         if (goal.current !== null) renderer.toneMappingExposure = goal.current;
+        if (snapRef) snapRef.current = false;
       } else {
         reading.current = true;
         void fetched

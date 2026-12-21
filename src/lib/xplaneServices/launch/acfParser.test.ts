@@ -16,6 +16,7 @@ import {
   acfObjects,
   isExteriorAcfObject,
   isGlassAcfObject,
+  isInteriorAcfObject,
   scanAircraftDirectory,
 } from './acfParser';
 
@@ -299,5 +300,24 @@ describe('3D objects attached in the .acf', () => {
     // 8194 is also what the Lancair Evolution, the Citation X and the 737 give their panes.
     const glass = acfObjects(CESSNA).filter(isGlassAcfObject);
     expect(glass.map((o) => o.file)).toEqual(['glass_out.obj']);
+  });
+
+  it('draws the depth pre-fill shell in neither view', () => {
+    // Laminar's MD-82 (289, flagged as cabin) and A330 (288, not): an untextured hull just inside
+    // the skin, which X-Plane never shows. Drawn, it fought the paint in grey blocks.
+    const objects = acfObjects(
+      [
+        'P _obja/0/_obj_flags 24',
+        'P _obja/0/_v10_att_file_stl Fuselage_1.obj',
+        'P _obja/11/_obj_flags 141',
+        'P _obja/11/_v10_att_file_stl cockpit_floor.obj',
+        'P _obja/20/_obj_flags 289',
+        'P _obja/20/_v10_att_file_stl prefill.obj',
+        'P _obja/40/_obj_flags 288',
+        'P _obja/40/_v10_att_file_stl A330_prefill.obj',
+      ].join('\n')
+    );
+    expect(objects.filter(isExteriorAcfObject).map((o) => o.file)).toEqual(['Fuselage_1.obj']);
+    expect(objects.filter(isInteriorAcfObject).map((o) => o.file)).toEqual(['cockpit_floor.obj']);
   });
 });

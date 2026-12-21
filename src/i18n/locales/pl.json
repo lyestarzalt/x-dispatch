@@ -1877,7 +1877,8 @@
         "rear": "Tył",
         "top": "Góra",
         "outside": "Z zewnątrz",
-        "reset": "Resetuj widok"
+        "reset": "Resetuj widok",
+        "label": "Widoki"
       },
       "lens": "Pole widzenia",
       "lensAuto": "Auto",
@@ -1887,6 +1888,221 @@
         "button": "Wyważenie",
         "title": "Masa i wyważenie",
         "cg": "SC"
+      },
+      "tour": {
+        "start": "Prezentacja",
+        "stop": "Zatrzymaj prezentację",
+        "lines": {
+          "a330": {
+            "nose": "To jest Airbus A330. Zaprojektowali go Francuzi, Niemcy, Hiszpanie i Brytyjczycy… a zwykle tak właśnie zaczynają się w Europie wojny.",
+            "windscreen": "Nie ma tu wolantu. Jest tylko mały joystick, bo Francuzi uważają, że wolanty są dla chłopów i Amerykanów.",
+            "nose-gear": "Te dwa malutkie koła kierują dwustoma tonami. W filmach wojennych widziałem mniej heroizmu.",
+            "intake": "Wentylator z przodu ma dwa i pół metra średnicy. Zmieściłby się w nim Fiat Panda. Co, szczerze mówiąc, byłoby najlepszym, co tej Pandzie się przytrafiło.",
+            "reversers": "Po przyziemieniu tył silnika się otwiera i dmucha wszystkim do przodu. Jakby hamować samochodem, wjeżdżając w huragan. Genialne.",
+            "bogie": "Osiem kół głównych, każde z własnym hamulcem. Mój pierwszy samochód miał cztery koła i, w dobry dzień, dwa hamulce.",
+            "wing": "Skrzydła powstają w Walii. Potem lecą do Francji, gdzie Francuzi je przykręcają… i zgarniają całą chwałę. Typowe.",
+            "winglet": "Winglet. Porządkuje powietrze na końcu skrzydła i oszczędza kilka procent paliwa. A przede wszystkim wygląda fantastycznie.",
+            "door": "Luk bagażowy. Twoja walizka wchodzi tu w Manchesterze i wychodzi tydzień później w Maladze, po lepszych wakacjach niż twoje.",
+            "tail": "Statecznik pionowy robią w Niemczech. Widać to: od trzydziestu lat codziennie dociera punktualnie.",
+            "finale": "Zbudowały go cztery kraje i przez trzydzieści lat ani razu nie pokłóciły się na wysokości trzydziestu siedmiu tysięcy stóp. Europo… ucz się."
+          },
+          "b738": {
+            "nose": "To jest Boeing 737. Pierwszy raz wzbił się w powietrze w 1967 roku, więc jest starszy od większości pilotów, którzy nim latają… i znacznie bardziej niezawodny.",
+            "windscreen": "Obok kolan pilotów dwa duże koła kręcą się same i terkoczą jak jednoręki bandyta. To trymer. Nigdy nie wypłaca.",
+            "intake": "Spójrzcie na spód silnika. Jest płaski. 737 stoi tak nisko, że okrągły się nie zmieścił… więc go spłaszczyli. Inżynieria.",
+            "reversers": "Przy lądowaniu osłona przesuwa się do tyłu, a całość ryczy jak wściekły byk. Kto przysnął, teraz jest całkowicie przytomny.",
+            "main-gear": "Główne koła nie mają klap. Po prostu chowają się w brzuchu i tam zostają, na widoku, jak spodnie budowlańca.",
+            "wing": "Sloty wysunięte, klapy w dół, spoilery w górę. Skrzydło praktycznie samo się rozbiera na części… i jakimś cudem lepiej przez to ląduje.",
+            "winglet": "Winglety. Lotniczy odpowiednik spoilera na małym hatchbacku. Tyle że te naprawdę działają. Około czterech procent mniej paliwa.",
+            "door": "Zbudowano go nisko, żeby lotniska z lat sześćdziesiątych mogły go ładować bez drabin. Sześćdziesiąt lat później wciąż nie urósł. Lotniska też nie.",
+            "tail": "Boeing zbudował prawie pięć tysięcy egzemplarzy dokładnie tej wersji. Pięć tysięcy. To już nie samolot, to gatunek.",
+            "finale": "Nie jest efektowny ani ekscytujący. Ale jeśli byliście kiedyś na wakacjach, założę się o dom, że lecieliście jednym z nich."
+          },
+          "md82": {
+            "nose": "To jest MD-82. Długi, wąski i tak głośny, że piloci nazywali go Mad Dog. Czule. Przeważnie.",
+            "windscreen": "Zegary i przełączniki. Żadnych ekranów, żadnych bzdur. Komputerem pokładowym jest ten pilot, który wypił najwięcej kawy.",
+            "side": "Pięć miejsc w rzędzie i kadłub, który ciągnie się, i ciągnie, i ciągnie. Mniej samolot, bardziej korytarz z ambicjami.",
+            "main-gear": "Krótkie nogi, bo silniki są z tyłu. Siedzi nisko, jak jamnik po szkole lotniczej.",
+            "wing": "Nic nie wisi pod tym skrzydłem, więc jest czyste i proste. Sloty wysunięte, klapy w dół i podchodzi ładnie, powoli.",
+            "intake": "Z silnikami aż tutaj z tyłu w kokpicie jest cudownie cicho. Za to pasażerowie w trzydziestym rzędzie…",
+            "reversers": "Odwracacze ciągu to dwa wielkie kubły, które zatrzaskują się za silnikiem. Hałas jest biblijny.",
+            "tail": "Usterzenie w kształcie T siedzi na samej górze, tak daleko od tego hałasu, jak tylko konstruktorzy dali radę.",
+            "finale": "Głośny, żarłoczny i kochany przez każdego pilota, który nim latał. Takich już się nie robi. Sąsiedzi są zachwyceni."
+          },
+          "citx": {
+            "nose": "To jest Cessna Citation X. Kiedy Concorde przeszedł na emeryturę, stała się najszybszym cywilnym samolotem świata. Odrzutowiec biznesowy. Wyobraźcie sobie.",
+            "windscreen": "Mach 0,92. To nie jest odrzutowiec biznesowy. To auto do ucieczki z barkiem.",
+            "intake": "Dwa silniki Rolls-Royce, zamontowane z tyłu, gdzie prezes ich nie słyszy. Rolls-Royce, tak… budowane w Indianapolis. Nie mówcie prezesowi.",
+            "reversers": "Odwracacze ciągu. Bo każdy głupi potrafi jechać szybko. Zatrzymanie się to ta mądra część.",
+            "wing": "Skrzydło ma skos trzydziestu siedmiu stopni, więcej niż samolot pasażerski. Nawet zaparkowana tutaj wygląda, jakby się dokądś spóźniała.",
+            "main-gear": "Malutkie koła. Większość życia spędzają schowane i ignorowane, jak karnet na siłownię.",
+            "side": "Pierwsza Citation była tak wolna, że piloci nazywali ją Slowtation. Cessna wzięła to do siebie… i zbudowała najszybszą na świecie.",
+            "tail": "Usterzenie T siedzi wysoko nad silnikami, jak kamerdyner, który trzyma się z dala od kłótni.",
+            "finale": "Od tamtej pory pojawiły się szybsze odrzutowce. Ale przez jakiś czas, jeśli trzeba było szybko być gdzie indziej… to była ona."
+          },
+          "sf50": {
+            "nose": "To jest Cirrus Vision Jet. Jeden silnik, jeden pilot… a tym pilotem jest zwykle dentysta, który go kupił.",
+            "windscreen": "Jeśli pilot zemdleje, pasażer naciska jeden przycisk, a samolot sam znajduje lotnisko i ląduje. Więc technicznie rzecz biorąc… dentysta jest opcjonalny.",
+            "engine": "Silnik jest na górze. Nie pod skrzydłem, nie w ogonie. Na górze. Jak kapelusz na weselu.",
+            "wing": "Proste, zwyczajne skrzydło z dużymi klapami, żeby dentysta mógł wylądować na krótkim pasie, nie strasząc pacjentów.",
+            "main-gear": "Podwozie się chowa, bo to odrzutowiec… a odrzutowiec ma swoje standardy.",
+            "side": "A w nosie spadochron. Dla całego samolotu. To mówi wszystko o tym, jak bardzo ufają dentyście.",
+            "tail": "Usterzenie w kształcie V, bo spaliny muszą gdzieś lecieć, a nikt nie miał ochoty podpalić steru.",
+            "finale": "Pierwszy jednosilnikowy odrzutowiec, który dało się naprawdę kupić. Mały, sprytny… i z własnym spadochronem."
+          },
+          "baron": {
+            "nose": "To jest Beechcraft Baron. Dwa silniki, sześć skórzanych foteli i ogólna aura faceta, który ma jacht.",
+            "windscreen": "Dwie przepustnice, dwie dźwignie śmigieł, dwie dźwignie składu mieszanki. Podwójnie dźwigni, podwójnie zabawy… podwójny rachunek.",
+            "propeller": "Dwa silniki, dla bezpieczeństwa. Choć instruktorzy powiedzą wam, że jeśli jeden stanie, drugi po prostu zawiezie was na miejsce wypadku. Szybciej.",
+            "main-gear": "Podwozie się chowa. To około dwudziestu węzłów więcej… i jeszcze jedna rzecz do zapomnienia przed lądowaniem.",
+            "wing": "Skrzydło prawie się nie zmieniło od lat sześćdziesiątych, głównie dlatego, że nikt w Beechcraft nie miał odwagi go ruszyć.",
+            "door": "Duże drzwi z tyłu. Tam idą kije golfowe. Potem bagaże. Potem, jeśli zostanie miejsce, pasażerowie.",
+            "tail": "Zupełnie zwyczajny ogon. Beechcraft próbował kiedyś usterzenia V w Bonanzie i piloci kłócą się o to do dziś.",
+            "finale": "Budowany od 1961 roku i produkowany do dziś. Baron po prostu odmawia wyjścia z mody… jak dobra para półbutów."
+          },
+          "kingair": {
+            "nose": "To jest King Air. Beechcraft zbudował ich ponad siedem tysięcy, więcej niż jakiegokolwiek innego biznesowego turbośmigłowca. To mnóstwo prezesów.",
+            "windscreen": "To kokpit do latania w prawdziwej pogodzie. Nie tej z folderu. Tej z lodem.",
+            "propeller": "Silniki to Pratt & Whitney PT6. Zbudowano ich ponad pięćdziesiąt tysięcy. Piloci ufają im bardziej niż własnemu bankowi.",
+            "main-gear": "Główne koła chowają się w gondolach silników. Schludnie. Porządnie. Bardzo Kansas.",
+            "wing": "Klapy w dół i wyląduje na pasie, na który większość odrzutowców nawet by nie spojrzała. Większość pilotów odrzutowców też nie.",
+            "door": "Drzwi ze schodkami. Opuszczasz je i stopnie są wbudowane, żeby nikt ważny nigdy nie musiał czekać na drabinkę.",
+            "tail": "Lata od 1964 roku, a ogon prawie się nie zmienił. Jak działa, to nie ruszaj.",
+            "finale": "Nie jest szybki ani efektowny. Po prostu przylatuje, we mgle, w śniegu, codziennie. Listonosz ze skrzydłami."
+          },
+          "f14": {
+            "nose": "To jest Grumman F-14 Tomcat. Zaprojektowany, żeby go wystrzelić z okrętu… a potem wrócić i na okręcie wylądować. Celowo.",
+            "windscreen": "Dwa miejsca. Ten z przodu leci, ten z tyłu myśli. W zasadzie małżeństwo.",
+            "intake": "W tych wlotach są rampy, które same się ruszają i spowalniają powietrze dla silników. Przy dwukrotnej prędkości dźwięku. Sprytne.",
+            "main-gear": "Podwozie zbudowane do walenia o pokład lotniskowca przy dwustu czterdziestu kilometrach na godzinę. Za każdym razem. Pomyślcie o swoich kolanach.",
+            "wing": "Załogi marynarki nazywały go Indykiem. Bo na podejściu, kiedy wszystko trzepocze… dokładnie tak wygląda.",
+            "speedbrake": "Hamulec aerodynamiczny wyskakuje między statecznikami jak pokrywa kosza na pedał. Nie jest to jego najgodniejsza chwila.",
+            "side": "Dziewiętnaście metrów czystego luzu z lat siedemdziesiątych. Marynarka wycofała go w 2006 roku i nic od tamtej pory nie wyglądało nawet w połowie tak dobrze.",
+            "finale": "Każdy pilot, który miał plakat na ścianie w pokoju, wie dokładnie, co to jest. Jego mama też, bo musiała go odkurzać."
+          },
+          "f4": {
+            "nose": "To jest F-4 Phantom. Żywy dowód, że z odpowiednim ciągiem nawet cegła poleci.",
+            "canopy": "Dwa miejsca. Gość z tyłu dostaje radar i absolutnie żadnego widoku. Jak pasażer w kopalni węgla.",
+            "intake": "Wloty wielkości kubłów na śmieci, karmiące dwa silniki, które piją paliwo jak drużyna rugby piwo.",
+            "main-gear": "Podwozie do lotniskowców, bo Phantom był najpierw odrzutowcem marynarki. Potem pożyczyły go siły powietrzne. Potem wszyscy.",
+            "wing": "Spójrzcie na końcówki skrzydeł. Zaginają się w górę. Statecznik wygina się w dół. Jakby projektował go komitet, którego członkowie ze sobą nie rozmawiali.",
+            "tail": "Statecznik opada o dwadzieścia trzy stopnie, żeby nie wchodzić w strumień zaskrzydłowy. Albo dlatego, że miał bardzo długi tydzień.",
+            "side": "Załogi nazywały go Double Ugly. Także Rhino. I mój ulubiony: wiodący światowy dystrybutor części do MiG-ów.",
+            "finale": "Brutalny, głośny, zadymiony… i absolutnie wspaniały. Najpiękniejsza cegła, jaka kiedykolwiek oderwała się od ziemi."
+          },
+          "s76": {
+            "nose": "To jest Sikorsky S-76, nazwany na cześć roku 1976, dwusetnych urodzin Ameryki. Ameryka lubi urodziny.",
+            "windscreen": "Dwóch pilotów, dwa silniki. Bo nad Morzem Północnym w lutym jedno czegokolwiek to za mało.",
+            "rotor": "Piloci śmigłowców powiedzą wam, że to nie jest statek powietrzny. To dziesięć tysięcy części lecących w ciasnym szyku. Z nadzieją.",
+            "main-gear": "Koła się chowają. W śmigłowcu. To jak spoiler na traktorze. Niepotrzebne. Bajeczne.",
+            "side": "To autobus na platformy wiertnicze. Nikt na pokładzie nie jedzie na wakacje i nikt nie bawi się dobrze.",
+            "tail-rotor": "Wirnik ogonowy. Nie pozwala, żeby całość kręciła się jak karuzela w wesołym miasteczku. Dość ważne.",
+            "finale": "Płynny, szybki i dyskretnie drogi. To śmigłowiec dla ludzi, którzy mają służbę."
+          },
+          "r22": {
+            "nose": "To jest Robinson R22. Dwa miejsca, jeden silnik i bańka do siedzenia… jak złota rybka z licencją.",
+            "windscreen": "Więcej pilotów śmigłowców nauczyło się latać na tym niż na czymkolwiek innym. Widać to. Wszyscy mają ten sam nerwowy tik.",
+            "rotor": "Władze napisały specjalne przepisy tylko dla tego śmigłowca. To nigdy nie jest dobry znak. Jak pies z osobnym paragrafem w umowie najmu.",
+            "engine": "Silnik jest na wierzchu, tuż za waszymi plecami. Przytulnie, tak jak przytulne jest ognisko.",
+            "skids": "Żadnych kół. Płozy. R22 się nie ląduje. Odstawia się go delikatnie… i przeprasza.",
+            "tail-rotor": "Długi, cienki ogon i malutki wirnik na końcu, który trzyma was mniej więcej we właściwym kierunku.",
+            "side": "Waży mniej niż rodzinny kompakt. A jednak… wisi w powietrzu. Nauka to piękna rzecz.",
+            "finale": "Mały, tani i nerwowy. Opanujcie go, a wszystko, czym będziecie latać później, będzie jak kanapa.",
+            "floats": "To jest Mariner. Pływaki na płozach, żeby mógł lądować na wodzie. Co się przydaje, bo w R22 nigdy nie wiesz do końca, gdzie wylądujesz."
+          },
+          "ask21": {
+            "nose": "To jest ASK 21. Bez silnika, bez paliwa, a jednak szybowce zostają w górze godzinami, na wznoszącym się powietrzu. Rekord to trzy tysiące kilometrów. Ja tyle nie zrobię nawet samochodem.",
+            "windscreen": "Dwa miejsca. Wy z przodu. Instruktor z tyłu… wzdycha. Bardzo cicho.",
+            "airbrakes": "Hamulce aerodynamiczne. Bo kiedy nie masz silnika, trudne nie jest wznoszenie się. Trudne jest zejście.",
+            "wingspan": "Siedemnaście metrów skrzydła i doskonałość trzydzieści cztery. Puśćcie go z półtora kilometra, a doleci jakieś pięćdziesiąt kilometrów. Mniej więcej.",
+            "wheel": "Jedno koło. To szybowiec, nie limuzyna.",
+            "side": "Szybownicy mają taką obsesję na punkcie oporu, że niektórzy montują wycieraczki do zeskrobywania martwych much ze skrzydła. W locie. Nie zmyślam.",
+            "tail": "Jest tak grzeczny, że nawet porządnie nie wchodzi w korkociąg. Żeby go nauczyć, przykręca się obciążniki do ogona. Przekupuje się go, w zasadzie.",
+            "finale": "A kiedy wznoszące powietrze się skończy, lądujecie w polu, dzwonicie do kolegi, a on przyjeżdża po was z przyczepą. Taki jest plan. Naprawdę."
+          },
+          "aerolite": {
+            "nose": "To jest Aerolite 103. W Ameryce nie trzeba licencji, żeby nim latać, ani badań lekarskich, ani nawet rejestracji. Na ryby trzeba mieć kartę wędkarską. Na to nie.",
+            "seat": "To jest kokpit. Tak, to wszystko. Fotel, drążek… i niebo.",
+            "engine": "Silnik jest za wami i pcha. Więc między wami a widokiem nie ma nic, poza waszym własnym przerażeniem.",
+            "wing": "Zgodnie z prawem musi ważyć mniej niż 115 kilogramów. Najlepiej pilot też.",
+            "side": "Zabiera dziewiętnaście litrów paliwa. To też prawo. Starannie planujcie przerwę na obiad.",
+            "tail": "Rurki, linki i płótno. To latawiec. Latawiec z ambicjami i bardzo małym silnikiem.",
+            "finale": "Najtańszy sposób, żeby dostać się do nieba… nie licząc bardzo dużej trampoliny."
+          },
+          "alia": {
+            "nose": "To jest Beta Alia. Startuje pionowo jak śmigłowiec, a potem leci na skrzydle jak samolot. I jest elektryczna. No jasne.",
+            "windscreen": "Nie ma tu wskaźnika paliwa. Jest procent baterii. Więc pilot cały lot robi to, co każdy właściciel elektryka… gapi się na niego.",
+            "lift-rotor": "Cztery wirniki, żeby podnieść ją pionowo. Zawis to najbardziej prądożerna rzecz, jaką robi. Jak Tesla paląca gumę na początku długiej podróży.",
+            "wing": "Piętnastometrowe skrzydło wzorowane na rybitwie popielatej, ptaku, który co roku leci z Arktyki na Antarktydę. Ani razu nie zatrzymując się przy ładowarce.",
+            "pusher": "I jedno śmigło z tyłu, które ją pcha. Cicho. Tak cicho, że nie słychać, jak nadjeżdża. Jak każdy elektryk na parkingu pod marketem.",
+            "side": "Beta buduje własne ładowarki na lotniskach. I tak, można do nich podłączyć swój elektryczny samochód. Teraz producenci samolotów kłócą się o wtyczki. Zupełnie jak producenci aut. Postęp.",
+            "finale": "Czy to przyszłość? Może. To najcichsza rzecz w tym hangarze, nie pachnie benzyną… a gdzieś tam właściciel elektryka już wam o tym opowiada."
+          },
+          "c172": {
+            "nose": "To jest Cessna 172. Zbudowano ich więcej niż jakiegokolwiek innego samolotu w historii. Maluch przestworzy.",
+            "windscreen": "Jeśli mieliście kiedyś lekcję latania, siedzieliście dokładnie tutaj, ściskając ten wolant, jakby był wam winien pieniądze.",
+            "propeller": "Piloci latają nimi na inne lotnisko tylko na obiad. Nazywają to hamburgerem za sto dolarów. Przy dzisiejszych cenach paliwa to hamburger za trzysta.",
+            "main-gear": "Stałe podwozie. Nic się nie chowa, więc nie ma czego zapomnieć. Rozsądne. Głęboko, głęboko rozsądne.",
+            "wing": "Górnopłat, żeby było widać ziemię. Przydatne, bo właśnie tam lecicie.",
+            "door": "Dwoje drzwi. Zamknijcie je porządnie, bo będą grzechotać przez całą drogę, a instruktor o tym wspomni. Wielokrotnie.",
+            "tail": "Budowany od 1956 roku. Statecznik od tamtej pory trochę się pochylił do tyłu. Idea nie zmieniła się wcale.",
+            "finale": "Nie jest szybki, nie jest ładny i nikt nigdy nie miał go na plakacie. Ale nauczył latać pół świata.",
+            "floats": "Pływaki zamiast kół. Teraz każde jezioro to pas startowy, a sama Kanada ma ponad połowę jezior świata. Przed każdym lotem wypompowuje się wodę z pływaków. Jak z łódki wiosłowej… bardzo drogiej łódki wiosłowej."
+          },
+          "sr22": {
+            "nose": "To jest Cirrus SR22. Kompozytowy, szybki i bardzo z siebie zadowolony. Sportowa limuzyna ze skrzydłami.",
+            "windscreen": "Żadnego wolantu. Zamiast tego boczny drążek, który uwalnia kolana do ważnego zadania trzymania kawy.",
+            "propeller": "Trzysta dziesięć koni w czteroosobowym samolocie. To hot hatch, a nawet więcej.",
+            "main-gear": "Stałe podwozie, w owiewkach tak schludnych, że przysięglibyście, że jest szybszy, niż jest.",
+            "wing": "Klapy w dół i podchodzi jak dużo droższy samolot. Którym, uczciwie mówiąc, prawie jest.",
+            "parachute": "Za kabiną spadochron dla całego samolotu. Cirrus mówi swoim pilotom: ciągnij wcześnie, ciągnij często. Jedyna lotnicza rada, która brzmi, jakby dał ją dentysta.",
+            "door": "Drzwi otwierają się do góry. Bardzo efektownie. Uważajcie na głowę. Każdy raz zapomina.",
+            "tail": "Najlepiej sprzedający się samolot tłokowy świata od ponad dwudziestu lat. To miał dentysta, zanim kupił odrzutowiec.",
+            "finale": "Szybki, wygodny i ma własny spadochron. Co jest więcej, niż większość z nas może o sobie powiedzieć."
+          },
+          "rv10": {
+            "nose": "To jest Van's RV-10. Czteroosobowy samolot, który ktoś zbudował w garażu… zamiast, powiedzmy, porozmawiać z rodziną.",
+            "windscreen": "Każdy nit tutaj wbił właściciel. Są ich tysiące. Każdy to weekend, którego już nigdy nie odzyska.",
+            "propeller": "Dwieście sześćdziesiąt koni, przykręcone w domu. Możliwe, że przy świetle czołówki.",
+            "doors": "Drzwi skrzydła mewy. W samolocie amatorskim. Ktoś gdzieś obejrzał o wiele za dużo filmików o supersamochodach. I ja to popieram.",
+            "main-gear": "Stałe podwozie w owiewkach. Głównie, żeby wyglądać szybko. A częściowo, jak się okazuje, żeby być szybkim.",
+            "wing": "Skrzydło przyszło w pudełku. Klapy przyszły w pudełku. Cierpliwość, żeby to wszystko złożyć, już nie.",
+            "tail": "Każdy budowniczy powie wam, że ma dziewięćdziesiąt procent zrobione. A potem drugie tyle czasu zejdzie mu na ostatnie dziesięć procent.",
+            "finale": "Zbudowany, nie kupiony. I każdy właściciel wszystko wam o nim opowie. Szczegółowo. Przy kolacji. Dwa razy."
+          },
+          "lancair": {
+            "nose": "To jest Lancair Evolution. To samolot z zestawu. Z silnikiem turbinowym. Z zestawu. Spokojnie.",
+            "windscreen": "Ma ciśnieniową kabinę, więc wzniesiecie się na dwadzieścia osiem tysięcy stóp w samej koszuli. Samolot pasażerski z waszym nazwiskiem.",
+            "propeller": "Siedemset pięćdziesiąt koni z turbiny. Z zestawu. Jak budowanie myśliwca z mebli do samodzielnego montażu.",
+            "main-gear": "Podwozie się chowa, bo ta maszyna jest o wiele za szybka, żeby coś zwisało.",
+            "wing": "Skrzydło z włókna węglowego. Lżejsze od aluminium, mocniejsze od aluminium… i w odpowiedniej cenie.",
+            "door": "Jedne drzwi. Którymi wsiada właściciel, z zadowoloną miną. Za każdym razem.",
+            "tail": "Szybszy od niektórych odrzutowców biznesowych i zbudowany w garażu przez gościa o imieniu Dave. Prawdopodobnie.",
+            "finale": "Samolot amatorski, który przelotowo leci jak odrzutowiec. Cokolwiek zrobicie, nie mówcie ludziom od odrzutowców."
+          },
+          "pa18": {
+            "nose": "To jest Piper Super Cub. Wyląduje na żwirowej łasze, plaży, lodowcu… albo, jeśli nie będziecie uważać, na trawniku sąsiada.",
+            "door": "Drzwi dzielą się na dwie części. Górna podnosi się, dolna opada, a wy lecicie z łokciem na zewnątrz, jak kierowca ciężarówki.",
+            "propeller": "Sto pięćdziesiąt koni. Niewiele. Nie potrzebuje wiele. Całość waży mniej więcej tyle co fortepian.",
+            "main-gear": "Duże, miękkie opony. Pasy startowe są, jego zdaniem, opcjonalne.",
+            "wing": "Klapy w dół i leci ledwie siedemdziesiąt kilometrów na godzinę. Pod silny wiatr potrafi nawet lecieć do tyłu. Powoli. Na oczach krowy.",
+            "side": "Płótno naciągnięte na rurki. Dziury łata się taśmą i leci dalej. To prawdziwe latanie w buszu.",
+            "tail": "Kółko ogonowe. Na ziemi nie widać nic ponad nosem, więc kołuje się zygzakiem, jak ktoś, kto szuka kluczyków do auta.",
+            "finale": "Wolny, prosty i dotrze absolutnie wszędzie. Land Rover przestworzy."
+          },
+          "l5": {
+            "nose": "To jest Stinson L-5 Sentinel. W czasie drugiej wojny światowej żołnierze nazywali go latającym Jeepem. Z ust żołnierza nie ma większej pochwały.",
+            "door": "Tył się otwiera i wsuwa się nosze. Żołnierze nazywali te samoloty Konikami Polnymi. Dla rannego był to najpiękniejszy samolot wojny.",
+            "propeller": "Sto osiemdziesiąt pięć koni. Wystarczy, żeby przeskoczyć żywopłot na końcu pola. Zazwyczaj.",
+            "main-gear": "Długie nogi i miękkie sprężyny, zbudowane na zaorane pola, nie na lotniska. Na froncie nie było wielu lotnisk.",
+            "wing": "Klapy w dół i wyląduje na polu rolnika. Często to robił. Rolników rzadko pytano o zdanie.",
+            "side": "Ponad trzy i pół tysiąca zbudowano w mniej więcej trzy lata. To trzy dziennie. W czasie wojny. Na kartki.",
+            "tail": "Płótno, drewno i stalowe rurki. Kilka wciąż lata, osiemdziesiąt lat później. Czego nie mogę powiedzieć o niczym, co kiedykolwiek kupiłem.",
+            "finale": "Bez broni. Bez pancerza. Po prostu mały, dzielny samolot, który leciał wszędzie tam, gdzie był potrzebny."
+          }
+        },
+        "narrated": "Film z narracją i napisami",
+        "silent": "Film"
       }
     },
     "specs": {

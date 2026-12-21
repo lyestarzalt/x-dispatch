@@ -7,13 +7,14 @@ import {
   ev100,
   exposedLuminance,
   exposureFor,
+  incidentForExposure,
   luminance,
   meanRadiance,
   meteredLuminance,
   pixelLuminances,
   settledExposure,
 } from './metering';
-import { nitsInScene } from './photometry';
+import { luxInScene, nitsInScene } from './photometry';
 
 const half = (values: number[]) => Uint16Array.from(values.map((v) => DataUtils.toHalfFloat(v)));
 
@@ -137,5 +138,18 @@ describe('metering', () => {
     const settled = settledExposure(seen);
     // At the exposure it settles on, the reading is middle grey.
     expect(settled * meteredLuminance(seen, settled)).toBeCloseTo(0.18, 2);
+  });
+});
+
+describe('incidentForExposure', () => {
+  it('reads the light that brings a grey card facing it to middle grey', () => {
+    for (const lux of [118, 940, 20_000]) {
+      const card = (0.18 * luxInScene(lux)) / Math.PI;
+      expect(incidentForExposure(0.18 / card)).toBeCloseTo(lux, 6);
+    }
+  });
+
+  it('reads twice the light for a stop less exposure', () => {
+    expect(incidentForExposure(1) / incidentForExposure(2)).toBeCloseTo(2, 6);
   });
 });

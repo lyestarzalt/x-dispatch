@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
@@ -124,6 +125,8 @@ export function AircraftPreview() {
   const thumbWidth = useLaunchStore((s) => s.liveryThumbWidth);
   const setThumbWidth = useLaunchStore((s) => s.setLiveryThumbWidth);
   const show3d = useLaunchStore((s) => s.preview3d);
+  // While the 3D view films a tour, its own controls are the only ones over it.
+  const [touring3d, setTouring3d] = useState(false);
   const setShow3d = useLaunchStore((s) => s.setPreview3d);
   const seen3d = useLaunchStore((s) => s.preview3dSeen);
   // The model is read from the X-Plane folder on this computer, so a remote browser has no 3D view.
@@ -274,6 +277,7 @@ export function AircraftPreview() {
                 liveryName={currentLivery.name}
                 aircraftCode={selectedAircraft.icao}
                 aircraftName={selectedAircraft.name}
+                onTouring={setTouring3d}
                 fallback={
                   <LiveryPreview
                     livery={currentLivery}
@@ -286,6 +290,7 @@ export function AircraftPreview() {
             ))}
 
           {canShow3d &&
+            !touring3d &&
             (show3d ? (
               <Button
                 variant="outline"
@@ -314,7 +319,7 @@ export function AircraftPreview() {
             ))}
 
           {/* Previous/Next Buttons */}
-          {selectedAircraft.liveries.length > 1 && (
+          {selectedAircraft.liveries.length > 1 && !touring3d && (
             <>
               <Button
                 variant="outline"
