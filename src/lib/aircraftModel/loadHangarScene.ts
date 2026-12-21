@@ -292,10 +292,10 @@ export async function loadHangarScene(
     if (!obj) continue;
 
     const objDir = path.dirname(objPath);
-    const surface = await loadSurface(obj.header, objDir, load);
+    const surface = await loadSurface(obj.header, objDir, load, textures);
     const lits = await loadLits(obj, objDir, load);
     const drapedSurface = obj.header.draped
-      ? await loadSurface(obj.header.draped, objDir, load)
+      ? await loadSurface(obj.header.draped, objDir, load, textures)
       : surface;
     if (outer) {
       // Seen from the apron, where no normal map shows.
@@ -333,8 +333,8 @@ export async function loadHangarScene(
       props,
       obj,
       propPlacement(prop, structure.boundsMin, structure.boundsMax),
-      await loadSurface(obj.header, objDir, load),
-      obj.header.draped ? await loadSurface(obj.header.draped, objDir, load) : undefined,
+      await loadSurface(obj.header, objDir, load, textures),
+      obj.header.draped ? await loadSurface(obj.header.draped, objDir, load, textures) : undefined,
       await loadLits(obj, objDir, load)
     );
   }

@@ -95,7 +95,7 @@ export function decodeAircraftLights(lights: Obj8Light[]): AircraftLight[] {
   const lamps: AircraftLight[] = [];
   for (const light of lights) {
     const lamp = decodeAircraftLight(light);
-    if (lamp) lamps.push(lamp);
+    if (lamp) lamps.push(light.part === null ? lamp : { ...lamp, part: light.part });
   }
   for (const light of lights) {
     const kind = KINDS[OLDER_SPILL.exec(light.name)?.[1] ?? ''];

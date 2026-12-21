@@ -72,6 +72,8 @@ export interface LampCard {
   coneCos: number;
   /** The lens's radius. */
   radius: Meters;
+  /** The moving part that carries the lamp, if one does (see `AircraftLight.part`). */
+  part?: number;
 }
 
 /**
@@ -117,6 +119,7 @@ export function lampCards(lights: AircraftLight[]): LampCard[] {
       direction: light.direction,
       coneCos: light.coneCos,
       radius: diodes.length > 1 ? DIODE_RADIUS : LENS_RADIUS[light.kind],
+      part: light.part,
     }))
   );
 }
@@ -128,6 +131,8 @@ export interface LampBeam {
   color: [number, number, number];
   direction: [number, number, number];
   coneCos: number;
+  /** The moving part that carries the lamp, if one does (see `AircraftLight.part`). */
+  part?: number;
 }
 
 /** The beams of the aircraft's landing and taxi lamps, the strongest first. */
@@ -145,6 +150,7 @@ export function lampBeams(lights: AircraftLight[]): LampBeam[] {
       color: first.color,
       direction: first.direction,
       coneCos: first.coneCos,
+      part: first.part,
     });
   }
   return beams.sort((a, b) => b.intensity - a.intensity);

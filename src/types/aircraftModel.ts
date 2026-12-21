@@ -1,4 +1,6 @@
-import type { Candela, Meters, Milliseconds, Nits } from './units';
+import type { MovingControl } from '@/lib/aircraftModel/movingParts';
+import type { Obj8Motion } from '@/lib/aircraftModel/obj8';
+import type { Candela, Degrees, Meters, Milliseconds, Nits } from './units';
 
 /** A texture file's bytes, as read from the aircraft folder (DDS already cut down to preview size). */
 export interface AircraftModelTexture {
@@ -40,6 +42,24 @@ export interface AircraftModelPart {
    * by day.
    */
   lit?: { texture: string; nits: Nits; level: number | null };
+  /**
+   * The corners that belong to a moving part (its place in `AircraftModel.moving`), as ranges
+   * of corner numbers. They come after every corner that stays put.
+   */
+  ranges?: { part: number; start: number; end: number }[];
+}
+
+/**
+ * A part of the aircraft that moves: flap, gear leg, door. Its triangles are read where the
+ * aircraft's resting pose has them; `chain` carries them anywhere else.
+ */
+export interface AircraftMovingPart {
+  chain: Obj8Motion[];
+  /** The chain's transform in the resting pose, 16 numbers column by column. */
+  rest: number[];
+  /** Where the part's object stands on the aircraft: the transform from its space to this one. */
+  frame: number[];
+  controls: MovingControl[];
 }
 
 /** One channel of a texture, by its key in `AircraftModel.textures`. */
@@ -65,6 +85,8 @@ export interface AircraftLight {
   direction: [number, number, number] | null;
   /** Cosine of the angle between the lamp's axis and the edge of its beam; -1 all round. */
   coneCos: number;
+  /** The moving part that carries the lamp (its place in `AircraftModel.moving`), if one does. */
+  part?: number;
 }
 
 /** Where one object of a scene stands, for the developer panel's plan of the preview. */
@@ -78,11 +100,17 @@ export interface PlacedObject {
 
 /** An aircraft's exterior, gear down, for the 3D preview. x right wing, y up, z tail. */
 export interface AircraftModel {
+  /** Where the pilot's eyes are, as the aircraft file states them, in the model's own space. */
+  pilotEye?: [Meters, Meters, Meters];
+  /** The nose-up attitude the model is pitched to, as the aircraft rests on its gear. */
+  restPitch?: Degrees;
   /** How long the main process took to read it, for the developer panel's timings. */
   readMs?: Milliseconds;
   parts: AircraftModelPart[];
   /** The aircraft's own lamps; none on a building. */
   lights: AircraftLight[];
+  /** The parts that move; left out where nothing does (a building). */
+  moving?: AircraftMovingPart[];
   textures: Record<string, AircraftModelTexture>;
   /** Corners of the box around every part. */
   boundsMin: [Meters, Meters, Meters];

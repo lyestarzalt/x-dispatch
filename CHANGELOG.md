@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Narrated tours of every default aircraft.** Each of X-Plane's own aircraft has its own voice-over, with subtitles in every language.
+- **Move the gear, flaps, slats, speedbrakes, reversers and doors in the 3D preview.** Switch on Moving parts under Extras; the panel can be dragged out of the way.
+- **See the cockpit and cabin in the 3D preview.** Switch on Cockpit and cabin under Extras, and the windows become see-through.
+- **Sit in the cockpit in the 3D preview.** The Cockpit button puts you at the pilot's seat, and W A S D moves you through the cabin.
+- **Full-screen 3D preview.** A button at the top right of the view fills the window, and Escape goes back.
+- **See weight and balance on the 3D preview.** The Balance button shows each seat, cargo bay and tank with its load, and the centre of gravity against its limits as you move the sliders.
+- **Tour your aircraft in the 3D preview.** The Tour button, on the picture or in the 3D view, films it at dawn from nose to tail.
+- **Centre of gravity in the weight and balance dialog.** A gauge under the weight chart shows where the centre of gravity sits between its limits.
+
+### Fixed
+
+- **Grey flicker on the MD-82 and other Laminar aircraft in the 3D preview is gone.** A hidden inner shell X-Plane never draws was drawn over the skin.
+- **Weight and balance no longer lists tanks that hold no fuel.** The Boeing 737-800 showed sliders for six empty tanks such as Sump Cell and Box Beam.
+
 ## [2.28.0] - 2026-12-20
 
 ### Added

@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ddsFixture } from './ddsFixture';
-import { loadAircraftModel, restingPitch } from './loadAircraftModel';
+import { loadAircraftModel, pilotEye, restingPitch } from './loadAircraftModel';
 
 vi.mock('@/lib/utils/logger', () => {
   const noop = () => {};
@@ -201,5 +201,30 @@ describe('restingPitch', () => {
   it("reads the aircraft file's resting pitch, and level when it has none", () => {
     expect(restingPitch('P acf/_size_x 1\nP acf/_the_eqlbm -1.419657826\n')).toBeCloseTo(-1.4197);
     expect(restingPitch('P acf/_size_x 1\n')).toBe(0);
+  });
+});
+
+describe('pilotEye', () => {
+  // Laminar's Boeing 737-800: 1.64 ft left of the centreline, 2.36 ft up, 8.6 ft aft of the nose.
+  const b738 =
+    'P acf/_pe_xyz/0 -1.639999986\nP acf/_pe_xyz/1 2.359999895\nP acf/_pe_xyz/2 8.600000381\n';
+
+  it('reads the eye point in metres: right, up, aft', () => {
+    const [x, y, z] = pilotEye(b738, 0) ?? [];
+    expect(x).toBeCloseTo(-0.4999, 3);
+    expect(y).toBeCloseTo(0.7193, 3);
+    expect(z).toBeCloseTo(2.6213, 3);
+  });
+
+  it('pitches it with the aircraft', () => {
+    const level = pilotEye(b738, 0) ?? [0, 0, 0];
+    const noseUp = pilotEye(b738, 5) ?? [0, 0, 0];
+    expect(noseUp[0]).toBeCloseTo(level[0]);
+    expect(noseUp[1]).toBeLessThan(level[1]);
+    expect(Math.hypot(noseUp[1], noseUp[2])).toBeCloseTo(Math.hypot(level[1], level[2]));
+  });
+
+  it('is null for a file that states none', () => {
+    expect(pilotEye('P acf/_size_x 1\n', 0)).toBeNull();
   });
 });

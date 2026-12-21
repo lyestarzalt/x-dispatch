@@ -13,9 +13,17 @@ export function convertLength(ft: Feet, unit: LengthUnit): number {
 }
 
 /** Canonical feet -> localized display string with suffix, e.g. "9,397 ft" (a runway). */
-export function formatLength(ft: Feet, unit: LengthUnit, t: Translate): string {
-  const value = Math.round(convertLength(ft, unit));
-  return `${value.toLocaleString()} ${t(SUFFIX_KEY[unit])}`;
+export function formatLength(
+  ft: Feet,
+  unit: LengthUnit,
+  t: Translate,
+  fractionDigits: 0 | 1 | 2 = 0
+): string {
+  const value = convertLength(ft, unit).toLocaleString(undefined, {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  });
+  return `${value} ${t(SUFFIX_KEY[unit])}`;
 }
 
 /**

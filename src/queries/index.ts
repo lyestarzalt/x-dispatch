@@ -80,6 +80,7 @@ export {
   useAircraftList,
   useWeatherPresets,
   useAircraftImage,
+  useAircraftInterior,
   useAircraftModel,
   useHangarScene,
   useApronScenery,

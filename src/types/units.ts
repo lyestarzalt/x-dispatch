@@ -31,6 +31,8 @@ export type MagneticDegrees = Degrees & { readonly [reference]?: 'magnetic' };
 /** An angle in radians. */
 export type Radians = Brand<number, 'radians'>;
 export type Meters = Brand<number, 'meters'>;
+/** A camera lens's focal length, or a size on its sensor. */
+export type Millimeters = Brand<number, 'millimeters'>;
 export type Feet = Brand<number, 'feet'>;
 export type NauticalMiles = Brand<number, 'nauticalMiles'>;
 /** Canonical speed unit. */

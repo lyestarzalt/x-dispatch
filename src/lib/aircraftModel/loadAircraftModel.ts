@@ -1,12 +1,20 @@
 import * as path from 'path';
+import { Matrix4 } from 'three';
+import { toRadians } from '@/lib/utils/geomath/sphere';
 import { yieldToEventLoop } from '@/lib/utils/yieldToEventLoop';
 import {
   type AcfObject,
   acfObjects,
   isExteriorAcfObject,
   isGlassAcfObject,
+  isInteriorAcfObject,
 } from '@/lib/xplaneServices/launch/acfParser';
-import type { AircraftLight, AircraftModel, AircraftModelPart } from '@/types/aircraftModel';
+import type {
+  AircraftLight,
+  AircraftModel,
+  AircraftModelPart,
+  AircraftMovingPart,
+} from '@/types/aircraftModel';
 import type { Degrees, Meters } from '@/types/units';
 import { decodeAircraftLights } from './aircraftLights';
 import {
@@ -20,8 +28,9 @@ import {
   readIfFile,
   reportUnread,
 } from './modelFiles';
+import { controlOf, controlsOf } from './movingParts';
 import { type Obj8Model, type Obj8Pose, parseObj8 } from './obj8';
-import { type GearFoot, pitchUp, strutCompressionAtRest } from './stance';
+import { type GearFoot, acfPoint, pitchUp, strutCompressionAtRest } from './stance';
 
 /** The livery entry that stands for "no livery folder" (see `scanLiveries`). */
 const DEFAULT_LIVERY = 'Default';
@@ -35,9 +44,23 @@ export function restingPitch(acf: string): Degrees {
   return Number.isFinite(pitch) ? pitch : 0;
 }
 
+/**
+ * The pilot's eye point (`acf/_pe_xyz`, feet from the reference point: right, up, aft) where the
+ * resting aircraft has it; null when the file states none.
+ */
+export function pilotEye(acf: string, pitch: Degrees): [Meters, Meters, Meters] | null {
+  const at = [0, 1, 2].map((axis) =>
+    Number(new RegExp(`^P acf/_pe_xyz/${axis}\\s+(\\S+)`, 'm').exec(acf)?.[1])
+  );
+  const [right, up, aft] = at;
+  if (right === undefined || up === undefined || aft === undefined) return null;
+  if (!at.every(Number.isFinite)) return null;
+  return acfPoint([right, up, aft], pitch);
+}
+
 /** An object's triangles where the aircraft carries them: moved to its place, then pitched. */
 function placed(text: string, offset: [Meters, Meters, Meters], pitch: Degrees, pose?: Obj8Pose) {
-  const model = parseObj8(text, pose);
+  const model = parseObj8(text, { ...pose, moving: (dataref) => controlOf(dataref) !== null });
   for (const { positions, normals } of model.meshes) {
     for (let i = 0; i < positions.length; i++) {
       positions[i] = (positions[i] ?? 0) + offset[(i % 3) as 0 | 1 | 2];
@@ -104,12 +127,15 @@ function feetOf(models: Obj8Model[]): { feet: GearFoot[]; bodyLowestY: Meters | 
  * @param acfPath absolute path of the `.acf`
  * @param liveryName folder name under `liveries/`, or `Default`
  * @param aircraftRoot X-Plane's `Aircraft` folder; nothing outside it is read
+ * @param side `interior` gives the cockpit and cabin instead, placed as the exterior is, to be
+ *   drawn inside it
  */
 export async function loadAircraftModel(
   acfPath: string,
   liveryName: string,
   aircraftRoot: string,
-  maxTexturePx: number = PREVIEW_TEXTURE_PX
+  maxTexturePx: number = PREVIEW_TEXTURE_PX,
+  side: 'exterior' | 'interior' = 'exterior'
 ): Promise<AircraftModel | null> {
   if (!isInside(aircraftRoot, acfPath) || path.extname(acfPath).toLowerCase() !== '.acf') {
     return null;
@@ -138,7 +164,9 @@ export async function loadAircraftModel(
   const acfText = acf.toString('utf-8');
   const pitch = restingPitch(acfText);
   const read: { object: AcfObject; objPath: string; text: string; model: Obj8Model }[] = [];
-  for (const object of acfObjects(acfText).filter(isExteriorAcfObject)) {
+  for (const object of acfObjects(acfText).filter(
+    side === 'interior' ? isInteriorAcfObject : isExteriorAcfObject
+  )) {
     const objPath = path.resolve(acfDir, 'objects', object.file);
     if (!isInside(aircraftRoot, objPath)) continue;
     const text = (await readIfFile(objPath))?.toString('utf-8');
@@ -159,8 +187,20 @@ export async function loadAircraftModel(
   }
 
   const lights: AircraftLight[] = [];
+  const moving: AircraftMovingPart[] = [];
   for (const { object, objPath, model } of read) {
-    lights.push(...lampsOf(model, object.offset, pitch));
+    // The object's moving parts take their places in the aircraft's one list.
+    const firstPart = moving.length;
+    const frame = new Matrix4()
+      .makeRotationX(toRadians(pitch))
+      .multiply(new Matrix4().makeTranslation(...object.offset))
+      .toArray();
+    for (const { chain, rest } of model.parts) {
+      moving.push({ chain, rest, frame, controls: controlsOf(chain) });
+    }
+    for (const lamp of lampsOf(model, object.offset, pitch)) {
+      lights.push(lamp.part === undefined ? lamp : { ...lamp, part: lamp.part + firstPart });
+    }
     const { header, meshes } = model;
     if (meshes.length === 0) continue;
 
@@ -168,7 +208,7 @@ export async function loadAircraftModel(
     // Glass keeps its tint texture (alpha is how much tint covers the cabin); its surface is flat.
     const glass = header.glass || isGlassAcfObject(object);
     reportUnread(objPath, model);
-    const own = await loadSurface(header, objDir, loadTexture);
+    const own = await loadSurface(header, objDir, loadTexture, textures);
     const surface = glass ? pictureOnly(own) : own;
     for (const mesh of meshes) {
       const { positions, normals, uvs, doubleSided } = mesh;
@@ -188,11 +228,22 @@ export async function loadAircraftModel(
         ...surface,
         layer: layerOf(mesh),
         blend: mesh.blend,
+        ranges: mesh.partRanges.map((range) => ({ ...range, part: range.part + firstPart })),
         lit: glass ? undefined : await loadLit(header, mesh, objDir, loadTexture),
       });
     }
   }
 
   if (parts.length === 0) return null;
-  return { parts, lights, textures, boundsMin, boundsMax, triangleCount };
+  return {
+    parts,
+    lights,
+    moving,
+    textures,
+    boundsMin,
+    boundsMax,
+    triangleCount,
+    pilotEye: pilotEye(acfText, pitch) ?? undefined,
+    restPitch: pitch,
+  };
 }

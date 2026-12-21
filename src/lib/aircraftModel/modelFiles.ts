@@ -81,19 +81,41 @@ export function createTextureStore(
  * X-Plane's table of lights, read from the installation; one with nothing in it when the file
  * is not there, so every lamp then resolves to none.
  */
-/** An object's surface with its files loaded: what a part of the model carries. */
+/**
+ * Whether a PNG is grey-scale without alpha (colour type 0, the tenth byte of its header chunk).
+ * X-Plane reads such a file in the normal map's place as the gloss level alone.
+ */
+export function isGreyScalePng(texture: AircraftModelTexture | undefined): boolean {
+  return texture?.format === 'png' && texture.data[25] === 0;
+}
+
+/**
+ * An object's surface with its files loaded: what a part of the model carries. A grey-scale
+ * normal map gives no normals and no metalness, only gloss in its one channel.
+ */
 export async function loadSurface(
   surface: Obj8Surface,
   objDir: string,
-  load: TextureStore['load']
+  load: TextureStore['load'],
+  textures: TextureStore['textures']
 ): Promise<PartSurface> {
+  const texture = await load(objDir, surface.texture);
+  const normalMap = await load(objDir, surface.normal);
+  if (normalMap && isGreyScalePng(textures[normalMap])) {
+    return {
+      texture,
+      normalMap: null,
+      gloss: { texture: normalMap, channel: 'r' },
+      metalness: null,
+    };
+  }
   const channel = async (from: Obj8Channel | null): Promise<TextureChannel | null> => {
     const texture = from ? await load(objDir, from.file) : null;
     return from && texture ? { texture, channel: from.channel } : null;
   };
   return {
-    texture: await load(objDir, surface.texture),
-    normalMap: await load(objDir, surface.normal),
+    texture,
+    normalMap,
     gloss: await channel(surface.gloss),
     metalness: await channel(surface.metalness),
   };

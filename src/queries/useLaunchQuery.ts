@@ -9,6 +9,8 @@ export const launchKeys = {
   aircraftImage: (path: string) => ['launch', 'aircraftImage', path] as const,
   aircraftModel: (path: string, livery: string, fullTextures: boolean) =>
     ['launch', 'aircraftModel', path, livery, fullTextures] as const,
+  aircraftInterior: (path: string, livery: string, fullTextures: boolean) =>
+    ['launch', 'aircraftInterior', path, livery, fullTextures] as const,
   hangarScene: ['launch', 'hangarScene'] as const,
   apronScenery: (belt: string) => ['launch', 'apronScenery', belt] as const,
 };
@@ -64,6 +66,26 @@ export function useAircraftModel(
     staleTime: Infinity,
     gcTime: 0,
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * The aircraft's cockpit and cabin, to draw inside the exterior. It is larger than the exterior
+ * (twice an A330's), so it is read only once `wanted`: when a door first opens.
+ */
+export function useAircraftInterior(
+  acfPath: string | null,
+  liveryName: string,
+  fullTextures: boolean,
+  wanted: boolean
+) {
+  return useQuery({
+    queryKey: launchKeys.aircraftInterior(acfPath ?? '', liveryName, fullTextures),
+    queryFn: (): Promise<AircraftModel | null> =>
+      window.launcherAPI.getAircraftModel(acfPath!, liveryName, fullTextures, true),
+    enabled: !!acfPath && wanted,
+    staleTime: Infinity,
+    gcTime: 0,
   });
 }
 

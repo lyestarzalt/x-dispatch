@@ -1,4 +1,6 @@
 import { toRadians } from '@/lib/utils/geomath/sphere';
+import { METERS_PER_FOOT } from '@/lib/utils/units/constants';
+import type { AcfPoint } from '@/types/aircraft';
 import type { Degrees, Meters } from '@/types/units';
 
 /** One landing gear as modelled: how low its wheel hangs, and how far its strut can give. */
@@ -64,4 +66,14 @@ export function pitchUp(
       values[i + 2] = y * sin + z * cos;
     }
   }
+}
+
+/**
+ * A point the aircraft file gives (feet right, up and aft of its reference point) where it lies
+ * in the model, which is in metres and pitched to the attitude the aircraft rests at.
+ */
+export function acfPoint(point: AcfPoint, pitch: Degrees): [Meters, Meters, Meters] {
+  const position = point.map((feet) => feet * METERS_PER_FOOT);
+  pitchUp(position, [], pitch);
+  return [position[0] ?? 0, position[1] ?? 0, position[2] ?? 0];
 }

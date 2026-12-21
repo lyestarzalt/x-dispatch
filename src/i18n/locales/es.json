@@ -1831,6 +1831,22 @@
         "minutes": "Unos {{count}} min en este equipo"
       },
       "traceStart": "Trazar la imagen",
+      "expand": "Pantalla completa",
+      "collapse": "Salir de pantalla completa",
+      "interior": "Cabina y cabina de pasajeros",
+      "seat": "Cabina",
+      "seatStop": "Salir de la cabina",
+      "seatHint": "W A S D para moverte, Q y E bajar y subir, arrastra para mirar, Mayús para ir rápido, rueda para zoom",
+      "parts": {
+        "label": "Partes móviles",
+        "reset": "Restablecer",
+        "gear": "Tren arriba",
+        "flaps": "Flaps",
+        "slats": "Slats",
+        "speedbrakes": "Aerofrenos",
+        "reversers": "Reversas",
+        "doors": "Puertas"
+      },
       "tracing": {
         "gathering": "Tomando la imagen",
         "gatherWait": "La vista queda bloqueada hasta que la imagen esté lista.",
@@ -1861,12 +1877,233 @@
         "rear": "Atrás",
         "top": "Arriba",
         "outside": "Exterior",
-        "reset": "Restablecer vista"
+        "reset": "Restablecer vista",
+        "label": "Vistas"
       },
       "lens": "Campo de visión",
       "lensAuto": "Auto",
       "lensValue": "{{degrees}}°",
-      "lensHint": "Estrecho aplana el avión, amplio muestra más del hangar."
+      "lensHint": "Estrecho aplana el avión, amplio muestra más del hangar.",
+      "balance": {
+        "button": "Centrado",
+        "title": "Peso y centrado",
+        "cg": "CG"
+      },
+      "tour": {
+        "start": "Recorrido",
+        "stop": "Detener recorrido",
+        "lines": {
+          "a330": {
+            "nose": "Este es el Airbus A330. Lo diseñaron franceses, alemanes, españoles y británicos… que es justo como suelen empezar las guerras en Europa.",
+            "windscreen": "No hay volante. Solo un pequeño joystick, porque los franceses creen que los volantes son para campesinos y americanos.",
+            "nose-gear": "Esas dos ruedecitas dirigen doscientas toneladas. He visto menos heroísmo en películas de guerra.",
+            "intake": "El ventilador de delante mide dos metros y medio. Cabe un Fiat Panda. Que, francamente, sería lo mejor que le ha pasado nunca al Panda.",
+            "reversers": "Al aterrizar, la parte trasera del motor se abre y lo sopla todo hacia delante. Como frenar el coche metiéndolo en un huracán. Genial.",
+            "bogie": "Ocho ruedas principales, cada una con su propio freno. Mi primer coche tenía cuatro ruedas y, en un buen día, dos frenos.",
+            "wing": "Las alas se fabrican en Gales. Luego vuelan a Francia, donde los franceses las atornillan… y se llevan todo el mérito. Típico.",
+            "winglet": "El winglet. Ordena el aire en la punta del ala y ahorra un poco de combustible. Y lo más importante: queda fantástico.",
+            "door": "La bodega. Tu maleta entra aquí en Manchester y sale una semana después en Málaga, tras unas vacaciones mejores que las tuyas.",
+            "tail": "La cola se fabrica en Alemania. Se nota: lleva treinta años llegando puntual todos los días.",
+            "finale": "Lo construyeron cuatro países, y en treinta años no han discutido ni una sola vez a treinta y siete mil pies. Europa… toma nota."
+          },
+          "b738": {
+            "nose": "Este es el Boeing 737. Voló por primera vez en 1967, así que es más viejo que la mayoría de los pilotos que lo vuelan… y bastante más fiable.",
+            "windscreen": "Junto a las rodillas de los pilotos, dos grandes ruedas giran solas y repiquetean como una tragaperras. Es el compensador. Nunca da premio.",
+            "intake": "Fíjese en la parte de abajo del motor. Es plana. El 737 está tan pegado al suelo que no cabía uno redondo… así que lo aplastaron. Ingeniería.",
+            "reversers": "Al aterrizar, la carcasa se desliza hacia atrás y todo ruge como un toro cabreado. El que se había quedado dormido ahora está muy despierto.",
+            "main-gear": "Las ruedas principales no tienen compuertas. Se pliegan en la panza y se quedan ahí, a la vista, como la hucha de un albañil.",
+            "wing": "Slats fuera, flaps abajo, spoilers arriba. El ala prácticamente se desmonta sola… y, quién sabe cómo, aterriza mejor así.",
+            "winglet": "Winglets. El equivalente aeronáutico del alerón en un utilitario. Solo que estos funcionan de verdad. Alrededor de un cuatro por ciento menos de combustible.",
+            "door": "Lo hicieron bajito para que los aeropuertos de los sesenta pudieran cargarlo sin escaleras. Sesenta años después, sigue sin crecer. Los aeropuertos tampoco.",
+            "tail": "Boeing fabricó casi cinco mil de esta versión exacta. Cinco mil. Eso ya no es un avión, es una especie.",
+            "finale": "No es glamuroso ni emocionante. Pero si alguna vez se ha ido de vacaciones, me juego la casa a que ha volado en uno de estos."
+          },
+          "md82": {
+            "nose": "Este es el MD-82. Largo, estrecho y tan ruidoso que los pilotos lo llamaban Mad Dog. Con cariño. Casi siempre.",
+            "windscreen": "Relojes e interruptores. Sin pantallas, sin tonterías. El ordenador de vuelo es el piloto que más café se ha tomado.",
+            "side": "Cinco asientos por fila y un fuselaje que sigue, y sigue, y sigue. Más que un avión, es un pasillo con ambiciones.",
+            "main-gear": "Patas cortas, porque los motores van atrás. Está bajito, como un perro salchicha que fue a la escuela de vuelo.",
+            "wing": "De esta ala no cuelga nada, así que es limpia y sencilla. Slats fuera, flaps abajo, y entra suavecito.",
+            "intake": "Con los motores tan atrás, la cabina de mando es una maravilla de silencio. Los pasajeros de la fila treinta, en cambio…",
+            "reversers": "Los reversores son dos grandes cucharones que se cierran detrás del motor. El ruido es bíblico.",
+            "tail": "La cola en T está arriba del todo, tan lejos de todo ese escándalo como los ingenieros pudieron ponerla.",
+            "finale": "Ruidoso, sediento y adorado por todos los pilotos que lo volaron. Ya no se hacen así. Los vecinos, encantados."
+          },
+          "citx": {
+            "nose": "Este es el Cessna Citation X. Cuando se retiró el Concorde, pasó a ser el avión civil más rápido del mundo. Un reactor ejecutivo. Imagínese.",
+            "windscreen": "Mach 0,92. Eso no es un reactor ejecutivo. Es un coche de fuga con mueble bar.",
+            "intake": "Dos motores Rolls-Royce, montados atrás, donde el presidente no los oye. Rolls-Royce, sí… fabricados en Indianápolis. No se lo diga al presidente.",
+            "reversers": "Reversores. Porque cualquier idiota sabe ir rápido. Lo listo es parar.",
+            "wing": "El ala tiene treinta y siete grados de flecha, más que un avión de línea. Incluso aparcado aquí parece que llega tarde a algo.",
+            "main-gear": "Ruedas diminutas. Se pasan casi toda la vida plegadas e ignoradas, como el abono del gimnasio.",
+            "side": "El primer Citation era tan lento que los pilotos lo llamaban Slowtation. Cessna se lo tomó como algo personal… y construyó el más rápido del mundo.",
+            "tail": "La cola en T queda muy por encima de los motores, como un mayordomo que se mantiene lejos de la discusión.",
+            "finale": "Desde entonces han llegado reactores más rápidos. Pero durante un tiempo, si necesitaba estar en otro sitio, rápido… era este."
+          },
+          "sf50": {
+            "nose": "Este es el Cirrus Vision Jet. Un motor, un piloto… y ese piloto suele ser el dentista que lo compró.",
+            "windscreen": "Si el piloto se desmaya, un pasajero pulsa un botón y el avión busca un aeropuerto y aterriza solo. Así que, técnicamente… el dentista es opcional.",
+            "engine": "El motor va encima. Ni bajo el ala ni en la cola. Encima. Como quien lleva pamela a una boda.",
+            "wing": "Un ala recta y sencilla con flaps grandes, para que el dentista pueda aterrizar en poco espacio sin asustar a los pacientes.",
+            "main-gear": "El tren se recoge, porque es un reactor… y un reactor tiene su categoría.",
+            "side": "Y en el morro, un paracaídas. Para el avión entero. Eso lo dice todo sobre cuánto se fían del dentista.",
+            "tail": "Una cola en V, porque el chorro tiene que salir por algún lado y a nadie le apetecía prenderle fuego al timón.",
+            "finale": "El primer reactor monomotor que de verdad se podía comprar. Pequeño, listo… y con su propio paracaídas."
+          },
+          "baron": {
+            "nose": "Este es el Beechcraft Baron. Dos motores, seis asientos de cuero y el aire general de un señor que tiene un barco.",
+            "windscreen": "Dos palancas de gases, dos de hélice, dos de mezcla. El doble de mandos, el doble de diversión… el doble de factura.",
+            "propeller": "Dos motores, por seguridad. Aunque los instructores le dirán que, si falla uno, el otro solo le lleva al lugar del accidente. Más rápido.",
+            "main-gear": "El tren se recoge. Eso son unos veinte nudos más… y una cosa más que olvidar antes de aterrizar.",
+            "wing": "El ala apenas ha cambiado desde los sesenta, sobre todo porque nadie en Beechcraft se ha atrevido a tocarla.",
+            "door": "Puertas grandes atrás. Por ahí entran los palos de golf. Luego el equipaje. Luego, si queda sitio, los pasajeros.",
+            "tail": "Una cola perfectamente normal. Beechcraft probó una vez la cola en V, en el Bonanza, y los pilotos siguen discutiéndolo.",
+            "finale": "Se fabrica desde 1961 y se sigue fabricando hoy. El Baron se niega a pasar de moda… como un buen par de zapatos ingleses."
+          },
+          "kingair": {
+            "nose": "Este es el King Air. Beechcraft ha fabricado más de siete mil, más que ningún otro turbohélice ejecutivo. Eso son muchos presidentes.",
+            "windscreen": "Esta es una cabina para volar con mal tiempo de verdad. No el del folleto. El que trae hielo.",
+            "propeller": "Los motores son Pratt & Whitney PT6. Se han fabricado más de cincuenta mil. Los pilotos se fían más de ellos que de su propio banco.",
+            "main-gear": "Las ruedas principales se pliegan dentro de las góndolas de los motores. Limpio. Ordenado. Muy Kansas.",
+            "wing": "Flaps abajo, y entra en una pista que la mayoría de los reactores ni miraría. Ni la mayoría de los pilotos de reactor.",
+            "door": "La puerta escalera. Se baja y los peldaños ya vienen incluidos, para que nadie importante tenga que esperar una escalerilla.",
+            "tail": "Vuela desde 1964 y la cola apenas ha cambiado. Si funciona, no se toca.",
+            "finale": "No es rápido ni glamuroso. Simplemente llega, con niebla, con nieve, todos los días. Un cartero con alas."
+          },
+          "f14": {
+            "nose": "Este es el Grumman F-14 Tomcat. Diseñado para que lo lancen desde un barco… y luego volver y aterrizar en uno. A propósito.",
+            "windscreen": "Dos asientos. El de delante vuela, el de atrás piensa. Básicamente, un matrimonio.",
+            "intake": "Dentro de estas tomas hay rampas que se mueven solas para frenar el aire antes de los motores. A dos veces la velocidad del sonido. Ingenioso.",
+            "main-gear": "Un tren hecho para estamparse contra la cubierta de un portaaviones a doscientos cuarenta por hora. Cada vez. Piense en sus rodillas.",
+            "wing": "Las tripulaciones de la Marina lo llamaban el Pavo. Porque en la aproximación, con todo aleteando… es exactamente lo que parece.",
+            "speedbrake": "El aerofreno se levanta entre las derivas, como la tapa de un cubo de pedal. No es su momento más digno.",
+            "side": "Diecinueve metros de puro chulerío setentero. La Marina lo retiró en 2006, y nada desde entonces ha lucido ni la mitad de bien.",
+            "finale": "Todo piloto que tuvo un póster en la pared de su cuarto sabe exactamente qué es esto. Su madre también, que tenía que quitarle el polvo."
+          },
+          "f4": {
+            "nose": "Este es el F-4 Phantom. La prueba viviente de que, con suficiente empuje, hasta un ladrillo vuela.",
+            "canopy": "Dos asientos. El de atrás se queda con el radar y sin ninguna vista. Como ir de pasajero en una mina de carbón.",
+            "intake": "Tomas de aire del tamaño de cubos de basura, para dos motores que beben combustible como un equipo de rugby bebe cerveza.",
+            "main-gear": "Un tren para portaaviones, porque el Phantom nació como avión de la Marina. Luego la Fuerza Aérea lo tomó prestado. Luego todo el mundo.",
+            "wing": "Mire las puntas de las alas. Suben. El estabilizador baja. Parece diseñado por un comité que no se hablaba.",
+            "tail": "El estabilizador cae veintitrés grados para quedar fuera de la estela del ala. O porque ha tenido una semana muy larga.",
+            "side": "Sus tripulaciones lo llamaban Double Ugly. También el Rhino. Y mi favorito: el principal distribuidor mundial de piezas de MiG.",
+            "finale": "Brutal, ruidoso, humeante… y absolutamente magnífico. El ladrillo más bonito que jamás ha despegado."
+          },
+          "s76": {
+            "nose": "Este es el Sikorsky S-76, bautizado en honor a 1976, el doscientos cumpleaños de Estados Unidos. A Estados Unidos le encanta un cumpleaños.",
+            "windscreen": "Dos pilotos, dos motores. Porque sobre el mar del Norte en febrero, uno de cualquier cosa no basta.",
+            "rotor": "Los pilotos de helicóptero le dirán que esto no es una aeronave. Son diez mil piezas volando en formación cerrada. Con esperanza.",
+            "main-gear": "Las ruedas se recogen. En un helicóptero. Es como ponerle un alerón a un tractor. Innecesario. Fabuloso.",
+            "side": "Este es el autobús a las plataformas petrolíferas. Nadie a bordo se va de vacaciones, y nadie lo está pasando bien.",
+            "tail-rotor": "El rotor de cola. Evita que todo dé vueltas como una atracción de feria. Bastante importante.",
+            "finale": "Suave, rápido y discretamente carísimo. Es el helicóptero de la gente que tiene servicio."
+          },
+          "r22": {
+            "nose": "Este es el Robinson R22. Dos asientos, un motor y una burbuja donde sentarse… como un pez de colores con licencia.",
+            "windscreen": "Han aprendido en uno de estos más pilotos de helicóptero que en cualquier otro. Se nota. Todos tienen el mismo tic nervioso.",
+            "rotor": "Las autoridades escribieron normas especiales solo para este helicóptero. Nunca es buena señal. Es como un perro con su propia cláusula en el contrato de alquiler.",
+            "engine": "El motor va al aire libre, justo detrás de su espalda. Es acogedor, como lo es una hoguera.",
+            "skids": "Sin ruedas. Patines. Un R22 no se aterriza. Se posa con cuidado… y se pide perdón.",
+            "tail-rotor": "Una cola larga y fina, y un rotor diminuto al final que le mantiene apuntando más o menos en la dirección correcta.",
+            "side": "Pesa menos que un utilitario familiar. Y aun así… se queda suspendido en el aire. La ciencia es maravillosa.",
+            "finale": "Pequeño, barato y nervioso. Domine este, y todo lo que vuele después le parecerá un sofá.",
+            "floats": "Este es el Mariner. Flotadores en los patines, para poder posarse en el agua. Lo cual es útil, porque en un R22 nunca sabes del todo dónde vas a acabar."
+          },
+          "ask21": {
+            "nose": "Este es el ASK 21. Sin motor, sin combustible, y aun así los planeadores aguantan horas arriba, subidos al aire que asciende. El récord está en tres mil kilómetros. Yo no hago eso ni en coche.",
+            "windscreen": "Dos asientos. Usted delante. Su instructor detrás… suspirando. Muy bajito.",
+            "airbrakes": "Los aerofrenos. Porque cuando no tienes motor, lo difícil no es subir. Es bajar.",
+            "wingspan": "Diecisiete metros de ala y un planeo de treinta y cuatro a uno. Suéltelo a kilómetro y medio de altura y le llevará unos cincuenta kilómetros. Más o menos.",
+            "wheel": "Una rueda. Es un planeador, no una limusina.",
+            "side": "Los pilotos de planeador están tan obsesionados con la resistencia que algunos montan limpiadores para rascar los mosquitos muertos del ala. En vuelo. No me lo invento.",
+            "tail": "Es tan formal que ni siquiera entra bien en barrena. Para enseñarla, se atornillan pesos en la cola. Se le soborna, vaya.",
+            "finale": "Y cuando se acaba el aire que sube, aterriza en un campo, llama a un amigo y viene a buscarle con un remolque. Ese es el plan. De verdad."
+          },
+          "aerolite": {
+            "nose": "Este es el Aerolite 103. En Estados Unidos no hace falta licencia para volarlo, ni certificado médico, ni siquiera matricularlo. Para pescar necesitas licencia. Para esto, no.",
+            "seat": "Esta es la cabina. Sí, eso es todo. Un asiento, una palanca… y el cielo.",
+            "engine": "El motor va detrás de usted, empujando. Así que entre usted y la vista no hay nada, salvo su propio terror.",
+            "wing": "Por ley tiene que pesar menos de 115 kilos. Lo ideal es que el piloto también.",
+            "side": "Lleva diecinueve litros de combustible. Eso también es ley. Planifique bien la parada para comer.",
+            "tail": "Tubos, cables y tela. Es una cometa. Una cometa con ambición y un motor muy pequeño.",
+            "finale": "La forma más barata de subir al cielo… sin contar una cama elástica muy grande."
+          },
+          "alia": {
+            "nose": "Este es el Beta Alia. Despega en vertical como un helicóptero y luego vuela sobre un ala como un avión. Y es eléctrico. Cómo no.",
+            "windscreen": "Aquí dentro no hay indicador de combustible. Hay un porcentaje de batería. Así que el piloto pasa todo el vuelo haciendo lo que hace todo dueño de un coche eléctrico… mirarlo fijamente.",
+            "lift-rotor": "Cuatro rotores para subirlo en vertical. Mantenerse suspendido es lo que más gasta. Es como un Tesla quemando rueda al empezar un viaje largo.",
+            "wing": "Un ala de quince metros inspirada en el charrán ártico, un pájaro que vuela cada año del Ártico a la Antártida. Sin parar ni una vez en un cargador.",
+            "pusher": "Y una hélice detrás para empujarlo. En silencio. Tan en silencio que no lo oyes venir. Como todos los coches eléctricos en el aparcamiento del súper.",
+            "side": "Beta está instalando sus propios cargadores en aeródromos. Y sí, puedes enchufar ahí tu coche eléctrico. Ahora los fabricantes de aviones discuten por los enchufes. Igual que los de coches. Progreso.",
+            "finale": "¿Es esto el futuro? Puede. Es lo más silencioso de este hangar, no huele a gasolina… y en algún sitio, un dueño de coche eléctrico ya se lo está contando."
+          },
+          "c172": {
+            "nose": "Este es el Cessna 172. Se han fabricado más que de ningún otro avión de la historia. El Seat Ibiza del cielo.",
+            "windscreen": "Si alguna vez dio una clase de vuelo, se sentó justo aquí, agarrando ese volante como si le debiera dinero.",
+            "propeller": "Los pilotos vuelan hasta otro aeródromo solo para comer. Lo llaman la hamburguesa de cien dólares. Con lo que cuesta el combustible hoy, es la hamburguesa de trescientos.",
+            "main-gear": "Tren fijo. No se pliega nada, así que no hay nada que olvidar. Sensato. Profundamente sensato.",
+            "wing": "Ala alta, para que veas el suelo. Muy práctico, porque es adonde vas.",
+            "door": "Dos puertas. Ciérrelas bien, o vibrarán todo el camino y su instructor lo mencionará. Repetidamente.",
+            "tail": "Se fabrica desde 1956. Desde entonces la cola se ha inclinado un poco hacia atrás. La idea no ha cambiado nada.",
+            "finale": "No es rápido, no es bonito y nadie ha tenido nunca un póster de uno. Pero enseñó a volar a medio mundo.",
+            "floats": "Flotadores en lugar de ruedas. Ahora cada lago es una pista, y solo Canadá tiene más de la mitad de los lagos del mundo. Antes de cada vuelo, hay que achicar el agua de los flotadores. Como en un bote de remos… un bote de remos carísimo."
+          },
+          "sr22": {
+            "nose": "Este es el Cirrus SR22. De materiales compuestos, rápido y muy satisfecho de sí mismo. Una berlina deportiva con alas.",
+            "windscreen": "No hay columna de mando. En su lugar, una palanca lateral, que deja las rodillas libres para la importante tarea de sujetar un café.",
+            "propeller": "Trescientos diez caballos en un cuatro plazas. Eso es un GTI, y un poco más.",
+            "main-gear": "Tren fijo, con unos carenados tan pulcros que juraría que es más rápido de lo que es.",
+            "wing": "Flaps abajo, y entra como un avión mucho más caro. Que, para ser justos, casi lo es.",
+            "parachute": "Detrás de la cabina, un paracaídas para todo el avión. Cirrus les dice a sus pilotos: tira pronto, tira a menudo. El único consejo aeronáutico que suena a dentista.",
+            "door": "Las puertas se abren hacia arriba. Muy teatral. Cuidado con la cabeza. Todo el mundo se olvida una vez.",
+            "tail": "El avión de pistón más vendido del mundo desde hace más de veinte años. Es lo que tenía el dentista antes de comprarse el reactor.",
+            "finale": "Rápido, cómodo y trae su propio paracaídas. Que es más de lo que la mayoría de nosotros podemos decir."
+          },
+          "rv10": {
+            "nose": "Este es el Van's RV-10. Un cuatro plazas que alguien construyó en su garaje… en lugar de, por ejemplo, hablar con su familia.",
+            "windscreen": "Cada remache de aquí lo puso el dueño. Hay miles. Cada uno es un fin de semana que nunca recuperará.",
+            "propeller": "Doscientos sesenta caballos, atornillados en casa. Posiblemente a la luz de una linterna frontal.",
+            "doors": "Puertas de ala de gaviota. En un avión casero. Alguien, en algún lugar, ha visto demasiados vídeos de superdeportivos. Y yo lo apruebo.",
+            "main-gear": "Tren fijo con carenados. Sobre todo para parecer rápido. Y en parte, resulta, para serlo.",
+            "wing": "El ala vino en una caja. Los flaps vinieron en una caja. La paciencia para montarlo todo, no.",
+            "tail": "Todo constructor le dirá que lo tiene al noventa por ciento. Y luego tardará lo mismo otra vez en el último diez por ciento.",
+            "finale": "Construido, no comprado. Y cada dueño se lo contará todo. Con detalle. En la cena. Dos veces."
+          },
+          "lancair": {
+            "nose": "Este es el Lancair Evolution. Es un avión en kit. Con motor de turbina. En kit. Tranquilos.",
+            "windscreen": "Está presurizado, así que sube a veintiocho mil pies en mangas de camisa. Un avión de línea con su nombre.",
+            "propeller": "Setecientos cincuenta caballos de turbina. En kit. Es como montar un caza con muebles de esos que montas tú.",
+            "main-gear": "El tren se recoge, porque este bicho es demasiado rápido para dejarlo colgando.",
+            "wing": "Ala de fibra de carbono. Más ligera que el aluminio, más fuerte que el aluminio… y con precio a juego.",
+            "door": "Una puerta. Por donde el dueño se sube con cara de suficiencia. Todas y cada una de las veces.",
+            "tail": "Más rápido que algunos reactores ejecutivos, y construido en un garaje por un tipo llamado Dave. Probablemente.",
+            "finale": "Un avión casero que vuela como un reactor. Haga lo que haga, no se lo diga a los de los reactores."
+          },
+          "pa18": {
+            "nose": "Este es el Piper Super Cub. Aterriza en un banco de grava, en una playa, en un glaciar… o, si se descuida, en el césped del vecino.",
+            "door": "La puerta se divide en dos. La parte de arriba sube, la de abajo baja, y vuela con el codo fuera, como un camionero.",
+            "propeller": "Ciento cincuenta caballos. No es mucho. No necesita mucho. Todo el conjunto pesa más o menos lo que un piano.",
+            "main-gear": "Ruedas gordas y blanditas. Las pistas, en su opinión, son opcionales.",
+            "wing": "Flaps abajo, y vuela a apenas setenta kilómetros por hora. Con viento fuerte de cara, hasta va marcha atrás. Despacio. Mientras una vaca lo mira.",
+            "side": "Tela tensada sobre tubos. Se parchean los agujeros con cinta y a seguir. Eso es volar en la selva de verdad.",
+            "tail": "Rueda de cola. En tierra no se ve por encima del morro, así que se rueda en zigzag, como alguien que busca las llaves del coche.",
+            "finale": "Lento, sencillo, y va absolutamente a cualquier parte. El Land Rover del cielo."
+          },
+          "l5": {
+            "nose": "Este es el Stinson L-5 Sentinel. En la Segunda Guerra Mundial, los soldados lo llamaban el Jeep volador. Viniendo de un soldado, no hay mayor elogio.",
+            "door": "La parte de atrás se abre y entra una camilla. Los soldados llamaban a estos aviones los Saltamontes. Para un herido, era el avión más bonito de la guerra.",
+            "propeller": "Ciento ochenta y cinco caballos. Suficiente para pasar el seto del final del campo. Normalmente.",
+            "main-gear": "Patas largas y muelles blandos, hechos para campos arados, no para aeropuertos. En el frente no había muchos aeropuertos.",
+            "wing": "Flaps abajo, y aterriza en el campo de un granjero. Lo hacía a menudo. A los granjeros rara vez se les preguntaba.",
+            "side": "Se construyeron más de tres mil quinientos en unos tres años. Eso son tres al día. En plena guerra. Con cartilla de racionamiento.",
+            "tail": "Tela, madera y tubo de acero. Varios siguen volando, ochenta años después. Que es más de lo que puedo decir de cualquier cosa que me haya comprado.",
+            "finale": "Sin armas. Sin blindaje. Solo un avión pequeño y valiente que iba allá donde lo necesitaban."
+          }
+        },
+        "narrated": "Película narrada, con subtítulos",
+        "silent": "Película"
+      }
     },
     "specs": {
       "emptyWeight": "Peso vacío",
@@ -2482,7 +2719,17 @@
     "allTanks": "Todos los tanques",
     "done": "Listo",
     "tankValue": "{{pct}}% ({{weight}})",
-    "overallFuelValue": "{{pct}}% ({{weight}})"
+    "overallFuelValue": "{{pct}}% ({{weight}})",
+    "cg": {
+      "title": "Centro de gravedad",
+      "share": "{{share}} % del rango",
+      "within": "Dentro de los límites",
+      "forward": "Por delante del límite",
+      "aft": "Por detrás del límite",
+      "overweight": "Por encima del peso máximo",
+      "forwardLimit": "Del.",
+      "aftLimit": "Tras."
+    }
   },
   "simbriefDialog": {
     "notAvailable": "N/D",

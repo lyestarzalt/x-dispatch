@@ -20,6 +20,9 @@ export const cardSpring: Transition = { type: 'spring', duration: 0.55, bounce: 
 /** Enter-only micro transitions: tab switches, dropdowns, list reveals. */
 export const quickFade: Transition = { duration: 0.14, ease: 'easeOut' };
 
+/** Film subtitles: a line comes and goes slowly enough not to pull the eye off the picture. */
+export const subtitleFade: Transition = { duration: 0.4, ease: 'easeOut' };
+
 /** Sliding selection indicators (sidebar nav, segmented controls). */
 export const indicatorSpring: Transition = { type: 'spring', duration: 0.35, bounce: 0.15 };
 

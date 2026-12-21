@@ -4,7 +4,7 @@ import { mapWithConcurrency } from '@/lib/utils/async';
 import { isDirEntry, isFileEntry } from '@/lib/utils/fsEntries';
 import logger from '@/lib/utils/logger';
 import { METERS_PER_FOOT } from '@/lib/utils/units/constants';
-import type { Aircraft, Livery } from '@/types/aircraft';
+import type { AcfPoint, Aircraft, AircraftBalance, Livery } from '@/types/aircraft';
 import type { Meters } from '@/types/units';
 
 /** Parallel .acf reads; the files are large, so a small pool overlaps disk
@@ -39,6 +39,42 @@ function intProp(props: Record<string, string>, key: string): number {
 /** Safely read a string property, returning fallback if missing */
 function strProp(props: Record<string, string>, key: string, fallback: string): string {
   return props[key] ?? fallback;
+}
+
+/**
+ * Where the file puts the payload stations and fuel tanks kept (by their X-Plane slots; -1 for a
+ * station the file does not have, which carries its load at the empty centre of gravity, as
+ * X-Plane's generic payload does) and the limits of the centre of gravity. None where the file
+ * sets no limits.
+ */
+function acfBalance(
+  props: Record<string, string>,
+  stationSlots: number[],
+  tankSlots: number[]
+): AircraftBalance | undefined {
+  const cgForward = numProp(props, 'acf/_cgZ_fwd');
+  const cgAft = numProp(props, 'acf/_cgZ_aft');
+  if (!(cgAft > cgForward)) return undefined;
+  const point = (key: string): AcfPoint => [
+    numProp(props, `${key},0`),
+    numProp(props, `${key},1`),
+    numProp(props, `${key},2`),
+  ];
+  const emptyCg: AcfPoint = [0, numProp(props, 'acf/_cgY'), numProp(props, 'acf/_cgZ')];
+  return {
+    emptyCg,
+    cgForward,
+    cgAft,
+    stations: stationSlots.map((slot) =>
+      slot < 0
+        ? { at: emptyCg, kind: 'cargo' }
+        : {
+            at: point(`acf/_fixed_ref/${slot}`),
+            kind: intProp(props, `acf/_fixed_role/${slot}`) === 1 ? 'cargo' : 'person',
+          }
+    ),
+    tanks: tankSlots.map((slot) => point(`acf/_tank_xyz/${slot}`)),
+  };
 }
 
 /** Accepts "4.05.35", "v1.2", "4.05rc1"; rejects prose and oversized strings. */
@@ -193,11 +229,14 @@ async function parseAcfFile(acfPath: string, xplanePath: string): Promise<Aircra
     // Laminar aircraft define named stations (Pilot, Copilot, Baggage, etc.)
     // Third-party aircraft (XFER H145) often omit these entirely.
     const payloadStations: { name: string; maxWeight: number }[] = [];
+    // The X-Plane slot of each station kept; -1 for the one made up below.
+    const stationSlots: number[] = [];
     for (let i = 0; i < 9; i++) {
       const name = props[`acf/_fixed_name/${i}`];
       const maxWeight = numProp(props, `acf/_fixed_max/${i}`);
       if (name && maxWeight > 0) {
         payloadStations.push({ name, maxWeight });
+        stationSlots.push(i);
       }
     }
     // Fallback: synthesize a single "Payload" station from available weight
@@ -209,6 +248,7 @@ async function parseAcfFile(acfPath: string, xplanePath: string): Promise<Aircra
       const availablePayload = maxLbs - emptyLbs - maxFuelTotal;
       if (availablePayload > 0) {
         payloadStations.push({ name: 'Payload', maxWeight: availablePayload });
+        stationSlots.push(-1);
       }
     }
 
@@ -230,6 +270,7 @@ async function parseAcfFile(acfPath: string, xplanePath: string): Promise<Aircra
       tankRatios,
       tankIndices,
       payloadStations,
+      balance: acfBalance(props, stationSlots, tankIndices),
       // Aircraft type
       isHelicopter: props['acf/_is_helicopter'] === '1',
       engineCount: intProp(props, 'acf/_num_engn'),
@@ -397,10 +438,16 @@ export interface AcfObject {
  * Bits of `_obj_flags`, read off Laminar's Cessna 172 and Boeing 737-800 (not from documentation):
  * the cockpit and cabin objects carry bit 1, the broken-airframe pieces carry bit 512. The outer
  * panes carry bit 8192 on those two and on the Lancair Evolution and the Citation X (all 8194).
+ * Bit 256 marks the depth pre-fill hull on every Laminar aircraft that has one (`prefill.obj` and
+ * the like, 288 to 297): untextured, never seen in X-Plane.
  */
 const OBJECT_FLAG_INTERIOR = 1;
+const OBJECT_FLAG_PREFILL = 256;
 const OBJECT_FLAG_BROKEN_ONLY = 512;
 const OBJECT_FLAG_GLASS = 8192;
+
+/** Never drawn: a broken-airframe piece or the depth pre-fill hull. */
+const OBJECT_FLAGS_HIDDEN = OBJECT_FLAG_PREFILL | OBJECT_FLAG_BROKEN_ONLY;
 
 /** The 3D objects an `.acf` attaches (`P _obja/<n>/...` lines), in file order. */
 export function acfObjects(content: string): AcfObject[] {
@@ -440,11 +487,14 @@ export function acfObjects(content: string): AcfObject[] {
   return objects;
 }
 
-/** Seen from outside on an intact aircraft: neither cockpit/cabin nor a broken-airframe piece. */
+/** Seen from outside on an intact aircraft: not cockpit/cabin, broken airframe or pre-fill. */
 export function isExteriorAcfObject(object: AcfObject): boolean {
-  return (
-    (object.flags & OBJECT_FLAG_INTERIOR) === 0 && (object.flags & OBJECT_FLAG_BROKEN_ONLY) === 0
-  );
+  return (object.flags & (OBJECT_FLAG_INTERIOR | OBJECT_FLAGS_HIDDEN)) === 0;
+}
+
+/** The cockpit and cabin of an intact aircraft, less the pre-fill hull. */
+export function isInteriorAcfObject(object: AcfObject): boolean {
+  return (object.flags & OBJECT_FLAG_INTERIOR) !== 0 && (object.flags & OBJECT_FLAGS_HIDDEN) === 0;
 }
 
 /** Window glass. Most aircraft say so here only: their OBJ has no `BLEND_GLASS` line. */
