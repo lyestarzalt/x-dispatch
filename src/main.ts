@@ -3218,6 +3218,62 @@ function registerIpcHandlers() {
     }
   );
 
+  /** Another livery's textures for a 3D preview already showing the aircraft (see `LiveryPaint`). */
+  handle(
+    'launcher:getLiveryPaint',
+    async (
+      _,
+      acfPath: unknown,
+      fromLivery: unknown,
+      toLivery: unknown,
+      fullTextures: unknown,
+      stems: unknown
+    ) => {
+      if (
+        typeof acfPath !== 'string' ||
+        typeof fromLivery !== 'string' ||
+        typeof toLivery !== 'string' ||
+        !Array.isArray(stems) ||
+        stems.length > 4096 ||
+        !stems.every((stem) => typeof stem === 'string')
+      ) {
+        return null;
+      }
+      const xplanePath = dataManager.getXPlanePath();
+      if (!xplanePath) return null;
+      const aircraftRoot = path.resolve(xplanePath, 'Aircraft');
+      const acfFile = path.resolve(xplanePath, acfPath);
+      if (!acfFile.startsWith(aircraftRoot + path.sep)) {
+        logger.security.warn(`Blocked unauthorized file access attempt: ${acfFile}`);
+        return null;
+      }
+      const startedAt = Date.now();
+      try {
+        const { loadLiveryPaint } = await import('./lib/aircraftModel/loadAircraftModel');
+        const { FULL_TEXTURE_PX, PREVIEW_TEXTURE_PX } =
+          await import('./lib/aircraftModel/modelFiles');
+        const paint = await loadLiveryPaint(
+          acfFile,
+          fromLivery,
+          toLivery,
+          stems as string[],
+          aircraftRoot,
+          fullTextures === true ? FULL_TEXTURE_PX : PREVIEW_TEXTURE_PX
+        );
+        logger.launcher.info(
+          `3D preview livery ${toLivery} of ${path.basename(acfPath)}: ${paint?.reload ? 'reads the model again' : `${Object.keys(paint?.textures ?? {}).length} textures`} in ${Date.now() - startedAt} ms`
+        );
+        return paint;
+      } catch (error) {
+        logger.launcher.warn(
+          `3D preview livery ${toLivery} of ${path.basename(acfPath)} failed:`,
+          error
+        );
+        return null;
+      }
+    }
+  );
+
   /** Says once, in the log, which object-file directives the 3D preview's reader did not know. */
   async function logUnreadObjectDirectives(): Promise<void> {
     const { takeUnread } = await import('./lib/aircraftModel/modelFiles');

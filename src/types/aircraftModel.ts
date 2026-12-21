@@ -8,6 +8,14 @@ export interface AircraftModelTexture {
   data: Uint8Array;
 }
 
+/**
+ * Another livery's textures, to lay over a model read with the first: each texture either livery
+ * paints, read as the new one has it. `reload` when the model must be read again instead, because
+ * a livery brings objects of its own (the Super Cub's Redbull adds a camera).
+ */
+export type LiveryPaint =
+  { reload: true } | { reload: false; textures: Record<string, AircraftModelTexture> };
+
 /** One draw of the aircraft: triangles that share a material. Positions in metres, aircraft space. */
 export interface AircraftModelPart {
   positions: Float32Array;

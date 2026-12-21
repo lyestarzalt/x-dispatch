@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AircraftModelTexture } from '@/types/aircraftModel';
-import { isGreyScalePng, loadSurface } from './modelFiles';
+import { isGreyScalePng } from './liveryPaint';
+import { loadSurface } from './modelFiles';
 
 /** The first 26 bytes of a PNG: signature, then the header chunk up to its colour type. */
 function png(colourType: number): AircraftModelTexture {

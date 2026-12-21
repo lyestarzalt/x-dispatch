@@ -1,6 +1,7 @@
-import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Aircraft, WeatherPreset } from '@/types/aircraft';
-import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
+import type { AircraftModel, HangarScene, LiveryPaint } from '@/types/aircraftModel';
 
 export const launchKeys = {
   all: ['launch'] as const,
@@ -11,6 +12,13 @@ export const launchKeys = {
     ['launch', 'aircraftModel', path, livery, fullTextures] as const,
   aircraftInterior: (path: string, livery: string, fullTextures: boolean) =>
     ['launch', 'aircraftInterior', path, livery, fullTextures] as const,
+  liveryPaint: (
+    path: string,
+    fromLivery: string,
+    toLivery: string,
+    fullTextures: boolean,
+    stems: string[]
+  ) => ['launch', 'liveryPaint', path, fromLivery, toLivery, fullTextures, stems] as const,
   hangarScene: ['launch', 'hangarScene'] as const,
   apronScenery: (belt: string) => ['launch', 'apronScenery', belt] as const,
 };
@@ -67,6 +75,72 @@ export function useAircraftModel(
     gcTime: 0,
     placeholderData: keepPreviousData,
   });
+}
+
+/** How long a livery's paint is kept once nothing shows it: flipping back finds it at once. */
+const LIVERY_PAINT_KEPT_MS = 30_000;
+
+function liveryPaintQuery(
+  acfPath: string,
+  fromLivery: string,
+  toLivery: string,
+  fullTextures: boolean,
+  stems: string[]
+) {
+  return queryOptions({
+    queryKey: launchKeys.liveryPaint(acfPath, fromLivery, toLivery, fullTextures, stems),
+    queryFn: (): Promise<LiveryPaint | null> =>
+      window.launcherAPI.getLiveryPaint(acfPath, fromLivery, toLivery, fullTextures, stems),
+    staleTime: Infinity,
+    gcTime: LIVERY_PAINT_KEPT_MS,
+  });
+}
+
+/**
+ * Another livery's textures for the model the 3D preview shows, read with `fromLivery` (see
+ * `LiveryPaint`). Keeps the last answer while the next is read, so the paint changes only once
+ * the new one is there.
+ *
+ * @param stems the shown models' texture keys
+ */
+export function useLiveryPaint(
+  acfPath: string | null,
+  fromLivery: string,
+  toLivery: string,
+  fullTextures: boolean,
+  stems: string[]
+) {
+  return useQuery({
+    ...liveryPaintQuery(acfPath ?? '', fromLivery, toLivery, fullTextures, stems),
+    enabled: !!acfPath && fromLivery !== toLivery && stems.length > 0,
+    // Only paint meant for the same model: one laid over another livery would show wrong.
+    placeholderData: (previous, query) =>
+      query?.queryKey[2] === (acfPath ?? '') &&
+      query.queryKey[3] === fromLivery &&
+      query.queryKey[5] === fullTextures
+        ? previous
+        : undefined,
+  });
+}
+
+/** Reads a livery's paint ahead, so that stepping to it shows at once. */
+export function usePrefetchLiveryPaint() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (
+      acfPath: string,
+      fromLivery: string,
+      toLivery: string,
+      fullTextures: boolean,
+      stems: string[]
+    ) => {
+      if (fromLivery === toLivery || stems.length === 0) return;
+      void queryClient.prefetchQuery(
+        liveryPaintQuery(acfPath, fromLivery, toLivery, fullTextures, stems)
+      );
+    },
+    [queryClient]
+  );
 }
 
 /**

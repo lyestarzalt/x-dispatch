@@ -355,6 +355,17 @@ declare global {
         fullTextures: boolean,
         interior?: boolean
       ) => Promise<import('@/types/aircraftModel').AircraftModel | null>;
+      /**
+       * Another livery's textures for a model read with `fromLivery`: those either livery
+       * paints, among `stems` (the model's texture keys). Null when the aircraft cannot be read.
+       */
+      getLiveryPaint: (
+        acfPath: string,
+        fromLivery: string,
+        toLivery: string,
+        fullTextures: boolean,
+        stems: string[]
+      ) => Promise<import('@/types/aircraftModel').LiveryPaint | null>;
       getHangarScene: () => Promise<import('@/types/aircraftModel').HangarScene | null>;
       getApronScenery: (
         belt: string

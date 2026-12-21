@@ -319,6 +319,13 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
         fullTextures: boolean,
         interior?: boolean
       ) => t.invoke('launcher:getAircraftModel', acfPath, liveryName, fullTextures, interior),
+      getLiveryPaint: (
+        acfPath: string,
+        fromLivery: string,
+        toLivery: string,
+        fullTextures: boolean,
+        stems: string[]
+      ) => t.invoke('launcher:getLiveryPaint', acfPath, fromLivery, toLivery, fullTextures, stems),
       getHangarScene: () => t.invoke('launcher:getHangarScene'),
       getApronScenery: (belt: string) => t.invoke('launcher:getApronScenery', belt),
     },

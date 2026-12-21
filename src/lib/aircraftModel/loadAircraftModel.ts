@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import * as path from 'path';
 import { Matrix4 } from 'three';
 import { toRadians } from '@/lib/utils/geomath/sphere';
@@ -13,7 +14,9 @@ import type {
   AircraftLight,
   AircraftModel,
   AircraftModelPart,
+  AircraftModelTexture,
   AircraftMovingPart,
+  LiveryPaint,
 } from '@/types/aircraftModel';
 import type { Degrees, Meters } from '@/types/units';
 import { decodeAircraftLights } from './aircraftLights';
@@ -34,6 +37,77 @@ import { type GearFoot, acfPoint, pitchUp, strutCompressionAtRest } from './stan
 
 /** The livery entry that stands for "no livery folder" (see `scanLiveries`). */
 const DEFAULT_LIVERY = 'Default';
+
+/** A livery's own folder; null for the aircraft's own paint or a name that is not one folder. */
+function liveryFolder(acfDir: string, liveryName: string): string | null {
+  return liveryName && liveryName !== DEFAULT_LIVERY && path.basename(liveryName) === liveryName
+    ? path.join(acfDir, 'liveries', liveryName)
+    : null;
+}
+
+/** Whether a livery folder holds an object file anywhere in it. */
+async function hasObjects(folder: string | null): Promise<boolean> {
+  if (!folder) return false;
+  const files = await fs.promises.readdir(folder, { recursive: true }).catch(() => []);
+  return files.some((file) => file.toLowerCase().endsWith('.obj'));
+}
+
+/** Whether a folder has its own copy of a texture, by its name without the extension. */
+async function paints(folder: string | null, stem: string, guardRoot: string): Promise<boolean> {
+  if (!folder) return false;
+  for (const format of ['dds', 'png']) {
+    const file = path.join(folder, `${stem}.${format}`);
+    if (!isInside(guardRoot, file)) continue;
+    if (
+      await fs.promises.stat(file).then(
+        (stat) => stat.isFile(),
+        () => false
+      )
+    )
+      return true;
+  }
+  return false;
+}
+
+/**
+ * The textures that change from one livery to another, to lay over a model read with the first
+ * (see `LiveryPaint`). Only a texture one of the two paints is read; the rest stay as they are.
+ *
+ * @param stems the model's texture keys (`AircraftModel.textures`)
+ * @returns null for an aircraft outside `aircraftRoot`
+ */
+export async function loadLiveryPaint(
+  acfPath: string,
+  fromLivery: string,
+  toLivery: string,
+  stems: string[],
+  aircraftRoot: string,
+  maxTexturePx: number = PREVIEW_TEXTURE_PX
+): Promise<LiveryPaint | null> {
+  if (!isInside(aircraftRoot, acfPath) || path.extname(acfPath).toLowerCase() !== '.acf') {
+    return null;
+  }
+  const acfDir = path.dirname(path.resolve(acfPath));
+  const from = liveryFolder(acfDir, fromLivery);
+  const to = liveryFolder(acfDir, toLivery);
+  if ((await hasObjects(from)) || (await hasObjects(to))) return { reload: true };
+  const { textures, load } = createTextureStore(
+    acfDir,
+    to ? [to, acfDir] : [acfDir],
+    aircraftRoot,
+    maxTexturePx
+  );
+  const changed: Record<string, AircraftModelTexture> = {};
+  for (const stem of stems) {
+    if (!(await paints(from, stem, aircraftRoot)) && !(await paints(to, stem, aircraftRoot))) {
+      continue;
+    }
+    const key = await load(acfDir, stem);
+    const texture = key ? textures[key] : undefined;
+    if (texture) changed[stem] = texture;
+  }
+  return { reload: false, textures: changed };
+}
 
 /** A strut pushed in by less than this is left alone: not worth reading its object again. */
 const LEAST_COMPRESSION: Meters = 0.001;
@@ -144,10 +218,8 @@ export async function loadAircraftModel(
   const acf = await readIfFile(acfPath);
   if (!acf) return null;
 
-  const textureRoots = [acfDir];
-  if (liveryName && liveryName !== DEFAULT_LIVERY && path.basename(liveryName) === liveryName) {
-    textureRoots.unshift(path.join(acfDir, 'liveries', liveryName));
-  }
+  const livery = liveryFolder(acfDir, liveryName);
+  const textureRoots = livery ? [livery, acfDir] : [acfDir];
 
   const parts: AircraftModelPart[] = [];
   const { textures, load: loadTexture } = createTextureStore(

@@ -15,6 +15,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { paintedTextures } from '@/lib/aircraftModel/liveryPaint';
 import {
   CONTROLS_AT_REST,
   type ControlShares,
@@ -26,7 +27,7 @@ import logger from '@/lib/utils/loggerRenderer';
 import { smoothstep } from '@/lib/utils/math';
 import { useDebugStore } from '@/stores/debugStore';
 import { ALL_PREVIEW_PARTS, usePreviewDebugStore } from '@/stores/previewDebugStore';
-import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
+import type { AircraftModel, AircraftModelTexture, HangarScene } from '@/types/aircraftModel';
 import type { Degrees, Lux, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
 import { AutoExposure } from './AutoExposure';
 import { type BalanceLabels, BalanceOverlay } from './BalanceOverlay';
@@ -213,6 +214,11 @@ interface Aircraft3DViewProps {
   seated?: boolean;
   /** The cockpit and cabin, once read: drawn inside the aircraft, moved by the same controls. */
   interior?: AircraftModel | null;
+  /**
+   * Another livery's textures laid over the aircraft and its cabin as they were read (see
+   * `LiveryPaint`); none shows them as read.
+   */
+  paint?: Record<string, AircraftModelTexture> | null;
   /** Weight and balance drawn over the aircraft; none, and the preview is a picture. */
   balance?: { marks: BalanceMarks; labels: BalanceLabels } | null;
   /**
@@ -278,6 +284,7 @@ function Scene({
   onReady,
   controls,
   interior,
+  paint = null,
   balance,
   seated = false,
   onMovingControls,
@@ -644,6 +651,19 @@ function Scene({
     sceneChanged();
     invalidate();
   }, [aircraft, lamps, controls, sceneChanged, invalidate]);
+  // Another livery: its pictures go onto the materials as they are, then a frame is drawn.
+  useEffect(() => {
+    if (!aircraft) return;
+    let live = true;
+    void aircraft.repaint(paintedTextures(model.textures, paint)).then(() => {
+      if (!live) return;
+      sceneChanged();
+      invalidate();
+    });
+    return () => {
+      live = false;
+    };
+  }, [aircraft, model, paint, sceneChanged, invalidate]);
   // A frame at each moment a beacon or a strobe comes on or goes off.
   useEffect(() => {
     if (!lamps?.flashes) return;
@@ -699,6 +719,18 @@ function Scene({
     sceneChanged();
     invalidate();
   }, [inside, controls, sceneChanged, invalidate]);
+  useEffect(() => {
+    if (!inside || !interior) return;
+    let live = true;
+    void inside.repaint(paintedTextures(interior.textures, paint)).then(() => {
+      if (!live) return;
+      sceneChanged();
+      invalidate();
+    });
+    return () => {
+      live = false;
+    };
+  }, [inside, interior, paint, sceneChanged, invalidate]);
   // The pilot's eye point in the hall, facing the nose, and the cabin's length to move about in.
   const seat = useMemo(() => {
     if (!seated || !aircraft || !model.pilotEye) return null;

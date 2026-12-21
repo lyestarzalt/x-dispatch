@@ -82,6 +82,8 @@ export {
   useAircraftImage,
   useAircraftInterior,
   useAircraftModel,
+  useLiveryPaint,
+  usePrefetchLiveryPaint,
   useHangarScene,
   useApronScenery,
   launchKeys,

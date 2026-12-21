@@ -8,6 +8,7 @@ import type {
 } from '@/types/aircraftModel';
 import { trimDdsToSize } from './dds';
 import { LIGHT_TABLE_FILE, type LightTable, parseLightTable } from './lightTable';
+import { isGreyScalePng } from './liveryPaint';
 import type { Obj8Channel, Obj8Header, Obj8Mesh, Obj8Model, Obj8Surface } from './obj8';
 
 /** Long side of a preview texture in pixels: sharp at the size the preview is shown, a quarter of a 4096 livery. */
@@ -81,14 +82,6 @@ export function createTextureStore(
  * X-Plane's table of lights, read from the installation; one with nothing in it when the file
  * is not there, so every lamp then resolves to none.
  */
-/**
- * Whether a PNG is grey-scale without alpha (colour type 0, the tenth byte of its header chunk).
- * X-Plane reads such a file in the normal map's place as the gloss level alone.
- */
-export function isGreyScalePng(texture: AircraftModelTexture | undefined): boolean {
-  return texture?.format === 'png' && texture.data[25] === 0;
-}
-
 /**
  * An object's surface with its files loaded: what a part of the model carries. A grey-scale
  * normal map gives no normals and no metalness, only gloss in its one channel.

@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ddsFixture } from './ddsFixture';
-import { loadAircraftModel, pilotEye, restingPitch } from './loadAircraftModel';
+import { loadAircraftModel, loadLiveryPaint, pilotEye, restingPitch } from './loadAircraftModel';
 
 vi.mock('@/lib/utils/logger', () => {
   const noop = () => {};
@@ -226,5 +226,44 @@ describe('pilotEye', () => {
 
   it('is null for a file that states none', () => {
     expect(pilotEye('P acf/_size_x 1\n', 0)).toBeNull();
+  });
+});
+
+describe('loadLiveryPaint', () => {
+  const STEMS = ['objects/fuselage', 'objects/fuselage_NML', 'objects/glass'];
+  const painted = async (from: string, to: string) => {
+    const paint = await loadLiveryPaint(acfPath, from, to, STEMS, aircraftRoot);
+    if (!paint || paint.reload) return paint;
+    return Object.fromEntries(
+      Object.entries(paint.textures).map(([key, texture]) => [key, text(texture.data)])
+    );
+  };
+
+  it('reads only what either livery paints, from the new one or the aircraft', async () => {
+    write('liveries/Blue/objects/fuselage.png', 'blue paint');
+    write('liveries/Red/objects/glass.png', 'red glass');
+    // Blue to Red: the fuselage goes back to the aircraft's, the glass turns red, the normal
+    // map is the same in both and is not read.
+    expect(await painted('Blue', 'Red')).toEqual({
+      'objects/fuselage': 'base paint',
+      'objects/glass': 'red glass',
+    });
+    expect(await painted('Default', 'Blue')).toEqual({ 'objects/fuselage': 'blue paint' });
+    expect(await painted('Blue', 'Default')).toEqual({ 'objects/fuselage': 'base paint' });
+  });
+
+  it('asks for the model again when either livery brings objects of its own', async () => {
+    write('liveries/Blue/objects/fuselage.png', 'blue paint');
+    write('liveries/Redbull/objects/Camera.obj', TRIANGLE.join('\n'));
+    expect(await painted('Blue', 'Redbull')).toEqual({ reload: true });
+    expect(await painted('Redbull', 'Blue')).toEqual({ reload: true });
+  });
+
+  it('reads nothing outside the aircraft', async () => {
+    write('liveries/Blue/objects/fuselage.png', 'blue paint');
+    expect(await painted('Default', '../Blue')).toEqual({});
+    expect(
+      await loadLiveryPaint(path.join(root, 'outside.acf'), 'Default', 'Blue', STEMS, aircraftRoot)
+    ).toBeNull();
   });
 });

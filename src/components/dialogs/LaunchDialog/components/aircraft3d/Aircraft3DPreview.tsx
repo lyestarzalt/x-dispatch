@@ -49,6 +49,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePageHide } from '@/hooks/usePageHide';
 import { useUnits } from '@/hooks/useUnits';
+import { paintFits } from '@/lib/aircraftModel/liveryPaint';
 import {
   CONTROLS_AT_REST,
   type ControlShares,
@@ -77,6 +78,8 @@ import {
   useAircraftModel,
   useApronScenery,
   useHangarScene,
+  useLiveryPaint,
+  usePrefetchLiveryPaint,
 } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
 import { PREVIEW_EXTRAS, useLaunchStore } from '@/stores/launchStore';
@@ -150,6 +153,8 @@ interface Aircraft3DPreviewProps {
   onTouring?: (touring: boolean) => void;
   /** Opened from the picture's Tour button: the tour starts once the aircraft is drawn. */
   tourOnOpen?: boolean;
+  /** The liveries one step either side of this one, read ahead so that stepping shows at once. */
+  nearbyLiveries?: string[];
 }
 
 /** The selected aircraft and livery in 3D, with its picture when there is nothing to draw. */
@@ -161,15 +166,22 @@ export function Aircraft3DPreview({
   fallback,
   onTouring,
   tourOnOpen = false,
+  nearbyLiveries = [],
 }: Aircraft3DPreviewProps) {
   const { t } = useTranslation();
   // High detail also asks for the aircraft's textures at their full size.
   const fullTextures = useLaunchStore((s) => s.previewExtras.includes('highDetail'));
+  // The livery the model was read with. Another one is laid over it as paint, and the model is
+  // read again only for a livery whose paint cannot be (see `paintFits`).
+  const [readWith, setReadWith] = useState({ acfPath, livery: liveryName, fullTextures });
+  const sameModel = readWith.acfPath === acfPath && readWith.fullTextures === fullTextures;
+  if (!sameModel) setReadWith({ acfPath, livery: liveryName, fullTextures });
+  const readLivery = sameModel ? readWith.livery : liveryName;
   const {
     data: model,
     isPending,
     isPlaceholderData,
-  } = useAircraftModel(acfPath, liveryName, fullTextures);
+  } = useAircraftModel(acfPath, readLivery, fullTextures);
   // X-Plane's own hangar is fetched alongside the aircraft; the view waits for the answer so it
   // never builds the stand-in hangar first and swaps.
   const { data: hangar, isPending: hangarPending } = useHangarScene(true);
@@ -474,7 +486,43 @@ export function Aircraft3DPreview({
     data: interior,
     isFetching: interiorLoading,
     isError: interiorFailed,
-  } = useAircraftInterior(acfPath, liveryName, fullTextures, insideWanted);
+  } = useAircraftInterior(acfPath, readLivery, fullTextures, insideWanted);
+  const textureKeys = useMemo(
+    () =>
+      isPlaceholderData
+        ? []
+        : [
+            ...new Set([
+              ...Object.keys(model?.textures ?? {}),
+              ...Object.keys(interior?.textures ?? {}),
+            ]),
+          ].sort(),
+    [model, interior, isPlaceholderData]
+  );
+  const {
+    data: painted,
+    isPlaceholderData: oldPaint,
+    isFetching: painting,
+    isError: paintFailed,
+  } = useLiveryPaint(acfPath, readLivery, liveryName, fullTextures, textureKeys);
+  const repainted = liveryName !== readLivery;
+  const fits =
+    painted && model
+      ? paintFits(model.textures, painted) && (!interior || paintFits(interior.textures, painted))
+      : false;
+  // No answer, objects of its own or a surface that changes: the model is read with the livery.
+  if (repainted && (paintFailed || (painted !== undefined && !oldPaint && !fits))) {
+    setReadWith({ acfPath, livery: liveryName, fullTextures });
+  }
+  const paint = repainted && painted && !painted.reload && fits ? painted.textures : null;
+  const prefetchPaint = usePrefetchLiveryPaint();
+  const nearby = nearbyLiveries.join('\n');
+  useEffect(() => {
+    if (textureKeys.length === 0) return;
+    for (const livery of nearby.split('\n')) {
+      if (livery) prefetchPaint(acfPath, readLivery, livery, fullTextures, textureKeys);
+    }
+  }, [prefetchPaint, acfPath, readLivery, fullTextures, textureKeys, nearby]);
   if (tourAsked && (interior !== undefined || interiorFailed) && tourVoice !== undefined) {
     setTourAsked(false);
     setTour((last) => ({
@@ -724,6 +772,7 @@ export function Aircraft3DPreview({
               onReady={onReady}
               controls={parts}
               interior={insideWanted ? interior : null}
+              paint={paint}
               balance={touring ? null : balanceView}
               onMovingControls={setMovingControls}
               picture={picture}
@@ -736,6 +785,12 @@ export function Aircraft3DPreview({
         </SectionErrorBoundary>
       )}
       {busy && loading}
+      {/* Another livery's paint on its way: the aircraft keeps the last one until it is here. */}
+      {!busy && repainted && painting && (
+        <div className="bg-popover/80 pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-lg p-1.5 backdrop-blur-sm">
+          <Spinner className="text-primary size-4" />
+        </div>
+      )}
       {chrome && (
         <div className={cn(TOOLBAR_CLASS, 'absolute bottom-3 left-3')}>
           {hangar && (
