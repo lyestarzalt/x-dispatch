@@ -1882,7 +1882,12 @@
       "lens": "Spyglass width",
       "lensAuto": "Auto",
       "lensValue": "{{degrees}}°",
-      "lensHint": "Narrow flattens the ship, wide shows more o' the hall."
+      "lensHint": "Narrow flattens the ship, wide shows more o' the hall.",
+      "balance": {
+        "button": "Trim",
+        "title": "Cargo an’ trim",
+        "cg": "CG"
+      }
     },
     "specs": {
       "emptyWeight": "Bare",
@@ -2498,7 +2503,17 @@
     "allTanks": "All grog kegs",
     "done": "Aye, done",
     "tankValue": "{{pct}}% ({{weight}})",
-    "overallFuelValue": "{{pct}}% ({{weight}})"
+    "overallFuelValue": "{{pct}}% ({{weight}})",
+    "cg": {
+      "title": "Where she be heavy",
+      "share": "{{share}}% o’ the range",
+      "within": "Trimmed fair",
+      "forward": "Down by the bow",
+      "aft": "Down by the stern",
+      "overweight": "Overladen, she be",
+      "forwardLimit": "Bow",
+      "aftLimit": "Stern"
+    }
   },
   "simbriefDialog": {
     "notAvailable": "N/A",

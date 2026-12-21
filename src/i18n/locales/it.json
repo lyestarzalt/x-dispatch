@@ -1882,7 +1882,12 @@
       "lens": "Campo visivo",
       "lensAuto": "Auto",
       "lensValue": "{{degrees}}°",
-      "lensHint": "Stretto appiattisce l'aereo, ampio mostra più hangar."
+      "lensHint": "Stretto appiattisce l'aereo, ampio mostra più hangar.",
+      "balance": {
+        "button": "Centraggio",
+        "title": "Peso e centraggio",
+        "cg": "CG"
+      }
     },
     "specs": {
       "emptyWeight": "Peso a vuoto",
@@ -2498,7 +2503,17 @@
     "allTanks": "Tutti i serbatoi",
     "done": "Fatto",
     "tankValue": "{{pct}}% ({{weight}})",
-    "overallFuelValue": "{{pct}}% ({{weight}})"
+    "overallFuelValue": "{{pct}}% ({{weight}})",
+    "cg": {
+      "title": "Baricentro",
+      "share": "{{share}}% dell’intervallo",
+      "within": "Entro i limiti",
+      "forward": "Avanti rispetto al limite",
+      "aft": "Indietro rispetto al limite",
+      "overweight": "Oltre il peso massimo",
+      "forwardLimit": "Ant.",
+      "aftLimit": "Post."
+    }
   },
   "simbriefDialog": {
     "notAvailable": "N/D",

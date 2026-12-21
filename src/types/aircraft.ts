@@ -2,7 +2,7 @@
  * Aircraft Types - Aircraft and launch configuration types
  * All types related to aircraft, liveries, launch configuration
  */
-import type { Knots, Pounds } from '@/types/units';
+import type { Feet, Knots, Pounds } from '@/types/units';
 import type { Coordinates } from './geo';
 
 // ============================================================================
@@ -28,6 +28,8 @@ export interface Aircraft {
   /** X-Plane tank slot indices — maps each logical tank to its real slot (0-8) */
   tankIndices: number[];
   payloadStations: { name: string; maxWeight: number }[];
+  /** Where the load and the fuel sit and the limits of the centre of gravity; absent when the file gives no limits. */
+  balance?: AircraftBalance;
   isHelicopter: boolean;
   /**
    * The first engine's type as Plane Maker writes it: `RCP_CRB`/`RCP_INJ` piston,
@@ -44,6 +46,28 @@ export interface Aircraft {
   liveries: Livery[];
   /** X-Plane version whose Plane Maker saved the .acf (12, 11), null when the header does not say. */
   xplaneVersion: number | null;
+}
+
+/** A point in the aircraft file's own frame: feet right, up and aft of its reference point. */
+export type AcfPoint = [Feet, Feet, Feet];
+
+/** A payload station's place, and whether people or cargo ride there (`acf/_fixed_role`). */
+export interface LoadPlace {
+  at: AcfPoint;
+  kind: 'person' | 'cargo';
+}
+
+/** The aircraft's weight and balance as its file states it. */
+export interface AircraftBalance {
+  /** The empty aircraft's centre of gravity (`acf/_cgY`, `acf/_cgZ`). */
+  emptyCg: AcfPoint;
+  /** The forward and aft limits of the centre of gravity, aft of the reference point. */
+  cgForward: Feet;
+  cgAft: Feet;
+  /** Each payload station's place, in the order of `payloadStations`. */
+  stations: LoadPlace[];
+  /** Each fuel tank's place, in the order of `tankNames`. */
+  tanks: AcfPoint[];
 }
 
 export interface Livery {

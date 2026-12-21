@@ -1882,7 +1882,12 @@
       "lens": "Champ de vision",
       "lensAuto": "Auto",
       "lensValue": "{{degrees}}°",
-      "lensHint": "Étroit aplatit l'avion, large montre plus du hangar."
+      "lensHint": "Étroit aplatit l'avion, large montre plus du hangar.",
+      "balance": {
+        "button": "Centrage",
+        "title": "Masse et centrage",
+        "cg": "CG"
+      }
     },
     "specs": {
       "emptyWeight": "Masse à vide",
@@ -2498,7 +2503,17 @@
     "allTanks": "Tous les réservoirs",
     "done": "Terminé",
     "tankValue": "{{pct}}% ({{weight}})",
-    "overallFuelValue": "{{pct}}% ({{weight}})"
+    "overallFuelValue": "{{pct}}% ({{weight}})",
+    "cg": {
+      "title": "Centre de gravité",
+      "share": "{{share}} % de la plage",
+      "within": "Dans les limites",
+      "forward": "En avant de la limite",
+      "aft": "En arrière de la limite",
+      "overweight": "Au-dessus de la masse maximale",
+      "forwardLimit": "Av.",
+      "aftLimit": "Arr."
+    }
   },
   "simbriefDialog": {
     "notAvailable": "N/D",

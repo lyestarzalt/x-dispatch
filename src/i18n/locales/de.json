@@ -1882,7 +1882,12 @@
       "lens": "Sichtfeld",
       "lensAuto": "Auto",
       "lensValue": "{{degrees}}°",
-      "lensHint": "Eng wirkt flacher, weit zeigt mehr von der Halle."
+      "lensHint": "Eng wirkt flacher, weit zeigt mehr von der Halle.",
+      "balance": {
+        "button": "Schwerpunkt",
+        "title": "Gewicht und Schwerpunkt",
+        "cg": "SP"
+      }
     },
     "specs": {
       "emptyWeight": "Leergewicht",
@@ -2498,7 +2503,17 @@
     "allTanks": "Alle Tanks",
     "done": "Fertig",
     "tankValue": "{{pct}}% ({{weight}})",
-    "overallFuelValue": "{{pct}}% ({{weight}})"
+    "overallFuelValue": "{{pct}}% ({{weight}})",
+    "cg": {
+      "title": "Schwerpunkt",
+      "share": "{{share}} % des Bereichs",
+      "within": "Innerhalb der Grenzen",
+      "forward": "Vor der vorderen Grenze",
+      "aft": "Hinter der hinteren Grenze",
+      "overweight": "Über dem Höchstgewicht",
+      "forwardLimit": "Vorn",
+      "aftLimit": "Hinten"
+    }
   },
   "simbriefDialog": {
     "notAvailable": "k.A.",

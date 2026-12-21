@@ -1,7 +1,6 @@
 import * as path from 'path';
 import { Matrix4 } from 'three';
 import { toRadians } from '@/lib/utils/geomath/sphere';
-import { METERS_PER_FOOT } from '@/lib/utils/units/constants';
 import { yieldToEventLoop } from '@/lib/utils/yieldToEventLoop';
 import {
   type AcfObject,
@@ -31,7 +30,7 @@ import {
 } from './modelFiles';
 import { controlOf, controlsOf } from './movingParts';
 import { type Obj8Model, type Obj8Pose, parseObj8 } from './obj8';
-import { type GearFoot, pitchUp, strutCompressionAtRest } from './stance';
+import { type GearFoot, acfPoint, pitchUp, strutCompressionAtRest } from './stance';
 
 /** The livery entry that stands for "no livery folder" (see `scanLiveries`). */
 const DEFAULT_LIVERY = 'Default';
@@ -53,10 +52,10 @@ export function pilotEye(acf: string, pitch: Degrees): [Meters, Meters, Meters] 
   const at = [0, 1, 2].map((axis) =>
     Number(new RegExp(`^P acf/_pe_xyz/${axis}\\s+(\\S+)`, 'm').exec(acf)?.[1])
   );
+  const [right, up, aft] = at;
+  if (right === undefined || up === undefined || aft === undefined) return null;
   if (!at.every(Number.isFinite)) return null;
-  const position = at.map((feet) => feet * METERS_PER_FOOT);
-  pitchUp(position, [], pitch);
-  return [position[0] ?? 0, position[1] ?? 0, position[2] ?? 0];
+  return acfPoint([right, up, aft], pitch);
 }
 
 /** An object's triangles where the aircraft carries them: moved to its place, then pitched. */
@@ -245,5 +244,6 @@ export async function loadAircraftModel(
     boundsMax,
     triangleCount,
     pilotEye: pilotEye(acfText, pitch) ?? undefined,
+    restPitch: pitch,
   };
 }

@@ -1882,7 +1882,12 @@
       "lens": "Campo de visão",
       "lensAuto": "Auto",
       "lensValue": "{{degrees}}°",
-      "lensHint": "Estreito achata a aeronave, largo mostra mais do hangar."
+      "lensHint": "Estreito achata a aeronave, largo mostra mais do hangar.",
+      "balance": {
+        "button": "Balanceamento",
+        "title": "Peso e balanceamento",
+        "cg": "CG"
+      }
     },
     "specs": {
       "emptyWeight": "Peso vazio",
@@ -2498,7 +2503,17 @@
     "allTanks": "Todos os tanques",
     "done": "Pronto",
     "tankValue": "{{pct}}% ({{weight}})",
-    "overallFuelValue": "{{pct}}% ({{weight}})"
+    "overallFuelValue": "{{pct}}% ({{weight}})",
+    "cg": {
+      "title": "Centro de gravidade",
+      "share": "{{share}}% da faixa",
+      "within": "Dentro dos limites",
+      "forward": "À frente do limite",
+      "aft": "Atrás do limite",
+      "overweight": "Acima do peso máximo",
+      "forwardLimit": "Diant.",
+      "aftLimit": "Tras."
+    }
   },
   "simbriefDialog": {
     "notAvailable": "N/D",

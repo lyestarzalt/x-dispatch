@@ -23,6 +23,11 @@ describe('formatLength', () => {
   it('formats a runway length in metres', () => {
     expect(formatLength(ft(9397), 'm', t)).toBe('2,864 m');
   });
+
+  it('keeps the decimals asked for, as a centre of gravity needs', () => {
+    expect(formatLength(ft(3.373), 'ft', t, 2)).toBe('3.37 ft');
+    expect(formatLength(ft(3.373), 'm', t, 2)).toBe('1.03 m');
+  });
 });
 
 describe('formatShortDistance', () => {

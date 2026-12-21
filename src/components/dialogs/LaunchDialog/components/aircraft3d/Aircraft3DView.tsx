@@ -28,6 +28,7 @@ import { ALL_PREVIEW_PARTS, usePreviewDebugStore } from '@/stores/previewDebugSt
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 import type { Degrees, Meters, Milliseconds, Radians, Seconds } from '@/types/units';
 import { AutoExposure } from './AutoExposure';
+import { type BalanceLabels, BalanceOverlay } from './BalanceOverlay';
 import { FloorShadow } from './FloorShadow';
 import { FrameProbe } from './FrameProbe';
 import { HandTorchLight } from './HandTorchLight';
@@ -36,6 +37,7 @@ import { LibrarySky } from './LibrarySky';
 import { WalkAround } from './WalkAround';
 import { type HangarStanding, XPlaneHangar } from './XPlaneHangar';
 import { type BuiltLamps, LAMP_LAYER, buildAircraftLamps } from './aircraftLamps';
+import { type BalanceMarks } from './balanceMarks';
 import { type BuiltAircraft, buildAircraft } from './buildAircraft';
 import {
   type CameraFrame,
@@ -181,6 +183,8 @@ interface Aircraft3DViewProps {
   seated?: boolean;
   /** The cockpit and cabin, once read: drawn inside the aircraft, moved by the same controls. */
   interior?: AircraftModel | null;
+  /** Weight and balance drawn over the aircraft; none, and the preview is a picture. */
+  balance?: { marks: BalanceMarks; labels: BalanceLabels } | null;
   /** Called with the controls that move something on the aircraft, once it is built. */
   onMovingControls?: (controls: MovingControl[]) => void;
   /** A new `request` takes the view as a picture, 4K on its long side, once it has settled. */
@@ -229,6 +233,7 @@ function Scene({
   onReady,
   controls,
   interior,
+  balance,
   seated = false,
   onMovingControls,
   picture,
@@ -945,6 +950,18 @@ function Scene({
         onChanged={sceneChanged}
       />
       {probed && <FrameProbe onMoving={sceneChanged} />}
+      {/* Over the finished picture, after the effect chain: see `BalanceOverlay`. */}
+      {aircraft && balance && model.restPitch !== undefined && (
+        <BalanceOverlay
+          marks={balance.marks}
+          labels={balance.labels}
+          skin={aircraft.object}
+          subject={parked}
+          pitch={model.restPitch}
+          floorY={model.boundsMin[1]}
+          length={model.boundsMax[2] - model.boundsMin[2]}
+        />
+      )}
       <EffectComposer ref={effects} multisampling={4} enableNormalPass={false}>
         {/* First, so that no effect reads a pixel that is not a number (see `HeldLightPass`). */}
         <primitive object={held} />

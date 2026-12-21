@@ -180,6 +180,84 @@ describe('engine type', () => {
   });
 });
 
+describe('weight and balance places', () => {
+  // Lines of Laminar's Cessna 172 SP (X-Plane 12).
+  const C172 = [
+    'P acf/_name Cessna 172 SP',
+    'P acf/_m_empty 1721.000000000',
+    'P acf/_m_max 2558.000732422',
+    'P acf/_m_fuel_max_tot 350.000030518',
+    'P acf/_cgY 0.300000012',
+    'P acf/_cgZ 2.900000095',
+    'P acf/_cgZ_aft 3.899999857',
+    'P acf/_cgZ_fwd 2.900000095',
+    'P acf/_tank_name/0 Left',
+    'P acf/_tank_name/1 Right',
+    'P acf/_tank_rat/0 0.500000000',
+    'P acf/_tank_rat/1 0.500000000',
+    'P acf/_tank_xyz/0,0 -4.000000000',
+    'P acf/_tank_xyz/0,1 2.200000048',
+    'P acf/_tank_xyz/0,2 4.000000000',
+    'P acf/_tank_xyz/1,0 4.000000000',
+    'P acf/_tank_xyz/1,1 2.200000048',
+    'P acf/_tank_xyz/1,2 4.000000000',
+    'P acf/_fixed_name/0 Pilot',
+    'P acf/_fixed_max/0 220.000000000',
+    'P acf/_fixed_role/0 0',
+    'P acf/_fixed_ref/0,0 -0.853018343',
+    'P acf/_fixed_ref/0,1 0.300000012',
+    'P acf/_fixed_ref/0,2 3.346456528',
+    'P acf/_fixed_name/1 Unused',
+    'P acf/_fixed_max/1 0.000000000',
+    'P acf/_fixed_name/2 Baggage',
+    'P acf/_fixed_max/2 120.000000000',
+    'P acf/_fixed_role/2 1',
+    'P acf/_fixed_ref/2,0 0.000000000',
+    'P acf/_fixed_ref/2,1 -0.200000003',
+    'P acf/_fixed_ref/2,2 8.202099800',
+  ];
+
+  it('places each station, tank and the empty centre of gravity in the file frame', async () => {
+    makeAircraft('C172', C172);
+    const [aircraft] = await scanAircraftDirectory(TEMP_ROOT);
+    const balance = aircraft?.balance;
+    expect(balance?.cgForward).toBeCloseTo(2.9);
+    expect(balance?.cgAft).toBeCloseTo(3.9);
+    expect(balance?.emptyCg).toEqual([0, expect.closeTo(0.3), expect.closeTo(2.9)]);
+    // The station with no weight is left out of both lists, so they stay in step.
+    expect(aircraft?.payloadStations.map((s) => s.name)).toEqual(['Pilot', 'Baggage']);
+    expect(balance?.stations).toEqual([
+      { at: [expect.closeTo(-0.853), expect.closeTo(0.3), expect.closeTo(3.346)], kind: 'person' },
+      { at: [0, expect.closeTo(-0.2), expect.closeTo(8.202)], kind: 'cargo' },
+    ]);
+    expect(balance?.tanks).toEqual([
+      [-4, expect.closeTo(2.2), 4],
+      [4, expect.closeTo(2.2), 4],
+    ]);
+  });
+
+  it('puts the payload of an aircraft without stations at its empty centre of gravity', async () => {
+    makeAircraft(
+      'NoStations',
+      C172.filter((line) => !line.includes('_fixed_'))
+    );
+    const [aircraft] = await scanAircraftDirectory(TEMP_ROOT);
+    expect(aircraft?.payloadStations.map((s) => s.name)).toEqual(['Payload']);
+    expect(aircraft?.balance?.stations).toEqual([
+      { at: [0, expect.closeTo(0.3), expect.closeTo(2.9)], kind: 'cargo' },
+    ]);
+  });
+
+  it('gives no balance where the file sets no limits', async () => {
+    makeAircraft(
+      'NoLimits',
+      C172.filter((line) => !line.includes('_cgZ_'))
+    );
+    const [aircraft] = await scanAircraftDirectory(TEMP_ROOT);
+    expect(aircraft?.balance).toBeUndefined();
+  });
+});
+
 describe('3D objects attached in the .acf', () => {
   // Lines of Laminar's Cessna 172 SP (X-Plane 12), with one offset changed to check the unit.
   const CESSNA = [

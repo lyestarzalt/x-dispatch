@@ -1882,7 +1882,12 @@
       "lens": "視野角",
       "lensAuto": "自動",
       "lensValue": "{{degrees}}°",
-      "lensHint": "狭いと機体が平坦に、広いと格納庫が広く写ります。"
+      "lensHint": "狭いと機体が平坦に、広いと格納庫が広く写ります。",
+      "balance": {
+        "button": "重心",
+        "title": "重量と重心",
+        "cg": "CG"
+      }
     },
     "specs": {
       "emptyWeight": "空虚重量",
@@ -2498,7 +2503,17 @@
     "allTanks": "全タンク",
     "done": "完了",
     "tankValue": "{{pct}}% ({{weight}})",
-    "overallFuelValue": "{{pct}}% ({{weight}})"
+    "overallFuelValue": "{{pct}}% ({{weight}})",
+    "cg": {
+      "title": "重心位置",
+      "share": "範囲の{{share}}%",
+      "within": "制限内",
+      "forward": "前方限界より前",
+      "aft": "後方限界より後",
+      "overweight": "最大重量超過",
+      "forwardLimit": "前",
+      "aftLimit": "後"
+    }
   },
   "simbriefDialog": {
     "notAvailable": "N/A",

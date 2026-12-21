@@ -40,7 +40,8 @@ export function buildUnitFormatters(units: UnitPreferences, t: Translate) {
       formatDistance(nm, units.distance, t, fractionDigits),
     altitude: (ft: Feet) => formatAltitude(ft, units.altitude, t),
     // Runway lengths and other ground lengths, apart from altitude (Settings → Units).
-    length: (ft: Feet) => formatLength(ft, units.length, t),
+    length: (ft: Feet, fractionDigits: 0 | 1 | 2 = 0) =>
+      formatLength(ft, units.length, t, fractionDigits),
     // Taxi distances and gate widths: the length unit, rounded for a glance.
     shortDistance: (ft: Feet) => formatShortDistance(ft, units.length, t),
     speed: (kts: Knots) => formatSpeed(kts, units.speed, t),

@@ -1,6 +1,6 @@
 import type { MovingControl } from '@/lib/aircraftModel/movingParts';
 import type { Obj8Motion } from '@/lib/aircraftModel/obj8';
-import type { Candela, Meters, Milliseconds, Nits } from './units';
+import type { Candela, Degrees, Meters, Milliseconds, Nits } from './units';
 
 /** A texture file's bytes, as read from the aircraft folder (DDS already cut down to preview size). */
 export interface AircraftModelTexture {
@@ -100,9 +100,11 @@ export interface PlacedObject {
 
 /** An aircraft's exterior, gear down, for the 3D preview. x right wing, y up, z tail. */
 export interface AircraftModel {
-  /** How long the main process took to read it, for the developer panel's timings. */
   /** Where the pilot's eyes are, as the aircraft file states them, in the model's own space. */
   pilotEye?: [Meters, Meters, Meters];
+  /** The nose-up attitude the model is pitched to, as the aircraft rests on its gear. */
+  restPitch?: Degrees;
+  /** How long the main process took to read it, for the developer panel's timings. */
   readMs?: Milliseconds;
   parts: AircraftModelPart[];
   /** The aircraft's own lamps; none on a building. */

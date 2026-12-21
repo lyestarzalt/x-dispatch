@@ -36,6 +36,7 @@ export {
   type WeightCheck,
   type WeightLimits,
 } from './weights';
+export { loadedBalance, tankCapacities, type LoadedBalance } from './balance';
 export {
   parseWindsAloft,
   tailwindFromSamples,

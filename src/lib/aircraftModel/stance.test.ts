@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pitchUp, strutCompressionAtRest } from './stance';
+import { acfPoint, pitchUp, strutCompressionAtRest } from './stance';
 
 describe('strutCompressionAtRest', () => {
   it('stands the gear that reaches least far on the floor and compresses the others to it', () => {
@@ -55,5 +55,15 @@ describe('pitchUp', () => {
     expect(nose[1]).toBeCloseTo(10 * Math.sin((10 * Math.PI) / 180));
     expect(nose[2]).toBeCloseTo(-10 * Math.cos((10 * Math.PI) / 180));
     expect(up[2]).toBeCloseTo(Math.sin((10 * Math.PI) / 180));
+  });
+});
+
+describe('acfPoint', () => {
+  it('turns feet right, up and aft of the reference point into the model space, pitched', () => {
+    // The 172's pilot station, three and a third feet aft, at rest 2.44° nose up.
+    const [x, y, z] = acfPoint([-0.853, 0.3, 3.346], 2.44);
+    expect(x).toBeCloseTo(-0.26, 2);
+    expect(y).toBeCloseTo(0.3 * 0.3048 * Math.cos(0.0426) - 3.346 * 0.3048 * Math.sin(0.0426), 3);
+    expect(z).toBeCloseTo(0.3 * 0.3048 * Math.sin(0.0426) + 3.346 * 0.3048 * Math.cos(0.0426), 3);
   });
 });

@@ -1882,7 +1882,12 @@
       "lens": "Угол обзора",
       "lensAuto": "Авто",
       "lensValue": "{{degrees}}°",
-      "lensHint": "Узкий уплощает самолёт, широкий показывает больше ангара."
+      "lensHint": "Узкий уплощает самолёт, широкий показывает больше ангара.",
+      "balance": {
+        "button": "Центровка",
+        "title": "Масса и центровка",
+        "cg": "ЦТ"
+      }
     },
     "specs": {
       "emptyWeight": "Пустая масса",
@@ -2498,7 +2503,17 @@
     "allTanks": "Все баки",
     "done": "Готово",
     "tankValue": "{{pct}}% ({{weight}})",
-    "overallFuelValue": "{{pct}}% ({{weight}})"
+    "overallFuelValue": "{{pct}}% ({{weight}})",
+    "cg": {
+      "title": "Центр тяжести",
+      "share": "{{share}}% диапазона",
+      "within": "В пределах ограничений",
+      "forward": "Впереди передней границы",
+      "aft": "Позади задней границы",
+      "overweight": "Выше максимальной массы",
+      "forwardLimit": "Пер.",
+      "aftLimit": "Зад."
+    }
   },
   "simbriefDialog": {
     "notAvailable": "Н/Д",

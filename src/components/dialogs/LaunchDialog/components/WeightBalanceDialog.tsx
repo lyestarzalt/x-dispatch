@@ -8,12 +8,15 @@ import { type ChartConfig, ChartContainer } from '@/components/ui/chart';
 import { Dialog, DialogPanel, DialogTitle } from '@/components/ui/dialog';
 import { Slider } from '@/components/ui/slider';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { tankCapacities as capacitiesOf, loadedBalance } from '@/lib/performance';
 import { formatWeight } from '@/lib/utils/format';
 import type { WeightUnit } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/helpers';
 import { useTrackFeatureOpened } from '@/queries';
 import { useLaunchStore } from '@/stores/launchStore';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { CgGauge } from './CgGauge';
+import { LoadSliderRow as SliderRow } from './LoadSliderRow';
 
 interface WeightBalanceDialogProps {
   open: boolean;
@@ -200,13 +203,18 @@ export function WeightBalanceDialog({ open, onClose }: WeightBalanceDialogProps)
   const { totalFuelLbs, totalPayloadLbs, tankCapacities } = useMemo(() => {
     if (!selectedAircraft) return { totalFuelLbs: 0, totalPayloadLbs: 0, tankCapacities: [] };
 
-    const ratios = selectedAircraft.tankRatios ?? [];
-    const caps = ratios.map((r) => r * selectedAircraft.maxFuel);
+    const caps = capacitiesOf(selectedAircraft);
     const fuel = caps.reduce((sum, cap, i) => sum + (cap * (tankPercentages[i] ?? 0)) / 100, 0);
     const payload = (payloadWeights ?? []).reduce((sum, w) => sum + w, 0);
 
     return { totalFuelLbs: fuel, totalPayloadLbs: payload, tankCapacities: caps };
   }, [selectedAircraft, tankPercentages, payloadWeights]);
+
+  const balance = useMemo(
+    () =>
+      selectedAircraft ? loadedBalance(selectedAircraft, payloadWeights, tankPercentages) : null,
+    [selectedAircraft, payloadWeights, tankPercentages]
+  );
 
   const overallFuelPct = useMemo(() => {
     if (!tankPercentages || tankPercentages.length === 0) return 0;
@@ -325,6 +333,8 @@ export function WeightBalanceDialog({ open, onClose }: WeightBalanceDialogProps)
               <div className="space-y-3">
                 {tankNames.map((name, i) => {
                   const cap = tankCapacities[i] ?? 0;
+                  // A tank the file names but gives no room holds no fuel.
+                  if (cap <= 0) return null;
                   const pct = tankPercentages[i] ?? 0;
                   const weightLbs = (cap * pct) / 100;
 
@@ -358,6 +368,7 @@ export function WeightBalanceDialog({ open, onClose }: WeightBalanceDialogProps)
               maxWeight={selectedAircraft.maxWeight}
               weightUnit={weightUnit}
             />
+            {balance && <CgGauge balance={balance} className="mt-5 w-full" />}
           </div>
         </div>
 
@@ -369,48 +380,5 @@ export function WeightBalanceDialog({ open, onClose }: WeightBalanceDialogProps)
         </div>
       </DialogPanel>
     </Dialog>
-  );
-}
-
-// ─── Shared Slider Row ───────────────────────────────────────────────────────
-
-function SliderRow({
-  label,
-  value,
-  max,
-  step,
-  onChange,
-  formatValue,
-  formatMax,
-}: {
-  label: string;
-  value: number;
-  max: number;
-  step: number;
-  onChange: (value: number) => void;
-  formatValue: (v: number) => string;
-  formatMax?: (v: number) => string;
-}) {
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-sm">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="font-mono">
-          {formatValue(value)}
-          {formatMax && <span className="text-muted-foreground/50 ml-1">/ {formatMax(max)}</span>}
-        </span>
-      </div>
-      <Slider
-        value={[value]}
-        onValueChange={(v) => {
-          const val = v[0];
-          if (val === undefined) return;
-          onChange(val);
-        }}
-        min={0}
-        max={max}
-        step={step}
-      />
-    </div>
   );
 }

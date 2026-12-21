@@ -1882,7 +1882,12 @@
       "lens": "视野",
       "lensAuto": "自动",
       "lensValue": "{{degrees}}°",
-      "lensHint": "窄角使飞机更平，广角可看到更多机库。"
+      "lensHint": "窄角使飞机更平，广角可看到更多机库。",
+      "balance": {
+        "button": "配平",
+        "title": "重量与平衡",
+        "cg": "重心"
+      }
     },
     "specs": {
       "emptyWeight": "空重",
@@ -2498,7 +2503,17 @@
     "allTanks": "所有油箱",
     "done": "完成",
     "tankValue": "{{pct}}% ({{weight}})",
-    "overallFuelValue": "{{pct}}% ({{weight}})"
+    "overallFuelValue": "{{pct}}% ({{weight}})",
+    "cg": {
+      "title": "重心位置",
+      "share": "范围的 {{share}}%",
+      "within": "在限制范围内",
+      "forward": "超出前限",
+      "aft": "超出后限",
+      "overweight": "超过最大重量",
+      "forwardLimit": "前",
+      "aftLimit": "后"
+    }
   },
   "simbriefDialog": {
     "notAvailable": "无",

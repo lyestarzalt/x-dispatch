@@ -1882,7 +1882,12 @@
       "lens": "Pole widzenia",
       "lensAuto": "Auto",
       "lensValue": "{{degrees}}°",
-      "lensHint": "Wąskie spłaszcza samolot, szerokie pokazuje więcej hangaru."
+      "lensHint": "Wąskie spłaszcza samolot, szerokie pokazuje więcej hangaru.",
+      "balance": {
+        "button": "Wyważenie",
+        "title": "Masa i wyważenie",
+        "cg": "SC"
+      }
     },
     "specs": {
       "emptyWeight": "Masa własna",
@@ -2498,7 +2503,17 @@
     "allTanks": "Wszystkie zbiorniki",
     "done": "Gotowe",
     "tankValue": "{{pct}}% ({{weight}})",
-    "overallFuelValue": "{{pct}}% ({{weight}})"
+    "overallFuelValue": "{{pct}}% ({{weight}})",
+    "cg": {
+      "title": "Środek ciężkości",
+      "share": "{{share}}% zakresu",
+      "within": "W granicach",
+      "forward": "Przed przednią granicą",
+      "aft": "Za tylną granicą",
+      "overweight": "Powyżej masy maksymalnej",
+      "forwardLimit": "Przód",
+      "aftLimit": "Tył"
+    }
   },
   "simbriefDialog": {
     "notAvailable": "b.d.",

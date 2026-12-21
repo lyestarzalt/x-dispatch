@@ -1882,7 +1882,12 @@
       "lens": "Field of view",
       "lensAuto": "Auto",
       "lensValue": "{{degrees}}°",
-      "lensHint": "Narrow flattens the aircraft, wide takes in more of the hall."
+      "lensHint": "Narrow flattens the aircraft, wide takes in more of the hall.",
+      "balance": {
+        "button": "Balance",
+        "title": "Weight and balance",
+        "cg": "CG"
+      }
     },
     "specs": {
       "emptyWeight": "Empty",
@@ -2498,7 +2503,17 @@
     "allTanks": "All Tanks",
     "done": "Done",
     "tankValue": "{{pct}}% ({{weight}})",
-    "overallFuelValue": "{{pct}}% ({{weight}})"
+    "overallFuelValue": "{{pct}}% ({{weight}})",
+    "cg": {
+      "title": "Centre of gravity",
+      "share": "{{share}}% of range",
+      "within": "Within limits",
+      "forward": "Forward of the limit",
+      "aft": "Aft of the limit",
+      "overweight": "Over the maximum weight",
+      "forwardLimit": "Fwd",
+      "aftLimit": "Aft"
+    }
   },
   "simbriefDialog": {
     "notAvailable": "N/A",
