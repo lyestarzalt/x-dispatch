@@ -1813,6 +1813,8 @@
       "closeDoor": "Hangartor schließen",
       "lampsOn": "Hallenlicht an",
       "lampsOff": "Hallenlicht aus",
+      "toRamp": "Aufs Vorfeld stellen",
+      "toHangar": "Zurück in den Hangar",
       "savePicture": "Bild speichern",
       "pictureQuick": "Schnelles Bild",
       "pictureTraced": "Raytracing-Bild",

@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { RampPlacement } from '@/lib/aircraftModel/rampEquipment';
 import type { Aircraft, WeatherPreset } from '@/types/aircraft';
 import type { AircraftModel, HangarScene, LiveryPaint } from '@/types/aircraftModel';
 
@@ -21,6 +22,8 @@ export const launchKeys = {
   ) => ['launch', 'liveryPaint', path, fromLivery, toLivery, fullTextures, stems] as const,
   hangarScene: ['launch', 'hangarScene'] as const,
   apronScenery: (belt: string) => ['launch', 'apronScenery', belt] as const,
+  rampEquipment: (placements: RampPlacement[]) =>
+    ['launch', 'rampEquipment', JSON.stringify(placements)] as const,
 };
 
 /** The installed aircraft, scanned from the X-Plane folder. */
@@ -182,6 +185,17 @@ export function useHangarScene(enabled: boolean) {
  * the given belt), read once per belt and kept for the session. Null when the installation has
  * none of it.
  */
+export function useRampEquipment(placements: RampPlacement[] | null) {
+  return useQuery({
+    queryKey: launchKeys.rampEquipment(placements ?? []),
+    queryFn: (): Promise<AircraftModel | null> =>
+      window.launcherAPI.getRampEquipment(placements ?? []),
+    enabled: placements !== null && placements.length > 0,
+    staleTime: Infinity,
+    gcTime: 60_000,
+  });
+}
+
 export function useApronScenery(belt: string, enabled: boolean) {
   return useQuery({
     queryKey: launchKeys.apronScenery(belt),

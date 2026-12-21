@@ -370,6 +370,9 @@ declare global {
       getApronScenery: (
         belt: string
       ) => Promise<import('@/types/aircraftModel').AircraftModel | null>;
+      getRampEquipment: (
+        placements: import('@/lib/aircraftModel/rampEquipment').RampPlacement[]
+      ) => Promise<import('@/types/aircraftModel').AircraftModel | null>;
     };
     flightPlanAPI: {
       /** The plan every device shows; null until a renderer has pushed one. */

@@ -1813,6 +1813,8 @@
       "closeDoor": "Batten the hangar hatch",
       "lampsOn": "Light the boathouse",
       "lampsOff": "Douse the boathouse",
+      "toRamp": "Moor 'er on the dock",
+      "toHangar": "Back in the boathouse",
       "savePicture": "Keep a portrait",
       "pictureQuick": "Quick portrait",
       "pictureTraced": "Ray-traced portrait",

@@ -219,6 +219,7 @@ export const DESKTOP_ONLY_CHANNELS: readonly string[] = [
   'launcher:getAircraftModel',
   'launcher:getHangarScene',
   'launcher:getLiveryPaint',
+  'launcher:getRampEquipment',
   'nav:downloadFaaCharts',
   'nav:setFaaChartDownload',
   'navigraph:cancelSignIn',

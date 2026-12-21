@@ -13,6 +13,7 @@ import {
   ShaderMaterial,
   type Texture,
   Vector3,
+  Vector4,
 } from 'three';
 import type { AircraftModel } from '@/types/aircraftModel';
 import type { Meters, Seconds } from '@/types/units';
@@ -40,15 +41,36 @@ const WET_DARKENS = 0.55;
 /** How far above the floor a face still counts as the ground slab under the hall. */
 const FLOOR_SLAB_REACH: Meters = 0.1;
 
+/**
+ * Whatever stands where the aircraft is parked out on the ramp is set aside, whole, to the
+ * nearer side of it: each corner carries its object's middle and reach (see `anchors`).
+ */
+const KEPT_CLEAR_GLSL = /* glsl */ `
+attribute vec3 anchor;
+// The ground kept clear: least and most x, then least and most z, in the scenery's own frame.
+uniform vec4 keepClear;
+vec3 keptClear( vec3 at ) {
+	float reach = anchor.z;
+	if ( anchor.x + reach > keepClear.x && anchor.x - reach < keepClear.y && anchor.y + reach > keepClear.z && anchor.y - reach < keepClear.w ) {
+		float to = anchor.x >= 0.5 * ( keepClear.x + keepClear.y ) ? keepClear.y + reach : keepClear.x - reach;
+		at.x += to - anchor.x;
+	}
+	return at;
+}
+`;
+/** Corners of no object (the woods) never move: their anchor is far off. */
+const NOWHERE = 1e6;
+
 const LIT_VERTEX = /* glsl */ `
 uniform mat3 uvTransform;
 varying vec2 vUv;
 varying vec3 vNormal;
 varying vec3 vWorld;
+${KEPT_CLEAR_GLSL}
 void main() {
 	vUv = ( uvTransform * vec3( uv, 1.0 ) ).xy;
 	vNormal = mat3( modelMatrix ) * normal;
-	vec4 world = modelMatrix * vec4( position, 1.0 );
+	vec4 world = modelMatrix * vec4( keptClear( position ), 1.0 );
 	vWorld = world.xyz;
 	gl_Position = projectionMatrix * viewMatrix * world;
 }
@@ -116,9 +138,10 @@ uniform mat3 uvTransform;
 uniform vec3 sunDirection;
 varying vec2 vUv;
 varying vec3 vGround;
+${KEPT_CLEAR_GLSL}
 void main() {
 	vUv = ( uvTransform * vec3( uv, 1.0 ) ).xy;
-	vec4 world = modelMatrix * vec4( position, 1.0 );
+	vec4 world = modelMatrix * vec4( keptClear( position ), 1.0 );
 	vec3 ground = world.xyz - sunDirection * ( world.y / max( sunDirection.y, 0.02 ) );
 	ground.y = ${SHADOW_LIFT.toFixed(3)};
 	vGround = ground;
@@ -146,6 +169,12 @@ void main() {
 }
 `;
 
+function nowhere(part: { positions: Float32Array }): Float32Array {
+  const anchors = new Float32Array(part.positions.length);
+  for (let i = 1; i < anchors.length; i += 3) anchors[i] = NOWHERE;
+  return anchors;
+}
+
 export interface BuiltApron {
   object: Group;
   /** The hour's look, and whether rain has wetted the apron. */
@@ -158,6 +187,11 @@ export interface BuiltApron {
   floods: Floodlight[];
   /** Whether a lamp out there flashes or turns, and so needs frames while it is dark. */
   moves: boolean;
+  /**
+   * The ground the parked aircraft takes on the ramp, in the scenery's own frame (from the
+   * middle of the door): whatever stands there is set aside. Null keeps everything in place.
+   */
+  keepClear: (ground: { minX: Meters; maxX: Meters; minZ: Meters; maxZ: Meters } | null) => void;
   setTime: (seconds: Seconds) => void;
   dispose: () => void;
 }
@@ -200,6 +234,7 @@ export async function buildApron(
     grassShade: { value: new Color(0, 0, 0) },
     doorZ: { value: doorZ },
     hall: { value: new Vector3(hall.width / 2, hall.height, hall.depth) },
+    keepClear: { value: new Vector4(0, 0, 0, 0) },
   };
   const maps = new Map<string, Promise<Texture | null>>();
   const mapFor = (key: string): Promise<Texture | null> => {
@@ -222,6 +257,7 @@ export async function buildApron(
     geometry.setAttribute('position', new BufferAttribute(part.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(part.normals, 3));
     geometry.setAttribute('uv', new BufferAttribute(part.uvs, 2));
+    geometry.setAttribute('anchor', new BufferAttribute(part.anchors ?? nowhere(part), 3));
     const litMap = part.lit ? await mapFor(part.lit.texture) : null;
     const lit = new ShaderMaterial({
       uniforms: {
@@ -298,6 +334,14 @@ export async function buildApron(
     pavement: paved && pavedMap ? { map: pavedMap, tile: paved.tile } : null,
     moves: heads.moves,
     setTime: heads.setTime,
+    keepClear: (ground) => {
+      shared.keepClear.value.set(
+        ground?.minX ?? 0,
+        ground?.maxX ?? 0,
+        ground?.minZ ?? 0,
+        ground?.maxZ ?? 0
+      );
+    },
     setSky: (sky, wet) => {
       heads.setSky(sky);
       shared.sunDirection.value.set(...sky.sunDirection);

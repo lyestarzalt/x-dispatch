@@ -23,6 +23,7 @@ import {
   reportUnread,
 } from './modelFiles';
 import { type Obj8Model, type Obj8Surface, parseObj8 } from './obj8';
+import { RAMP_EQUIPMENT, type RampPlacement } from './rampEquipment';
 import { type TreeBelt } from './treeBelt';
 
 /** X-Plane's default scenery, inside the X-Plane folder: the airport library and the forests. */
@@ -134,6 +135,39 @@ const WOODS = {
   to: 700 as Meters,
   seed: 20261215,
 };
+/**
+ * Marks every corner of one object's parts with that object's middle on the ground and how
+ * far it reaches from there (see `AircraftModelPart.anchors`).
+ */
+export function anchorParts(parts: AircraftModelPart[]): void {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const { positions } of parts) {
+    for (let i = 0; i < positions.length; i += 3) {
+      const x = positions[i] ?? 0;
+      const z = positions[i + 2] ?? 0;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z);
+      maxZ = Math.max(maxZ, z);
+    }
+  }
+  if (minX > maxX) return;
+  const middle = [(minX + maxX) / 2, (minZ + maxZ) / 2] as const;
+  const reach = Math.hypot(maxX - minX, maxZ - minZ) / 2;
+  for (const part of parts) {
+    const anchors = new Float32Array(part.positions.length);
+    for (let i = 0; i < anchors.length; i += 3) {
+      anchors[i] = middle[0];
+      anchors[i + 1] = middle[1];
+      anchors[i + 2] = reach;
+    }
+    part.anchors = anchors;
+  }
+}
+
 /** Parts that share a texture are joined, so the whole apron is a handful of draws. */
 function joined(model: AircraftModel): AircraftModelPart[] {
   const groups = new Map<string, AircraftModelPart[]>();
@@ -158,25 +192,18 @@ function joined(model: AircraftModel): AircraftModelPart[] {
       positions: join((part) => part.positions),
       normals: join((part) => part.normals),
       uvs: join((part) => part.uvs),
+      ...(parts.every((part) => part.anchors) && {
+        anchors: join((part) => part.anchors as Float32Array),
+      }),
     };
   });
 }
 
 /**
- * The apron outside the hangar for the 3D preview, from X-Plane's own library: parked
- * aircraft, ramp equipment, neighbouring hangars, a control tower, and a ring of trees of the
- * given belt drawn on crossed cards. Whatever the installation lacks is left out; null when
- * nothing at all was found.
- *
- * @param sceneryRoot X-Plane's default scenery folder; nothing outside it is read
- * @param lightTable X-Plane's own table of lights, which says what each lamp named here does
+ * Places objects of X-Plane's library into one scene, each file read once, and keeps the lamps
+ * they declare. Every corner is marked with its object (see `anchorParts`).
  */
-export async function loadApronScenery(
-  sceneryRoot: string,
-  belt: TreeBelt,
-  lightTable: LightTable
-): Promise<AircraftModel | null> {
-  const airportRoot = path.join(sceneryRoot, AIRPORT);
+function createPlacer(sceneryRoot: string, lightTable: LightTable) {
   const { textures, load } = createTextureStore(
     sceneryRoot,
     [sceneryRoot],
@@ -205,6 +232,7 @@ export async function loadApronScenery(
       load(objDir, surface.texture).then((texture) =>
         pictureOnly({ texture, normalMap: null, gloss: null, metalness: null })
       );
+    const first = model.parts.length;
     addParts(
       model,
       obj,
@@ -213,9 +241,29 @@ export async function loadApronScenery(
       obj.header.draped ? await picture(obj.header.draped) : undefined,
       await loadLits(obj, objDir, load)
     );
+    anchorParts(model.parts.slice(first));
     lamps.push(...placedLamps(obj, placement, lightTable));
     seen.push(...placedSeenLamps(obj, placement, lightTable));
   };
+  return { model, load, place, lamps, seen };
+}
+
+/**
+ * The apron outside the hangar for the 3D preview, from X-Plane's own library: parked
+ * aircraft, ramp equipment, neighbouring hangars, a control tower, and a ring of trees of the
+ * given belt drawn on crossed cards. Whatever the installation lacks is left out; null when
+ * nothing at all was found.
+ *
+ * @param sceneryRoot X-Plane's default scenery folder; nothing outside it is read
+ * @param lightTable X-Plane's own table of lights, which says what each lamp named here does
+ */
+export async function loadApronScenery(
+  sceneryRoot: string,
+  belt: TreeBelt,
+  lightTable: LightTable
+): Promise<AircraftModel | null> {
+  const airportRoot = path.join(sceneryRoot, AIRPORT);
+  const { model, place, load, lamps, seen } = createPlacer(sceneryRoot, lightTable);
 
   for (const standing of STANDING) {
     const file = path.join(airportRoot, standing.object);
@@ -327,6 +375,35 @@ export async function loadApronScenery(
     taxiLine: line && lineTexture ? { ...line, texture: lineKey } : null,
     moon: moonTexture ? moonKey : null,
     lamps,
+  };
+  return model;
+}
+
+/**
+ * The ground equipment round an aircraft parked on the ramp (see `planRampEquipment`), from
+ * X-Plane's library, in the apron scenery's frame. Null when none of it was found.
+ *
+ * @param sceneryRoot X-Plane's default scenery folder; nothing outside it is read
+ */
+export async function loadRampEquipment(
+  sceneryRoot: string,
+  placements: RampPlacement[],
+  lightTable: LightTable
+): Promise<AircraftModel | null> {
+  const airportRoot = path.join(sceneryRoot, AIRPORT);
+  const { model, place, lamps, seen } = createPlacer(sceneryRoot, lightTable);
+  for (const placement of placements) {
+    const object = RAMP_EQUIPMENT[placement.kind];
+    await place(path.join(airportRoot, object), { ...placement, object, height: 0 });
+  }
+  if (model.parts.length === 0) return null;
+  model.parts = joined(model);
+  model.extras = {
+    seen,
+    lamps,
+    pavement: null,
+    taxiLine: null,
+    moon: null,
   };
   return model;
 }

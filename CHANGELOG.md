@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Park the aircraft on the ramp in the 3D preview.** The ramp button moves it out in front of the hangar, with ground equipment around it.
+
 ### Changed
 
 - **Changing livery in the 3D preview now repaints the aircraft in place instead of reloading it.** The arrows and the livery pictures switch the paint at once, and the camera stays where it is.

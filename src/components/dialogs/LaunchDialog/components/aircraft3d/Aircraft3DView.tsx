@@ -1,4 +1,13 @@
-import { type RefObject, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type RefObject,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import { Canvas, addAfterEffect, addEffect, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
@@ -82,6 +91,7 @@ import {
   pixelRatioFor,
 } from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
+import { cornersOf, parkedShape, rampCameraReach, rampStandZ, shapeMoved } from './ramp';
 import { onDisc, withinPixel } from './sampling';
 import {
   CLEAR_VISIBILITY,
@@ -177,6 +187,11 @@ interface Aircraft3DViewProps {
   apron?: AircraftModel | null;
   /** The hangar door, when the hangar is X-Plane's. */
   doorOpen?: boolean;
+  /**
+   * The aircraft stands out on the ramp in front of the open door, the hangar behind its tail
+   * (X-Plane's hangar only, see `rampStandZ`). It is put there, not taxied.
+   */
+  onRamp?: boolean;
   /** The hangar's own lamps are on, when the hangar is X-Plane's. */
   hangarLit?: boolean;
   /**
@@ -264,6 +279,7 @@ function Scene({
   chosenLens,
   apron,
   doorOpen = false,
+  onRamp = false,
   hangarLit = true,
   highDetail = false,
   floorReflection = false,
@@ -773,14 +789,31 @@ function Scene({
   const hangar = hangarSizeFor(reach, height);
   // The fuselage, not the fin, is what the camera turns about.
   const targetY = height * 0.3;
+  const doorDistance = xplaneHangar
+    ? (xplaneHangar.structure.boundsMax[2] - xplaneHangar.structure.boundsMin[2]) / 2
+    : null;
+  // Out on the ramp: where the aircraft's middle stands along z, its tail clear of the door.
+  const rampZ = onRamp && doorDistance !== null ? rampStandZ(doorDistance, length, reach) : null;
+  const standZ = rampZ ?? 0;
+  // Where the aircraft meets the ground and how it is laid out, for the equipment round it on
+  // the ramp: read off its corners once, when it is first put out there.
+  const onRampNow = rampZ !== null;
+  const ownShape = useMemo(
+    () => (aircraft && onRampNow ? parkedShape(cornersOf(aircraft.object)) : null),
+    [aircraft, onRampNow]
+  );
+  const rampShape = useMemo(
+    () => (ownShape && rampZ !== null ? shapeMoved(ownShape, rampZ - (minZ + maxZ) / 2) : null),
+    [ownShape, rampZ, minZ, maxZ]
+  );
   // The ball the parked aircraft fits in, for the camera's meter (see `AutoExposure`).
   const subjectBall = useMemo(
     () => ({
-      centre: new Vector3(0, height / 2, 0),
+      centre: new Vector3(0, height / 2, standZ),
       radius: Math.hypot(span, height, length) / 2,
-      turnsAbout: new Vector3(0, targetY, 0),
+      turnsAbout: new Vector3(0, targetY, standZ),
     }),
-    [span, height, length, targetY]
+    [span, height, length, targetY, standZ]
   );
   // Opening or closing the lens, or what it focuses on, takes the still picture again.
   useEffect(() => {
@@ -788,8 +821,9 @@ function Scene({
     sceneChanged();
     invalidate();
   }, [depthOfField, walking, targetY, sceneChanged, invalidate]);
-  // In X-Plane's hangar the camera stays between the walls, whose steel frames would block it.
-  const room = xplaneHangar ? roomAround(xplaneHangar) : Infinity;
+  // In X-Plane's hangar the camera stays between the walls, whose steel frames would block it;
+  // on the ramp it stays in front of the hangar (see `rampCameraReach`).
+  const room = xplaneHangar && rampZ === null ? roomAround(xplaneHangar) : Infinity;
   const maxDistance = Math.min(reach * 1.7, room);
   // The camera may drop below the aircraft's middle, down to knee height, never under the floor.
   const lowestAngle = Math.PI / 2 + Math.asin(Math.max(0, targetY - 0.4) / maxDistance);
@@ -799,9 +833,6 @@ function Scene({
 
   // Presets: the camera glides there with the controls let go of, so the two never fight.
   // Outside the door the controls get more room and a narrower swing, kept to the apron.
-  const doorDistance = xplaneHangar
-    ? (xplaneHangar.structure.boundsMax[2] - xplaneHangar.structure.boundsMin[2]) / 2
-    : null;
   const ceiling = xplaneHangar ? xplaneHangar.structure.boundsMax[1] * TRUSS_HEIGHT_SHARE : null;
   const cameraFrame: CameraFrame = useMemo(
     () => ({
@@ -860,10 +891,33 @@ function Scene({
   // Where the last glide ended. The controls are let go of for the whole glide and taken up
   // again only once their limits for the place arrived at are in force.
   const [stand, setStand] = useState({ outside: false, arrivals: 0 });
+  // Put out on the ramp or back in the hall: the camera is no longer out on the apron.
+  const [placedAt, setPlacedAt] = useState(rampZ);
+  if (placedAt !== rampZ) {
+    setPlacedAt(rampZ);
+    setStand((last) => ({ outside: false, arrivals: last.arrivals + 1 }));
+  }
   const { outside } = stand;
   useEffect(() => {
-    skyGetsIn.current = !xplaneHangar || doorOpen || outside || walkedOut;
-  }, [xplaneHangar, doorOpen, outside, walkedOut]);
+    skyGetsIn.current = !xplaneHangar || doorOpen || outside || walkedOut || rampZ !== null;
+  }, [xplaneHangar, doorOpen, outside, walkedOut, rampZ]);
+  // On the ramp the camera may stand as far off as anywhere, except back towards the hangar,
+  // where it stops short of the front wall.
+  const towardsCamera = useMemo(() => new Vector3(), []);
+  useFrame(({ camera }) => {
+    if (rampZ === null || doorDistance === null || walking) return;
+    const { controls } = getState();
+    if (!controls || !('maxDistance' in controls)) return;
+    towardsCamera
+      .set(camera.position.x, camera.position.y - targetY, camera.position.z - standZ)
+      .normalize();
+    (controls as { maxDistance: number }).maxDistance = rampCameraReach(
+      towardsCamera,
+      standZ,
+      doorDistance,
+      maxDistance
+    );
+  });
   // The lens: the pilot's own when one is set, or the one that keeps the whole aircraft in view
   // from where the camera stands, wider inside a hall too small to step back in.
   const lensAt = (onApron: boolean): Degrees =>
@@ -894,7 +948,7 @@ function Scene({
   useEffect(() => {
     if (request === undefined || !preset) return;
     const { camera, controls } = getState();
-    target.set(0, targetY, 0);
+    target.set(0, targetY, standZ);
     spherical.setFromVector3(offset.copy(camera.position).sub(target));
     const to = presetPose(preset, cameraFrame);
     glide.current = {
@@ -912,6 +966,30 @@ function Scene({
     // Only a new request starts a glide: the frame changing under it does not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request]);
+  // Put out on the ramp or back in the hall: the camera is set at once on the quarter view of
+  // where the aircraft now stands, as a cut, never a glide across the apron.
+  const firstPlacing = useRef(true);
+  useLayoutEffect(() => {
+    if (firstPlacing.current) {
+      firstPlacing.current = false;
+      return;
+    }
+    const { camera, controls } = getState();
+    glide.current = null;
+    target.set(0, targetY, standZ);
+    const pose = presetPose('quarter', cameraFrame);
+    spherical.set(pose.radius, pose.phi, pose.theta);
+    camera.position.setFromSpherical(spherical).add(target);
+    camera.lookAt(target);
+    if (controls && 'target' in controls && 'update' in controls) {
+      (controls as { target: Vector3 }).target.copy(target);
+      (controls as { update: () => void }).update();
+    }
+    sceneChanged();
+    invalidate();
+    // Only a new place moves the camera: the frame changing under it does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rampZ]);
   useFrame((state, deltaS) => {
     const move = glide.current;
     if (!move) return;
@@ -922,7 +1000,7 @@ function Scene({
     const eye = state.camera as ThreePerspectiveCamera;
     eye.fov = move.lens.from + (move.lens.to - move.lens.from) * smoothstep(share);
     eye.updateProjectionMatrix();
-    target.set(0, targetY, 0);
+    target.set(0, targetY, standZ);
     spherical.set(pose.radius, pose.phi, pose.theta);
     state.camera.position.setFromSpherical(spherical).add(target);
     state.camera.lookAt(target);
@@ -1271,7 +1349,7 @@ function Scene({
         fov={walking ? WALKING_FIELD_OF_VIEW : fieldOfView}
         near={walking ? WALKING_NEAR : reach * 0.02}
         far={Math.max(reach * 12, SCENERY_REACH)}
-        position={[Math.sin(azimuth) * distance, EYE_HEIGHT, -Math.cos(azimuth) * distance]}
+        position={[Math.sin(azimuth) * distance, EYE_HEIGHT, standZ - Math.cos(azimuth) * distance]}
       />
       {walking && (
         <WalkAround
@@ -1300,7 +1378,7 @@ function Scene({
           makeDefault
           onChange={sceneChanged}
           enablePan={false}
-          target={[0, targetY, 0]}
+          target={[0, targetY, standZ]}
           minDistance={
             outside && doorDistance !== null
               ? doorDistance + DOOR_CLEARANCE
@@ -1326,7 +1404,8 @@ function Scene({
           aircraftBeams={lamps?.beams ?? null}
           lampShadows={hallLampsOn}
           apron={apron}
-          shellShown={outside || walkedOut}
+          shellShown={outside || walkedOut || rampZ !== null}
+          ramp={rampZ === null ? null : { z: rampZ, length, span, shape: rampShape }}
           onStanding={setStanding}
           floorReflection={mirrorFloor && parts.floorMirror}
           sky={sky}
@@ -1353,7 +1432,7 @@ function Scene({
           <primitive
             object={parked}
             userData={planTag}
-            position={[-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2]}
+            position={[-(minX + maxX) / 2, -minY, standZ - (minZ + maxZ) / 2]}
           />
         </>
       )}

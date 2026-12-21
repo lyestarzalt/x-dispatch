@@ -21,11 +21,13 @@ import {
   LightbulbOff,
   Maximize2,
   Minimize2,
+  PlaneTakeoff,
   Rotate3d,
   RotateCcw,
   Scale,
   SlidersHorizontal,
   Square,
+  Warehouse,
   X,
 } from 'lucide-react';
 import tzlookup from 'tz-lookup';
@@ -186,6 +188,8 @@ export function Aircraft3DPreview({
   // never builds the stand-in hangar first and swaps.
   const { data: hangar, isPending: hangarPending } = useHangarScene(true);
   const [doorOpen, setDoorOpen] = useState(false);
+  // The aircraft put out on the ramp in front of the hangar, or kept in the hall.
+  const [rampWanted, setRampWanted] = useState(false);
   const [hangarLit, setHangarLit] = useState(true);
   // The hangar stands where the flight starts, at the hour it starts: the sky outside follows.
   const startPosition = useAppStore((s) => s.startPosition);
@@ -729,6 +733,8 @@ export function Aircraft3DPreview({
   const chrome = !busy && !touring;
   // The tour sets the hangar its own way while it runs, and gives the pilot's back after.
   const hallSet = filmSet({ doorOpen, aircraftLights: lightsOn }, touring);
+  // The tour is filmed in the hall: it takes the aircraft back in while it runs.
+  const onRamp = rampWanted && Boolean(hangar) && !touring;
   const loading = (
     <div className="absolute inset-0 flex items-center justify-center">
       <Spinner className="text-primary size-6" />
@@ -751,7 +757,8 @@ export function Aircraft3DPreview({
               hangar={hangar}
               chosenLens={lens}
               apron={apron}
-              doorOpen={hallSet.doorOpen}
+              doorOpen={hallSet.doorOpen || onRamp}
+              onRamp={onRamp}
               hangarLit={hangarLit}
               highDetail={highDetail}
               floorReflection={floorReflection}
@@ -794,6 +801,22 @@ export function Aircraft3DPreview({
       {chrome && (
         <div className={cn(TOOLBAR_CLASS, 'absolute bottom-3 left-3')}>
           {hangar && (
+            <PreviewToolButton
+              label={onRamp ? t('launcher.preview.toHangar') : t('launcher.preview.toRamp')}
+              onClick={() => {
+                if (walking) setWalking(false);
+                setRampWanted(!rampWanted);
+              }}
+              active={onRamp}
+            >
+              {onRamp ? (
+                <Warehouse className="h-3.5 w-3.5" />
+              ) : (
+                <PlaneTakeoff className="h-3.5 w-3.5" />
+              )}
+            </PreviewToolButton>
+          )}
+          {hangar && !onRamp && (
             <PreviewToolButton
               label={doorOpen ? t('launcher.preview.closeDoor') : t('launcher.preview.openDoor')}
               onClick={toggleDoor}
@@ -983,11 +1006,13 @@ export function Aircraft3DPreview({
                 </PreviewToolButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {VIEW_BUTTONS.filter((preset) => preset !== 'outside' || hangar).map((preset) => (
-                  <DropdownMenuItem key={preset} onSelect={() => lookFrom(preset)}>
-                    {t(`launcher.preview.views.${preset}`)}
-                  </DropdownMenuItem>
-                ))}
+                {VIEW_BUTTONS.filter((preset) => preset !== 'outside' || (hangar && !onRamp)).map(
+                  (preset) => (
+                    <DropdownMenuItem key={preset} onSelect={() => lookFrom(preset)}>
+                      {t(`launcher.preview.views.${preset}`)}
+                    </DropdownMenuItem>
+                  )
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => lookFrom(opening)}>
                   <RotateCcw className="h-4 w-4" />
@@ -997,13 +1022,15 @@ export function Aircraft3DPreview({
             </DropdownMenu>
           )}
           <Separator orientation="vertical" className="mx-0.5 h-4" />
-          <PreviewToolButton
-            label={walking ? t('launcher.preview.walkStop') : t('launcher.preview.walk')}
-            active={walking}
-            onClick={toggleWalking}
-          >
-            <Footprints className="h-3.5 w-3.5" />
-          </PreviewToolButton>
+          {!onRamp && (
+            <PreviewToolButton
+              label={walking ? t('launcher.preview.walkStop') : t('launcher.preview.walk')}
+              active={walking}
+              onClick={toggleWalking}
+            >
+              <Footprints className="h-3.5 w-3.5" />
+            </PreviewToolButton>
+          )}
           {model?.pilotEye && (
             <PreviewToolButton
               label={seated ? t('launcher.preview.seatStop') : t('launcher.preview.seat')}

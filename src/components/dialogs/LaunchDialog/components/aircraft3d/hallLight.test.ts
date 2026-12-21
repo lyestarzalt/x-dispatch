@@ -25,6 +25,16 @@ describe('probeGrid', () => {
   });
 });
 
+describe('probeGrid over the ramp', () => {
+  it('stands in a box set forward of the hall, with more probes along its length', () => {
+    const grid = probeGrid({ width: 30, height: 12, depth: 120, middleZ: -40 }, 12);
+    expect(grid.count[2]).toBe(12);
+    expect(grid.first[2]).toBeCloseTo(-98.5, 6);
+    const last = grid.first[2] + (grid.count[2] - 1) * grid.step[2];
+    expect(last).toBeCloseTo(18.5, 6);
+  });
+});
+
 describe('probeTexel', () => {
   it('keeps each direction in its own tile, and each level of z in its own row of tiles', () => {
     const count: [number, number, number] = [4, 2, 6];

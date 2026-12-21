@@ -1,5 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { parsePaintedLine, parsePavement } from './loadApronScenery';
+import type { AircraftModelPart } from '@/types/aircraftModel';
+import { anchorParts, parsePaintedLine, parsePavement } from './loadApronScenery';
+
+describe('anchorParts', () => {
+  it("marks every corner of an object's parts with its middle and reach", () => {
+    const part = (positions: number[]) =>
+      ({ positions: new Float32Array(positions) }) as AircraftModelPart;
+    // A tug from x 10 to 14 and z -40 to -37, in two meshes.
+    const body = part([10, 0, -40, 14, 1, -40, 14, 2, -37]);
+    const bar = part([12, 0, -39]);
+    anchorParts([body, bar]);
+    const reach = Math.hypot(4, 3) / 2;
+    expect([...(body.anchors ?? [])]).toEqual([
+      12,
+      -38.5,
+      reach,
+      12,
+      -38.5,
+      reach,
+      12,
+      -38.5,
+      reach,
+    ]);
+    expect([...(bar.anchors ?? [])]).toEqual([12, -38.5, reach]);
+  });
+});
 
 describe('parsePavement', () => {
   it("reads the texture and the tile's size from X-Plane's concrete_1a.pol", () => {

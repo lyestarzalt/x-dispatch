@@ -1813,6 +1813,8 @@
       "closeDoor": "Fermer la porte du hangar",
       "lampsOn": "Allumer le hangar",
       "lampsOff": "Éteindre le hangar",
+      "toRamp": "Garer sur le tarmac",
+      "toHangar": "Retour au hangar",
       "savePicture": "Enregistrer une image",
       "pictureQuick": "Image rapide",
       "pictureTraced": "Image en lancer de rayons",

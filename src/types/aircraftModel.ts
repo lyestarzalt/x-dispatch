@@ -55,6 +55,12 @@ export interface AircraftModelPart {
    * of corner numbers. They come after every corner that stays put.
    */
   ranges?: { part: number; start: number; end: number }[];
+  /**
+   * Scenery only: for each corner, the object it belongs to as that object's middle on the
+   * ground (x, z) and how far it reaches from there, three numbers a corner, so a whole
+   * object can be set aside together.
+   */
+  anchors?: Float32Array;
 }
 
 /**
