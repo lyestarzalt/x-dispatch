@@ -7,6 +7,9 @@ import {
   type TourStage,
   actAt,
   actLength,
+  filmSet,
+  inStepWithLine,
+  shotStart,
   tourActs,
 } from './cinematicTour';
 
@@ -48,7 +51,7 @@ const open: ClearView = () => true;
 const MOMENTS = Array.from({ length: 11 }, (_, i) => i / 10);
 
 function studioShots(stage: TourStage, clear = open) {
-  return tourActs(stage, clear).find((act) => act.look === 'studio')?.shots ?? [];
+  return (tourActs(stage, clear)[0]?.shots ?? []).filter((shot) => shot.id !== 'finale');
 }
 
 type Triple = [number, number, number];
@@ -71,6 +74,43 @@ function inFrame(frame: ShotFrame, aspect: number): [number, number] {
   const tanAcross = Math.tan((frame.lens * Math.PI) / 360) * aspect;
   return [dot(seen, right) / depth / tanAcross, dot(seen, up) / depth / (tanAcross / FILM_ASPECT)];
 }
+
+describe('inStepWithLine', () => {
+  it('moves the picture on to where the voice is when the frames fall behind', () => {
+    // A shot from 7 s to 15 s, its line 4 s in, the picture only 2 s in: the picture catches up.
+    expect(inStepWithLine(9, 7, 4, 15)).toBe(11);
+  });
+
+  it('never winds the picture back, and runs on its own clock with no line', () => {
+    expect(inStepWithLine(12, 7, 4, 15)).toBe(12);
+    expect(inStepWithLine(9, 7, null, 15)).toBe(9);
+  });
+
+  it('stops at the end of the shot after a long stall, so the next shot plays in full', () => {
+    expect(inStepWithLine(9, 7, 14, 15)).toBe(15);
+  });
+});
+
+describe('shotStart', () => {
+  it('starts each shot where the ones before it end', () => {
+    const shot = (durationS: number) => ({ id: 'x', durationS, at: () => ({}) as ShotFrame });
+    const act = { look: 'studio' as const, shots: [shot(7), shot(5), shot(9)] };
+    expect(shotStart(act, 0)).toBe(0);
+    expect(shotStart(act, 2)).toBe(12);
+  });
+});
+
+describe('filmSet', () => {
+  const shut = { doorOpen: false, aircraftLights: true };
+
+  it('opens the door and darkens the aircraft for the film, whatever the pilot set', () => {
+    expect(filmSet(shut, true)).toEqual({ doorOpen: true, aircraftLights: false });
+  });
+
+  it("gives the pilot's own set back once the film is over", () => {
+    expect(filmSet(shut, false)).toEqual(shut);
+  });
+});
 
 describe('tourActs', () => {
   it('films the parts in a studio act, the cockpit and the gear only where they are known', () => {
@@ -140,15 +180,18 @@ describe('tourActs', () => {
   });
 
   it('drops a shot that fits nowhere and still ends on the orbit', () => {
-    expect(tourActs(C172, () => false).map((act) => act.look)).toEqual(['own']);
+    const acts = tourActs(C172, () => false);
+    expect(acts.map((act) => act.shots.map((shot) => shot.id))).toEqual([['finale']]);
   });
 
-  it('brings the film lamps up out of the dark and has them out by the hand-back', () => {
+  it('films the closing orbit in the same light, with no change of light to wait for', () => {
     const acts = tourActs(C172, open);
+    expect(acts).toHaveLength(1);
+    expect(acts[0]!.shots.at(-1)!.id).toBe('finale');
     const [opening] = acts[0]!.shots;
     expect(opening!.at(0).rig).toBe(0);
     expect(opening!.at(1).rig).toBe(1);
-    expect(acts.at(-1)!.shots.at(-1)!.at(1).rig).toBe(0);
+    expect(acts[0]!.shots.at(-1)!.at(1).rig).toBe(1);
   });
 
   it('ends exactly where the pilot takes the camera back', () => {

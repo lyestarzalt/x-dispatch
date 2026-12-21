@@ -10,6 +10,7 @@ import {
 import {
   Group,
   Spherical,
+  type Texture,
   PerspectiveCamera as ThreePerspectiveCamera,
   Vector2,
   Vector3,
@@ -60,6 +61,8 @@ import {
   type TourLook,
   type TourPoint,
   actAt,
+  inStepWithLine,
+  shotStart,
   tourActs,
 } from './cinematicTour';
 import { createDepthRange } from './depthRange';
@@ -94,6 +97,7 @@ import { clearViewPast, findTourSubjects } from './tourSubjects';
 import { type TourVoice, hushVoice, lineLengths } from './tourVoice';
 import { TRACE_LONG_SIDE_PX, type TraceChoice, type TraceProgress } from './traceSupport';
 import { tracePicture } from './tracedPicture';
+import { sceneTextures, sendSome } from './warmUp';
 import { WhiteBalanceEffect } from './whiteBalance';
 
 /** The camera starts where a person standing on the hangar floor would see the aircraft from. */
@@ -120,6 +124,10 @@ const TOUR_STEP_LIMIT_S: Seconds = 0.1;
  */
 const SETTING_LEAST_S: Seconds = 0.3;
 const SETTING_MOST_S: Seconds = 3;
+/** The longest the warm-up before a film may take (see `warming`). */
+const WARM_MOST_S: Seconds = 15;
+/** How long a frame of the warm-up may spend sending textures. */
+const WARM_SLICE_MS: Milliseconds = 30;
 /** Outside, the camera keeps to the apron in front of the door: this far either side of head-on. */
 const OUTSIDE_SWING: Radians = 0.5;
 /** Outside, the camera may step back this much farther than where the view opens. */
@@ -903,7 +911,7 @@ function Scene({
     acts: TourAct[] | null;
     /** The act being set or filmed; `acts.length` while going back to the pilot's view. */
     act: number;
-    phase: 'darkening' | 'setting' | 'rolling' | 'returning';
+    phase: 'darkening' | 'warming' | 'setting' | 'rolling' | 'returning';
     /** How long the tour has been in this phase, and how many frames. */
     inPhaseS: Seconds;
     frames: number;
@@ -915,9 +923,25 @@ function Scene({
     key: Lux;
     /** A shot has moved parts away from the pilot's controls. */
     posed: boolean;
-    /** The shot whose line is playing. */
+    /** The shot whose line is playing, and where in the act that shot begins and ends. */
     speaking: string | null;
+    lineFromS: Seconds;
+    lineToS: Seconds;
+    /** When, on the wall clock, that line began; null for a shot with no line. */
+    lineStartedMs: number | null;
+    /** The warm-up in the dark (see `warming`): the textures to send and how many have gone. */
+    textures: Texture[] | null;
+    sent: number;
+    compiled: 'no' | 'going' | 'done';
+    /** The shot whose opening frame is drawn next, unseen, before the film rolls. */
+    rehearsed: number;
   } | null>(null);
+  // The cockpit and cabin asked for but not yet built: the film waits for them in the dark, so
+  // they never join the scene in the middle of a shot.
+  const insideDue = useRef(false);
+  useEffect(() => {
+    insideDue.current = Boolean(interior) && inside === null;
+  }, [interior, inside]);
   const rig = useMemo(() => createStudioRig(), []);
   useEffect(() => () => rig.dispose(), [rig]);
   // The rig joins the scene with the first tour and stays, dark, so its shaders are built once.
@@ -962,6 +986,13 @@ function Scene({
       key: 0,
       posed: false,
       speaking: null,
+      lineFromS: 0,
+      lineToS: 0,
+      lineStartedMs: null,
+      textures: null,
+      sent: 0,
+      compiled: 'no',
+      rehearsed: 0,
     };
     const { controls } = getState();
     if (controls && 'enabled' in controls) controls.enabled = false;
@@ -1082,8 +1113,60 @@ function Scene({
           tour?.script ? scriptPlans(tour.script, offset, spokenFor) : undefined,
           finaleLine === undefined ? undefined : finaleLine + VOICE_AIR_S
         );
+        enter('warming');
+        return;
       }
       setAct();
+      return;
+    }
+
+    // Everything the film will show made ready while the picture is black, so no shot stops on
+    // it: the cockpit and cabin built, every texture on the graphics card, every surface's shader
+    // compiled, and each shot's opening frame drawn once unseen. Given up on after a while: a
+    // film that stutters is better than one that never starts.
+    if (run.phase === 'warming') {
+      darken(1);
+      const done = () => {
+        run.textures = null;
+        setAct();
+      };
+      if (run.inPhaseS >= WARM_MOST_S) {
+        done();
+        return;
+      }
+      if (insideDue.current) return;
+      run.textures ??= sceneTextures(state.scene);
+      if (run.sent < run.textures.length) {
+        run.sent = sendSome(
+          run.textures,
+          run.sent,
+          (texture) => state.gl.initTexture(texture),
+          WARM_SLICE_MS
+        );
+        return;
+      }
+      if (run.compiled === 'no') {
+        run.compiled = 'going';
+        void state.gl
+          .compileAsync(state.scene, eye)
+          .catch(() => undefined)
+          .finally(() => {
+            run.compiled = 'done';
+            invalidate();
+          });
+        return;
+      }
+      if (run.compiled === 'going') return;
+      const shots = run.acts?.flatMap((act) => act.shots) ?? [];
+      const shot = shots[run.rehearsed];
+      if (shot) {
+        const opening = shot.at(0);
+        frameAt(opening.position, opening.look, opening.lens);
+        light(opening.subject, opening.subjectSize, 1);
+        run.rehearsed += 1;
+        return;
+      }
+      done();
       return;
     }
 
@@ -1110,11 +1193,24 @@ function Scene({
 
     const act = acts?.[run.act];
     const last = run.act === (acts?.length ?? 0) - 1;
-    const moment = act ? actAt(act, run.inPhaseS, !last) : null;
+    // The voice sets the pace: from the moment a shot's line starts, its shot runs on the wall
+    // clock, so a frame the window takes seconds over (textures arriving, a slow graphics card)
+    // never holds the shot on after its line, whether the line is still playing or has ended.
+    if (act && run.lineStartedMs !== null) {
+      const sinceLineS = (performance.now() - run.lineStartedMs) / 1000;
+      run.inPhaseS = inStepWithLine(run.inPhaseS, run.lineFromS, sinceLineS, run.lineToS);
+    }
+    // The last act goes to black too: the pilot's view comes up out of it (see `returning`).
+    const moment = act ? actAt(act, run.inPhaseS, true) : null;
     if (!moment) {
       if (last) {
         handBack();
-        finish();
+        speak(null);
+        setTourLook(null);
+        exposureHold.current = false;
+        exposureBias.current = 1;
+        light([0, targetY, 0], reach, 0);
+        enter('returning');
       } else {
         run.act += 1;
         setAct();
@@ -1122,7 +1218,13 @@ function Scene({
       return;
     }
     const { frame } = moment;
-    speak(act?.shots[moment.shot]?.id ?? null);
+    const shotId = act?.shots[moment.shot]?.id ?? null;
+    if (act && shotId !== run.speaking) {
+      run.lineFromS = shotStart(act, moment.shot);
+      run.lineToS = run.lineFromS + (act.shots[moment.shot]?.durationS ?? 0);
+      run.lineStartedMs = shotId !== null && voice?.has(shotId) ? performance.now() : null;
+    }
+    speak(shotId);
     if (frame.parts || run.posed) pose(frame.parts);
     frameAt(frame.position, frame.look, frame.lens);
     light(frame.subject, frame.subjectSize, frame.rig);

@@ -74,7 +74,9 @@ describe('the A330 film', () => {
   const script = tourScriptFor(A330_PATH);
   if (!script) throw new Error('no A330 script');
   const plans = scriptPlans(script, A330_OFFSET);
-  const shots = tourActs(A330_HALL, open, plans).find((act) => act.look === 'studio')?.shots ?? [];
+  const shots = (tourActs(A330_HALL, open, plans)[0]?.shots ?? []).filter(
+    (shot) => shot.id !== 'finale'
+  );
 
   it('shoots every scripted shot, the engines among them, for over a minute in all', () => {
     expect(shots).toHaveLength(script.shots.length);
@@ -132,8 +134,11 @@ describe('narration', () => {
     expect(intake?.durationS).toBeCloseTo(10.6 + VOICE_AIR_S);
     expect(plans.find((plan) => plan.id === 'nose')?.durationS).toBe(7);
     const acts = tourActs(A330_HALL, open, plans, 12);
-    expect(acts[0]?.shots.map((shot) => shot.id)).toEqual(script.shots.map((shot) => shot.id));
-    expect(acts[1]?.shots[0]).toMatchObject({ id: 'finale', durationS: 12 });
+    expect(acts[0]?.shots.map((shot) => shot.id)).toEqual([
+      ...script.shots.map((shot) => shot.id),
+      'finale',
+    ]);
+    expect(acts[0]?.shots.at(-1)).toMatchObject({ id: 'finale', durationS: 12 });
   });
 
   it('voices every film, a line for each shot and the finale among the app files', () => {

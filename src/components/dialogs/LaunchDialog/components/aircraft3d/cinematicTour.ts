@@ -73,11 +73,10 @@ export interface Shot {
 }
 
 /**
- * How the hall is lit for an act, both under the dawn sky with the hall's lamps out and the floor
- * polished: `studio` adds the film's lamps on the aircraft and holds the exposure, `own` is the
- * dawn alone.
+ * How the hall is lit for an act: under the dawn sky with the hall's lamps out and the floor
+ * polished, the film's lamps on the aircraft and the exposure held.
  */
-export type TourLook = 'studio' | 'own';
+export type TourLook = 'studio';
 
 /**
  * The tour's sky: a quarter of an hour before sunrise, the sun a few degrees under the horizon
@@ -91,6 +90,22 @@ export const TOUR_SUN: SunPlace = { altitude: -3, bearing: 20 };
  * its shading and its shine instead of going flat white.
  */
 export const TOUR_EXPOSURE = 0.5;
+
+/** The hangar as the pilot set it, as far as the film takes it over. */
+export interface HallSet {
+  doorOpen: boolean;
+  /** The aircraft's own lights (beacon, strobes, navigation). */
+  aircraftLights: boolean;
+}
+
+/**
+ * The film's own set while a tour runs, whatever the pilot chose: the door open for the dawn to
+ * come in, and the aircraft dark, since a strobe flashing through a shot reads as a fault. The
+ * pilot's own set comes back when the tour ends.
+ */
+export function filmSet(own: HallSet, touring: boolean): HallSet {
+  return touring ? { doorOpen: true, aircraftLights: false } : own;
+}
 
 /** Shots filmed under one light. Between two acts the picture goes dark while the light changes. */
 export interface TourAct {
@@ -285,8 +300,9 @@ function comingUp(t: number): number {
  * one by one (the nose, the wing, the windscreen on a long lens, the gear, the side, the fin),
  * each framed on that part, with one lens and one move a shot, cut straight from one to the next.
  * An aircraft with a film of its own (see `tourScripts`) is shot from its `script` instead. The
- * second act is the pilot's own light: a slow orbit that ends on the view they take over from,
- * the film's lamps fading out as it goes.
+ * film ends on a slow orbit, in the same light, that comes to rest on the view the pilot takes
+ * over from. One light all through: a change of light meant a wait in the dark while the hall was
+ * metered again.
  */
 export function tourActs(
   stage: TourStage,
@@ -382,15 +398,12 @@ export function tourActs(
         lens,
         subject: whole.at,
         subjectSize: Math.max(whole.width, whole.height),
-        rig: 1 - smoothstep(t, 0, 0.85),
+        rig: 1,
         parts: null,
       };
     },
   };
-  return [
-    ...(studio.length > 0 ? [{ look: 'studio' as const, shots: studio }] : []),
-    { look: 'own', shots: [finale] },
-  ];
+  return [{ look: 'studio', shots: [...studio, finale] }];
 }
 
 /** Where an act is at: the frame, which shot it is in, and how dark its fades make it (0 to 1). */
@@ -402,6 +415,26 @@ export interface TourMoment {
 
 export function actLength(act: TourAct): Seconds {
   return act.shots.reduce((sum, shot) => sum + shot.durationS, 0);
+}
+
+/** How far into its act a shot begins. */
+export function shotStart(act: TourAct, shot: number): Seconds {
+  return act.shots.slice(0, shot).reduce((sum, each) => sum + each.durationS, 0);
+}
+
+/**
+ * The act's clock kept in step with the line spoken over the shot, `spokenS` after the line began
+ * on the wall clock: the line plays in real time, and slow or stalled frames must not leave the
+ * picture behind it, holding the shot on after the line has ended. Never wound back, and never
+ * past the shot's end `shotEndS`, so the next shot and its line always play from their start.
+ */
+export function inStepWithLine(
+  elapsedS: Seconds,
+  lineFromS: Seconds,
+  spokenS: Seconds | null,
+  shotEndS: Seconds
+): Seconds {
+  return spokenS === null ? elapsedS : Math.max(elapsedS, Math.min(lineFromS + spokenS, shotEndS));
 }
 
 /**

@@ -94,7 +94,7 @@ import {
   openingView,
   roomInHall,
 } from './cameraPresets';
-import { FILM_ASPECT } from './cinematicTour';
+import { FILM_ASPECT, filmSet } from './cinematicTour';
 import { entryTimeline } from './entryTiming';
 import {
   cloudCover,
@@ -679,6 +679,8 @@ export function Aircraft3DPreview({
   const busy = isPending || isPlaceholderData || shownModel !== model;
   // The cards and buttons, hidden while a tour runs.
   const chrome = !busy && !touring;
+  // The tour sets the hangar its own way while it runs, and gives the pilot's back after.
+  const hallSet = filmSet({ doorOpen, aircraftLights: lightsOn }, touring);
   const loading = (
     <div className="absolute inset-0 flex items-center justify-center">
       <Spinner className="text-primary size-6" />
@@ -701,12 +703,12 @@ export function Aircraft3DPreview({
               hangar={hangar}
               chosenLens={lens}
               apron={apron}
-              doorOpen={doorOpen}
+              doorOpen={hallSet.doorOpen}
               hangarLit={hangarLit}
               highDetail={highDetail}
               floorReflection={floorReflection}
               depthOfField={depthOfField}
-              lightsOn={lightsOn}
+              lightsOn={hallSet.aircraftLights}
               sun={sunAndMoon?.sun}
               moon={sunAndMoon?.moon}
               cloudCover={clouds}
