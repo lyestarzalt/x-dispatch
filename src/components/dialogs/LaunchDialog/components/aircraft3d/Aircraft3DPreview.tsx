@@ -148,6 +148,8 @@ interface Aircraft3DPreviewProps {
   fallback: ReactNode;
   /** Told when a tour starts and ends, so what lies over the view can make way for the film. */
   onTouring?: (touring: boolean) => void;
+  /** Opened from the picture's Tour button: the tour starts once the aircraft is drawn. */
+  tourOnOpen?: boolean;
 }
 
 /** The selected aircraft and livery in 3D, with its picture when there is nothing to draw. */
@@ -158,6 +160,7 @@ export function Aircraft3DPreview({
   aircraftName,
   fallback,
   onTouring,
+  tourOnOpen = false,
 }: Aircraft3DPreviewProps) {
   const { t } = useTranslation();
   // High detail also asks for the aircraft's textures at their full size.
@@ -337,6 +340,7 @@ export function Aircraft3DPreview({
   // Kept out of `onReady`, whose identity the view builds the aircraft by.
   const openedFor = useRef<string | null>(null);
   const goToOpening = useRef(() => {});
+  const tourWhenReady = useRef(() => {});
   useEffect(() => {
     goToOpening.current = () => {
       if (openedFor.current === acfPath) return;
@@ -348,6 +352,7 @@ export function Aircraft3DPreview({
     visit.current.loadMs ??= performance.now() - visitOpenedAt;
     setShownModel(model ?? null);
     goToOpening.current();
+    tourWhenReady.current();
   }, [model, visitOpenedAt]);
 
   // The view as a PNG of the size chosen, handed to the system's save dialog.
@@ -412,6 +417,15 @@ export function Aircraft3DPreview({
       if (voiceAsked.current === asked) setTourVoice(voice);
     });
   };
+  // Asked for from the picture: the first time the aircraft is ready, and only then.
+  const tourPending = useRef(tourOnOpen);
+  useEffect(() => {
+    tourWhenReady.current = () => {
+      if (!tourPending.current) return;
+      tourPending.current = false;
+      startTour();
+    };
+  });
   const stopTour = useCallback(() => {
     // Not begun yet: nothing to hand back.
     if (tourAsked) {

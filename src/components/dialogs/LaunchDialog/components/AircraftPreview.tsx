@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   ArrowRight,
+  AudioLines,
   Box,
+  Clapperboard,
   Folder,
   Fuel,
   Image as ImageIcon,
@@ -15,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Slider } from '@/components/ui/slider';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { aircraftStudio, aircraftVersionLabel } from '@/lib/utils/aircraftStudio';
 import { formatWeight } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/helpers';
@@ -23,6 +26,7 @@ import { useLaunchStore } from '@/stores/launchStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { Livery } from '@/types/aircraft';
 import { Aircraft3DPreview } from './aircraft3d/Aircraft3DPreview';
+import { tourScriptFor } from './aircraft3d/tourScripts';
 import { usePreview3DPreload } from './aircraft3d/usePreview3DPreload';
 import {
   LIVERY_GAP,
@@ -127,6 +131,9 @@ export function AircraftPreview() {
   const show3d = useLaunchStore((s) => s.preview3d);
   // While the 3D view films a tour, its own controls are the only ones over it.
   const [touring3d, setTouring3d] = useState(false);
+  // The 3D view opened by the picture's Tour button, which starts the film as soon as it can.
+  const [tourOnOpen, setTourOnOpen] = useState(false);
+  const narrated = Boolean(selectedAircraft && tourScriptFor(selectedAircraft.path)?.voice);
   const setShow3d = useLaunchStore((s) => s.setPreview3d);
   const seen3d = useLaunchStore((s) => s.preview3dSeen);
   // The model is read from the X-Plane folder on this computer, so a remote browser has no 3D view.
@@ -278,6 +285,7 @@ export function AircraftPreview() {
                 aircraftCode={selectedAircraft.icao}
                 aircraftName={selectedAircraft.name}
                 onTouring={setTouring3d}
+                tourOnOpen={tourOnOpen}
                 fallback={
                   <LiveryPreview
                     livery={currentLivery}
@@ -305,7 +313,10 @@ export function AircraftPreview() {
               <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-col items-center gap-1.5">
                 <Button
                   className="pointer-events-auto max-w-full min-w-0"
-                  onClick={() => setShow3d(true)}
+                  onClick={() => {
+                    setTourOnOpen(false);
+                    setShow3d(true);
+                  }}
                 >
                   <Box className="h-4 w-4" />
                   <span className="truncate">{t('launcher.preview.viewIn3d')}</span>
@@ -317,6 +328,30 @@ export function AircraftPreview() {
                 )}
               </div>
             ))}
+
+          {/* The film straight from the picture: the 3D view opens and the tour starts. */}
+          {canShow3d && !show3d && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="bg-popover/80 absolute top-3 right-3 max-w-[40%] min-w-0 backdrop-blur-sm"
+                  onClick={() => {
+                    setTourOnOpen(true);
+                    setShow3d(true);
+                  }}
+                >
+                  <Clapperboard className="h-3.5 w-3.5" />
+                  <span className="truncate">{t('launcher.preview.tour.start')}</span>
+                  {narrated && <AudioLines className="text-primary h-3 w-3" aria-hidden />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {narrated ? t('launcher.preview.tour.narrated') : t('launcher.preview.tour.silent')}
+              </TooltipContent>
+            </Tooltip>
+          )}
 
           {/* Previous/Next Buttons */}
           {selectedAircraft.liveries.length > 1 && !touring3d && (
