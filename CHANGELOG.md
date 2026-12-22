@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **The app no longer closes when you pick a large add-on aircraft.** Its 3D model now reaches the preview in pieces instead of all at once, which ran Windows out of memory on add-ons with big textures.
+- **The 3D preview no longer stutters while the map animates behind it.** Weather, approach lights and the followed aircraft now pause while the launcher, add-on manager, logbook or SimBrief window covers the map.
 
 ## [2.29.0] - 2026-12-21
 

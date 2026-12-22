@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import { type GroundWeather, groundWeatherFrom } from '@/lib/groundWeather/groundWeather';
 import { backingScale } from '@/lib/map/backingScale';
+import { isMapSeen, onMapSeenChange } from '@/lib/map/mapSeen';
 import { useVatsimMetarQuery } from '@/queries/useVatsimMetarQuery';
 import { useAppStore } from '@/stores/appStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -284,7 +285,7 @@ export function useGroundWeather(mapRef: MapRef): void {
       ripples.length = 0;
     };
 
-    const inView = () => map.getZoom() >= MIN_ZOOM && !document.hidden;
+    const inView = () => map.getZoom() >= MIN_ZOOM && isMapSeen();
 
     // Wind blows *from* windFromDeg; on screen the streaks travel the other way,
     // corrected for the map bearing so they stay true to the ground.
@@ -473,7 +474,7 @@ export function useGroundWeather(mapRef: MapRef): void {
     map.on('movestart', onMoveStart);
     map.on('moveend', onMoveEnd);
     map.on('resize', seed);
-    document.addEventListener('visibilitychange', start);
+    const stopWatchingSeen = onMapSeenChange(start);
 
     return () => {
       cancelled = true;
@@ -481,7 +482,7 @@ export function useGroundWeather(mapRef: MapRef): void {
       map.off('movestart', onMoveStart);
       map.off('moveend', onMoveEnd);
       map.off('resize', seed);
-      document.removeEventListener('visibilitychange', start);
+      stopWatchingSeen();
       clearAll();
     };
   }, [mapRef, enabled, icao, windFromDeg, windKt, precip, fog]);

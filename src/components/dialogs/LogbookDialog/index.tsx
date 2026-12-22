@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogPanel, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useCoverMap } from '@/hooks/useMapCover';
 import type { FlightEditInput } from '@/lib/flightRecorder/flightEdit';
 import { cn } from '@/lib/utils/helpers';
 import { toastError } from '@/lib/utils/toastError';
@@ -47,6 +48,7 @@ export default function LogbookDialog() {
   const { t } = useTranslation();
   const open = useAppStore((s) => s.logbook.open);
   useTrackFeatureOpened('logbook', open);
+  useCoverMap(open);
   const tab = useAppStore((s) => s.logbook.tab);
   const flightId = useAppStore((s) => s.logbook.flightId);
   const setLogbookTab = useAppStore((s) => s.setLogbookTab);

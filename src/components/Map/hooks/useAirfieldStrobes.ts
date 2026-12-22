@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import { ZOOM_BEHAVIORS } from '@/config/mapStyles/zoomBehaviors';
 import { airfieldLightFactor } from '@/lib/airportLights/lightFactor';
+import { isMapSeen, onMapSeenChange } from '@/lib/map/mapSeen';
 import { useAppStore } from '@/stores/appStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useSolarStore } from '@/stores/solarStore';
@@ -128,6 +129,7 @@ export function useAirfieldStrobes(mapRef: MapRef): void {
     };
 
     const visible = () =>
+      isMapSeen() &&
       factor > 0.05 &&
       strobesRef.current.some((s) =>
         s.kind === 'beacon' ? map.getZoom() >= BEACON_MIN_ZOOM : map.getZoom() >= FIXTURE_MIN_ZOOM
@@ -219,6 +221,7 @@ export function useAirfieldStrobes(mapRef: MapRef): void {
         start();
       }
     });
+    const stopWatchingSeen = onMapSeenChange(start);
 
     return () => {
       cancelled = true;
@@ -226,6 +229,7 @@ export function useAirfieldStrobes(mapRef: MapRef): void {
       map.off('moveend', refresh);
       map.off('idle', refresh);
       unsubscribe();
+      stopWatchingSeen();
       clear();
     };
   }, [mapRef, airport, mode]);
