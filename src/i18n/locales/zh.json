@@ -1813,6 +1813,8 @@
       "closeDoor": "关闭机库门",
       "lampsOn": "打开机库照明",
       "lampsOff": "关闭机库照明",
+      "toRamp": "停到机坪",
+      "toHangar": "回到机库",
       "savePicture": "保存图片",
       "pictureQuick": "快速图片",
       "pictureTraced": "光线追踪图片",

@@ -8,6 +8,14 @@ export interface AircraftModelTexture {
   data: Uint8Array;
 }
 
+/**
+ * Another livery's textures, to lay over a model read with the first: each texture either livery
+ * paints, read as the new one has it. `reload` when the model must be read again instead, because
+ * a livery brings objects of its own (the Super Cub's Redbull adds a camera).
+ */
+export type LiveryPaint =
+  { reload: true } | { reload: false; textures: Record<string, AircraftModelTexture> };
+
 /** One draw of the aircraft: triangles that share a material. Positions in metres, aircraft space. */
 export interface AircraftModelPart {
   positions: Float32Array;
@@ -47,6 +55,12 @@ export interface AircraftModelPart {
    * of corner numbers. They come after every corner that stays put.
    */
   ranges?: { part: number; start: number; end: number }[];
+  /**
+   * Scenery only: for each corner, the object it belongs to as that object's middle on the
+   * ground (x, z) and how far it reaches from there, three numbers a corner, so a whole
+   * object can be set aside together.
+   */
+  anchors?: Float32Array;
 }
 
 /**
@@ -104,6 +118,11 @@ export interface AircraftModel {
   pilotEye?: [Meters, Meters, Meters];
   /** The nose-up attitude the model is pitched to, as the aircraft rests on its gear. */
   restPitch?: Degrees;
+  /**
+   * Texture keys its objects name that no file answered when it was read: another livery that
+   * has one of them cannot be laid over it (see `paintFits`).
+   */
+  missingTextures?: string[];
   /** How long the main process took to read it, for the developer panel's timings. */
   readMs?: Milliseconds;
   parts: AircraftModelPart[];

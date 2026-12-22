@@ -31,6 +31,8 @@ import { ANALYTICS_SHORTCUTS, type AnalyticsConsentState } from './lib/analytics
 import { initMainAnalytics, setAnalyticsUpdateContext } from './lib/analytics/mainAnalytics';
 import { recordWindowShown, withStartupTiming } from './lib/analytics/startupTiming';
 import { initAssistantAccess, stopAssistantAccess } from './lib/assistant';
+import { createAssetStore } from './lib/bridge/assetStore';
+import { detachLarge } from './lib/bridge/largeReply';
 import { getCliFlags, parseAndApply, printHelpAndExit, printVersionAndExit } from './lib/cli';
 import { registerCompanionAppsIPC } from './lib/companionApps/ipc';
 import { getDbPath, getSqlite, initDb, isDbReady, recoverFromCorruption } from './lib/db';
@@ -58,6 +60,7 @@ import {
   parseFlightStripWindowOptions,
   parseGripRects,
 } from './lib/flightStrip/windowOptions';
+import { routeWithFallback } from './lib/flightplan/builder/autoRouteFallback';
 import { autoRouteInWorker, stopAutoRouteWorker } from './lib/flightplan/builder/autoRouteWorker';
 import { NAT_TRACK_RE } from './lib/flightplan/builder/routeTokens';
 import type {
@@ -261,6 +264,11 @@ if (process.env.E2E_USER_DATA_DIR) {
 const isPrimaryInstance = app.requestSingleInstanceLock();
 if (isPrimaryInstance) startSessionLog(process.argv);
 else app.quit();
+
+// The large arrays of 3D model replies, until the window takes them back (see `detachLarge`).
+const replyAssets = createAssetStore();
+/** A reply that may carry hundreds of megabytes, with its large arrays left for the window to take. */
+const sendLarge = <T>(reply: T): T => detachLarge(reply, (bytes) => replyAssets.keep(bytes));
 
 // Velopack runs the app for its install, update and uninstall hooks and ends those runs
 // itself; it also applies an update downloaded in the previous session before boot.
@@ -2690,20 +2698,20 @@ function registerIpcHandlers() {
       };
       const startedAt = Date.now();
       const logTrace = (message: string) => logger.main.debug(`Auto route pass ${message}`);
-      let result: import('./lib/flightplan/builder/types').AutoRouteResult | null;
-      let where = 'worker';
-      try {
-        // Off the main thread, so a long search never freezes the window or other IPC calls.
-        const routed = await autoRouteInWorker(getDbPath(), input, tracksForRouting(input.track));
-        routed.trace.forEach(logTrace);
-        result = routed.result;
-      } catch (err) {
-        logger.main.warn(
-          `Auto route worker failed after ${Date.now() - startedAt}ms, routing in-process: ${errorMessage(err)}`
-        );
-        where = 'in-process';
-        result = autoRoute({ ...input, trace: logTrace });
-      }
+      // Off the main thread, so a long search never freezes the window or other IPC calls.
+      const { result, where } = await routeWithFallback(
+        async () => {
+          const routed = await autoRouteInWorker(getDbPath(), input, tracksForRouting(input.track));
+          routed.trace.forEach(logTrace);
+          return routed.result;
+        },
+        () => autoRoute({ ...input, trace: logTrace }),
+        isDbReady,
+        (err) =>
+          logger.main.warn(
+            `Auto route worker failed after ${Date.now() - startedAt}ms: ${errorMessage(err)}`
+          )
+      );
       logger.main.info(
         `Auto route ${departure.icao}-${arrival.icao}: ${result ? 'found' : 'none'} in ${Date.now() - startedAt}ms (${where})`
       );
@@ -3180,6 +3188,11 @@ function registerIpcHandlers() {
     }
   });
 
+  /** A piece of an array a 3D model reply left behind (see `sendLarge`). */
+  handle('launcher:takeReplyChunk', (_, id: unknown, start: unknown, length: unknown) =>
+    replyAssets.take(id, start, length)
+  );
+
   handle(
     'launcher:getAircraftModel',
     async (_, acfPath: unknown, liveryName: unknown, fullTextures: unknown, interior: unknown) => {
@@ -3210,9 +3223,65 @@ function registerIpcHandlers() {
         );
         await logUnreadObjectDirectives();
         if (model) model.readMs = Date.now() - startedAt;
-        return model;
+        return sendLarge(model);
       } catch (error) {
         logger.launcher.warn(`3D preview of ${path.basename(acfPath)} failed:`, error);
+        return null;
+      }
+    }
+  );
+
+  /** Another livery's textures for a 3D preview already showing the aircraft (see `LiveryPaint`). */
+  handle(
+    'launcher:getLiveryPaint',
+    async (
+      _,
+      acfPath: unknown,
+      fromLivery: unknown,
+      toLivery: unknown,
+      fullTextures: unknown,
+      stems: unknown
+    ) => {
+      if (
+        typeof acfPath !== 'string' ||
+        typeof fromLivery !== 'string' ||
+        typeof toLivery !== 'string' ||
+        !Array.isArray(stems) ||
+        stems.length > 4096 ||
+        !stems.every((stem) => typeof stem === 'string')
+      ) {
+        return null;
+      }
+      const xplanePath = dataManager.getXPlanePath();
+      if (!xplanePath) return null;
+      const aircraftRoot = path.resolve(xplanePath, 'Aircraft');
+      const acfFile = path.resolve(xplanePath, acfPath);
+      if (!acfFile.startsWith(aircraftRoot + path.sep)) {
+        logger.security.warn(`Blocked unauthorized file access attempt: ${acfFile}`);
+        return null;
+      }
+      const startedAt = Date.now();
+      try {
+        const { loadLiveryPaint } = await import('./lib/aircraftModel/loadAircraftModel');
+        const { FULL_TEXTURE_PX, PREVIEW_TEXTURE_PX } =
+          await import('./lib/aircraftModel/modelFiles');
+        const paint = await loadLiveryPaint(
+          acfFile,
+          fromLivery,
+          toLivery,
+          stems as string[],
+          aircraftRoot,
+          fullTextures === true ? FULL_TEXTURE_PX : PREVIEW_TEXTURE_PX
+        );
+        logger.launcher.info(
+          `3D preview livery ${toLivery} of ${path.basename(acfPath)}: ${paint?.reload ? 'reads the model again' : `${Object.keys(paint?.textures ?? {}).length} textures`} in ${Date.now() - startedAt} ms`
+        );
+        return sendLarge(paint);
+      } catch (error) {
+        logger.launcher.warn(
+          `3D preview livery ${toLivery} of ${path.basename(acfPath)} failed:`,
+          error
+        );
         return null;
       }
     }
@@ -3243,7 +3312,7 @@ function registerIpcHandlers() {
       );
       await logUnreadObjectDirectives();
       if (scene) scene.readMs = Date.now() - startedAt;
-      return scene;
+      return sendLarge(scene);
     } catch (error) {
       logger.launcher.warn('3D preview hangar failed:', error);
       return null;
@@ -3270,9 +3339,34 @@ function registerIpcHandlers() {
       );
       await logUnreadObjectDirectives();
       if (scenery) scenery.readMs = Date.now() - startedAt;
-      return scenery;
+      return sendLarge(scenery);
     } catch (error) {
       logger.launcher.warn('3D preview apron failed:', error);
+      return null;
+    }
+  });
+
+  handle('launcher:getRampEquipment', async (_, placements: unknown) => {
+    const xplanePath = dataManager.getXPlanePath();
+    if (!xplanePath) return null;
+    const { isRampPlacementList } = await import('./lib/aircraftModel/rampEquipment');
+    if (!isRampPlacementList(placements)) return null;
+    const startedAt = Date.now();
+    try {
+      const { loadRampEquipment, DEFAULT_SCENERY_DIR } =
+        await import('./lib/aircraftModel/loadApronScenery');
+      const { readLightTable } = await import('./lib/aircraftModel/modelFiles');
+      const equipment = await loadRampEquipment(
+        path.resolve(xplanePath, DEFAULT_SCENERY_DIR),
+        placements,
+        await readLightTable(xplanePath)
+      );
+      logger.launcher.info(
+        `3D preview ramp equipment: ${placements.length} pieces, ${equipment ? `${Math.round(equipment.triangleCount)} triangles` : 'none found'} in ${Date.now() - startedAt} ms`
+      );
+      return sendLarge(equipment);
+    } catch (error) {
+      logger.launcher.warn('3D preview ramp equipment failed:', error);
       return null;
     }
   });

@@ -90,5 +90,23 @@ export function resolveEntryTarget(
   // Windows cannot create the file, and the add-on cannot have used it there.
   if (process.platform === 'win32' && relative.split('/').some(isWindowsReservedName)) return null;
 
-  return sanitizePath(relative);
+  // Unsafe paths are refused as written, before any character is replaced.
+  const safe = sanitizePath(relative);
+  return safe !== null && process.platform === 'win32' ? windowsSafePath(safe) : safe;
+}
+
+/** Characters Windows refuses in a file or folder name: `< > : " | ? *` and control characters. */
+// eslint-disable-next-line no-control-regex
+const WINDOWS_REFUSED = /[<>:"|?*\u0000-\u001f]/g;
+
+/**
+ * The path with every character Windows refuses replaced by `_`, so an archive made on
+ * a Mac (a livery folder "03-Qantas < 2016") still installs. X-Plane finds liveries and
+ * scenery by folder, and no file inside can refer to a name Windows cannot hold.
+ */
+function windowsSafePath(relative: string): string {
+  return relative
+    .split('/')
+    .map((segment) => segment.replace(WINDOWS_REFUSED, '_'))
+    .join('/');
 }

@@ -39,11 +39,23 @@ const FACES = 6;
  */
 const ROUNDS = 3;
 
-/** How many probes stand along a side of this length. */
-export function probesAlong(length: Meters): number {
+/** How many probes stand along a side of this length, at most `most`. */
+export function probesAlong(length: Meters, most = MOST_A_SIDE): number {
   const between = length - 2 * OFF_THE_WALLS;
   if (!(between > 0)) return FEWEST_A_SIDE;
-  return Math.min(MOST_A_SIDE, Math.max(FEWEST_A_SIDE, Math.round(between / PROBE_SPACING) + 1));
+  return Math.min(most, Math.max(FEWEST_A_SIDE, Math.round(between / PROBE_SPACING) + 1));
+}
+
+/**
+ * The box the probes stand in: the hall, centred on the origin with its floor at y = 0, or the
+ * hall and the ramp in front of its door together, with its middle moved along z.
+ */
+export interface LightBox {
+  width: Meters;
+  height: Meters;
+  depth: Meters;
+  /** Where the box's middle stands along z; 0 when left out. */
+  middleZ?: Meters;
 }
 
 export interface ProbeGrid {
@@ -54,16 +66,16 @@ export interface ProbeGrid {
   step: [Meters, Meters, Meters];
 }
 
-/** The probes of a hall of this size, centred on the origin with its floor at y = 0. */
-export function probeGrid(hall: { width: Meters; height: Meters; depth: Meters }): ProbeGrid {
-  const along = (length: Meters, from: Meters): [number, Meters, Meters] => {
-    const count = probesAlong(length);
+/** The probes of a box, at most `mostAlongZ` along its length. */
+export function probeGrid(hall: LightBox, mostAlongZ = MOST_A_SIDE): ProbeGrid {
+  const along = (length: Meters, from: Meters, most = MOST_A_SIDE): [number, Meters, Meters] => {
+    const count = probesAlong(length, most);
     const between = Math.max(0, length - 2 * OFF_THE_WALLS);
     return [count, from + Math.min(OFF_THE_WALLS, length / 2), between / (count - 1)];
   };
   const x = along(hall.width, -hall.width / 2);
   const y = along(hall.height, 0);
-  const z = along(hall.depth, -hall.depth / 2);
+  const z = along(hall.depth, (hall.middleZ ?? 0) - hall.depth / 2, mostAlongZ);
   return {
     count: [x[0], y[0], z[0]],
     first: [x[1], y[1], z[1]],
@@ -264,8 +276,8 @@ export interface HallLight {
  * back off whatever they light. Each look at the hall is lit by the looks before it, which is
  * how light that has bounced more than once gets in.
  */
-export function createHallLight(hall: { width: Meters; height: Meters; depth: Meters }): HallLight {
-  const grid = probeGrid(hall);
+export function createHallLight(hall: LightBox, mostAlongZ = MOST_A_SIDE): HallLight {
+  const grid = probeGrid(hall, mostAlongZ);
   const [nx, ny, nz] = grid.count;
   const probes = nx * ny * nz;
   const kept = new WebGLRenderTarget(FACES * nx, ny * nz, {

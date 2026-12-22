@@ -89,6 +89,12 @@ export interface BuiltAircraft {
   carriedBy: (part: number) => Matrix4 | null;
   /** Whether its panes are seen through, as once a cabin is drawn behind them, or stand for it. */
   seeThroughGlass: (through: boolean) => void;
+  /**
+   * Shows each texture as `sourceOf` gives it (another livery's paint), on the materials as
+   * they are: no rebuild. Resolves once the new pictures are on; a later call wins over one
+   * still decoding.
+   */
+  repaint: (sourceOf: (key: string) => AircraftModelTexture | undefined) => Promise<void>;
   /** Frees the GPU buffers and textures. */
   dispose: () => void;
 }
@@ -288,6 +294,9 @@ export async function buildAircraft(
   const used = new Set(moving.flatMap((part) => part.controls));
   const controls = MOVING_CONTROLS.filter((control) => used.has(control));
   const cache = new Map<string, Promise<Texture | null>>();
+  // Whether each key is decoded as colour, and the file it now shows.
+  const colour = new Map<string, boolean>();
+  const shown = new Map<string, AircraftModelTexture>();
   const texture = (key: string | null, srgb: boolean): Promise<Texture | null> => {
     const source = key ? model.textures[key] : undefined;
     if (!key || !source) return Promise.resolve(null);
@@ -295,8 +304,16 @@ export async function buildAircraft(
     if (!pending) {
       pending = decodeTexture(source, srgb, anisotropy).catch(() => null);
       cache.set(key, pending);
+      colour.set(key, srgb);
+      shown.set(key, source);
     }
     return pending;
+  };
+  // Where each texture is drawn, so that another livery's copy can take its place.
+  type MapSlot = 'map' | 'normalMap' | 'roughnessMap' | 'metalnessMap' | 'emissiveMap';
+  const slots: { material: MeshPhysicalMaterial; slot: MapSlot; key: string }[] = [];
+  const holds = (material: MeshPhysicalMaterial, slot: MapSlot, key: string | null | undefined) => {
+    if (key && material[slot]) slots.push({ material, slot, key });
   };
 
   // Every picture is set decoding before any is waited for: the browser decodes them off this
@@ -356,6 +373,10 @@ export async function buildAircraft(
         lacquer: lacquer && gloss !== null,
       } satisfies XPlanePacking;
     }
+    holds(material, 'map', part.texture);
+    holds(material, 'normalMap', part.normalMap);
+    holds(material, 'roughnessMap', part.gloss?.texture);
+    holds(material, 'metalnessMap', part.metalness?.texture);
     const litMap = await texture(part.lit?.texture ?? null, true);
     if (part.lit && litMap) {
       // What the surface gives off by itself, at the luminance the object states.
@@ -363,6 +384,7 @@ export async function buildAircraft(
       material.emissive.set(0xffffff);
       material.emissiveIntensity = nitsInScene(part.lit.nits) * (part.lit.level ?? 1);
       if (part.lit.level === null) patches.push(NIGHT_TEXTURE_BY_HOUR);
+      holds(material, 'emissiveMap', part.lit.texture);
     }
     if (roomReflections) patches.push(ROOM_REFLECTIONS);
     patchShader(material, patches);
@@ -394,10 +416,43 @@ export async function buildAircraft(
     }
   }
 
-  for (const pending of cache.values()) {
-    const decoded = await pending;
-    if (decoded) disposables.push(decoded);
+  // The pictures on the materials now, by key; each is freed once it is replaced or at the end.
+  const decoded = new Map<string, Texture>();
+  for (const [key, pending] of cache) {
+    const picture = await pending;
+    if (picture) decoded.set(key, picture);
   }
+  let repaints = 0;
+  const repaint = async (
+    sourceOf: (key: string) => AircraftModelTexture | undefined
+  ): Promise<void> => {
+    const turn = ++repaints;
+    const changed = [...shown.keys()].flatMap((key) => {
+      const source = sourceOf(key);
+      return source && source !== shown.get(key) ? [{ key, source }] : [];
+    });
+    const fresh = await Promise.all(
+      changed.map(({ key, source }) =>
+        decodeTexture(source, colour.get(key) ?? true, anisotropy).catch(() => null)
+      )
+    );
+    if (turn !== repaints) {
+      fresh.forEach((picture) => picture?.dispose());
+      return;
+    }
+    changed.forEach(({ key, source }, i) => {
+      const picture = fresh[i];
+      if (!picture) return;
+      for (const slot of slots) {
+        if (slot.key !== key) continue;
+        slot.material[slot.slot] = picture;
+        slot.material.needsUpdate = true;
+      }
+      decoded.get(key)?.dispose();
+      decoded.set(key, picture);
+      shown.set(key, source);
+    });
+  };
   const pose = (shares: ControlShares): void => {
     const valueOf = (dataref: string) => drivenValue(dataref, extents, shares);
     for (const { group, chain, before, after } of carriers) {
@@ -420,6 +475,10 @@ export async function buildAircraft(
         pane.needsUpdate = true;
       }
     },
-    dispose: () => disposables.forEach((d) => d.dispose()),
+    repaint,
+    dispose: () => {
+      disposables.forEach((d) => d.dispose());
+      decoded.forEach((picture) => picture.dispose());
+    },
   };
 }

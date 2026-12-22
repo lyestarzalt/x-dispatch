@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Park the aircraft on the ramp in the 3D preview.** The ramp button moves it out in front of the hangar, with ground equipment around it.
+
+### Changed
+
+- **Changing livery in the 3D preview now repaints the aircraft in place instead of reloading it.** The arrows and the livery pictures switch the paint at once, and the camera stays where it is.
+
+### Fixed
+
+- **The app no longer closes when you pick a large add-on aircraft.** Its 3D model now reaches the preview in pieces instead of all at once, which ran Windows out of memory on add-ons with big textures.
+- **The 3D preview no longer stutters while you turn it.** It draws coarser while the camera moves and sharp again the moment it stops, and the map behind it pauses while the launcher, add-on manager, logbook or SimBrief window is open.
+- **Add-on installs no longer crash on a folder name Windows refuses.** A livery folder such as "Qantas < 2016" now installs with `_` in place of the sign.
+- **The planner no longer suggests an alternate SimBrief refuses.** It now picks an airport with instrument procedures, not a private strip whose code SimBrief may know as a heliport.
+
 ## [2.29.0] - 2026-12-21
 
 ### Added

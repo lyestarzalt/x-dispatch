@@ -17,6 +17,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useIsRemoteClient } from '@/hooks/useIsRemoteClient';
+import { useCoverMap } from '@/hooks/useMapCover';
 import { describeSimbriefError } from '@/lib/simbrief/fetchError';
 import { parseTimestamp } from '@/lib/simbrief/ofp';
 import { formatRelativeTime } from '@/lib/utils/format/relativeTime';
@@ -50,6 +51,7 @@ interface SimbriefDialogProps {
 
 export default function SimbriefDialog({ open, onClose }: SimbriefDialogProps) {
   useTrackFeatureOpened('simbrief', open);
+  useCoverMap(open);
   const { t, i18n } = useTranslation();
   const { simbrief } = useSettingsStore();
   // A link can bring its own pilot ID for this dialog session; it is never saved.

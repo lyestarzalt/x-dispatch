@@ -1813,6 +1813,8 @@
       "closeDoor": "格納庫の扉を閉じる",
       "lampsOn": "格納庫の照明を点ける",
       "lampsOff": "格納庫の照明を消す",
+      "toRamp": "エプロンに駐機",
+      "toHangar": "格納庫に戻す",
       "savePicture": "画像を保存",
       "pictureQuick": "クイック画像",
       "pictureTraced": "レイトレース画像",

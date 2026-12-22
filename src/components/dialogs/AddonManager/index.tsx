@@ -7,6 +7,7 @@ import { motion } from 'motion/react';
 import { FULL_SCREEN_DIALOG } from '@/components/dialogs/fullScreenDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogPanel, DialogTitle } from '@/components/ui/dialog';
+import { useCoverMap } from '@/hooks/useMapCover';
 import { indicatorSpring, quickFade } from '@/lib/motionPresets';
 import { cn } from '@/lib/utils/helpers';
 import { useTrackFeatureOpened } from '@/queries';
@@ -54,6 +55,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export function AddonManager({ open, onClose }: AddonManagerProps) {
   useTrackFeatureOpened('addon_manager', open);
+  useCoverMap(open);
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabValue>('installed');
 

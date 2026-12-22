@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { isMapSeen, onMapSeenChange } from '@/lib/map/mapSeen';
 import { trackEvent, useFlightRecorderStream, usePlaneStateStream } from '@/queries';
 import { useMapStore } from '@/stores/mapStore';
 import { planePositionFrom, usePlaneStore } from '@/stores/planeStore';
@@ -55,23 +56,22 @@ export function usePlaneTracker(mapRef: MapRef): PlaneTracker {
     }
 
     const style = { size: ownshipSize, color: ownshipColor, altitudeCues: ownshipAltitudeCues };
-    // Behind X-Plane the window is hidden: every snapshot would still have the
-    // map's workers rebuild the aircraft's data for a map nobody sees.
+    // Behind X-Plane or a full-screen dialog nobody sees the map: every snapshot would
+    // still have its workers rebuild the aircraft's data and redraw it.
     const apply = (state: PlaneState | null) => {
-      if (document.hidden) return;
+      if (!isMapSeen()) return;
       const position = planePositionFrom(state);
       if (!position) return;
       updatePlaneLayer(map, position, style);
       bringPlaneLayerToTop(map);
     };
-    const onVisible = () => apply(usePlaneStore.getState().state);
     apply(usePlaneStore.getState().state);
-    document.addEventListener('visibilitychange', onVisible);
+    const stopWatchingSeen = onMapSeenChange(() => apply(usePlaneStore.getState().state));
     const unsubscribe = usePlaneStore.subscribe((s, prev) => {
       if (s.state !== prev.state) apply(s.state);
     });
     return () => {
-      document.removeEventListener('visibilitychange', onVisible);
+      stopWatchingSeen();
       unsubscribe();
     };
   }, [mapRef, showPlaneTracker, isXPlaneConnected, ownshipSize, ownshipColor, ownshipAltitudeCues]);
@@ -136,8 +136,8 @@ export function usePlaneTracker(mapRef: MapRef): PlaneTracker {
 
     let last: { lng: number; lat: number; heading: number } | null = null;
     const follow = (state: PlaneState | null) => {
-      // Hidden behind X-Plane, each move would still load tiles for a map nobody sees.
-      if (document.hidden) return;
+      // Unseen, each move would still load tiles and redraw a map nobody sees.
+      if (!isMapSeen()) return;
       const position = planePositionFrom(state);
       if (!position) return;
       const target = { lng: position.lng, lat: position.lat, heading: position.heading ?? 0 };
@@ -161,13 +161,12 @@ export function usePlaneTracker(mapRef: MapRef): PlaneTracker {
       isProgrammaticMoveRef.current = false;
     };
     follow(usePlaneStore.getState().state);
-    const onVisible = () => follow(usePlaneStore.getState().state);
-    document.addEventListener('visibilitychange', onVisible);
+    const stopWatchingSeen = onMapSeenChange(() => follow(usePlaneStore.getState().state));
     const unsubscribe = usePlaneStore.subscribe((s, prev) => {
       if (s.state !== prev.state) follow(s.state);
     });
     return () => {
-      document.removeEventListener('visibilitychange', onVisible);
+      stopWatchingSeen();
       unsubscribe();
     };
   }, [mapRef, followPlane]);

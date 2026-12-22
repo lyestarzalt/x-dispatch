@@ -108,9 +108,20 @@ export interface FloorMirror {
  */
 export const floorMirrorShown = { value: 1 };
 
+/**
+ * Whether the camera is moving. The mirror is then drawn at half its share across, a quarter of
+ * its pixels: its picture is blurred on most floors, and the full one comes back at rest.
+ */
+export const floorMirrorMoving = { value: false };
+
 /** The mirrored picture's size for a view of this size, in pixels. */
-export function mirrorSize(width: number, height: number): { width: number; height: number } {
-  const share = Math.min(MIRROR_SHARE, Math.sqrt(MOST_MIRROR_PX / Math.max(1, width * height)));
+export function mirrorSize(
+  width: number,
+  height: number,
+  moving = false
+): { width: number; height: number } {
+  const most = Math.min(MIRROR_SHARE, Math.sqrt(MOST_MIRROR_PX / Math.max(1, width * height)));
+  const share = moving ? most / 2 : most;
   return {
     width: Math.max(1, Math.round(width * share)),
     height: Math.max(1, Math.round(height * share)),
@@ -276,7 +287,7 @@ ${shader.fragmentShader}`.replace(
       // A camera under the floor sees no reflection in it.
       if (eye.y <= onFloor.y) return;
       gl.getDrawingBufferSize(drawn);
-      const size = mirrorSize(drawn.x, drawn.y);
+      const size = mirrorSize(drawn.x, drawn.y, floorMirrorMoving.value);
       if (target.width !== size.width || target.height !== size.height) {
         target.setSize(size.width, size.height);
       }

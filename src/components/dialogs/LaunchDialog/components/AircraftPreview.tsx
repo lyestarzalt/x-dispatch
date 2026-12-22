@@ -146,6 +146,15 @@ export function AircraftPreview() {
   const rawIndex = selectedAircraft?.liveries.findIndex((l) => l.name === selectedLivery) ?? -1;
   const currentIndex = rawIndex >= 0 ? rawIndex : 0;
   const currentLivery = selectedAircraft?.liveries[currentIndex];
+  // One step either way, read ahead by the 3D view so that the arrows show the paint at once.
+  const liveries = selectedAircraft?.liveries ?? [];
+  const nearbyLiveries =
+    liveries.length > 1
+      ? [
+          liveries[(currentIndex + 1) % liveries.length]?.name ?? '',
+          liveries[(currentIndex - 1 + liveries.length) % liveries.length]?.name ?? '',
+        ]
+      : [];
   usePreview3DPreload(
     selectedAircraft?.path ?? null,
     currentLivery?.name ?? '',
@@ -286,6 +295,7 @@ export function AircraftPreview() {
                 aircraftName={selectedAircraft.name}
                 onTouring={setTouring3d}
                 tourOnOpen={tourOnOpen}
+                nearbyLiveries={nearbyLiveries}
                 fallback={
                   <LiveryPreview
                     livery={currentLivery}

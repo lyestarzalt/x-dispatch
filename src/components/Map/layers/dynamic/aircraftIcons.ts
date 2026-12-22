@@ -149,13 +149,8 @@ export async function fetchSvgIcon(
   size = ICON_SIZE,
   color = 'white'
 ): Promise<IconImageData | null> {
-  try {
-    const resp = await fetch(`./aircraft-shapes/${filename}.svg`);
-    if (!resp.ok) return null;
-    return await svgToImageData(await resp.text(), size, color);
-  } catch {
-    return null;
-  }
+  const text = await fetchShapeText(filename);
+  return text ? svgToImageData(text, size, color) : null;
 }
 
 /** The shape file's name for an ICAO type: the type itself, then its family's (B736 → B738). */
@@ -164,11 +159,21 @@ function shapeCandidates(icaoCode: string): string[] {
   return family && family !== icaoCode ? [icaoCode, family] : [icaoCode];
 }
 
+/**
+ * Shape files the app does not ship. Network traffic asks for every type on each refresh, so a
+ * type with no file (T154, GLEX...) is asked for once a session, not every 15 seconds.
+ */
+const noShapeFile = new Set<string>();
+
 async function fetchShapeText(filename: string): Promise<string | null> {
+  if (noShapeFile.has(filename)) return null;
   try {
     const resp = await fetch(`./aircraft-shapes/${filename}.svg`);
-    return resp.ok ? await resp.text() : null;
+    if (resp.ok) return await resp.text();
+    noShapeFile.add(filename);
+    return null;
   } catch {
+    // A fetch that failed outright says nothing about the file: ask again next time.
     return null;
   }
 }

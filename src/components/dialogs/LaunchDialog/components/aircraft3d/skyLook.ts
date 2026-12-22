@@ -94,7 +94,8 @@ export interface SkyLook {
   extinction: number;
 }
 
-function luma(color: Rgb): number {
+/** How bright a linear colour looks (Rec. 709 weights). */
+export function luma(color: Rgb): number {
   return color[0] * LUMA[0] + color[1] * LUMA[1] + color[2] * LUMA[2];
 }
 

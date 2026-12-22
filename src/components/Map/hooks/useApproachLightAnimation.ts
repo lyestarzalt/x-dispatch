@@ -14,6 +14,7 @@
 import { useEffect, useRef } from 'react';
 import { ZOOM_BEHAVIORS } from '@/config/mapStyles/zoomBehaviors';
 import { backingScale } from '@/lib/map/backingScale';
+import { isMapSeen, onMapSeenChange } from '@/lib/map/mapSeen';
 import { useAppStore } from '@/stores/appStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { MapRef } from './useMapSetup';
@@ -182,7 +183,7 @@ export function useApproachLightAnimation(mapRef: MapRef): void {
       if (cancelled) return;
 
       const bars = barsRef.current;
-      if (bars.length === 0 || map.getZoom() < MIN_ZOOM) {
+      if (bars.length === 0 || map.getZoom() < MIN_ZOOM || !isMapSeen()) {
         clearAll();
         running = false;
         return;
@@ -243,7 +244,7 @@ export function useApproachLightAnimation(mapRef: MapRef): void {
     };
 
     const start = () => {
-      if (running || cancelled) return;
+      if (running || cancelled || !isMapSeen()) return;
       if (barsRef.current.length === 0 || map.getZoom() < MIN_ZOOM) return;
       running = true;
       lastBar = -1;
@@ -260,11 +261,13 @@ export function useApproachLightAnimation(mapRef: MapRef): void {
       start();
     };
     map.on('moveend', onMapChange);
+    const stopWatchingSeen = onMapSeenChange(start);
 
     return () => {
       cancelled = true;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       map.off('moveend', onMapChange);
+      stopWatchingSeen();
       clearAll();
     };
   }, [mapRef, airportIcao, enabled]);

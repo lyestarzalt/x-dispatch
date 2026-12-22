@@ -82,8 +82,11 @@ export {
   useAircraftImage,
   useAircraftInterior,
   useAircraftModel,
+  useLiveryPaint,
+  usePrefetchLiveryPaint,
   useHangarScene,
   useApronScenery,
+  useRampEquipment,
   launchKeys,
 } from './useLaunchQuery';
 

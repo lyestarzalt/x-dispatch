@@ -1813,6 +1813,8 @@
       "closeDoor": "Close hangar door",
       "lampsOn": "Turn hangar lights on",
       "lampsOff": "Turn hangar lights off",
+      "toRamp": "Park on the ramp",
+      "toHangar": "Back in the hangar",
       "savePicture": "Save a picture",
       "pictureQuick": "Quick picture",
       "pictureTraced": "Ray-traced picture",

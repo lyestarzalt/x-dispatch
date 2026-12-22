@@ -27,8 +27,10 @@ export function usePreview3DPreload(
   showing3d: boolean
 ): void {
   const fullTextures = useLaunchStore((s) => s.previewExtras.includes('highDetail'));
+  // The open view reads its own aircraft, and lays another livery over it as paint: reading
+  // the whole model again for each livery stepped to would undo that.
   const wanted = useDebouncedValue(
-    enabled && acfPath ? `${acfPath}\n${liveryName}` : null,
+    enabled && acfPath && !showing3d ? `${acfPath}\n${liveryName}` : null,
     SETTLED_MS
   );
   const [path, livery] = wanted?.split('\n') ?? [null, ''];

@@ -21,11 +21,13 @@ import {
   LightbulbOff,
   Maximize2,
   Minimize2,
+  PlaneTakeoff,
   Rotate3d,
   RotateCcw,
   Scale,
   SlidersHorizontal,
   Square,
+  Warehouse,
   X,
 } from 'lucide-react';
 import tzlookup from 'tz-lookup';
@@ -49,6 +51,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePageHide } from '@/hooks/usePageHide';
 import { useUnits } from '@/hooks/useUnits';
+import { paintFits } from '@/lib/aircraftModel/liveryPaint';
 import {
   CONTROLS_AT_REST,
   type ControlShares,
@@ -77,9 +80,12 @@ import {
   useAircraftModel,
   useApronScenery,
   useHangarScene,
+  useLiveryPaint,
+  usePrefetchLiveryPaint,
 } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
 import { PREVIEW_EXTRAS, useLaunchStore } from '@/stores/launchStore';
+import type { AircraftModel } from '@/types/aircraftModel';
 import type { Degrees, Milliseconds } from '@/types/units';
 import { getHoursInTimezone } from '../SunArc';
 import { BalanceCard } from './BalanceCard';
@@ -150,6 +156,8 @@ interface Aircraft3DPreviewProps {
   onTouring?: (touring: boolean) => void;
   /** Opened from the picture's Tour button: the tour starts once the aircraft is drawn. */
   tourOnOpen?: boolean;
+  /** The liveries one step either side of this one, read ahead so that stepping shows at once. */
+  nearbyLiveries?: string[];
 }
 
 /** The selected aircraft and livery in 3D, with its picture when there is nothing to draw. */
@@ -161,19 +169,28 @@ export function Aircraft3DPreview({
   fallback,
   onTouring,
   tourOnOpen = false,
+  nearbyLiveries = [],
 }: Aircraft3DPreviewProps) {
   const { t } = useTranslation();
   // High detail also asks for the aircraft's textures at their full size.
   const fullTextures = useLaunchStore((s) => s.previewExtras.includes('highDetail'));
+  // The livery the model was read with. Another one is laid over it as paint, and the model is
+  // read again only for a livery whose paint cannot be (see `paintFits`).
+  const [readWith, setReadWith] = useState({ acfPath, livery: liveryName, fullTextures });
+  const sameModel = readWith.acfPath === acfPath && readWith.fullTextures === fullTextures;
+  if (!sameModel) setReadWith({ acfPath, livery: liveryName, fullTextures });
+  const readLivery = sameModel ? readWith.livery : liveryName;
   const {
     data: model,
     isPending,
     isPlaceholderData,
-  } = useAircraftModel(acfPath, liveryName, fullTextures);
+  } = useAircraftModel(acfPath, readLivery, fullTextures);
   // X-Plane's own hangar is fetched alongside the aircraft; the view waits for the answer so it
   // never builds the stand-in hangar first and swaps.
   const { data: hangar, isPending: hangarPending } = useHangarScene(true);
   const [doorOpen, setDoorOpen] = useState(false);
+  // The aircraft put out on the ramp in front of the hangar, or kept in the hall.
+  const [rampWanted, setRampWanted] = useState(false);
   const [hangarLit, setHangarLit] = useState(true);
   // The hangar stands where the flight starts, at the hour it starts: the sky outside follows.
   const startPosition = useAppStore((s) => s.startPosition);
@@ -474,7 +491,45 @@ export function Aircraft3DPreview({
     data: interior,
     isFetching: interiorLoading,
     isError: interiorFailed,
-  } = useAircraftInterior(acfPath, liveryName, fullTextures, insideWanted);
+  } = useAircraftInterior(acfPath, readLivery, fullTextures, insideWanted);
+  // What the shown models hold, and what they looked for and never found: another livery that
+  // has one of those can only be shown by reading the model again with it (see `paintFits`).
+  const shownTextures = useMemo(() => {
+    const shown = [model, interior].filter((m): m is AircraftModel => Boolean(m));
+    return {
+      textures: Object.assign({}, ...shown.map((m) => m.textures)) as AircraftModel['textures'],
+      missing: shown.flatMap((m) => m.missingTextures ?? []),
+    };
+  }, [model, interior]);
+  const textureKeys = useMemo(
+    () =>
+      isPlaceholderData
+        ? []
+        : [...new Set([...Object.keys(shownTextures.textures), ...shownTextures.missing])].sort(),
+    [shownTextures, isPlaceholderData]
+  );
+  const {
+    data: painted,
+    isPlaceholderData: oldPaint,
+    isFetching: painting,
+    isError: paintFailed,
+  } = useLiveryPaint(acfPath, readLivery, liveryName, fullTextures, textureKeys);
+  const repainted = liveryName !== readLivery;
+  const fits =
+    painted && model ? paintFits(shownTextures.textures, painted, shownTextures.missing) : false;
+  // No answer, objects of its own or a surface that changes: the model is read with the livery.
+  if (repainted && (paintFailed || (painted !== undefined && !oldPaint && !fits))) {
+    setReadWith({ acfPath, livery: liveryName, fullTextures });
+  }
+  const paint = repainted && painted && !painted.reload && fits ? painted.textures : null;
+  const prefetchPaint = usePrefetchLiveryPaint();
+  const nearby = nearbyLiveries.join('\n');
+  useEffect(() => {
+    if (textureKeys.length === 0) return;
+    for (const livery of nearby.split('\n')) {
+      if (livery) prefetchPaint(acfPath, readLivery, livery, fullTextures, textureKeys);
+    }
+  }, [prefetchPaint, acfPath, readLivery, fullTextures, textureKeys, nearby]);
   if (tourAsked && (interior !== undefined || interiorFailed) && tourVoice !== undefined) {
     setTourAsked(false);
     setTour((last) => ({
@@ -681,6 +736,8 @@ export function Aircraft3DPreview({
   const chrome = !busy && !touring;
   // The tour sets the hangar its own way while it runs, and gives the pilot's back after.
   const hallSet = filmSet({ doorOpen, aircraftLights: lightsOn }, touring);
+  // The tour is filmed in the hall: it takes the aircraft back in while it runs.
+  const onRamp = rampWanted && Boolean(hangar) && !touring;
   const loading = (
     <div className="absolute inset-0 flex items-center justify-center">
       <Spinner className="text-primary size-6" />
@@ -703,7 +760,8 @@ export function Aircraft3DPreview({
               hangar={hangar}
               chosenLens={lens}
               apron={apron}
-              doorOpen={hallSet.doorOpen}
+              doorOpen={hallSet.doorOpen || onRamp}
+              onRamp={onRamp}
               hangarLit={hangarLit}
               highDetail={highDetail}
               floorReflection={floorReflection}
@@ -724,6 +782,7 @@ export function Aircraft3DPreview({
               onReady={onReady}
               controls={parts}
               interior={insideWanted ? interior : null}
+              paint={paint}
               balance={touring ? null : balanceView}
               onMovingControls={setMovingControls}
               picture={picture}
@@ -736,9 +795,31 @@ export function Aircraft3DPreview({
         </SectionErrorBoundary>
       )}
       {busy && loading}
+      {/* Another livery's paint on its way: the aircraft keeps the last one until it is here. */}
+      {!busy && repainted && painting && (
+        <div className="bg-popover/80 pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-lg p-1.5 backdrop-blur-sm">
+          <Spinner className="text-primary size-4" />
+        </div>
+      )}
       {chrome && (
         <div className={cn(TOOLBAR_CLASS, 'absolute bottom-3 left-3')}>
           {hangar && (
+            <PreviewToolButton
+              label={onRamp ? t('launcher.preview.toHangar') : t('launcher.preview.toRamp')}
+              onClick={() => {
+                if (walking) setWalking(false);
+                setRampWanted(!rampWanted);
+              }}
+              active={onRamp}
+            >
+              {onRamp ? (
+                <Warehouse className="h-3.5 w-3.5" />
+              ) : (
+                <PlaneTakeoff className="h-3.5 w-3.5" />
+              )}
+            </PreviewToolButton>
+          )}
+          {hangar && !onRamp && (
             <PreviewToolButton
               label={doorOpen ? t('launcher.preview.closeDoor') : t('launcher.preview.openDoor')}
               onClick={toggleDoor}
@@ -928,11 +1009,13 @@ export function Aircraft3DPreview({
                 </PreviewToolButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {VIEW_BUTTONS.filter((preset) => preset !== 'outside' || hangar).map((preset) => (
-                  <DropdownMenuItem key={preset} onSelect={() => lookFrom(preset)}>
-                    {t(`launcher.preview.views.${preset}`)}
-                  </DropdownMenuItem>
-                ))}
+                {VIEW_BUTTONS.filter((preset) => preset !== 'outside' || (hangar && !onRamp)).map(
+                  (preset) => (
+                    <DropdownMenuItem key={preset} onSelect={() => lookFrom(preset)}>
+                      {t(`launcher.preview.views.${preset}`)}
+                    </DropdownMenuItem>
+                  )
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onSelect={() => lookFrom(opening)}>
                   <RotateCcw className="h-4 w-4" />
@@ -942,13 +1025,15 @@ export function Aircraft3DPreview({
             </DropdownMenu>
           )}
           <Separator orientation="vertical" className="mx-0.5 h-4" />
-          <PreviewToolButton
-            label={walking ? t('launcher.preview.walkStop') : t('launcher.preview.walk')}
-            active={walking}
-            onClick={toggleWalking}
-          >
-            <Footprints className="h-3.5 w-3.5" />
-          </PreviewToolButton>
+          {!onRamp && (
+            <PreviewToolButton
+              label={walking ? t('launcher.preview.walkStop') : t('launcher.preview.walk')}
+              active={walking}
+              onClick={toggleWalking}
+            >
+              <Footprints className="h-3.5 w-3.5" />
+            </PreviewToolButton>
+          )}
           {model?.pilotEye && (
             <PreviewToolButton
               label={seated ? t('launcher.preview.seatStop') : t('launcher.preview.seat')}

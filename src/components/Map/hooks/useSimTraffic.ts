@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type * as maplibregl from 'maplibre-gl';
+import { isMapSeen, onMapSeenChange } from '@/lib/map/mapSeen';
 import { lerpHeading } from '@/lib/utils/math';
 import { useMapStore } from '@/stores/mapStore';
 import type { TrafficSnapshot, TrafficTarget } from '@/types/traffic';
@@ -62,7 +63,8 @@ export function useSimTraffic(mapRef: MapRef): void {
 
     const tick = (nowMs: number) => {
       frame = 0;
-      if (cancelled || !next) return;
+      // Behind a full-screen dialog: stop, and pick up the latest snapshot once it closes.
+      if (cancelled || !next || !isMapSeen()) return;
       // Display lags one snapshot interval so there is always a segment to glide along.
       const lag = prev ? next.at - prev.at : 0;
       const displayMs = Date.now() - lag;
@@ -82,7 +84,7 @@ export function useSimTraffic(mapRef: MapRef): void {
     };
 
     const start = () => {
-      if (cancelled || frame || document.hidden) return;
+      if (cancelled || frame || !isMapSeen()) return;
       frame = requestAnimationFrame(tick);
     };
 
@@ -121,14 +123,14 @@ export function useSimTraffic(mapRef: MapRef): void {
       if (next) void mount(next);
     };
     map.on('style.load', onStyleLoad);
-    document.addEventListener('visibilitychange', start);
+    const stopWatchingSeen = onMapSeenChange(start);
 
     return () => {
       cancelled = true;
       stop();
       unsubscribe();
       map.off('style.load', onStyleLoad);
-      document.removeEventListener('visibilitychange', start);
+      stopWatchingSeen();
       void window.xplaneServiceAPI.setTrafficEnabled(false);
       removeSimTrafficLayer(map);
     };

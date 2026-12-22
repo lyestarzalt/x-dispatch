@@ -105,3 +105,38 @@ describe('aircraft icons on a map removed while they load', () => {
     expect(kept.addImage).toHaveBeenCalledTimes(1);
   });
 });
+
+// Every network traffic refresh (15 s) asked again for the shape of each type with no
+// file (T154, CL60, GLEX...): a failed fetch per type per refresh, all session long.
+describe('aircraft types with no silhouette', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('asks for a missing shape once, not on every traffic refresh', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', async (url: string) => {
+      asked.push(url);
+      return { ok: false, status: 404, text: async () => '' };
+    });
+    const map = removableMap();
+    for (let refresh = 0; refresh < 5; refresh++) {
+      await ensureAircraftIcons(map as unknown as maplibregl.Map, ['T154', 'GLEX']);
+    }
+    expect(asked.filter((u) => u.endsWith('/T154.svg'))).toHaveLength(1);
+    expect(asked.filter((u) => u.endsWith('/GLEX.svg'))).toHaveLength(1);
+    expect(map.addImage).not.toHaveBeenCalled();
+  });
+
+  it('asks again after a fetch that failed outright, which may pass next time', async () => {
+    let calls = 0;
+    vi.stubGlobal('fetch', async () => {
+      calls++;
+      throw new TypeError('Failed to fetch');
+    });
+    const map = removableMap();
+    await ensureAircraftIcons(map as unknown as maplibregl.Map, ['C680']);
+    await ensureAircraftIcons(map as unknown as maplibregl.Map, ['C680']);
+    expect(calls).toBe(2);
+  });
+});

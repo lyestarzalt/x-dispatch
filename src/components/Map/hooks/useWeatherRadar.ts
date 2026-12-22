@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type * as maplibregl from 'maplibre-gl';
+import { useMapSeen } from '@/hooks/useMapCover';
 import logger from '@/lib/utils/loggerRenderer';
 import { safeRemove } from '../layers/types';
 import type { MapRef } from './useMapSetup';
@@ -58,6 +59,8 @@ export function useWeatherRadar(mapRef: MapRef, enabled: boolean): WeatherRadarC
   const [frameIndex, setFrameIndex] = useState(0);
   const [frames, setFrames] = useState<RadarFrame[]>([]);
   const [host, setHost] = useState('');
+  // Behind a full-screen dialog the loop would redraw radar nobody sees, twice a second.
+  const seen = useMapSeen();
 
   const framesRef = useRef<RadarFrame[]>([]);
   const frameIndexRef = useRef(0);
@@ -220,7 +223,7 @@ export function useWeatherRadar(mapRef: MapRef, enabled: boolean): WeatherRadarC
 
   // Animation play/pause
   useEffect(() => {
-    if (!isPlaying || frames.length === 0) {
+    if (!isPlaying || !seen || frames.length === 0) {
       if (animationRef.current) {
         clearInterval(animationRef.current);
         animationRef.current = null;
@@ -238,7 +241,7 @@ export function useWeatherRadar(mapRef: MapRef, enabled: boolean): WeatherRadarC
         animationRef.current = null;
       }
     };
-  }, [isPlaying, frames.length]);
+  }, [isPlaying, seen, frames.length]);
 
   // Cleanup on unmount
   useEffect(() => {

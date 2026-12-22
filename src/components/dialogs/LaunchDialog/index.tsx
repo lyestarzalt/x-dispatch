@@ -10,6 +10,7 @@ import {
 } from '@/components/dialogs/fullScreenDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogPanel, DialogTitle } from '@/components/ui/dialog';
+import { useCoverMap } from '@/hooks/useMapCover';
 import { usePageHide } from '@/hooks/usePageHide';
 import { dialogTimeBucket } from '@/lib/analytics/buckets';
 import {
@@ -103,6 +104,7 @@ function launchErrorMessage(
 
 export default function LaunchPanel({ open, onClose, startPosition }: LaunchPanelProps) {
   useTrackFeatureOpened('launch', open);
+  useCoverMap(open);
   const { t } = useTranslation();
 
   // Check if X-Plane is already running

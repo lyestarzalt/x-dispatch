@@ -17,6 +17,7 @@ import { buildApronLamps } from './apronLamps';
 import { type BuiltApron, buildApron } from './apronScenery';
 import { buildBirds } from './birds';
 import { buildAircraft } from './buildAircraft';
+import type { LightBox } from './hallLight';
 import { type PairedLamp, pairLamps } from './hangarLamps';
 import {
   type Doorway,
@@ -67,6 +68,8 @@ const BLACKOUT_UNDER_FLOOR: Meters = 0.01;
  */
 export const LOWEST_DRAWN: Meters = -(BLACKOUT_UNDER_FLOOR + 0.01);
 const SUN_SHADOW = { mapPx: 2048, bias: -0.0005, normalBias: 0.06 };
+/** Over the hall and the ramp, which is twice the ground or more, the map is kept finer. */
+const RAMP_SUN_SHADOW_PX = 4096;
 /**
  * The hall's lamps must not see the hall as something that casts a shadow, or the roof would
  * shade the floor from them; the sun must. So the hall casts through copies of its parts that
@@ -97,6 +100,11 @@ export interface BuiltHangar {
   setDoor: (open: number) => void;
   /** The hour outside (see `SkyLook`) and whether the apron is wet. */
   setSky: (sky: SkyLook, wet: boolean) => void;
+  /**
+   * Where the sun's shadow is kept: over the hall, or over the hall and the ramp in front of
+   * its door when the aircraft stands out there (see `LightBox`).
+   */
+  setStand: (box: LightBox) => void;
   /** The wind, the rain and the snow outside. */
   setAir: (air: OutsideAir) => void;
   /** The rain and snow outside, for the apron's scenery to draw over itself. */
@@ -439,7 +447,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
 
   // The sun: one beam across the whole hall, shut out by the hall itself except at the door.
   // Its shadow map is drawn only when the sun, the door or the aircraft changes.
-  const around = Math.hypot(size.width, size.depth, size.height) / 2;
+  let around = Math.hypot(size.width, size.depth, size.height) / 2;
   const sun = new DirectionalLight(0xffffff, 0);
   sun.target.position.set(0, size.height / 2, 0);
   sun.shadow.mapSize.set(SUN_SHADOW.mapPx, SUN_SHADOW.mapPx);
@@ -499,6 +507,34 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     sun.intensity = shining ? 1 : 0;
     if (shining) sun.shadow.needsUpdate = true;
   };
+  const placeSun = () => {
+    if (lastSky) {
+      sun.position
+        .set(...lastSky.sunDirection)
+        .multiplyScalar(around + 1)
+        .add(sun.target.position);
+    }
+  };
+  const setStand = (box: LightBox) => {
+    around = Math.hypot(box.width, box.depth, box.height) / 2;
+    sun.target.position.set(0, size.height / 2, box.middleZ ?? 0);
+    Object.assign(sun.shadow.camera, {
+      left: -around,
+      right: around,
+      top: around,
+      bottom: -around,
+      far: around * 2 + 2,
+    });
+    sun.shadow.camera.updateProjectionMatrix();
+    const mapPx = box.middleZ ? RAMP_SUN_SHADOW_PX : SUN_SHADOW.mapPx;
+    if (sun.shadow.mapSize.x !== mapPx) {
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      sun.shadow.mapSize.set(mapPx, mapPx);
+    }
+    placeSun();
+    setDoor(doorOpen);
+  };
   const setSky = (sky: SkyLook, wet: boolean) => {
     outdoors.setSky(sky, wet);
     shell?.setSky(sky, wet);
@@ -506,10 +542,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     birds.setSky(sky, fairWeather);
     taxiLamps.setSky(sky);
     sun.color.copy(sky.sun);
-    sun.position
-      .set(...sky.sunDirection)
-      .multiplyScalar(around + 1)
-      .add(sun.target.position);
+    placeSun();
     setDoor(doorOpen);
   };
   setDoor(0);
@@ -591,6 +624,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     },
     setDoor,
     setSky,
+    setStand,
     sampleLamps,
     setLampShadows,
     setAir,

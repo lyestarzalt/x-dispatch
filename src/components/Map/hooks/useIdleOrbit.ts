@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { isMapSeen, onMapSeenChange } from '@/lib/map/mapSeen';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { Coordinates } from '@/types/geo';
 import type { MapRef } from './useMapSetup';
@@ -43,7 +44,7 @@ export function useIdleOrbit({ mapRef, airportCenter }: UseIdleOrbitOptions) {
 
   const startOrbit = useCallback(() => {
     const map = mapRef.current;
-    if (!map || !airportCenter) return;
+    if (!map || !airportCenter || !isMapSeen()) return;
     if (map.getZoom() < MIN_ZOOM) return;
 
     orbitingRef.current = true;
@@ -118,10 +119,17 @@ export function useIdleOrbit({ mapRef, airportCenter }: UseIdleOrbitOptions) {
     // Start the idle timer when an airport is selected
     resetIdleTimer();
 
+    // A full-screen dialog stops the orbit; the pilot idles again from when it closes.
+    const stopWatchingSeen = onMapSeenChange(() => {
+      stopOrbit();
+      resetIdleTimer();
+    });
+
     return () => {
       for (const event of USER_EVENTS) {
         map.off(event, onUserInteraction);
       }
+      stopWatchingSeen();
       stopOrbit();
       if (idleTimerRef.current !== null) {
         clearTimeout(idleTimerRef.current);
