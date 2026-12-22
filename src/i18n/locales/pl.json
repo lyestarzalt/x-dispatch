@@ -1847,7 +1847,8 @@
         "slats": "Sloty",
         "speedbrakes": "Hamulce aerodynamiczne",
         "reversers": "Odwracacze ciągu",
-        "doors": "Drzwi"
+        "doors": "Drzwi",
+        "addon": "Części dodatku"
       },
       "tracing": {
         "gathering": "Wykonywanie obrazu",

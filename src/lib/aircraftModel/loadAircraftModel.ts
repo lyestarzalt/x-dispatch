@@ -304,6 +304,7 @@ export async function loadAircraftModel(
         blend: mesh.blend,
         ranges: mesh.partRanges.map((range) => ({ ...range, part: range.part + firstPart })),
         lit: glass ? undefined : await loadLit(header, mesh, objDir, loadTexture),
+        hiddenBy: object.hideDataref,
       });
     }
   }

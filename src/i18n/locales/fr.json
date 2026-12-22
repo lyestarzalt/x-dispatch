@@ -1847,7 +1847,8 @@
         "slats": "Becs",
         "speedbrakes": "Aérofreins",
         "reversers": "Inverseurs de poussée",
-        "doors": "Portes"
+        "doors": "Portes",
+        "addon": "Éléments de l'add-on"
       },
       "tracing": {
         "gathering": "Prise de l'image",

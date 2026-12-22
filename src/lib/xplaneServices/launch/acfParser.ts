@@ -432,6 +432,11 @@ export interface AcfObject {
   offset: [Meters, Meters, Meters];
   /** Raw `_obj_flags` bit field. */
   flags: number;
+  /**
+   * The dataref that hides the object while it is not 0 (`_obj_hide_dataref`). An add-on's own
+   * is set by its plugin, which alone knows its value.
+   */
+  hideDataref?: string;
 }
 
 /**
@@ -482,6 +487,7 @@ export function acfObjects(content: string): AcfObject[] {
         numProp(entry, '_v10_att_z_acf_prt_ref') * METERS_PER_FOOT,
       ],
       flags: intProp(entry, '_obj_flags'),
+      hideDataref: entry._obj_hide_dataref?.trim() || undefined,
     });
   }
   return objects;

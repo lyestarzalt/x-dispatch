@@ -79,6 +79,12 @@ interface LaunchState {
 
   /** The costly extras switched on in the 3D preview; none until asked for (persisted). */
   previewExtras: PreviewExtra[];
+  /**
+   * The add-on parts the pilot switched in the 3D preview, by aircraft path: for each dataref that
+   * hides one (`addonParts`), whether it is hidden. A part not listed starts as its add-on does
+   * (persisted).
+   */
+  previewHiddenParts: Record<string, Record<string, boolean>>;
   /** The size last asked of a quick picture (persisted). */
   quickPictureSize: PictureSize;
   /** The size and quality last asked of a ray-traced picture (persisted). */
@@ -130,6 +136,7 @@ interface LaunchState {
   toggleFavorite: (path: string) => void;
   setLiveryThumbWidth: (width: number) => void;
   setPreviewExtra: (extra: PreviewExtra, on: boolean) => void;
+  setPreviewPartHidden: (acfPath: string, dataref: string, hidden: boolean) => void;
   setQuickPictureSize: (size: PictureSize) => void;
   setTracedPicture: (choice: Partial<TraceChoice>) => void;
   setTracePace: (raysPerMs: number) => void;
@@ -161,6 +168,172 @@ const DEFAULT_CONFIG = {
   launchError: null,
 };
 
+/** Brings a saved launch store from any earlier version up to this one, step by step. */
+export function migrateLaunchState(persisted: unknown, version: number): LaunchState {
+  const state = persisted as Record<string, unknown>;
+
+  // v0 → v1: fuelPercentage → tankPercentages
+  if (version < 1) {
+    if ('fuelPercentage' in state && !('tankPercentages' in state)) {
+      const pct = (state.fuelPercentage as number) ?? 50;
+      const aircraft = state.selectedAircraft as Aircraft | null;
+      const tankCount = aircraft?.tankNames.length || 0;
+      state.tankPercentages = new Array(tankCount).fill(pct);
+      state.payloadWeights = new Array(aircraft?.payloadStations?.length || 0).fill(0);
+      delete state.fuelPercentage;
+    }
+  }
+
+  // v1 → v2: selectedWeather → weatherConfig
+  if (version < 2) {
+    if ('selectedWeather' in state && !('weatherConfig' in state)) {
+      const weather = (state.selectedWeather as string) || 'clear';
+      const defaults = getPresetDefaults(weather);
+      state.weatherConfig = {
+        mode: weather === 'real' ? 'real' : 'preset',
+        preset: weather,
+        custom: {
+          ...defaults,
+          clouds: defaults.clouds.map((c) => ({ ...c })),
+          wind: defaults.wind.map((w) => ({ ...w })),
+        },
+      } satisfies WeatherConfig;
+      delete state.selectedWeather;
+    }
+  }
+
+  // v2 → v3: flat wind fields → wind[] array, temperature_offset_c → temperature_c, add altimeter_hpa
+  if (version < 3) {
+    const wc = state.weatherConfig as Record<string, unknown> | undefined;
+    if (wc) {
+      const custom = wc.custom as Record<string, unknown> | undefined;
+      if (custom) {
+        // Migrate flat wind → wind array
+        if (!('wind' in custom) || !Array.isArray(custom.wind)) {
+          const speed = (custom.wind_speed_kts as number) ?? 10;
+          const dir = (custom.wind_direction_deg as number) ?? 270;
+          const gust = (custom.wind_gust_kts as number) ?? 0;
+          custom.wind = [
+            {
+              altitude_ft: 0,
+              speed_kts: speed,
+              direction_deg: dir,
+              gust_kts: gust,
+              shear_deg: 0,
+              turbulence: 0,
+            },
+          ];
+          delete custom.wind_speed_kts;
+          delete custom.wind_direction_deg;
+          delete custom.wind_gust_kts;
+        }
+
+        // Migrate temperature_offset_c → temperature_c
+        if ('temperature_offset_c' in custom && !('temperature_c' in custom)) {
+          custom.temperature_c = 15 + ((custom.temperature_offset_c as number) ?? 0);
+          delete custom.temperature_offset_c;
+        }
+
+        // Add altimeter_hpa if missing
+        if (!('altimeter_hpa' in custom)) {
+          custom.altimeter_hpa = 1013.25;
+        }
+      }
+    }
+  }
+
+  // v3 → v4: add outer wrapper fields (thermal, wave, terrain, variation, evolution)
+  if (version < 4) {
+    const wc = state.weatherConfig as Record<string, unknown> | undefined;
+    if (wc) {
+      const custom = wc.custom as Record<string, unknown> | undefined;
+      if (custom) {
+        if (!('thermal_fpm' in custom)) custom.thermal_fpm = 0;
+        if (!('wave_height_m' in custom)) custom.wave_height_m = 1;
+        if (!('wave_direction_deg' in custom)) custom.wave_direction_deg = 270;
+        if (!('variation_pct' in custom)) custom.variation_pct = 0;
+        if (!('evolution' in custom)) custom.evolution = 'static';
+        // Migrate old simplified terrain_state to full API values
+        const ts = custom.terrain_state as string;
+        if (ts === 'wet') custom.terrain_state = 'medium_wet';
+        else if (ts === 'snowy') custom.terrain_state = 'medium_snowy';
+        else if (ts === 'icy') custom.terrain_state = 'medium_icy';
+      }
+    }
+  }
+
+  // v4 → v5: add aircraft list filter fields
+  if (version < 5) {
+    if (!('searchQuery' in state)) state.searchQuery = '';
+    if (!('filterCategory' in state)) state.filterCategory = 'all';
+    if (!('filterManufacturer' in state)) state.filterManufacturer = 'all';
+    if (!('filterAircraftType' in state)) state.filterAircraftType = 'all';
+    if (!('filterEngineType' in state)) state.filterEngineType = 'all';
+    if (!('showFavoritesOnly' in state)) state.showFavoritesOnly = false;
+  }
+
+  // v5 → v6: persist aircraft path instead of full object
+  if (version < 6) {
+    const aircraft = state.selectedAircraft as Aircraft | null;
+    state.selectedAircraftPath = aircraft?.path ?? null;
+    delete state.selectedAircraft;
+  }
+
+  // v6 → v7: add logbook
+  if (version < 7) {
+    state.logbook = (state.logbook as LogbookEntry[] | undefined) ?? [];
+  }
+
+  // v7 → v8: add lastLiveryByAircraft
+  if (version < 8) {
+    if (!('lastLiveryByAircraft' in state)) state.lastLiveryByAircraft = {};
+  }
+
+  // v8 → v9: add lastAircraftByType
+  if (version < 9) {
+    if (!('lastAircraftByType' in state)) state.lastAircraftByType = {};
+  }
+
+  // v9 → v10: livery thumbnail size
+  if (version < 10) {
+    state.liveryThumbWidth = clampLiveryThumbWidth(state.liveryThumbWidth);
+  }
+
+  // v10 → v11: high-detail 3D preview, off until asked for
+  if (version < 11) {
+    state.previewHighDetail = state.previewHighDetail === true;
+  }
+
+  // v11 → v12: the preview's extras as one list, so a new one needs no new field
+  if (version < 12) {
+    state.previewExtras = state.previewHighDetail === true ? ['highDetail'] : [];
+    delete state.previewHighDetail;
+  }
+
+  // v12 → v13: whether the 3D view has been opened, for its one-time invitation
+  if (version < 13) {
+    state.preview3dSeen = state.preview3dSeen === true;
+  }
+
+  // v13 → v14: the size and quality of a ray-traced picture, and this computer's pace
+  if (version < 14) {
+    state.tracedPicture = DEFAULT_TRACE_CHOICE;
+    state.tracePace = null;
+  }
+
+  // v14 → v15: the size of a quick picture
+  if (version < 15) {
+    state.quickPictureSize = DEFAULT_PICTURE_SIZE;
+  }
+
+  // v15 → v16: the add-on parts hidden in the 3D preview, per aircraft
+  if (version < 16) {
+    state.previewHiddenParts = {};
+  }
+
+  return state as unknown as LaunchState;
+}
+
 export const useLaunchStore = create<LaunchState>()(
   persist(
     (set) => ({
@@ -171,6 +344,7 @@ export const useLaunchStore = create<LaunchState>()(
       favorites: [],
       liveryThumbWidth: LIVERY_THUMB_WIDTH.default,
       previewExtras: [],
+      previewHiddenParts: {},
       quickPictureSize: DEFAULT_PICTURE_SIZE,
       tracedPicture: DEFAULT_TRACE_CHOICE,
       tracePace: null,
@@ -439,6 +613,13 @@ export const useLaunchStore = create<LaunchState>()(
           ),
         })),
 
+      setPreviewPartHidden: (acfPath, dataref, hidden) =>
+        set((state) => ({
+          previewHiddenParts: {
+            ...state.previewHiddenParts,
+            [acfPath]: { ...state.previewHiddenParts[acfPath], [dataref]: hidden },
+          },
+        })),
       setQuickPictureSize: (size) => set({ quickPictureSize: size }),
       setTracedPicture: (choice) =>
         set((state) => ({ tracedPicture: { ...state.tracedPicture, ...choice } })),
@@ -462,6 +643,7 @@ export const useLaunchStore = create<LaunchState>()(
         favorites: state.favorites,
         liveryThumbWidth: state.liveryThumbWidth,
         previewExtras: state.previewExtras,
+        previewHiddenParts: state.previewHiddenParts,
         quickPictureSize: state.quickPictureSize,
         tracedPicture: state.tracedPicture,
         tracePace: state.tracePace,
@@ -481,166 +663,8 @@ export const useLaunchStore = create<LaunchState>()(
         filterEngineType: state.filterEngineType,
         showFavoritesOnly: state.showFavoritesOnly,
       }),
-      migrate: (persisted: unknown, version: number) => {
-        const state = persisted as Record<string, unknown>;
-
-        // v0 → v1: fuelPercentage → tankPercentages
-        if (version < 1) {
-          if ('fuelPercentage' in state && !('tankPercentages' in state)) {
-            const pct = (state.fuelPercentage as number) ?? 50;
-            const aircraft = state.selectedAircraft as Aircraft | null;
-            const tankCount = aircraft?.tankNames.length || 0;
-            state.tankPercentages = new Array(tankCount).fill(pct);
-            state.payloadWeights = new Array(aircraft?.payloadStations?.length || 0).fill(0);
-            delete state.fuelPercentage;
-          }
-        }
-
-        // v1 → v2: selectedWeather → weatherConfig
-        if (version < 2) {
-          if ('selectedWeather' in state && !('weatherConfig' in state)) {
-            const weather = (state.selectedWeather as string) || 'clear';
-            const defaults = getPresetDefaults(weather);
-            state.weatherConfig = {
-              mode: weather === 'real' ? 'real' : 'preset',
-              preset: weather,
-              custom: {
-                ...defaults,
-                clouds: defaults.clouds.map((c) => ({ ...c })),
-                wind: defaults.wind.map((w) => ({ ...w })),
-              },
-            } satisfies WeatherConfig;
-            delete state.selectedWeather;
-          }
-        }
-
-        // v2 → v3: flat wind fields → wind[] array, temperature_offset_c → temperature_c, add altimeter_hpa
-        if (version < 3) {
-          const wc = state.weatherConfig as Record<string, unknown> | undefined;
-          if (wc) {
-            const custom = wc.custom as Record<string, unknown> | undefined;
-            if (custom) {
-              // Migrate flat wind → wind array
-              if (!('wind' in custom) || !Array.isArray(custom.wind)) {
-                const speed = (custom.wind_speed_kts as number) ?? 10;
-                const dir = (custom.wind_direction_deg as number) ?? 270;
-                const gust = (custom.wind_gust_kts as number) ?? 0;
-                custom.wind = [
-                  {
-                    altitude_ft: 0,
-                    speed_kts: speed,
-                    direction_deg: dir,
-                    gust_kts: gust,
-                    shear_deg: 0,
-                    turbulence: 0,
-                  },
-                ];
-                delete custom.wind_speed_kts;
-                delete custom.wind_direction_deg;
-                delete custom.wind_gust_kts;
-              }
-
-              // Migrate temperature_offset_c → temperature_c
-              if ('temperature_offset_c' in custom && !('temperature_c' in custom)) {
-                custom.temperature_c = 15 + ((custom.temperature_offset_c as number) ?? 0);
-                delete custom.temperature_offset_c;
-              }
-
-              // Add altimeter_hpa if missing
-              if (!('altimeter_hpa' in custom)) {
-                custom.altimeter_hpa = 1013.25;
-              }
-            }
-          }
-        }
-
-        // v3 → v4: add outer wrapper fields (thermal, wave, terrain, variation, evolution)
-        if (version < 4) {
-          const wc = state.weatherConfig as Record<string, unknown> | undefined;
-          if (wc) {
-            const custom = wc.custom as Record<string, unknown> | undefined;
-            if (custom) {
-              if (!('thermal_fpm' in custom)) custom.thermal_fpm = 0;
-              if (!('wave_height_m' in custom)) custom.wave_height_m = 1;
-              if (!('wave_direction_deg' in custom)) custom.wave_direction_deg = 270;
-              if (!('variation_pct' in custom)) custom.variation_pct = 0;
-              if (!('evolution' in custom)) custom.evolution = 'static';
-              // Migrate old simplified terrain_state to full API values
-              const ts = custom.terrain_state as string;
-              if (ts === 'wet') custom.terrain_state = 'medium_wet';
-              else if (ts === 'snowy') custom.terrain_state = 'medium_snowy';
-              else if (ts === 'icy') custom.terrain_state = 'medium_icy';
-            }
-          }
-        }
-
-        // v4 → v5: add aircraft list filter fields
-        if (version < 5) {
-          if (!('searchQuery' in state)) state.searchQuery = '';
-          if (!('filterCategory' in state)) state.filterCategory = 'all';
-          if (!('filterManufacturer' in state)) state.filterManufacturer = 'all';
-          if (!('filterAircraftType' in state)) state.filterAircraftType = 'all';
-          if (!('filterEngineType' in state)) state.filterEngineType = 'all';
-          if (!('showFavoritesOnly' in state)) state.showFavoritesOnly = false;
-        }
-
-        // v5 → v6: persist aircraft path instead of full object
-        if (version < 6) {
-          const aircraft = state.selectedAircraft as Aircraft | null;
-          state.selectedAircraftPath = aircraft?.path ?? null;
-          delete state.selectedAircraft;
-        }
-
-        // v6 → v7: add logbook
-        if (version < 7) {
-          state.logbook = (state.logbook as LogbookEntry[] | undefined) ?? [];
-        }
-
-        // v7 → v8: add lastLiveryByAircraft
-        if (version < 8) {
-          if (!('lastLiveryByAircraft' in state)) state.lastLiveryByAircraft = {};
-        }
-
-        // v8 → v9: add lastAircraftByType
-        if (version < 9) {
-          if (!('lastAircraftByType' in state)) state.lastAircraftByType = {};
-        }
-
-        // v9 → v10: livery thumbnail size
-        if (version < 10) {
-          state.liveryThumbWidth = clampLiveryThumbWidth(state.liveryThumbWidth);
-        }
-
-        // v10 → v11: high-detail 3D preview, off until asked for
-        if (version < 11) {
-          state.previewHighDetail = state.previewHighDetail === true;
-        }
-
-        // v11 → v12: the preview's extras as one list, so a new one needs no new field
-        if (version < 12) {
-          state.previewExtras = state.previewHighDetail === true ? ['highDetail'] : [];
-          delete state.previewHighDetail;
-        }
-
-        // v12 → v13: whether the 3D view has been opened, for its one-time invitation
-        if (version < 13) {
-          state.preview3dSeen = state.preview3dSeen === true;
-        }
-
-        // v13 → v14: the size and quality of a ray-traced picture, and this computer's pace
-        if (version < 14) {
-          state.tracedPicture = DEFAULT_TRACE_CHOICE;
-          state.tracePace = null;
-        }
-
-        // v14 → v15: the size of a quick picture
-        if (version < 15) {
-          state.quickPictureSize = DEFAULT_PICTURE_SIZE;
-        }
-
-        return state as unknown as LaunchState;
-      },
-      version: 15,
+      migrate: migrateLaunchState,
+      version: 16,
     }
   )
 );

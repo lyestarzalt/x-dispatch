@@ -95,6 +95,8 @@ export interface BuiltAircraft {
    * still decoding.
    */
   repaint: (sourceOf: (key: string) => AircraftModelTexture | undefined) => Promise<void>;
+  /** Shows every add-on part but those hidden by a dataref in `hidden` (`AircraftModelPart.hiddenBy`). */
+  hide: (hidden: ReadonlySet<string>) => void;
   /** Frees the GPU buffers and textures. */
   dispose: () => void;
 }
@@ -291,6 +293,8 @@ export async function buildAircraft(
     const after = new Matrix4().fromArray(rest).invert().multiply(before.clone().invert());
     return { group, chain, before, after };
   });
+  // The draws of each add-on part, by the dataref that hides it.
+  const switchable = new Map<string, Mesh[]>();
   const used = new Set(moving.flatMap((part) => part.controls));
   const controls = MOVING_CONTROLS.filter((control) => used.has(control));
   const cache = new Map<string, Promise<Texture | null>>();
@@ -395,6 +399,11 @@ export async function buildAircraft(
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       into.add(mesh);
+      if (part.hiddenBy) {
+        const meshes = switchable.get(part.hiddenBy) ?? [];
+        meshes.push(mesh);
+        switchable.set(part.hiddenBy, meshes);
+      }
     };
     // All that stays put is one draw, as it always was; each moving part is a draw of its own
     // out of the same buffers, under the group that carries the part.
@@ -476,6 +485,11 @@ export async function buildAircraft(
       }
     },
     repaint,
+    hide: (hidden) => {
+      for (const [dataref, meshes] of switchable) {
+        for (const mesh of meshes) mesh.visible = !hidden.has(dataref);
+      }
+    },
     dispose: () => {
       disposables.forEach((d) => d.dispose());
       decoded.forEach((picture) => picture.dispose());

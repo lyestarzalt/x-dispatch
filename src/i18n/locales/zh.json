@@ -1847,7 +1847,8 @@
         "slats": "缝翼",
         "speedbrakes": "减速板",
         "reversers": "反推",
-        "doors": "舱门"
+        "doors": "舱门",
+        "addon": "插件部件"
       },
       "tracing": {
         "gathering": "正在拍摄图片",

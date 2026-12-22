@@ -134,6 +134,7 @@ export default tseslint.config(
             exclude: [
               'className',
               'controlClassName',
+              'viewportClassName',
               'styleName',
               'style',
               'type',

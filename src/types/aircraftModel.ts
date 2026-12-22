@@ -56,6 +56,11 @@ export interface AircraftModelPart {
    */
   ranges?: { part: number; start: number; end: number }[];
   /**
+   * The dataref its object is hidden by while not 0 (`AcfObject.hideDataref`): a part the
+   * pilot can switch off, and one a known add-on starts with hidden (see `addonParts`).
+   */
+  hiddenBy?: string;
+  /**
    * Scenery only: for each corner, the object it belongs to as that object's middle on the
    * ground (x, z) and how far it reaches from there, three numbers a corner, so a whole
    * object can be set aside together.

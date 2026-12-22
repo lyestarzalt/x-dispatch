@@ -1847,7 +1847,8 @@
         "slats": "Slats",
         "speedbrakes": "Aerofrenos",
         "reversers": "Reversas",
-        "doors": "Puertas"
+        "doors": "Puertas",
+        "addon": "Piezas del add-on"
       },
       "tracing": {
         "gathering": "Tomando la imagen",

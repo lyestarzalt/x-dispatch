@@ -155,7 +155,8 @@ export function usePrefetchLiveryPaint() {
 
 /**
  * The aircraft's cockpit and cabin, to draw inside the exterior. It is larger than the exterior
- * (twice an A330's), so it is read only once `wanted`: when a door first opens.
+ * (twice an A330's), so it is read only once `wanted`: once the exterior is drawn, so the
+ * aircraft appears first and the cockpit follows.
  */
 export function useAircraftInterior(
   acfPath: string | null,

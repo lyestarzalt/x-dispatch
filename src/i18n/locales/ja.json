@@ -1847,7 +1847,8 @@
         "slats": "スラット",
         "speedbrakes": "スピードブレーキ",
         "reversers": "逆推力装置",
-        "doors": "ドア"
+        "doors": "ドア",
+        "addon": "アドオンのパーツ"
       },
       "tracing": {
         "gathering": "画像を撮影中",
