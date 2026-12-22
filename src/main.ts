@@ -60,6 +60,7 @@ import {
   parseFlightStripWindowOptions,
   parseGripRects,
 } from './lib/flightStrip/windowOptions';
+import { routeWithFallback } from './lib/flightplan/builder/autoRouteFallback';
 import { autoRouteInWorker, stopAutoRouteWorker } from './lib/flightplan/builder/autoRouteWorker';
 import { NAT_TRACK_RE } from './lib/flightplan/builder/routeTokens';
 import type {
@@ -2697,20 +2698,20 @@ function registerIpcHandlers() {
       };
       const startedAt = Date.now();
       const logTrace = (message: string) => logger.main.debug(`Auto route pass ${message}`);
-      let result: import('./lib/flightplan/builder/types').AutoRouteResult | null;
-      let where = 'worker';
-      try {
-        // Off the main thread, so a long search never freezes the window or other IPC calls.
-        const routed = await autoRouteInWorker(getDbPath(), input, tracksForRouting(input.track));
-        routed.trace.forEach(logTrace);
-        result = routed.result;
-      } catch (err) {
-        logger.main.warn(
-          `Auto route worker failed after ${Date.now() - startedAt}ms, routing in-process: ${errorMessage(err)}`
-        );
-        where = 'in-process';
-        result = autoRoute({ ...input, trace: logTrace });
-      }
+      // Off the main thread, so a long search never freezes the window or other IPC calls.
+      const { result, where } = await routeWithFallback(
+        async () => {
+          const routed = await autoRouteInWorker(getDbPath(), input, tracksForRouting(input.track));
+          routed.trace.forEach(logTrace);
+          return routed.result;
+        },
+        () => autoRoute({ ...input, trace: logTrace }),
+        isDbReady,
+        (err) =>
+          logger.main.warn(
+            `Auto route worker failed after ${Date.now() - startedAt}ms: ${errorMessage(err)}`
+          )
+      );
       logger.main.info(
         `Auto route ${departure.icao}-${arrival.icao}: ${result ? 'found' : 'none'} in ${Date.now() - startedAt}ms (${where})`
       );
