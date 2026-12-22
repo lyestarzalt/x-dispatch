@@ -18,7 +18,7 @@ const airport = (
   runwayCount: 2,
   surfaceType: 'paved',
   elevation: 0,
-  hasProcedures: false,
+  hasProcedures: true,
   country: 'XX',
   ...extra,
 });
@@ -73,5 +73,28 @@ describe('suggestAlternate', () => {
     ];
     expect(suggestAlternate(list, arrival, null, 'jet')?.icao).toBe('TWO');
     expect(suggestAlternate(list, arrival, null, 'turboprop')?.icao).toBe('ONE');
+  });
+
+  // KCRW-KSTL in an E190: the planner suggested MO50, a 15 m private strip in X-Plane's data
+  // whose ident the FAA has since given to a heliport, and SimBrief refused the flight.
+  describe('an alternate SimBrief can file', () => {
+    const kstl = { icao: 'KSTL', latitude: 38.7487, longitude: -90.37 };
+    const mo50 = airport('MO50', 38.8213633, -90.8333805, { runwayCount: 1, hasProcedures: false });
+    const kblv = airport('KBLV', 38.5452, -89.8352, { hasProcedures: true });
+
+    it('suggests only a field with instrument procedures for a jet or turboprop', () => {
+      expect(suggestAlternate([mo50, kblv], kstl, 'KCRW', 'jet')?.icao).toBe('KBLV');
+      expect(suggestAlternate([mo50, kblv], kstl, 'KCRW', 'turboprop')?.icao).toBe('KBLV');
+      expect(suggestAlternate([mo50], kstl, 'KCRW', 'jet')).toBeNull();
+    });
+
+    it('prefers one for a piston too, even when a strip without them is nearer', () => {
+      // MO50 is nearer than KBLV; with no aircraft chosen the planner plans as a piston.
+      expect(suggestAlternate([mo50, kblv], kstl, 'KCRW', 'prop')?.icao).toBe('KBLV');
+    });
+
+    it('falls back to a field without procedures for a piston when none in range has them', () => {
+      expect(suggestAlternate([mo50], kstl, 'KCRW', 'prop')?.icao).toBe('MO50');
+    });
   });
 });
