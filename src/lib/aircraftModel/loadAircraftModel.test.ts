@@ -259,6 +259,44 @@ describe('loadLiveryPaint', () => {
     expect(await painted('Redbull', 'Blue')).toEqual({ reload: true });
   });
 
+  it('asks for the model again when the old livery painted a texture nothing has for the new', async () => {
+    // Blue's own night lighting: neither Red nor the aircraft has one, so the lit surface goes.
+    write('liveries/Blue/objects/fuselage_LIT.png', 'blue lights');
+    const paint = await loadLiveryPaint(
+      acfPath,
+      'Blue',
+      'Red',
+      [...STEMS, 'objects/fuselage_LIT'],
+      aircraftRoot
+    );
+    expect(paint).toEqual({ reload: true });
+  });
+
+  it('reads a texture the model looked for and never found when the new livery has it', async () => {
+    write(
+      'objects/fuselage.obj',
+      [
+        'TEXTURE fuselage.png',
+        'TEXTURE_LIT fuselage_LIT.png',
+        'GLOBAL_luminance 1000',
+        ...TRIANGLE,
+      ].join('\n')
+    );
+    const model = await loadAircraftModel(acfPath, 'Default', aircraftRoot);
+    expect(model?.missingTextures).toContain('objects/fuselage_LIT');
+    write('liveries/Red/objects/fuselage_LIT.png', 'red lights');
+    const paint = await loadLiveryPaint(
+      acfPath,
+      'Default',
+      'Red',
+      [...Object.keys(model?.textures ?? {}), ...(model?.missingTextures ?? [])],
+      aircraftRoot
+    );
+    expect(paint && !paint.reload && text(paint.textures['objects/fuselage_LIT']?.data)).toBe(
+      'red lights'
+    );
+  });
+
   it('reads nothing outside the aircraft', async () => {
     write('liveries/Blue/objects/fuselage.png', 'blue paint');
     expect(await painted('Default', '../Blue')).toEqual({});

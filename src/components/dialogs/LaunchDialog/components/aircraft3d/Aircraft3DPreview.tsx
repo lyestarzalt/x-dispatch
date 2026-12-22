@@ -85,6 +85,7 @@ import {
 } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
 import { PREVIEW_EXTRAS, useLaunchStore } from '@/stores/launchStore';
+import type { AircraftModel } from '@/types/aircraftModel';
 import type { Degrees, Milliseconds } from '@/types/units';
 import { getHoursInTimezone } from '../SunArc';
 import { BalanceCard } from './BalanceCard';
@@ -491,17 +492,21 @@ export function Aircraft3DPreview({
     isFetching: interiorLoading,
     isError: interiorFailed,
   } = useAircraftInterior(acfPath, readLivery, fullTextures, insideWanted);
+  // What the shown models hold, and what they looked for and never found: another livery that
+  // has one of those can only be shown by reading the model again with it (see `paintFits`).
+  const shownTextures = useMemo(() => {
+    const shown = [model, interior].filter((m): m is AircraftModel => Boolean(m));
+    return {
+      textures: Object.assign({}, ...shown.map((m) => m.textures)) as AircraftModel['textures'],
+      missing: shown.flatMap((m) => m.missingTextures ?? []),
+    };
+  }, [model, interior]);
   const textureKeys = useMemo(
     () =>
       isPlaceholderData
         ? []
-        : [
-            ...new Set([
-              ...Object.keys(model?.textures ?? {}),
-              ...Object.keys(interior?.textures ?? {}),
-            ]),
-          ].sort(),
-    [model, interior, isPlaceholderData]
+        : [...new Set([...Object.keys(shownTextures.textures), ...shownTextures.missing])].sort(),
+    [shownTextures, isPlaceholderData]
   );
   const {
     data: painted,
@@ -511,9 +516,7 @@ export function Aircraft3DPreview({
   } = useLiveryPaint(acfPath, readLivery, liveryName, fullTextures, textureKeys);
   const repainted = liveryName !== readLivery;
   const fits =
-    painted && model
-      ? paintFits(model.textures, painted) && (!interior || paintFits(interior.textures, painted))
-      : false;
+    painted && model ? paintFits(shownTextures.textures, painted, shownTextures.missing) : false;
   // No answer, objects of its own or a surface that changes: the model is read with the livery.
   if (repainted && (paintFailed || (painted !== undefined && !oldPaint && !fits))) {
     setReadWith({ acfPath, livery: liveryName, fullTextures });

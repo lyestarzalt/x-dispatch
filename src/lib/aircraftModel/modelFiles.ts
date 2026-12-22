@@ -33,6 +33,8 @@ export interface TextureStore {
   textures: Record<string, AircraftModelTexture>;
   /** Loads the texture an OBJ in `objDir` names; gives its key, or null when there is no file. */
   load: (objDir: string, name: string | null) => Promise<string | null>;
+  /** The keys asked for so far that no file answered. */
+  missing: ReadonlySet<string>;
 }
 
 /**
@@ -75,7 +77,7 @@ export function createTextureStore(
     textures[stem] = texture;
     return stem;
   };
-  return { textures, load };
+  return { textures, load, missing };
 }
 
 /**

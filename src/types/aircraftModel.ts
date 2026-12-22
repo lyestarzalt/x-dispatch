@@ -118,6 +118,11 @@ export interface AircraftModel {
   pilotEye?: [Meters, Meters, Meters];
   /** The nose-up attitude the model is pitched to, as the aircraft rests on its gear. */
   restPitch?: Degrees;
+  /**
+   * Texture keys its objects name that no file answered when it was read: another livery that
+   * has one of them cannot be laid over it (see `paintFits`).
+   */
+  missingTextures?: string[];
   /** How long the main process took to read it, for the developer panel's timings. */
   readMs?: Milliseconds;
   parts: AircraftModelPart[];

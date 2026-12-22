@@ -24,6 +24,13 @@ describe('paintFits', () => {
     ).toBe(false);
     expect(paintFits(textures, { reload: true })).toBe(false);
   });
+
+  it('reads the model again for a texture it never found, which no surface of it carries', () => {
+    // The new livery has its own night lighting; the model, read without it, has no lit surface.
+    expect(
+      paintFits(textures, { reload: false, textures: { 'objects/fuselage_LIT': png(6) } })
+    ).toBe(false);
+  });
 });
 
 describe('paintedTextures', () => {

@@ -10,16 +10,22 @@ export function isGreyScalePng(texture: AircraftModelTexture | undefined): boole
 
 /**
  * Whether a livery's paint can be laid over a model's textures as they are. A normal map that
- * turns grey-scale, or back, changes what its surface is made of (see `loadSurface`): the model
- * is then read again with the livery.
+ * turns grey-scale, or back, changes what its surface is made of (see `loadSurface`), and a
+ * texture the model never found (`missing`) has no surface to go on: the model is then read
+ * again with the livery.
  */
 export function paintFits(
   textures: Record<string, AircraftModelTexture>,
-  paint: LiveryPaint
+  paint: LiveryPaint,
+  missing: readonly string[] = []
 ): paint is Extract<LiveryPaint, { reload: false }> {
   if (paint.reload) return false;
+  const unfound = new Set(missing);
   return Object.entries(paint.textures).every(
-    ([key, texture]) => !textures[key] || isGreyScalePng(textures[key]) === isGreyScalePng(texture)
+    ([key, texture]) =>
+      textures[key] !== undefined &&
+      !unfound.has(key) &&
+      isGreyScalePng(textures[key]) === isGreyScalePng(texture)
   );
 }
 

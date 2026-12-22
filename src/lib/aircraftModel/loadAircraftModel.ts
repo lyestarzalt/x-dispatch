@@ -104,7 +104,10 @@ export async function loadLiveryPaint(
     }
     const key = await load(acfDir, stem);
     const texture = key ? textures[key] : undefined;
-    if (texture) changed[stem] = texture;
+    // The old livery's own texture, with nothing in its place: its surface goes, so the model
+    // is read again.
+    if (!texture) return { reload: true };
+    changed[stem] = texture;
   }
   return { reload: false, textures: changed };
 }
@@ -222,12 +225,11 @@ export async function loadAircraftModel(
   const textureRoots = livery ? [livery, acfDir] : [acfDir];
 
   const parts: AircraftModelPart[] = [];
-  const { textures, load: loadTexture } = createTextureStore(
-    acfDir,
-    textureRoots,
-    aircraftRoot,
-    maxTexturePx
-  );
+  const {
+    textures,
+    load: loadTexture,
+    missing,
+  } = createTextureStore(acfDir, textureRoots, aircraftRoot, maxTexturePx);
 
   const boundsMin: [number, number, number] = [Infinity, Infinity, Infinity];
   const boundsMax: [number, number, number] = [-Infinity, -Infinity, -Infinity];
@@ -317,5 +319,6 @@ export async function loadAircraftModel(
     triangleCount,
     pilotEye: pilotEye(acfText, pitch) ?? undefined,
     restPitch: pitch,
+    missingTextures: [...missing],
   };
 }
