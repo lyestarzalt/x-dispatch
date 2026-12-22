@@ -230,6 +230,8 @@ interface Aircraft3DViewProps {
   seated?: boolean;
   /** The cockpit and cabin, once read: drawn inside the aircraft, moved by the same controls. */
   interior?: AircraftModel | null;
+  /** The add-on parts kept out of sight, by the dataref that hides them (see `addonParts`). */
+  hiddenParts?: readonly string[];
   /**
    * Another livery's textures laid over the aircraft and its cabin as they were read (see
    * `LiveryPaint`); none shows them as read.
@@ -259,6 +261,8 @@ interface Aircraft3DViewProps {
   /** Filled with what the visit measures (see `PreviewStats`). */
   stats?: PreviewStats;
 }
+
+const NO_PARTS_HIDDEN: readonly string[] = [];
 
 interface SceneProps extends Aircraft3DViewProps {
   /** The picture asked for is being drawn at its own size: hand it over once it has settled. */
@@ -306,6 +310,7 @@ function Scene({
   onReady,
   controls,
   interior,
+  hiddenParts = NO_PARTS_HIDDEN,
   paint = null,
   balance,
   seated = false,
@@ -771,6 +776,14 @@ function Scene({
       live = false;
     };
   }, [inside, interior, paint, sceneChanged, invalidate]);
+  // The add-on parts kept out of sight, outside and in the cabin alike.
+  useEffect(() => {
+    const hidden = new Set(hiddenParts);
+    aircraft?.hide(hidden);
+    inside?.hide(hidden);
+    sceneChanged();
+    invalidate();
+  }, [aircraft, inside, hiddenParts, sceneChanged, invalidate]);
   // The pilot's eye point in the hall, facing the nose, and the cabin's length to move about in.
   const seat = useMemo(() => {
     if (!seated || !aircraft || !model.pilotEye) return null;

@@ -320,4 +320,24 @@ describe('3D objects attached in the .acf', () => {
     expect(objects.filter(isExteriorAcfObject).map((o) => o.file)).toEqual(['Fuselage_1.obj']);
     expect(objects.filter(isInteriorAcfObject).map((o) => o.file)).toEqual(['cockpit_floor.obj']);
   });
+
+  it('keeps the dataref an add-on hides an object with', () => {
+    // The Zibo 737 (B737-800X 4.05, b738.acf): its plugin sets airstairs_hide to 1 at flight start.
+    const objects = acfObjects(
+      [
+        'P _obja/55/_obj_flags 24',
+        'P _obja/55/_v10_att_file_stl fuselage.obj',
+        'P _obja/56/_obj_flags 28',
+        'P _obja/56/_obj_hide_dataref laminar/B738/airstairs_hide',
+        'P _obja/56/_v10_att_file_stl GSE/airstairs.obj',
+        'P _obja/57/_obj_hide_dataref   ',
+        'P _obja/57/_v10_att_file_stl GSE/arrow_3d.obj',
+      ].join('\r\n')
+    );
+    expect(objects.map((o) => o.hideDataref)).toEqual([
+      undefined,
+      'laminar/B738/airstairs_hide',
+      undefined,
+    ]);
+  });
 });

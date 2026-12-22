@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Progress } from '@/components/ui/progress';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 import { Spinner } from '@/components/ui/spinner';
@@ -51,6 +52,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { usePageHide } from '@/hooks/usePageHide';
 import { useUnits } from '@/hooks/useUnits';
+import { addonPartLabel, addonPartSwitches, hiddenParts } from '@/lib/aircraftModel/addonParts';
 import { paintFits } from '@/lib/aircraftModel/liveryPaint';
 import {
   CONTROLS_AT_REST,
@@ -254,8 +256,9 @@ export function Aircraft3DPreview({
   // On foot the camera is the pilot's own; leaving puts it back where the preview opens.
   const [walking, setWalking] = useState(false);
   const [seated, setSeated] = useState(false);
-  // The cockpit and cabin are larger than the outside, so they are read only when asked for.
-  const [insideWanted, setInsideWanted] = useState(false);
+  // The cockpit and cabin are shown unless the pilot hides them; they are read once the outside
+  // is drawn (see `interiorDue`).
+  const [insideWanted, setInsideWanted] = useState(true);
   const toggleWalking = () => {
     visit.current.walked = true;
     if (walking || seated) lookFrom(opening);
@@ -477,7 +480,6 @@ export function Aircraft3DPreview({
     setPartsOf(model);
     setParts(CONTROLS_AT_REST);
     setMovingControls([]);
-    setInsideWanted(false);
     setSeated(false);
     // A tour still waiting for the last aircraft's cabin is not begun on this one.
     if (tourAsked) {
@@ -486,12 +488,15 @@ export function Aircraft3DPreview({
       setLetterbox(0);
     }
   }
-  // The cockpit and cabin are larger than the outside, so they are read only when asked for.
+  // The cockpit and cabin are larger than the outside, so they are read once the outside is
+  // drawn: the aircraft appears first, and never two aircraft's models are read at once. Read
+  // whether shown or not, so the switch, the seat and the tour never wait for them.
+  const interiorDue = Boolean(model) && shownModel === model && !isPlaceholderData;
   const {
     data: interior,
     isFetching: interiorLoading,
     isError: interiorFailed,
-  } = useAircraftInterior(acfPath, readLivery, fullTextures, insideWanted);
+  } = useAircraftInterior(acfPath, readLivery, fullTextures, interiorDue);
   // What the shown models hold, and what they looked for and never found: another livery that
   // has one of those can only be shown by reading the model again with it (see `paintFits`).
   const shownTextures = useMemo(() => {
@@ -501,6 +506,15 @@ export function Aircraft3DPreview({
       missing: shown.flatMap((m) => m.missingTextures ?? []),
     };
   }, [model, interior]);
+  // The parts an add-on hides by a dataref of its own: hidden as the pilot switched them, and as
+  // the add-on starts a flight for the rest (see `addonParts`).
+  const partChoices = useLaunchStore((s) => s.previewHiddenParts[acfPath]);
+  const setPartHidden = useLaunchStore((s) => s.setPreviewPartHidden);
+  const partSwitches = useMemo(() => addonPartSwitches([model, interior]), [model, interior]);
+  const partsHidden = useMemo(
+    () => hiddenParts(partSwitches, partChoices),
+    [partSwitches, partChoices]
+  );
   const textureKeys = useMemo(
     () =>
       isPlaceholderData
@@ -782,6 +796,7 @@ export function Aircraft3DPreview({
               onReady={onReady}
               controls={parts}
               interior={insideWanted ? interior : null}
+              hiddenParts={partsHidden}
               paint={paint}
               balance={touring ? null : balanceView}
               onMovingControls={setMovingControls}
@@ -896,7 +911,7 @@ export function Aircraft3DPreview({
                   {t('launcher.preview.lensHint')}
                 </span>
               </div>
-              {movingControls.length > 0 && (
+              {(movingControls.length > 0 || partSwitches.length > 0) && (
                 <label className="flex cursor-pointer items-center gap-3">
                   <span className="min-w-0 flex-1 truncate text-sm">
                     {t('launcher.preview.parts.label')}
@@ -914,7 +929,7 @@ export function Aircraft3DPreview({
                 <span className="min-w-0 flex-1 truncate text-sm">
                   {t('launcher.preview.interior')}
                 </span>
-                {interiorLoading && <Spinner className="size-3.5 shrink-0" />}
+                {interiorLoading && insideWanted && <Spinner className="size-3.5 shrink-0" />}
                 <Switch checked={insideWanted} onCheckedChange={showInside} />
               </label>
             </PopoverContent>
@@ -929,7 +944,7 @@ export function Aircraft3DPreview({
         />
       )}
       {/* At the side and out of the aircraft's way: the parts are watched while they move. */}
-      {chrome && partsShown && movingControls.length > 0 && (
+      {chrome && partsShown && (movingControls.length > 0 || partSwitches.length > 0) && (
         <div
           ref={partsCard}
           className={cn(
@@ -983,6 +998,33 @@ export function Aircraft3DPreview({
               />
             </div>
           ))}
+          {partSwitches.length > 0 && (
+            <>
+              <span className="xp-section-heading block truncate pt-1">
+                {t('launcher.preview.parts.addon')}
+              </span>
+              {/* As many as the add-on has: Laminar's F-14 has more than a hundred. */}
+              <ScrollArea viewportClassName="max-h-48">
+                <div className="space-y-1.5 pr-3">
+                  {partSwitches.map((dataref) => (
+                    <label
+                      key={dataref}
+                      className="flex cursor-pointer items-center gap-3"
+                      title={dataref}
+                    >
+                      <span className="min-w-0 flex-1 truncate text-xs">
+                        {addonPartLabel(dataref)}
+                      </span>
+                      <Switch
+                        checked={!partsHidden.includes(dataref)}
+                        onCheckedChange={(shown) => setPartHidden(acfPath, dataref, !shown)}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </ScrollArea>
+            </>
+          )}
         </div>
       )}
       {chrome && (

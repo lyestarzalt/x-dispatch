@@ -1847,7 +1847,8 @@
         "slats": "Vorflügel",
         "speedbrakes": "Bremsklappen",
         "reversers": "Schubumkehr",
-        "doors": "Türen"
+        "doors": "Türen",
+        "addon": "Add-on-Teile"
       },
       "tracing": {
         "gathering": "Bild wird aufgenommen",

@@ -10,10 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Park the aircraft on the ramp in the 3D preview.** The ramp button moves it out in front of the hangar, with ground equipment around it.
+- **Switch an add-on's own parts on and off in the 3D preview.** The Moving parts card lists what the aircraft can hide, and the Zibo 737 starts as it does in X-Plane, stairs up and no ice.
 
 ### Changed
 
 - **Changing livery in the 3D preview now repaints the aircraft in place instead of reloading it.** The arrows and the livery pictures switch the paint at once, and the camera stays where it is.
+- **The 3D preview now loads the cockpit and cabin by itself instead of waiting for the switch.** They follow right after the outside, so the tour and the pilot's seat start without a wait.
 
 ### Fixed
 

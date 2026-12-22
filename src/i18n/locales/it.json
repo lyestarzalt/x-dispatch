@@ -1847,7 +1847,8 @@
         "slats": "Slat",
         "speedbrakes": "Aerofreni",
         "reversers": "Inversori di spinta",
-        "doors": "Porte"
+        "doors": "Porte",
+        "addon": "Parti dell'add-on"
       },
       "tracing": {
         "gathering": "Scatto dell'immagine",

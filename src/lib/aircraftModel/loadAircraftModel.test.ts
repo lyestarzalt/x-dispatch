@@ -77,6 +77,23 @@ describe('loadAircraftModel', () => {
     ]);
   });
 
+  it('marks the parts of an object an add-on hides by a dataref, and no other', async () => {
+    // As the Zibo 737 attaches its airstairs: shown only while its plugin says so.
+    write(
+      'Test.acf',
+      [
+        'P _obja/1/_obj_flags 1080',
+        'P _obja/1/_v10_att_file_stl fuselage.obj',
+        'P _obja/2/_obj_flags 28',
+        'P _obja/2/_obj_hide_dataref laminar/B738/airstairs_hide',
+        'P _obja/2/_v10_att_file_stl airstairs.obj',
+      ].join('\n')
+    );
+    write('objects/airstairs.obj', TRIANGLE.join('\n'));
+    const model = await loadAircraftModel(acfPath, 'Default', aircraftRoot);
+    expect(model?.parts.map((p) => p.hiddenBy)).toEqual([undefined, 'laminar/B738/airstairs_hide']);
+  });
+
   it('keeps the exterior objects, moved to their place, with their textures', async () => {
     const model = await loadAircraftModel(acfPath, 'Default', aircraftRoot);
     expect(model?.parts.map((p) => [p.texture, p.normalMap, p.glass])).toEqual([
