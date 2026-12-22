@@ -630,7 +630,10 @@ const EVENT_SCHEMA = {
     /** The graphics card that drew it: a frame time means little without it. */
     gpu_vendor: oneOf(ANALYTICS_GPU_VENDORS),
     gpu_model: { kind: 'model', optional: true },
-    /** The size of the frame drawn, which the frame time follows. */
+    /**
+     * The size of the frame drawn, which the frame time follows. Since 2.30 a moving view is
+     * drawn at most about a million pixels (`MOVING_PIXEL_BUDGET`), so both read lower than before.
+     */
     pixels: oneOf(ANALYTICS_PIXEL_BUCKETS),
   },
   /** Airport panel tab switched to. */

@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **The app no longer closes when you pick a large add-on aircraft.** Its 3D model now reaches the preview in pieces instead of all at once, which ran Windows out of memory on add-ons with big textures.
-- **The 3D preview no longer stutters while the map animates behind it.** Weather, approach lights and the followed aircraft now pause while the launcher, add-on manager, logbook or SimBrief window covers the map.
+- **The 3D preview no longer stutters while you turn it.** It draws coarser while the camera moves and sharp again the moment it stops, and the map behind it pauses while the launcher, add-on manager, logbook or SimBrief window is open.
 - **Add-on installs no longer crash on a folder name Windows refuses.** A livery folder such as "Qantas < 2016" now installs with `_` in place of the sign.
 - **The planner no longer suggests an alternate SimBrief refuses.** It now picks an airport with instrument procedures, not a private strip whose code SimBrief may know as a heliport.
 

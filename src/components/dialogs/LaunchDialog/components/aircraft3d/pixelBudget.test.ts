@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PIXEL_BUDGET, pictureRatioFor, pixelRatioFor } from './pixelBudget';
+import { MOVING_PIXEL_BUDGET, PIXEL_BUDGET, pictureRatioFor, pixelRatioFor } from './pixelBudget';
 
 describe('pixelRatioFor', () => {
   it('keeps a large preview on a dense screen inside the budget', () => {
@@ -22,6 +22,50 @@ describe('pixelRatioFor', () => {
   it('never goes below one pixel per CSS pixel', () => {
     expect(pixelRatioFor(2560, 1440, 2)).toBe(1);
     expect(pixelRatioFor(0, 0, 1)).toBe(1);
+  });
+});
+
+describe('pixelRatioFor while the camera moves', () => {
+  // A 5K Mac, the preview full screen in high detail: 14 million pixels a frame at rest.
+  it('draws a full-screen high-detail view at a fraction of its pixels', () => {
+    const rest = pixelRatioFor(2560, 1440, 2, true);
+    const moving = pixelRatioFor(2560, 1440, 2, true, true);
+    expect(2560 * 1440 * rest * rest).toBeGreaterThan(14_000_000);
+    expect(2560 * 1440 * moving * moving).toBeLessThanOrEqual(MOVING_PIXEL_BUDGET * 1.5);
+  });
+
+  it('keeps every moving frame inside the moving budget down to half a pixel per CSS pixel', () => {
+    for (const [w, h, screen] of [
+      [1290, 939, 1.6],
+      [1920, 1080, 2],
+      [800, 600, 1],
+    ] as const) {
+      const ratio = pixelRatioFor(w, h, screen, false, true);
+      expect(w * h * ratio * ratio).toBeLessThanOrEqual(MOVING_PIXEL_BUDGET + 1);
+      expect(ratio).toBeGreaterThanOrEqual(0.5);
+    }
+  });
+
+  it('never draws more pixels moving than at rest', () => {
+    for (const [w, h, screen, high] of [
+      [600, 400, 2, false],
+      [600, 400, 2, true],
+      [3840, 2160, 1, false],
+      [5000, 3000, 2, true],
+      [1, 1, 1, false],
+    ] as const) {
+      expect(pixelRatioFor(w, h, screen, high, true)).toBeLessThanOrEqual(
+        pixelRatioFor(w, h, screen, high)
+      );
+    }
+  });
+
+  it('leaves a small preview as sharp as it is at rest', () => {
+    expect(pixelRatioFor(600, 400, 1.25, false, true)).toBe(1.25);
+  });
+
+  it('stops at half a pixel per CSS pixel however large the view', () => {
+    expect(pixelRatioFor(7680, 4320, 2, true, true)).toBe(0.5);
   });
 });
 

@@ -78,6 +78,7 @@ import {
 import { createDepthRange } from './depthRange';
 import { trimEffectChain } from './effectChain';
 import { entryTimeline } from './entryTiming';
+import { floorMirrorMoving } from './floorMirror';
 import { HeldLightPass } from './heldLight';
 import { takeAircraft } from './keptScene';
 import { flashAt } from './lampGlow';
@@ -264,6 +265,11 @@ interface SceneProps extends Aircraft3DViewProps {
   takingPicture: boolean;
   /** Black over the canvas, which a tour fades in and out across its cuts. */
   curtainRef: RefObject<HTMLDivElement | null>;
+  /**
+   * The camera or the scene started moving, or came to rest: the canvas is drawn coarser between.
+   * A state setter, so `sceneChanged` stays one function.
+   */
+  onMovingChange: (moving: boolean) => void;
 }
 
 /** How far from the middle of the hall the camera can go before it nears a wall. */
@@ -310,6 +316,7 @@ function Scene({
   onPicturePace,
   stats,
   takingPicture,
+  onMovingChange,
 }: SceneProps) {
   // What the drawn sky gives, once its tables are made (see `LibrarySky`).
   const [clear, setClear] = useState<ClearSky | null>(null);
@@ -347,6 +354,14 @@ function Scene({
   // everything that depends on it, the aircraft's build included.
   const detail = useRef(highDetail);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const moving = useRef(false);
+  // The mirror's flag outlives the view: the next one starts at rest.
+  useEffect(
+    () => () => {
+      floorMirrorMoving.value = false;
+    },
+    []
+  );
   const still = useMemo(() => new StillFramePass(), []);
   const held = useMemo(() => new HeldLightPass(), []);
   const whiteBalance = useMemo(() => new WhiteBalanceEffect(), []);
@@ -395,6 +410,11 @@ function Scene({
   /** The camera or the scene changed: back to plain frames until it has been still a moment. */
   const sceneChanged = useCallback(() => {
     resting.current = false;
+    if (!moving.current) {
+      moving.current = true;
+      floorMirrorMoving.value = true;
+      onMovingChange(true);
+    }
     if (occlusion.current) {
       if (detail.current) occlusion.current.setQualityMode(AO_QUALITY_MOVING);
       else occlusion.current.enabled = false;
@@ -408,6 +428,10 @@ function Scene({
     if (settle.current) clearTimeout(settle.current);
     settle.current = setTimeout(() => {
       resting.current = true;
+      // Back to the full picture: the canvas grows again and the still is gathered at that size.
+      moving.current = false;
+      floorMirrorMoving.value = false;
+      onMovingChange(false);
       const pass = occlusion.current;
       if (pass) {
         pass.setQualityMode(AO_QUALITY);
@@ -419,7 +443,7 @@ function Scene({
       }
       invalidate();
     }, SETTLE_MS);
-  }, [invalidate, getState, still]);
+  }, [invalidate, getState, still, onMovingChange]);
   // The picture: the frame that completes the still, at the size the canvas was given for it.
   const pictureDue = useRef(false);
   // A picture has been asked for and not yet handed over, or given up.
@@ -1506,6 +1530,8 @@ export default function Aircraft3DView(props: Aircraft3DViewProps) {
   const curtain = useRef<HTMLDivElement>(null);
   const { highDetail = false, picture, onPicture } = props;
   const [size, setSize] = useState({ widthPx: 1, heightPx: 1 });
+  // Turning, the view is drawn coarser and comes back sharp once it rests (see `pixelRatioFor`).
+  const [moving, setMoving] = useState(false);
   // A picture is drawn at its own pixel ratio, then the preview goes back to its budget.
   const [takingPicture, setTakingPicture] = useState(false);
   const [pictureAsked, setPictureAsked] = useState(picture?.request);
@@ -1526,7 +1552,14 @@ export default function Aircraft3DView(props: Aircraft3DViewProps) {
     ? picture?.traced
       ? TRACE_LONG_SIDE_PX[picture.traced.size] / Math.max(1, size.widthPx, size.heightPx)
       : pictureRatioFor(size.widthPx, size.heightPx, picture?.size ?? DEFAULT_PICTURE_SIZE)
-    : pixelRatioFor(size.widthPx, size.heightPx, window.devicePixelRatio, highDetail);
+    : pixelRatioFor(
+        size.widthPx,
+        size.heightPx,
+        window.devicePixelRatio,
+        highDetail,
+        // A tour is watched as it moves: it keeps the full picture throughout.
+        moving && !props.tour
+      );
   useEffect(() => {
     const element = frame.current;
     if (!element) return;
@@ -1550,6 +1583,7 @@ export default function Aircraft3DView(props: Aircraft3DViewProps) {
           onPicture={pictureTaken}
           takingPicture={takingPicture}
           curtainRef={curtain}
+          onMovingChange={setMoving}
         />
       </Canvas>
       {/* A tour's cuts dip through black (see `tourAt`). */}

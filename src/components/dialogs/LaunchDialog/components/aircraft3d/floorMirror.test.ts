@@ -11,4 +11,20 @@ describe('mirrorSize', () => {
     expect(width * height).toBeLessThanOrEqual(1024 * 1024 + 4096);
     expect(width / height).toBeCloseTo(3840 / 2400, 2);
   });
+
+  it('draws it at a quarter of the view while the camera moves', () => {
+    expect(mirrorSize(1600, 900, true)).toEqual({ width: 400, height: 225 });
+  });
+
+  it('never draws more while moving than at rest', () => {
+    for (const [w, h] of [
+      [1600, 900],
+      [3840, 2400],
+      [1, 1],
+    ] as const) {
+      const rest = mirrorSize(w, h);
+      const moving = mirrorSize(w, h, true);
+      expect(moving.width * moving.height).toBeLessThanOrEqual(rest.width * rest.height);
+    }
+  });
 });
