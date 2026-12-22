@@ -6,6 +6,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type * as yauzl from 'yauzl';
+import { errorMessage } from '@/lib/utils/errors';
 import type { Result } from '../../core/types';
 import { err, ok } from '../../core/types';
 import type { InstallerError } from '../types';
@@ -77,8 +78,14 @@ export async function extractZip(
         const outPath = path.join(targetDir, sanitized);
         stats.totalFiles++;
 
-        // Create parent directories
-        fs.mkdirSync(path.dirname(outPath), { recursive: true });
+        // Create parent directories. Thrown here, inside yauzl's event, the error would
+        // escape the install and reach main as an uncaught exception (X-DISPATCH-BK).
+        try {
+          fs.mkdirSync(path.dirname(outPath), { recursive: true });
+        } catch (mkdirErr) {
+          fail({ code: 'EXTRACTION_FAILED', path: archivePath, reason: errorMessage(mkdirErr) });
+          return;
+        }
 
         // Open read stream for entry
         zipFile.openReadStream(entry, (streamErr, readStream) => {
