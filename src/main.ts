@@ -31,6 +31,8 @@ import { ANALYTICS_SHORTCUTS, type AnalyticsConsentState } from './lib/analytics
 import { initMainAnalytics, setAnalyticsUpdateContext } from './lib/analytics/mainAnalytics';
 import { recordWindowShown, withStartupTiming } from './lib/analytics/startupTiming';
 import { initAssistantAccess, stopAssistantAccess } from './lib/assistant';
+import { createAssetStore } from './lib/bridge/assetStore';
+import { detachLarge } from './lib/bridge/largeReply';
 import { getCliFlags, parseAndApply, printHelpAndExit, printVersionAndExit } from './lib/cli';
 import { registerCompanionAppsIPC } from './lib/companionApps/ipc';
 import { getDbPath, getSqlite, initDb, isDbReady, recoverFromCorruption } from './lib/db';
@@ -261,6 +263,11 @@ if (process.env.E2E_USER_DATA_DIR) {
 const isPrimaryInstance = app.requestSingleInstanceLock();
 if (isPrimaryInstance) startSessionLog(process.argv);
 else app.quit();
+
+// The large arrays of 3D model replies, until the window takes them back (see `detachLarge`).
+const replyAssets = createAssetStore();
+/** A reply that may carry hundreds of megabytes, with its large arrays left for the window to take. */
+const sendLarge = <T>(reply: T): T => detachLarge(reply, (bytes) => replyAssets.keep(bytes));
 
 // Velopack runs the app for its install, update and uninstall hooks and ends those runs
 // itself; it also applies an update downloaded in the previous session before boot.
@@ -3180,6 +3187,11 @@ function registerIpcHandlers() {
     }
   });
 
+  /** A piece of an array a 3D model reply left behind (see `sendLarge`). */
+  handle('launcher:takeReplyChunk', (_, id: unknown, start: unknown, length: unknown) =>
+    replyAssets.take(id, start, length)
+  );
+
   handle(
     'launcher:getAircraftModel',
     async (_, acfPath: unknown, liveryName: unknown, fullTextures: unknown, interior: unknown) => {
@@ -3210,7 +3222,7 @@ function registerIpcHandlers() {
         );
         await logUnreadObjectDirectives();
         if (model) model.readMs = Date.now() - startedAt;
-        return model;
+        return sendLarge(model);
       } catch (error) {
         logger.launcher.warn(`3D preview of ${path.basename(acfPath)} failed:`, error);
         return null;
@@ -3263,7 +3275,7 @@ function registerIpcHandlers() {
         logger.launcher.info(
           `3D preview livery ${toLivery} of ${path.basename(acfPath)}: ${paint?.reload ? 'reads the model again' : `${Object.keys(paint?.textures ?? {}).length} textures`} in ${Date.now() - startedAt} ms`
         );
-        return paint;
+        return sendLarge(paint);
       } catch (error) {
         logger.launcher.warn(
           `3D preview livery ${toLivery} of ${path.basename(acfPath)} failed:`,
@@ -3299,7 +3311,7 @@ function registerIpcHandlers() {
       );
       await logUnreadObjectDirectives();
       if (scene) scene.readMs = Date.now() - startedAt;
-      return scene;
+      return sendLarge(scene);
     } catch (error) {
       logger.launcher.warn('3D preview hangar failed:', error);
       return null;
@@ -3326,7 +3338,7 @@ function registerIpcHandlers() {
       );
       await logUnreadObjectDirectives();
       if (scenery) scenery.readMs = Date.now() - startedAt;
-      return scenery;
+      return sendLarge(scenery);
     } catch (error) {
       logger.launcher.warn('3D preview apron failed:', error);
       return null;
@@ -3351,7 +3363,7 @@ function registerIpcHandlers() {
       logger.launcher.info(
         `3D preview ramp equipment: ${placements.length} pieces, ${equipment ? `${Math.round(equipment.triangleCount)} triangles` : 'none found'} in ${Date.now() - startedAt} ms`
       );
-      return equipment;
+      return sendLarge(equipment);
     } catch (error) {
       logger.launcher.warn('3D preview ramp equipment failed:', error);
       return null;

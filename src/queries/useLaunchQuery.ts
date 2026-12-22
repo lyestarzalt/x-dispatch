@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { keepPreviousData, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RampPlacement } from '@/lib/aircraftModel/rampEquipment';
+import { receiveLarge } from '@/lib/bridge/largeReply';
 import type { Aircraft, WeatherPreset } from '@/types/aircraft';
 import type { AircraftModel, HangarScene, LiveryPaint } from '@/types/aircraftModel';
 
@@ -72,7 +73,9 @@ export function useAircraftModel(
   return useQuery({
     queryKey: launchKeys.aircraftModel(acfPath ?? '', liveryName, fullTextures),
     queryFn: (): Promise<AircraftModel | null> =>
-      window.launcherAPI.getAircraftModel(acfPath!, liveryName, fullTextures),
+      window.launcherAPI.getAircraftModel(acfPath!, liveryName, fullTextures).then(receiveLarge),
+    // A failed read is not tried again: each try reads the whole model once more.
+    retry: false,
     enabled: !!acfPath,
     staleTime: Infinity,
     gcTime: 0,
@@ -93,7 +96,11 @@ function liveryPaintQuery(
   return queryOptions({
     queryKey: launchKeys.liveryPaint(acfPath, fromLivery, toLivery, fullTextures, stems),
     queryFn: (): Promise<LiveryPaint | null> =>
-      window.launcherAPI.getLiveryPaint(acfPath, fromLivery, toLivery, fullTextures, stems),
+      window.launcherAPI
+        .getLiveryPaint(acfPath, fromLivery, toLivery, fullTextures, stems)
+        .then(receiveLarge),
+    // A failed read is not tried again: each try reads the whole model once more.
+    retry: false,
     staleTime: Infinity,
     gcTime: LIVERY_PAINT_KEPT_MS,
   });
@@ -159,7 +166,11 @@ export function useAircraftInterior(
   return useQuery({
     queryKey: launchKeys.aircraftInterior(acfPath ?? '', liveryName, fullTextures),
     queryFn: (): Promise<AircraftModel | null> =>
-      window.launcherAPI.getAircraftModel(acfPath!, liveryName, fullTextures, true),
+      window.launcherAPI
+        .getAircraftModel(acfPath!, liveryName, fullTextures, true)
+        .then(receiveLarge),
+    // A failed read is not tried again: each try reads the whole model once more.
+    retry: false,
     enabled: !!acfPath && wanted,
     staleTime: Infinity,
     gcTime: 0,
@@ -173,7 +184,10 @@ export function useAircraftInterior(
 export function useHangarScene(enabled: boolean) {
   return useQuery({
     queryKey: launchKeys.hangarScene,
-    queryFn: (): Promise<HangarScene | null> => window.launcherAPI.getHangarScene(),
+    queryFn: (): Promise<HangarScene | null> =>
+      window.launcherAPI.getHangarScene().then(receiveLarge),
+    // A failed read is not tried again: each try reads the whole model once more.
+    retry: false,
     enabled,
     staleTime: Infinity,
     gcTime: Infinity,
@@ -189,7 +203,9 @@ export function useRampEquipment(placements: RampPlacement[] | null) {
   return useQuery({
     queryKey: launchKeys.rampEquipment(placements ?? []),
     queryFn: (): Promise<AircraftModel | null> =>
-      window.launcherAPI.getRampEquipment(placements ?? []),
+      window.launcherAPI.getRampEquipment(placements ?? []).then(receiveLarge),
+    // A failed read is not tried again: each try reads the whole model once more.
+    retry: false,
     enabled: placements !== null && placements.length > 0,
     staleTime: Infinity,
     gcTime: 60_000,
@@ -199,7 +215,10 @@ export function useRampEquipment(placements: RampPlacement[] | null) {
 export function useApronScenery(belt: string, enabled: boolean) {
   return useQuery({
     queryKey: launchKeys.apronScenery(belt),
-    queryFn: (): Promise<AircraftModel | null> => window.launcherAPI.getApronScenery(belt),
+    queryFn: (): Promise<AircraftModel | null> =>
+      window.launcherAPI.getApronScenery(belt).then(receiveLarge),
+    // A failed read is not tried again: each try reads the whole model once more.
+    retry: false,
     enabled,
     staleTime: Infinity,
     gcTime: Infinity,

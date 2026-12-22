@@ -220,6 +220,7 @@ export const DESKTOP_ONLY_CHANNELS: readonly string[] = [
   'launcher:getHangarScene',
   'launcher:getLiveryPaint',
   'launcher:getRampEquipment',
+  'launcher:takeReplyChunk',
   'nav:downloadFaaCharts',
   'nav:setFaaChartDownload',
   'navigraph:cancelSignIn',

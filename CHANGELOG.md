@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Changing livery in the 3D preview now repaints the aircraft in place instead of reloading it.** The arrows and the livery pictures switch the paint at once, and the camera stays where it is.
 
+### Fixed
+
+- **The app no longer closes when you pick a large add-on aircraft.** Its 3D model now reaches the preview in pieces instead of all at once, which ran Windows out of memory on add-ons with big textures.
+
 ## [2.29.0] - 2026-12-21
 
 ### Added

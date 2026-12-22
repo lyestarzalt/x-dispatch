@@ -331,6 +331,8 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       getApronScenery: (belt: string) => t.invoke('launcher:getApronScenery', belt),
       getRampEquipment: (placements: RampPlacement[]) =>
         t.invoke('launcher:getRampEquipment', placements),
+      takeReplyChunk: (id: string, start: number, length: number) =>
+        t.invoke('launcher:takeReplyChunk', id, start, length),
     },
 
     flightPlanAPI: {

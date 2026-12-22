@@ -373,6 +373,8 @@ declare global {
       getRampEquipment: (
         placements: import('@/lib/aircraftModel/rampEquipment').RampPlacement[]
       ) => Promise<import('@/types/aircraftModel').AircraftModel | null>;
+      /** A piece of an array a 3D model reply left behind (see `bridge/largeReply`). */
+      takeReplyChunk: (id: string, start: number, length: number) => Promise<Uint8Array | null>;
     };
     flightPlanAPI: {
       /** The plan every device shows; null until a renderer has pushed one. */
