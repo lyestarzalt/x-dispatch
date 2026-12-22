@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.30.0] - 2026-12-22
+
 ### Added
 
 - **Park the aircraft on the ramp in the 3D preview.** The ramp button moves it out in front of the hangar, with ground equipment around it.
@@ -1394,7 +1396,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.29.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.30.0...HEAD
+[2.30.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.29.0...v2.30.0
 [2.29.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.28.0...v2.29.0
 [2.28.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.27.0...v2.28.0
 [2.27.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.26.0...v2.27.0
