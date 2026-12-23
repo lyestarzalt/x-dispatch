@@ -32,9 +32,9 @@
 
 ![Map Overview](screenshots/map-overview.png)
 
-Every X-Plane airport on a 3D globe. Plan a route on real airways, dispatch from a real airport diagram, import SimBrief, track the flight live, log every landing and manage your add-ons. One app, no subscription.
+Every X-Plane airport on a 3D globe. Plan a route on real airways, dispatch from a real airport diagram, see your aircraft in 3D, create or import a SimBrief OFP, track the flight live, log every landing and manage your add-ons. One app, no subscription.
 
-**38,000+ downloads · 35 reviews on x-plane.org · 35,000 airports · 10 languages**
+**38,000+ downloads · 41 reviews on x-plane.org · 35,000 airports · 10 languages**
 
 ## Seen on
 
@@ -47,7 +47,7 @@ Every X-Plane airport on a 3D globe. Plan a route on real airways, dispatch from
 
 ### Plan the flight on real airways
 
-Pick departure and arrival, auto-route on real airways with SIDs and STARs, even across the North Atlantic Tracks. Edit the enroute string by hand and the map redraws as you type. Save straight to X-Plane as a .fms file.
+Pick departure and arrival, auto-route on real airways with SIDs and STARs, even across the North Atlantic Tracks. Edit the route by hand or right-click the map, add step climbs or your own final, and get block fuel, times and a nav log from the aircraft's performance and the winds aloft. Save to X-Plane or straight into the Zibo, ToLiss, FlightFactor, Rotate, JARDesign and IXEG FMS.
 
 ![Flight Planner](screenshots/flight-planner.png)
 
@@ -94,9 +94,16 @@ Aircraft, livery, fuel, payload, weather, time of day. Set up the whole flight b
 
 ![Flight Setup](screenshots/flight-setup.png)
 
+### See your aircraft in 3D before you fly
+
+Turn the aircraft you picked around in X-Plane's own hangar or out on the ramp, in any livery, under the real sun for your airport and time. Walk around it, sit in the cockpit, move the gear and flaps, and save a picture. Every default aircraft has a narrated tour.
+
+![3D preview](screenshots/3d-preview.png)
+![Narrated tour](screenshots/3d-tour.png)
+
 ### SimBrief and flight plans on the globe
 
-Fetch the latest OFP, review route, weights and fuel, drop the FMS file into your sim folder. Load any FMS file and the route draws on the globe. Export in the format your aircraft expects: X-Plane FMS, MSFS PLN and others.
+Create an OFP from the planner with your Navigraph account, or fetch the latest one, then review the route, weights, fuel and takeoff and landing figures and drop the FMS file into your sim folder. Load any FMS file and the route draws on the globe. Export in the format your aircraft expects: X-Plane FMS, MSFS PLN and others.
 
 ![SimBrief](screenshots/simbrief-1.png)
 ![Flight Plan](screenshots/flight-plan.png)
