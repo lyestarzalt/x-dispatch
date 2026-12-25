@@ -9,6 +9,13 @@ import { type BuiltHangar, buildHangar } from './buildHangar';
  */
 export const MOST_ANISOTROPY = 16;
 
+/**
+ * An aircraft is drawn by the one view that takes it and freed when that view goes, so its
+ * decoded pictures are freed once on the graphics card. The hangar and the apron are kept from
+ * view to view and keep theirs: each view sends them to a renderer of its own.
+ */
+const ONE_VIEW = { oneRenderer: true } as const;
+
 const hangars = new WeakMap<HangarScene, Promise<BuiltHangar>>();
 const aprons = new WeakMap<AircraftModel, { hangar: BuiltHangar; built: Promise<BuiltApron> }>();
 const aircraft = new WeakMap<AircraftModel, Promise<BuiltAircraft>>();
@@ -51,7 +58,7 @@ export function keptApron(apron: AircraftModel, hangar: BuiltHangar): Promise<Bu
  */
 export function buildAircraftAhead(model: AircraftModel): void {
   if (aircraft.has(model)) return;
-  const built = buildAircraft(model, MOST_ANISOTROPY);
+  const built = buildAircraft(model, MOST_ANISOTROPY, ONE_VIEW);
   aircraft.set(model, built);
   built.catch(() => aircraft.delete(model));
 }
@@ -67,7 +74,7 @@ export function dropAircraftAhead(model: AircraftModel): void {
 /** The aircraft built ahead, which is then the caller's to free; built now when there is none. */
 export function takeAircraft(model: AircraftModel, anisotropy: number): Promise<BuiltAircraft> {
   const ahead = aircraft.get(model);
-  if (!ahead) return buildAircraft(model, anisotropy);
+  if (!ahead) return buildAircraft(model, anisotropy, ONE_VIEW);
   aircraft.delete(model);
   return ahead;
 }

@@ -384,6 +384,10 @@ function Scene({
   useEffect(() => () => still.dispose(), [still]);
   useEffect(() => () => held.dispose(), [held]);
 
+  // Counts the times the graphics card gave the view its context back. The aircraft's decoded
+  // pictures are freed once the card has them (see `freeOnceUploaded`), and a card that lost its
+  // context has lost them too: the aircraft and its cabin are then built again from their files.
+  const [contextsRestored, setContextsRestored] = useState(0);
   // What goes wrong on the graphics card is not a React error, so it is reported from here: a
   // shader that fails to build is a fault in the preview (once per visit is enough to find it),
   // a dropped context is the card's or the system's doing and is only counted.
@@ -404,10 +408,13 @@ function Scene({
       if (stats) stats.contextLost = true;
       logger.renderer.warn('3D preview lost its graphics context');
     };
+    const restored = () => setContextsRestored((times) => times + 1);
     canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', restored);
     return () => {
       renderer.debug.onShaderError = null;
       canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', restored);
     };
   }, [getState, stats]);
 
@@ -495,6 +502,8 @@ function Scene({
   );
   // Set further down, once it is known where the camera stands (see `tracePicture`).
   const skyGetsIn = useRef(true);
+  // The aircraft and its cabin as drawn: a traced picture has their pictures decoded again.
+  const drawnBuilds = useRef<BuiltAircraft[]>([]);
   useFrame(({ scene, camera }) => {
     if (!pictureDue.current || !still.complete) return;
     pictureDue.current = false;
@@ -507,6 +516,10 @@ function Scene({
     tracePicture(gl, scene, camera as ThreePerspectiveCamera, {
       skyGetsIn: skyGetsIn.current,
       choice: picture.traced,
+      pictures: async () => {
+        const putAway = await Promise.all(drawnBuilds.current.map((built) => built.pictures()));
+        return () => putAway.forEach((each) => each());
+      },
       onPace: onPicturePace,
       // Nothing more is said of a picture that was given up while the tracer winds down.
       onProgress: (progress) => owed.current && onPictureProgress?.(progress),
@@ -648,7 +661,7 @@ function Scene({
       built?.dispose();
       setAircraft(null);
     };
-  }, [model, gl, invalidate, onReady, sceneChanged]);
+  }, [model, gl, contextsRestored, invalidate, onReady, sceneChanged]);
 
   // How long each frame holds the window up while the preview comes in (see `entryTiming`):
   // from before anything is updated to after the picture is drawn.
@@ -733,6 +746,7 @@ function Scene({
     void buildAircraft(interior, gl.capabilities.getMaxAnisotropy(), {
       lacquer: false,
       roomReflections: false,
+      oneRenderer: true,
     }).then((result) => {
       if (cancelled) {
         result.dispose();
@@ -751,7 +765,12 @@ function Scene({
       sceneChanged();
       invalidate();
     };
-  }, [interior, gl, parked, sceneChanged, invalidate]);
+  }, [interior, gl, contextsRestored, parked, sceneChanged, invalidate]);
+  useEffect(() => {
+    drawnBuilds.current = [aircraft, inside].filter(
+      (built): built is BuiltAircraft => built !== null
+    );
+  }, [aircraft, inside]);
   useEffect(() => {
     aircraft?.seeThroughGlass(inside !== null);
     sceneChanged();
