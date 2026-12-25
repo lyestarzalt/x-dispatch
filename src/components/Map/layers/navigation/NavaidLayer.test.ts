@@ -48,8 +48,9 @@ describe('NavaidLayer positions', () => {
 });
 
 describe('NavaidLayer Morse', () => {
-  it('carries the ident in chart Morse for the label', () => {
+  it('names the Morse image of its ident, in its own colour, for the label', () => {
     const fc = createGeoJSON([navaid({ id: 'SDM' })]);
-    expect(fc.features[0]?.properties).toMatchObject({ morse: '· · ·   – · ·   – –' });
+    const props = fc.features[0]?.properties;
+    expect(props?.morseImage).toBe(`morse:SDM:${props?.color}`);
   });
 });

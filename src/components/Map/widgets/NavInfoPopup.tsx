@@ -103,8 +103,10 @@ function NavInfoCard({ info, airports, onClose }: NavInfoCardProps) {
         {info.frequency && <Row label={t('navInfo.frequency')} value={info.frequency} />}
         {isNavaid && (
           <>
-            <dt className="text-muted-foreground self-center">{t('navInfo.ident')}</dt>
-            <dd className="-my-0.5">
+            {/* The Morse takes the card's full width: beside its label, three long
+                letters (OJQ) ran past the edge (#512). */}
+            <dt className="sr-only">{t('navInfo.ident')}</dt>
+            <dd className="col-span-2 -ml-1 min-w-0">
               <MorseIdent ident={info.id} kind={info.kind} />
             </dd>
           </>

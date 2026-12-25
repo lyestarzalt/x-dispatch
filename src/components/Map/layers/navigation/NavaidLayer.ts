@@ -5,11 +5,11 @@
 import * as maplibregl from 'maplibre-gl';
 import { NAV_COLORS } from '@/config/navLayerConfig';
 import { labelFont } from '@/lib/map/labelFonts';
-import { morseChartText, morseIdent } from '@/lib/morse/morse';
 import { svgToDataUrl } from '@/lib/utils/helpers';
 import type { Navaid } from '@/types/navigation';
 import { zoomScaledTextSize } from '../labelSize';
 import { NavLayerRenderer } from './NavLayerRenderer';
+import { ensureMorseImages, morseImageId } from './morseImage';
 
 // ============================================================================
 // SVG Symbol Generators
@@ -254,7 +254,7 @@ export class NavaidLayerRenderer extends NavLayerRenderer<Navaid> {
             type: navaid.type,
             frequency: navaid.frequency,
             freqDisplay: formatFrequency(navaid),
-            morse: morseChartText(morseIdent(navaid.id)),
+            morseImage: morseImageId(navaid.id, getNavaidColor(navaid)),
             elevation: navaid.elevation,
             magneticVariation: navaid.magneticVariation,
             roseRotation: hasRose ? (navaid.magneticVariation ?? 0) : 0,
@@ -309,6 +309,7 @@ export class NavaidLayerRenderer extends NavLayerRenderer<Navaid> {
   protected addLayers(map: maplibregl.Map): void {
     const labelsLayerId = this.additionalLayerIds[0];
     if (!labelsLayerId) return;
+    ensureMorseImages(map);
 
     if (this.imagesLoaded) {
       // Symbol layer with custom icons
@@ -353,7 +354,18 @@ export class NavaidLayerRenderer extends NavLayerRenderer<Navaid> {
           ['zoom'],
           ['concat', ['get', 'id'], '\n', ['get', 'freqDisplay']],
           MORSE_LABEL_MIN_ZOOM,
-          ['concat', ['get', 'id'], '\n', ['get', 'freqDisplay'], '\n', ['get', 'morse']],
+          [
+            'case',
+            ['==', ['get', 'morseImage'], ''],
+            ['concat', ['get', 'id'], '\n', ['get', 'freqDisplay']],
+            [
+              'format',
+              ['concat', ['get', 'id'], '\n', ['get', 'freqDisplay'], '\n'],
+              {},
+              ['image', ['get', 'morseImage']],
+              {},
+            ],
+          ],
         ],
         'text-font': labelFont(map, 'bold'),
         'text-size': zoomScaledTextSize(10),

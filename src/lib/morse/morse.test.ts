@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  IDENT_UNIT_MS,
-  identToneHz,
-  morseChartText,
-  morseIdent,
-  morsePattern,
-  morseTimeline,
-} from './morse';
+import { IDENT_UNIT_MS, identToneHz, morseIdent, morsePattern, morseTimeline } from './morse';
 
 describe('morseIdent', () => {
   it('codes a VOR ident letter by letter', () => {
@@ -31,13 +24,6 @@ describe('morseIdent', () => {
 describe('morsePattern', () => {
   it('writes the chart notation with a space between letters', () => {
     expect(morsePattern(morseIdent('OTR'))).toBe('--- - .-.');
-  });
-});
-
-describe('morseChartText', () => {
-  it('prints middle dots and en dashes with a wider gap between letters', () => {
-    expect(morseChartText(morseIdent('SDM'))).toBe('· · ·   – · ·   – –');
-    expect(morseChartText([])).toBe('');
   });
 });
 

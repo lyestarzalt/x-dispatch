@@ -25,7 +25,7 @@ export function MorseIdent({ ident, kind, className }: MorseIdentProps) {
   const pattern = morsePattern(player.chars);
 
   return (
-    <span className={cn('inline-flex items-center gap-1.5', className)}>
+    <span className={cn('inline-flex max-w-full min-w-0 items-center gap-1.5', className)}>
       {player.canPlay && (
         <Button
           variant="ghost"
@@ -42,14 +42,16 @@ export function MorseIdent({ ident, kind, className }: MorseIdentProps) {
           )}
         </Button>
       )}
+      {/* Sized so the widest idents in the nav data (YYQ, IJOY) fit the 200 px of the navaid
+          card on one line; letters wrap whole if a container is narrower still. */}
       <span
-        className="inline-flex items-center gap-2"
+        className="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1.5"
         role="img"
         aria-label={t('morse.pattern', { ident, pattern })}
         title={pattern}
       >
         {player.chars.map((char, charIndex) => (
-          <span key={charIndex} className="inline-flex items-center gap-0.5">
+          <span key={charIndex} className="inline-flex shrink-0 items-center gap-0.5">
             {char.symbols.map((symbol, symbolIndex) => {
               const lit =
                 player.active?.charIndex === charIndex && player.active.symbolIndex === symbolIndex;
@@ -58,7 +60,7 @@ export function MorseIdent({ ident, kind, className }: MorseIdentProps) {
                   key={symbolIndex}
                   className={cn(
                     'inline-block h-1.5 rounded-full transition-colors duration-75',
-                    symbol === '-' ? 'w-4' : 'w-1.5',
+                    symbol === '-' ? 'w-3' : 'w-1.5',
                     lit ? 'bg-primary' : 'bg-foreground/60'
                   )}
                 />
