@@ -134,7 +134,7 @@ export default function TaxiGuidanceRow() {
   return (
     <div className="border-border/50 flex w-0 min-w-full flex-wrap items-center gap-x-2 gap-y-1 border-t px-3 py-1.5">
       <span
-        className="border-border text-muted-foreground shrink-0 rounded-sm border px-1 font-mono text-[10px] uppercase"
+        className="border-border text-muted-foreground text-2xs shrink-0 rounded-sm border px-1 font-mono uppercase"
         title={auto ? t('taxiGuidance.sourceAutoHint') : t('taxiGuidance.sourcePlannedHint')}
       >
         {auto ? t('taxiGuidance.sourceAuto') : t('taxiGuidance.sourcePlanned')}
