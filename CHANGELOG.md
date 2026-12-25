@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Tour subtitles no longer cover the picture.** They stay in the black bars, also after you resize the window.
 - **The aircraft is no longer blurry on the ramp.** The camera was focusing on the hangar behind it.
+- **Plan flight and Explore no longer stay stuck on the new SimBrief OFP page.** They now show the plan or Explore without pressing Back first.
 
 ## [2.30.0] - 2026-12-22
 

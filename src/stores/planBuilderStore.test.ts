@@ -216,6 +216,21 @@ describe('planBuilderStore — adjust cruise altitude', () => {
 });
 
 describe('planBuilderStore — Explore flyout', () => {
+  it('shows the plan again when the planner is opened over the SimBrief pane', () => {
+    usePlanBuilderStore.getState().open();
+    usePlanBuilderStore.getState().setSimbriefPane(true);
+    usePlanBuilderStore.getState().open();
+    expect(usePlanBuilderStore.getState().simbriefPane).toBe(false);
+  });
+
+  it('shows Explore in place of the SimBrief pane', () => {
+    usePlanBuilderStore.getState().open();
+    usePlanBuilderStore.getState().setSimbriefPane(true);
+    usePlanBuilderStore.getState().openExplore('routes');
+    expect(usePlanBuilderStore.getState().simbriefPane).toBe(false);
+    expect(usePlanBuilderStore.getState().explore).toBe('routes');
+  });
+
   it('openExplore opens the planner with that tab showing', () => {
     usePlanBuilderStore.getState().openExplore('routes');
 
