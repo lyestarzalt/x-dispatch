@@ -4,10 +4,14 @@
  * subscribes to dozens of store slices and renders every panel beneath it, so
  * a dialog flag read there used to re-render the whole map tree each toggle.
  */
-import LaunchDialog from '@/components/dialogs/LaunchDialog';
-import LogbookDialog from '@/components/dialogs/LogbookDialog';
-import SettingsDialog from '@/components/dialogs/SettingsDialog';
+import { Suspense, lazy } from 'react';
 import { useAppStore } from '@/stores/appStore';
+
+// Read after the map is on screen, not with it: together they are most of the window's code.
+// Each is mounted as soon as it is read, open or not, so what it does while closed still runs.
+const LaunchDialog = lazy(() => import('@/components/dialogs/LaunchDialog'));
+const LogbookDialog = lazy(() => import('@/components/dialogs/LogbookDialog'));
+const SettingsDialog = lazy(() => import('@/components/dialogs/SettingsDialog'));
 
 export function MapDialogs() {
   const showSettings = useAppStore((s) => s.showSettings);
@@ -18,13 +22,19 @@ export function MapDialogs() {
 
   return (
     <>
-      <SettingsDialog open={showSettings} onClose={() => setShowSettings(false)} />
-      <LaunchDialog
-        open={showLaunchDialog}
-        onClose={() => setShowLaunchDialog(false)}
-        startPosition={startPosition}
-      />
-      <LogbookDialog />
+      <Suspense fallback={null}>
+        <SettingsDialog open={showSettings} onClose={() => setShowSettings(false)} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <LaunchDialog
+          open={showLaunchDialog}
+          onClose={() => setShowLaunchDialog(false)}
+          startPosition={startPosition}
+        />
+      </Suspense>
+      <Suspense fallback={null}>
+        <LogbookDialog />
+      </Suspense>
     </>
   );
 }

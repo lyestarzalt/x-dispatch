@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
 import FlightPlanBuilder from '@/components/dialogs/FlightPlanBuilder';
@@ -77,7 +77,6 @@ import { bringNetworkOverlaysToTop } from './layers';
 import './map-animations.css';
 import ChartOverlayCard from './widgets/ChartOverlayCard';
 import CompassWidget from './widgets/CompassWidget';
-import DevDebugOverlay from './widgets/DevDebugOverlay';
 import FlightStrip from './widgets/FlightStrip';
 import LandingReportCard from './widgets/LandingReportCard';
 import MapContextMenu from './widgets/MapContextMenu';
@@ -90,6 +89,9 @@ import StandHoverCard from './widgets/StandHoverCard';
 interface MapProps {
   airports: Airport[];
 }
+
+// The developer overlay draws nothing until it is called up, and brings the 3D engine with it.
+const DevDebugOverlay = lazy(() => import('./widgets/DevDebugOverlay'));
 
 export default function Map({ airports }: MapProps) {
   useUsageTracking();
@@ -386,7 +388,9 @@ export default function Map({ airports }: MapProps) {
 
       {/* Map widgets - left side */}
       <CompassWidget />
-      <DevDebugOverlay mapRef={mapRef} />
+      <Suspense fallback={null}>
+        <DevDebugOverlay mapRef={mapRef} />
+      </Suspense>
 
       {showPlaneTracker && <FlightStrip onCenterPlane={handleCenterPlane} />}
 

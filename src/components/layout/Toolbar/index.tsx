@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { Suspense, lazy, memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
@@ -17,8 +17,6 @@ import {
 import { toast } from 'sonner';
 import { isAirportFiltersActive } from '@/components/Map/hooks/useAirportFilters';
 import type { WeatherRadarControls } from '@/components/Map/hooks/useWeatherRadar';
-import { AddonManager } from '@/components/dialogs/AddonManager';
-import SimbriefDialog from '@/components/dialogs/SimbriefDialog';
 import { DesktopOnly } from '@/components/remote/DesktopOnly';
 import { Button } from '@/components/ui/button';
 import {
@@ -47,6 +45,12 @@ import { ClockWidget } from './ClockWidget';
 import { LayersPanel } from './LayersPanel';
 import { PinOptionsPopover } from './PinOptionsPopover';
 import { WeatherRadarPlayback } from './WeatherRadarPlayback';
+
+// Read after the toolbar is on screen; mounted closed as before, once read.
+const SimbriefDialog = lazy(() => import('@/components/dialogs/SimbriefDialog'));
+const AddonManager = lazy(() =>
+  import('@/components/dialogs/AddonManager').then((module) => ({ default: module.AddonManager }))
+);
 
 const toolbarButton = 'h-8 shrink-0 gap-1.5 rounded-md px-1.5 xl:px-2';
 const toolbarLabel = 'hidden max-w-24 truncate xl:inline';
@@ -333,8 +337,12 @@ function Toolbar({
       </div>
 
       {/* Dialogs */}
-      <SimbriefDialog open={simbriefOpen} onClose={closeSimbriefDialog} />
-      <AddonManager open={addonManagerOpen} onClose={closeAddonManager} />
+      <Suspense fallback={null}>
+        <SimbriefDialog open={simbriefOpen} onClose={closeSimbriefDialog} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <AddonManager open={addonManagerOpen} onClose={closeAddonManager} />
+      </Suspense>
     </div>
   );
 }
