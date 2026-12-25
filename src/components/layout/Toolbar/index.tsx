@@ -18,6 +18,8 @@ import { toast } from 'sonner';
 import { isAirportFiltersActive } from '@/components/Map/hooks/useAirportFilters';
 import type { WeatherRadarControls } from '@/components/Map/hooks/useWeatherRadar';
 import { DesktopOnly } from '@/components/remote/DesktopOnly';
+import { AppLogo } from '@/components/ui/AppLogo';
+import { SimbriefLogo } from '@/components/ui/SimbriefLogo';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -190,6 +192,12 @@ function Toolbar({
                 <p>{t('toolbar.tooltips.flightPlan')}</p>
               </TooltipContent>
               <DropdownMenuContent align="start" className="w-52">
+                {/* Each group is captioned with its maker, small and muted so it reads as a
+                    caption and never as a third thing to click. */}
+                <DropdownMenuLabel className="text-muted-foreground flex items-center gap-1.5 pb-0.5 text-xs font-normal">
+                  <AppLogo className="h-3.5 w-3.5" />
+                  X-Dispatch
+                </DropdownMenuLabel>
                 <DropdownMenuItem
                   onClick={() => {
                     openPlanBuilder();
@@ -200,7 +208,9 @@ function Toolbar({
                   {t('toolbar.planFlight')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel>SimBrief</DropdownMenuLabel>
+                <DropdownMenuLabel className="pb-0.5">
+                  <SimbriefLogo size="xs" className="h-3 opacity-70" />
+                </DropdownMenuLabel>
                 {/* Made from the plan, in the planner's SimBrief pane; the sign-in is on the PC. */}
                 {!isRemoteClient && (
                   <DropdownMenuItem
