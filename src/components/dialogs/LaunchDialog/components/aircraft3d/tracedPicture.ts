@@ -275,6 +275,12 @@ export async function tracePicture(
     /** The picture's size and how long it is worked on. */
     choice: TraceChoice;
     /**
+     * Has the scene's textures hold their decoded pictures again, and resolves to what frees
+     * them: the tracer's renderer takes each picture from memory, where the preview keeps none
+     * once its own graphics card has it (see `BuiltAircraft.pictures`).
+     */
+    pictures?: () => Promise<() => void>;
+    /**
      * Called once the picture is traced, with the rays this computer followed a millisecond
      * while it was: what the next picture's wait is told from (see `traceEstimate`).
      */
@@ -283,7 +289,7 @@ export async function tracePicture(
     signal?: AbortSignal;
   }
 ): Promise<Blob | null> {
-  const { skyGetsIn, choice, onPace, onProgress, signal } = options;
+  const { skyGetsIn, choice, pictures, onPace, onProgress, signal } = options;
   // All that is read from the preview is read now, in the frame that drew it: its picture is
   // gone from the canvas once the frame is handed over, and the scene may move on.
   const size = tracedPictureSize(gl.domElement, choice.size);
@@ -368,6 +374,9 @@ export async function tracePicture(
       }
       onProgress?.({ stage: event.stage, done: event.progress });
     });
+    const putAway = await pictures?.();
+    if (putAway) made.push({ dispose: putAway });
+    if (calledOff()) return null;
     await tracer.setScene(traced, eye);
     if (calledOff()) return null;
     const finished = await new Promise<boolean>((resolve) => {

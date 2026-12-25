@@ -1,4 +1,4 @@
-import { Matrix4, type PerspectiveCamera } from 'three';
+import { Matrix4, type PerspectiveCamera, Vector3 } from 'three';
 import { toRadians } from '@/lib/utils/geomath/sphere';
 import type { Degrees, Meters } from '@/types/units';
 
@@ -48,4 +48,14 @@ export function throughLens(camera: PerspectiveCamera, x: Meters, y: Meters, foc
   shift.set(1, 0, -x / focus, -x, 0, 1, -y / focus, -y, 0, 0, 1, 0, 0, 0, 0, 1);
   camera.projectionMatrix.multiply(shift);
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+
+const subject = new Vector3();
+
+/**
+ * How far ahead the lens focuses: on the point the camera turns about, `targetY` up the aircraft
+ * where it stands, `standZ` along the floor (in the hall's middle, or out on the ramp).
+ */
+export function focusDistance(camera: Vector3, targetY: Meters, standZ: Meters): Meters {
+  return camera.distanceTo(subject.set(0, targetY, standZ));
 }

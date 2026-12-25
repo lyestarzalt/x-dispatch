@@ -11,7 +11,7 @@ import {
   PlaneLanding,
   PlaneTakeoff,
   Snowflake,
-  Zap,
+  Wind,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -203,7 +203,7 @@ function SigmetCard({ sigmet }: { sigmet: SimBriefSigmet }) {
 
   const getHazardIcon = (hazard: string) => {
     const h = hazard.toLowerCase();
-    if (h.includes('turb')) return Zap;
+    if (h.includes('turb')) return Wind;
     if (h.includes('ice') || h.includes('icing')) return Snowflake;
     if (h.includes('ts') || h.includes('thunder')) return Cloud;
     return AlertTriangle;

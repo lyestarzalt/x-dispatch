@@ -2,15 +2,7 @@
 // Drop an archive or folder, review every add-on found in it, install the ones picked.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  AlertCircle,
-  CheckCircle2,
-  Download,
-  Package,
-  Sparkles,
-  Trash2,
-  XCircle,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, Download, Package, Trash2, XCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -372,7 +364,7 @@ export function InstallerTab() {
 
             <div className="w-full max-w-sm space-y-3 text-center">
               <div className="flex items-center justify-center gap-2">
-                <Sparkles className="text-primary h-4 w-4" />
+                <Package className="text-primary h-4 w-4" />
                 <span className="text-sm font-medium">
                   {progress.totalTasks > 1
                     ? t('addonManager.installer.progress', {

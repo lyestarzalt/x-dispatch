@@ -379,13 +379,14 @@ export const usePlanBuilderStore = create<PlanBuilderState>()(
         });
       },
 
-      open: () => set({ isOpen: true, panel: 'full' }),
+      // Asking for the planner shows the plan, also when the SimBrief pane was over it.
+      open: () => set({ isOpen: true, panel: 'full', simbriefPane: false }),
       close: () => set({ isOpen: false, panel: 'full', explore: null, simbriefPane: false }),
       // The Explore flyout hangs off the full panel only.
       setPanel: (panel) =>
         set(panel === 'full' ? { panel } : { panel, explore: null, simbriefPane: false }),
       setExplore: (tab) => set({ explore: tab }),
-      openExplore: (tab) => set({ isOpen: true, panel: 'full', explore: tab }),
+      openExplore: (tab) => set({ isOpen: true, panel: 'full', explore: tab, simbriefPane: false }),
 
       // A route belongs to its pair of airports; changing either end starts the enroute part over.
       setDeparture: (endpoint) =>

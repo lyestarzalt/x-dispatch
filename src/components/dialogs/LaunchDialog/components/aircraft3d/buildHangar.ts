@@ -607,12 +607,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     doorway,
     setOutdoorTextures: (apron) => {
       outdoors.setFloods(apron?.floods ?? []);
-      outdoors.setTextures(
-        apron?.moon ?? null,
-        apron?.pavement?.map ?? null,
-        apron?.pavement?.tile ?? [1, 1],
-        apron?.taxiLine ?? null
-      );
+      outdoors.setTextures(apron?.moon ?? null, apron?.pavement ?? null, apron?.taxiLine ?? null);
     },
     setShell: (shown) => {
       if (!shell) return;

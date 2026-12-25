@@ -81,7 +81,7 @@ const LABEL_ELEMENTS = LABEL_POSITIONS.map((pos) => (
     textAnchor="middle"
     dominantBaseline="central"
     fontSize={pos.fontSize}
-    fontFamily="ui-monospace, monospace"
+    fontFamily="B612, monospace"
     fontWeight={pos.fontWeight}
     fill={pos.isNorth ? 'oklch(var(--cat-red))' : 'oklch(var(--foreground) / 0.6)'}
   >

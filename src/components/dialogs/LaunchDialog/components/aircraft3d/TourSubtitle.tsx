@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { subtitleFade } from '@/lib/motionPresets';
+import { FILM_SUBTITLE_PX } from './cinematicTour';
 
-/** The least height the subtitle band takes when the film's bar is thinner than a line of text. */
-const LEAST_BAND_PX = 56;
 /** One line leaves before the next comes in, so two never overlap. */
 const ONE_AT_A_TIME = 'wait' as const;
 
@@ -23,7 +22,7 @@ export function TourSubtitle({ voice, line, barPx }: TourSubtitleProps) {
   return (
     <div
       className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center px-36"
-      style={{ height: Math.max(barPx, LEAST_BAND_PX) }}
+      style={{ height: Math.max(barPx, FILM_SUBTITLE_PX) }}
     >
       <AnimatePresence mode={ONE_AT_A_TIME}>
         {shown && (

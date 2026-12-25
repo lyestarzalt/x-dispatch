@@ -82,7 +82,7 @@ import { floorMirrorMoving } from './floorMirror';
 import { HeldLightPass } from './heldLight';
 import { takeAircraft } from './keptScene';
 import { flashAt } from './lampGlow';
-import { blurWidthPx, lensRadius, throughLens } from './lens';
+import { blurWidthPx, focusDistance, lensRadius, throughLens } from './lens';
 import { LENS_GLARE, incidentForExposure } from './metering';
 import { APRON_REACH, type OutsideAir, SCENERY_REACH } from './outdoors';
 import {
@@ -92,7 +92,7 @@ import {
   pixelRatioFor,
 } from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
-import { cornersOf, parkedShape, rampCameraReach, rampStandZ, shapeMoved } from './ramp';
+import { rampCameraReach, rampStandZ } from './ramp';
 import { onDisc, withinPixel } from './sampling';
 import {
   CLEAR_VISIBILITY,
@@ -374,10 +374,9 @@ function Scene({
   const lampSampler = useRef<((sample: number | null) => void) | null>(null);
   const awaited = useRef(false);
   const bufferSize = useMemo(() => new Vector2(), []);
-  const focusOn = useMemo(() => new Vector3(), []);
   const depthRange = useMemo(() => createDepthRange(), []);
   useEffect(() => () => depthRange.dispose(), [depthRange]);
-  const lens = useRef({ open: false, walking: false, targetY: 0 });
+  const lens = useRef({ open: false, walking: false, targetY: 0, standZ: 0 });
   /** The aircraft's lamps while they are lit, for their beacons and strobes to flash. */
   const litLamps = useRef<BuiltLamps | null>(null);
   // Set when the light changed, for the camera's exposure to be metered again (see `AutoExposure`).
@@ -385,6 +384,10 @@ function Scene({
   useEffect(() => () => still.dispose(), [still]);
   useEffect(() => () => held.dispose(), [held]);
 
+  // Counts the times the graphics card gave the view its context back. The aircraft's decoded
+  // pictures are freed once the card has them (see `freeOnceUploaded`), and a card that lost its
+  // context has lost them too: the aircraft and its cabin are then built again from their files.
+  const [contextsRestored, setContextsRestored] = useState(0);
   // What goes wrong on the graphics card is not a React error, so it is reported from here: a
   // shader that fails to build is a fault in the preview (once per visit is enough to find it),
   // a dropped context is the card's or the system's doing and is only counted.
@@ -405,10 +408,13 @@ function Scene({
       if (stats) stats.contextLost = true;
       logger.renderer.warn('3D preview lost its graphics context');
     };
+    const restored = () => setContextsRestored((times) => times + 1);
     canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', restored);
     return () => {
       renderer.debug.onShaderError = null;
       canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', restored);
     };
   }, [getState, stats]);
 
@@ -496,6 +502,8 @@ function Scene({
   );
   // Set further down, once it is known where the camera stands (see `tracePicture`).
   const skyGetsIn = useRef(true);
+  // The aircraft and its cabin as drawn: a traced picture has their pictures decoded again.
+  const drawnBuilds = useRef<BuiltAircraft[]>([]);
   useFrame(({ scene, camera }) => {
     if (!pictureDue.current || !still.complete) return;
     pictureDue.current = false;
@@ -508,6 +516,10 @@ function Scene({
     tracePicture(gl, scene, camera as ThreePerspectiveCamera, {
       skyGetsIn: skyGetsIn.current,
       choice: picture.traced,
+      pictures: async () => {
+        const putAway = await Promise.all(drawnBuilds.current.map((built) => built.pictures()));
+        return () => putAway.forEach((each) => each());
+      },
       onPace: onPicturePace,
       // Nothing more is said of a picture that was given up while the tracer winds down.
       onProgress: (progress) => owed.current && onPictureProgress?.(progress),
@@ -574,7 +586,7 @@ function Scene({
       camera instanceof ThreePerspectiveCamera
         ? camera
         : null;
-    const focus: Meters = camera.position.distanceTo(focusOn.set(0, lens.current.targetY, 0));
+    const focus = focusDistance(camera.position, lens.current.targetY, lens.current.standZ);
     if (!still.gathering || (still.complete && !awaited.current)) {
       // Through the lens the picture takes as many frames as its widest blur needs: that of
       // the nearest or of the farthest thing in view, whichever is more out of focus.
@@ -649,7 +661,7 @@ function Scene({
       built?.dispose();
       setAircraft(null);
     };
-  }, [model, gl, invalidate, onReady, sceneChanged]);
+  }, [model, gl, contextsRestored, invalidate, onReady, sceneChanged]);
 
   // How long each frame holds the window up while the preview comes in (see `entryTiming`):
   // from before anything is updated to after the picture is drawn.
@@ -734,6 +746,7 @@ function Scene({
     void buildAircraft(interior, gl.capabilities.getMaxAnisotropy(), {
       lacquer: false,
       roomReflections: false,
+      oneRenderer: true,
     }).then((result) => {
       if (cancelled) {
         result.dispose();
@@ -752,7 +765,12 @@ function Scene({
       sceneChanged();
       invalidate();
     };
-  }, [interior, gl, parked, sceneChanged, invalidate]);
+  }, [interior, gl, contextsRestored, parked, sceneChanged, invalidate]);
+  useEffect(() => {
+    drawnBuilds.current = [aircraft, inside].filter(
+      (built): built is BuiltAircraft => built !== null
+    );
+  }, [aircraft, inside]);
   useEffect(() => {
     aircraft?.seeThroughGlass(inside !== null);
     sceneChanged();
@@ -832,17 +850,6 @@ function Scene({
   // Out on the ramp: where the aircraft's middle stands along z, its tail clear of the door.
   const rampZ = onRamp && doorDistance !== null ? rampStandZ(doorDistance, length, reach) : null;
   const standZ = rampZ ?? 0;
-  // Where the aircraft meets the ground and how it is laid out, for the equipment round it on
-  // the ramp: read off its corners once, when it is first put out there.
-  const onRampNow = rampZ !== null;
-  const ownShape = useMemo(
-    () => (aircraft && onRampNow ? parkedShape(cornersOf(aircraft.object)) : null),
-    [aircraft, onRampNow]
-  );
-  const rampShape = useMemo(
-    () => (ownShape && rampZ !== null ? shapeMoved(ownShape, rampZ - (minZ + maxZ) / 2) : null),
-    [ownShape, rampZ, minZ, maxZ]
-  );
   // The ball the parked aircraft fits in, for the camera's meter (see `AutoExposure`).
   const subjectBall = useMemo(
     () => ({
@@ -854,10 +861,10 @@ function Scene({
   );
   // Opening or closing the lens, or what it focuses on, takes the still picture again.
   useEffect(() => {
-    lens.current = { open: depthOfField, walking, targetY };
+    lens.current = { open: depthOfField, walking, targetY, standZ };
     sceneChanged();
     invalidate();
-  }, [depthOfField, walking, targetY, sceneChanged, invalidate]);
+  }, [depthOfField, walking, targetY, standZ, sceneChanged, invalidate]);
   // In X-Plane's hangar the camera stays between the walls, whose steel frames would block it;
   // on the ramp it stays in front of the hangar (see `rampCameraReach`).
   const room = xplaneHangar && rampZ === null ? roomAround(xplaneHangar) : Infinity;
@@ -1442,7 +1449,7 @@ function Scene({
           lampShadows={hallLampsOn}
           apron={apron}
           shellShown={outside || walkedOut || rampZ !== null}
-          ramp={rampZ === null ? null : { z: rampZ, length, span, shape: rampShape }}
+          ramp={rampZ === null ? null : { z: rampZ, length, span }}
           onStanding={setStanding}
           floorReflection={mirrorFloor && parts.floorMirror}
           sky={sky}

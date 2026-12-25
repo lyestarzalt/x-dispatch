@@ -32,6 +32,13 @@ import { lightFromHall } from './hallLight';
 import { nightLit, nitsInScene } from './photometry';
 import { aimReflectionsAtRoom } from './roomReflections';
 import { spotCoordsPerPixel } from './spotCoordsPerPixel';
+import {
+  freeOnceUploaded,
+  freePicture,
+  givePicture,
+  isDecodedPicture,
+  pictureFreed,
+} from './uploadedPicture';
 
 /** Long side of a decoded PNG texture in pixels (DDS files arrive already cut to size). */
 const MAX_PNG_PX = 2048;
@@ -60,6 +67,12 @@ export interface BuildOptions {
   lacquer?: boolean;
   /** Mirror reflections follow the room's walls. Off for the room itself. */
   roomReflections?: boolean;
+  /**
+   * One renderer draws this for as long as it lives, so each decoded picture is freed once the
+   * graphics card has it (see `freeOnceUploaded`). Off for what is kept from one view to the
+   * next, as the hangar is: each view has a renderer of its own to send the pictures to.
+   */
+  oneRenderer?: boolean;
 }
 
 /** A change to a material's shader, and the name its compiled program is cached under. */
@@ -97,6 +110,12 @@ export interface BuiltAircraft {
   repaint: (sourceOf: (key: string) => AircraftModelTexture | undefined) => Promise<void>;
   /** Shows every add-on part but those hidden by a dataref in `hidden` (`AircraftModelPart.hiddenBy`). */
   hide: (hidden: ReadonlySet<string>) => void;
+  /**
+   * Decodes again the pictures freed once the graphics card had them (`BuildOptions.oneRenderer`),
+   * for a reader that takes a texture's picture from memory: a second renderer. Resolves, once
+   * every texture has its picture, to what frees them again.
+   */
+  pictures: () => Promise<() => void>;
   /** Frees the GPU buffers and textures. */
   dispose: () => void;
 }
@@ -114,7 +133,7 @@ export function pngSize(data: Uint8Array): { width: number; height: number } | n
   return width > 0 && height > 0 ? { width, height } : null;
 }
 
-async function decodePng(data: Uint8Array): Promise<Texture> {
+async function decodeBitmap(data: Uint8Array): Promise<ImageBitmap> {
   const blob = new Blob([data as BlobPart], { type: 'image/png' });
   const options: ImageBitmapOptions = {
     imageOrientation: 'flipY',
@@ -125,25 +144,36 @@ async function decodePng(data: Uint8Array): Promise<Texture> {
   // to the size it is kept at, and not once to be measured and again to be made smaller.
   const size = pngSize(data);
   const longSide = size ? Math.max(size.width, size.height) : 0;
-  let bitmap: ImageBitmap;
   if (size && longSide > MAX_PNG_PX) {
-    bitmap = await createImageBitmap(blob, {
+    return createImageBitmap(blob, {
       ...options,
       resizeWidth: Math.round((size.width * MAX_PNG_PX) / longSide),
       resizeHeight: Math.round((size.height * MAX_PNG_PX) / longSide),
       resizeQuality: 'high',
     });
-  } else {
-    bitmap = await createImageBitmap(blob, options);
   }
-  const texture = new Texture(bitmap);
+  return createImageBitmap(blob, options);
+}
+
+async function decodePng(data: Uint8Array, oneRenderer: boolean): Promise<Texture> {
+  const texture = new Texture(await decodeBitmap(data));
   texture.flipY = false; // flipped while decoding
-  texture.addEventListener('dispose', () => bitmap.close());
+  // Whichever picture it holds by then: the first, or one decoded again (see `pictures`).
+  texture.addEventListener('dispose', () => {
+    const picture: unknown = texture.image;
+    if (isDecodedPicture(picture)) picture.close();
+  });
+  if (oneRenderer) freeOnceUploaded(texture);
   return texture;
 }
 
 function decodeDds(data: Uint8Array): Texture | null {
-  const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+  // Read where it lies: the levels are views into the file, and a file that is its buffer whole
+  // (as every texture taken from the main process is) needs no second copy of itself.
+  const whole = data.byteOffset === 0 && data.byteLength === data.buffer.byteLength;
+  const buffer = whole
+    ? data.buffer
+    : data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
   const dds = new DDSLoader().parse(buffer as ArrayBuffer, true);
   if (dds.mipmaps.length === 0 || dds.format === null) return null;
   const texture = new CompressedTexture(
@@ -163,9 +193,11 @@ function decodeDds(data: Uint8Array): Texture | null {
 export async function decodeTexture(
   source: AircraftModelTexture,
   srgb: boolean,
-  anisotropy: number
+  anisotropy: number,
+  oneRenderer = false
 ): Promise<Texture | null> {
-  const texture = source.format === 'dds' ? decodeDds(source.data) : await decodePng(source.data);
+  const texture =
+    source.format === 'dds' ? decodeDds(source.data) : await decodePng(source.data, oneRenderer);
   if (!texture) return null;
   texture.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
   texture.wrapS = texture.wrapT = RepeatWrapping;
@@ -274,7 +306,7 @@ function glassTint(cabinShown: { value: number }): ShaderPatch {
 export async function buildAircraft(
   model: AircraftModel,
   anisotropy: number,
-  { lacquer = true, roomReflections = true }: BuildOptions = {}
+  { lacquer = true, roomReflections = true, oneRenderer = false }: BuildOptions = {}
 ): Promise<BuiltAircraft> {
   const object = new Group();
   const disposables: { dispose: () => void }[] = [];
@@ -306,7 +338,7 @@ export async function buildAircraft(
     if (!key || !source) return Promise.resolve(null);
     let pending = cache.get(key);
     if (!pending) {
-      pending = decodeTexture(source, srgb, anisotropy).catch(() => null);
+      pending = decodeTexture(source, srgb, anisotropy, oneRenderer).catch(() => null);
       cache.set(key, pending);
       colour.set(key, srgb);
       shown.set(key, source);
@@ -442,7 +474,7 @@ export async function buildAircraft(
     });
     const fresh = await Promise.all(
       changed.map(({ key, source }) =>
-        decodeTexture(source, colour.get(key) ?? true, anisotropy).catch(() => null)
+        decodeTexture(source, colour.get(key) ?? true, anisotropy, oneRenderer).catch(() => null)
       )
     );
     if (turn !== repaints) {
@@ -461,6 +493,25 @@ export async function buildAircraft(
       decoded.set(key, picture);
       shown.set(key, source);
     });
+  };
+  const pictures = async (): Promise<() => void> => {
+    const given: Texture[] = [];
+    await Promise.all(
+      [...decoded].map(async ([key, picture]) => {
+        const source = shown.get(key);
+        if (source?.format !== 'png' || !pictureFreed(picture)) return;
+        const bitmap = await decodeBitmap(source.data).catch(() => null);
+        if (!bitmap) return;
+        // Freed and decoded by another call meanwhile, or replaced by another livery's.
+        if (!pictureFreed(picture) || decoded.get(key) !== picture) {
+          bitmap.close();
+          return;
+        }
+        givePicture(picture, bitmap);
+        given.push(picture);
+      })
+    );
+    return () => given.forEach(freePicture);
   };
   const pose = (shares: ControlShares): void => {
     const valueOf = (dataref: string) => drivenValue(dataref, extents, shares);
@@ -485,6 +536,7 @@ export async function buildAircraft(
       }
     },
     repaint,
+    pictures,
     hide: (hidden) => {
       for (const [dataref, meshes] of switchable) {
         for (const mesh of meshes) mesh.visible = !hidden.has(dataref);

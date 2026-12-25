@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, CheckCircle2, Copy, Eraser, Wand2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, Eraser, Waypoints } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -206,7 +206,7 @@ export function EnrouteSection({
             onClick={onAutoRoute}
             disabled={!hasEndpoints || autoRouting}
           >
-            {autoRouting ? <Spinner className="size-3.5" /> : <Wand2 className="h-3.5 w-3.5" />}
+            {autoRouting ? <Spinner className="size-3.5" /> : <Waypoints className="h-3.5 w-3.5" />}
             {autoRouting ? t('planBuilder.autoRouting') : t('planBuilder.autoRoute')}
           </Button>
         </div>

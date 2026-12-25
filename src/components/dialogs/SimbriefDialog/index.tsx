@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Cloud, ExternalLink, Fuel, RefreshCw, Route, X, Zap } from 'lucide-react';
+import { Cloud, ExternalLink, Fuel, Gauge, RefreshCw, Route, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { NavigraphSignInDialog } from '@/components/dialogs/NavigraphSignInDialog';
 import { SimbriefLogo } from '@/components/ui/SimbriefLogo';
@@ -234,7 +234,7 @@ export default function SimbriefDialog({ open, onClose }: SimbriefDialogProps) {
                   <span className="truncate">{t('simbriefDialog.tabs.fuelWeights')}</span>
                 </TabsTrigger>
                 <TabsTrigger value="performance" className="min-w-0 flex-1 gap-1.5 text-xs">
-                  <Zap className="h-3.5 w-3.5" />
+                  <Gauge className="h-3.5 w-3.5" />
                   <span className="truncate">{t('simbriefDialog.tabs.performance')}</span>
                 </TabsTrigger>
                 <TabsTrigger value="weather" className="min-w-0 flex-1 gap-1.5 text-xs">

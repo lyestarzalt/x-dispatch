@@ -68,17 +68,6 @@ export function morsePattern(chars: readonly MorseChar[]): string {
   return chars.map((c) => c.symbols.join('')).join(' ');
 }
 
-/**
- * The pattern as a chart prints it beside the station, for a map label: middle dots and
- * en dashes (both in every basemap's glyph set), a space between symbols and a wider gap
- * between letters, so `SDM` reads `· · ·   – · ·   – –`.
- */
-export function morseChartText(chars: readonly MorseChar[]): string {
-  return chars
-    .map((c) => c.symbols.map((s) => (s === '-' ? '\u2013' : '\u00b7')).join(' '))
-    .join('   ');
-}
-
 /** The ident tone: an NDB keys the low tone, every VHF station the 1020 Hz one. */
 export function identToneHz(kind: string): Hertz {
   return kind.toUpperCase().startsWith('NDB') ? 400 : 1020;

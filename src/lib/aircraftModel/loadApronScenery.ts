@@ -9,9 +9,21 @@ import type {
   PartSurface,
   SeenLamp,
 } from '@/types/aircraftModel';
-import type { Degrees, Meters } from '@/types/units';
+import type { Meters } from '@/types/units';
 import { type AgpPlacement, parseAgp } from './agp';
-import { parseForest, pickTree, seededRandom, treeCards } from './forest';
+import {
+  APRON_FENCES,
+  APRON_GREENERY,
+  APRON_PAINT,
+  APRON_STANDING,
+  FENCE_FILE,
+  PAINT_FILES,
+  type PaintKind,
+  type PlantKind,
+} from './apronLayout';
+import { layFence, parseFacadeFence } from './facade';
+import { parseForest, pickByShare, pickTree, seededRandom, treeCards } from './forest';
+import { type Forest3D, type Gathered, parseForest3D, plantMesh } from './forest3d';
 import type { LightTable } from './lightTable';
 import { addParts, emptyModel, placedLamps, placedSeenLamps, turn } from './loadHangarScene';
 import {
@@ -23,7 +35,7 @@ import {
   reportUnread,
 } from './modelFiles';
 import { type Obj8Model, type Obj8Surface, parseObj8 } from './obj8';
-import { RAMP_EQUIPMENT, type RampPlacement } from './rampEquipment';
+import { paintRibbons } from './paintedLines';
 import { type TreeBelt } from './treeBelt';
 
 /** X-Plane's default scenery, inside the X-Plane folder: the airport library and the forests. */
@@ -33,7 +45,9 @@ const AIRPORT = 'airport scenery';
 const FORESTS = '900 forests';
 /** The concrete X-Plane lays on aprons, and the moon it draws (in `Resources/bitmaps`). */
 const PAVEMENT = path.join('sim objects', 'apt_pavement', 'pavement', 'concrete_1a.pol');
-const TAXI_LINE = path.join('sim objects', 'apt_lines', '1_single_taxi.lin');
+const LINES_DIR = path.join('sim objects', 'apt_lines');
+const DECALS = '1000 decals';
+const TAXI_LINE = path.join(LINES_DIR, PAINT_FILES.taxi);
 const MOON = path.join('..', 'bitmaps', 'world', 'moon');
 /** The concrete is seen from standing height, so it keeps more of its detail than the scenery. */
 const PAVEMENT_TEXTURE_PX = 2048;
@@ -56,13 +70,58 @@ export function parsePaintedLine(
   return { texture, left, right, covers };
 }
 
-/** A draped polygon's texture and the ground one copy of it covers (`TEXTURE`, `SCALE`). */
-export function parsePavement(text: string): { texture: string; tile: [Meters, Meters] } | null {
+/**
+ * A draped polygon's texture and the ground one copy of it covers (`TEXTURE`, `SCALE`), and the
+ * decal library it names (`DECAL_LIB`), if any.
+ */
+export function parsePavement(
+  text: string
+): { texture: string; tile: [Meters, Meters]; decal: string | null } | null {
   const texture = /^TEXTURE\s+(\S+)/m.exec(text)?.[1];
   const scale = /^SCALE\s+(\S+)\s+(\S+)/m.exec(text);
+  const decal = /^DECAL_LIB\s+(\S+)/m.exec(text)?.[1] ?? null;
   const tile: [Meters, Meters] = [Number(scale?.[1]), Number(scale?.[2])];
-  return texture && tile[0] > 0 && tile[1] > 0 ? { texture, tile } : null;
+  return texture && tile[0] > 0 && tile[1] > 0 ? { texture, tile, decal } : null;
 }
+
+/**
+ * The large-scale layer of an X-Plane decal (`.dcl`): its `DECAL_PARAMS` line, whose first
+ * number is how many copies of the texture go in a metre and whose last word is the texture.
+ * The `DECAL_PARAMS_PROJ` grain beside it is left out: the concrete's own texture has that.
+ */
+export function parseDecalModulator(text: string): { texture: string; tile: Meters } | null {
+  const line = /^DECAL_PARAMS\s+(.+)$/m.exec(text)?.[1]?.trim().split(/\s+/);
+  const perMetre = Number(line?.[0]);
+  const texture = line?.[line.length - 1];
+  return texture && perMetre > 0 && /\.(png|dds)$/i.test(texture)
+    ? { texture, tile: 1 / perMetre }
+    : null;
+}
+
+/**
+ * X-Plane 12's summer forests, whose plants are 3D meshes on one shared texture: the trees of
+ * each belt, and the grass the weeds are taken from.
+ */
+const FORESTS_3D = path.join('1200 forests', 'sum');
+const GREENERY_OF: Record<TreeBelt, { trees: string; weeds: string }> = {
+  taiga: { trees: 'coni_vcld.for', weeds: 'ptmix_grass_green_1.for' },
+  mixed: { trees: 'mixed_cld.for', weeds: 'ptmix_grass_green_1.for' },
+  broadleaf: { trees: 'broad_tmp.for', weeds: 'ptmix_grass_green_1.for' },
+  mediterranean: { trees: 'mixed_wrm_dry.for', weeds: 'ptmix_grass_dry_1.for' },
+  tropical: { trees: 'broad_vhot.for', weeds: 'ptmix_grass_green_1.for' },
+};
+/** A tree is tall from this height; below it, it is the growth at a wood's edge. */
+const TALL_TREE: Meters = 6;
+/**
+ * A plant is drawn only where it stands taller than this share of its distance from the door
+ * (about half a degree seen from there): a tuft or a stump out at the woods would be a few
+ * pixels, paid for in triangles.
+ */
+const LEAST_SEEN = 0.01;
+/** Beyond this from the door a plant is drawn by its lighter mesh, as X-Plane does further off. */
+const FULL_MESH_REACH: Meters = 120;
+/** The leaves are seen up close at the near stands: their texture keeps more than the rest. */
+const LEAVES_TEXTURE_PX = 2048;
 
 const FOREST_OF: Record<TreeBelt, string> = {
   taiga: 'taiga.for',
@@ -71,55 +130,6 @@ const FOREST_OF: Record<TreeBelt, string> = {
   mediterranean: 'med_forest.for',
   tropical: 'tropical.for',
 };
-
-/**
- * What stands on the apron, in the library's own files. Positions are from the middle of the
- * hangar door, x across it and z towards the hall, so everything out on the apron has a
- * negative z; headings are clockwise from the way out of the door.
- */
-const STANDING: AgpPlacement[] = [
-  // In the wedge the open door shows from inside, either side of the lead-in line.
-  at('Aircraft/General_Aviation/Cessna_172.obj', -19, -46, 150),
-  at('Aircraft/General_Aviation/KingAirC90B.obj', 25, -72, 215),
-  at('Ramp_Equipment/Tow_Tractor_1.obj', 17, -38, 75),
-  at('Ramp_Equipment/GPU_1.obj', 36, -62, 10),
-  at('Common_Elements/Vehicles/airsideops_pickup_01.obj', -30, -84, 300),
-  at('Common_Elements/Fuel/station_small_avgas.obj', -52, -118, 90),
-  // Along the hangar's own front, seen from out on the apron.
-  at('Common_Elements/Lighting/flood_1_led_16m_dir.obj', -52, -12, 180),
-  at('Common_Elements/Lighting/flood_1_led_16m_dir.obj', 52, -12, 180),
-  at('Common_Elements/Hangars/hangar_40x26_1.agp', -112, 6, 0),
-  at('Common_Elements/Hangars/hangar_40x26_3.agp', 118, 2, 0),
-  // Across the apron, one straight row facing this way, the tower at the end of it.
-  at('Common_Elements/Hangars/hangar_40x26_2.agp', -98, -178, 180),
-  at('Common_Elements/Hangars/hangar_40x26_4.agp', -54, -178, 180),
-  at('Common_Elements/Hangars/hangar_40x26_1.agp', 60, -178, 180),
-  at('Common_Elements/Hangars/hangar_40x26_3.agp', 104, -178, 180),
-  at('Modern_Airports/Control_Towers/35m_modern.agp', -18, -184, 0),
-  // Ground equipment parked off to one side of the door, as on a working apron.
-  at('Ramp_Equipment/Belt_Loader.obj', 62, -30, 0),
-  at('Ramp_Equipment/bagg_cart_10ft_1.obj', 67, -28, 0),
-  at('Ramp_Equipment/bagg_cart_10ft_1.obj', 67, -33, 0),
-  at('Ramp_Equipment/cont_dolly_LD3_1.obj', 71, -28, 0),
-  at('Ramp_Equipment/catering_truck_01.obj', 76, -30, 0),
-  at('Ramp_Equipment/boarding_ramp_1.obj', 82, -32, 0),
-  at('Ramp_Equipment/cargo_loader_ch70w.obj', 62, -44, 0),
-  at('Ramp_Equipment/Air_Start_1.obj', 69, -44, 0),
-  at('Common_Elements/Miscellaneous/traffic_cone_1.obj', 59, -25, 0),
-  at('Common_Elements/Miscellaneous/traffic_cone_1.obj', 86, -25, 0),
-  // The fuel truck by the fuel station, the de-icing truck on the far side.
-  at('Dynamic_Vehicles/Fuel_Truck_Large.obj', -44, -108, 90),
-  at('snow_equipment/aircraft_deicing_truck_1.obj', -72, -40, 20),
-  // Round the apron's edge: sodium masts, the windsock and the airport's beacon.
-  at('Common_Elements/Lighting/flood_1_sodium_24m_omni.obj', -140, -120, 0),
-  at('Common_Elements/Lighting/flood_1_sodium_24m_omni.obj', 140, -120, 0),
-  at('../sim objects/landscape/windsock.obj', -95, -165, 0),
-  at('../sim objects/apt_beacons/beacon_airport.obj', 150, -182, 0),
-];
-
-function at(object: string, x: Meters, z: Meters, heading: Degrees): AgpPlacement {
-  return { object, x, z, heading, height: 0 };
-}
 
 /** Nothing out here is seen from nearer than the door, so its textures are kept small. */
 const DISTANT_TEXTURE_PX = 1024;
@@ -200,6 +210,175 @@ function joined(model: AircraftModel): AircraftModelPart[] {
 }
 
 /**
+ * The apron's painted lines (see `APRON_PAINT`), from X-Plane's own line files, as one draped
+ * part: every line shares the one texture, each its own strip of it.
+ */
+async function addPaint(
+  sceneryRoot: string,
+  model: AircraftModel,
+  load: (dir: string, name: string) => Promise<string | null>
+): Promise<void> {
+  const linesDir = path.join(sceneryRoot, LINES_DIR);
+  const strips = new Map<PaintKind, NonNullable<ReturnType<typeof parsePaintedLine>>>();
+  for (const kind of Object.keys(PAINT_FILES) as PaintKind[]) {
+    const text = await readIfFile(path.join(linesDir, PAINT_FILES[kind]));
+    const strip = text ? parsePaintedLine(text.toString('utf-8')) : null;
+    if (strip) strips.set(kind, strip);
+  }
+  const texture = [...strips.values()][0]?.texture;
+  // One texture for all of them, as X-Plane ships them; a line naming another is left out.
+  const key = texture ? await load(linesDir, texture) : null;
+  if (!texture || !key) return;
+  const ribbons = paintRibbons(
+    APRON_PAINT.flatMap((line) => {
+      const strip = strips.get(line.kind);
+      return strip && strip.texture === texture ? [{ points: line.points, strip }] : [];
+    })
+  );
+  if (ribbons.positions.length === 0) return;
+  model.parts.push({
+    ...ribbons,
+    doubleSided: false,
+    glass: false,
+    texture: key,
+    normalMap: null,
+    gloss: null,
+    metalness: null,
+    layer: -1,
+  });
+  model.triangleCount += ribbons.positions.length / 9;
+}
+
+/**
+ * A fence post a few centimetres thick is under a pixel past this from the door, where it would
+ * only shimmer: further out the chain link and its rails stand alone.
+ */
+const POSTS_REACH: Meters = 120;
+
+/**
+ * The fence round the airside (see `APRON_FENCES`), from X-Plane's airport fence facade: its
+ * chain-link segments as one part, the posts they carry placed as the objects they are.
+ */
+async function addFence(
+  airportRoot: string,
+  model: AircraftModel,
+  place: (objPath: string, placement: AgpPlacement) => Promise<void>,
+  load: (dir: string, name: string) => Promise<string | null>
+): Promise<void> {
+  const facPath = path.join(airportRoot, FENCE_FILE);
+  const text = await readIfFile(facPath);
+  const fence = text ? parseFacadeFence(text.toString('utf-8')) : null;
+  if (!fence) return;
+  const facDir = path.dirname(facPath);
+  const texture = await load(facDir, fence.texture);
+  if (!texture) return;
+  const gathered: Gathered = { positions: [], normals: [], uvs: [] };
+  for (const [from, to] of APRON_FENCES) {
+    const { laid, attached } = layFence(fence, from, to);
+    for (const { segment, x, z, heading } of laid) {
+      plantMesh(segment.mesh, x, z, 1, toRadians(heading), gathered);
+    }
+    for (const post of attached) {
+      if (Math.hypot(post.x, post.z) < POSTS_REACH) {
+        await place(path.resolve(facDir, post.object), post);
+      }
+    }
+  }
+  if (gathered.positions.length === 0) return;
+  model.parts.push({
+    positions: new Float32Array(gathered.positions),
+    normals: new Float32Array(gathered.normals),
+    uvs: new Float32Array(gathered.uvs),
+    doubleSided: true,
+    glass: false,
+    // The chain link is a picture cut out by its alpha (`NO_BLEND`).
+    cutout: true,
+    texture,
+    normalMap: null,
+    gloss: null,
+    metalness: null,
+  });
+  model.triangleCount += gathered.positions.length / 9;
+}
+
+/** Which of a forest's plants a planting of this kind may be, where it stands. */
+function plantsFor(forest: Forest3D, kind: PlantKind, away: Meters): Forest3D['plants'] {
+  const seen = forest.plants.filter((plant) => plant.maxHeight >= away * LEAST_SEEN);
+  if (kind === 'tree') return seen.filter((plant) => plant.minHeight >= TALL_TREE);
+  if (kind === 'undergrowth') return seen.filter((plant) => plant.minHeight < TALL_TREE);
+  return seen;
+}
+
+/**
+ * The trees, undergrowth and weeds round the apron (see `APRON_GREENERY`), from X-Plane 12's
+ * own 3D forests, as one part: every plant of them shares the one texture. Each forest file is
+ * read once; a plant too small to be seen where it stands is left out, and a far one takes its
+ * lighter mesh.
+ */
+async function addGreenery(
+  sceneryRoot: string,
+  belt: TreeBelt,
+  model: AircraftModel
+): Promise<void> {
+  const dir = path.join(sceneryRoot, FORESTS_3D);
+  const read = async (file: string): Promise<Forest3D | null> => {
+    const text = await readIfFile(path.join(dir, file));
+    const forest = text ? parseForest3D(text.toString('utf-8')) : null;
+    await yieldToEventLoop();
+    return forest;
+  };
+  const files = GREENERY_OF[belt];
+  const trees = await read(files.trees);
+  const weeds = await read(files.weeds);
+  const texture = trees?.texture ?? weeds?.texture;
+  if (!texture) return;
+  const leaves = createTextureStore(sceneryRoot, [sceneryRoot], sceneryRoot, LEAVES_TEXTURE_PX);
+  const stem = await leaves.load(dir, texture);
+  const picture = stem ? leaves.textures[stem] : undefined;
+  if (!picture) return;
+
+  const random = seededRandom(WOODS.seed + 1);
+  const gathered: Gathered = { positions: [], normals: [], uvs: [] };
+  for (const planting of APRON_GREENERY) {
+    // A forest that names another texture than the first is left out: it would be its own draw.
+    const forest = planting.kind === 'weeds' ? weeds : trees;
+    if (!forest || forest.texture !== texture) continue;
+    const away = Math.hypot(planting.x, planting.z);
+    const plants = plantsFor(forest, planting.kind, away);
+    if (plants.length === 0) continue;
+    const plant = pickByShare(plants, random);
+    const name = away > FULL_MESH_REACH ? plant.meshes[plant.meshes.length - 1] : plant.meshes[0];
+    const mesh = name ? forest.meshes.get(name) : undefined;
+    if (!mesh) continue;
+    const height = plant.minHeight + random() * (plant.maxHeight - plant.minHeight);
+    plantMesh(
+      mesh,
+      planting.x,
+      planting.z,
+      height / plant.minHeight,
+      random() * 2 * Math.PI,
+      gathered
+    );
+  }
+  if (gathered.positions.length === 0) return;
+  const key = `leaves/${stem}`;
+  model.textures[key] = picture;
+  model.parts.push({
+    positions: new Float32Array(gathered.positions),
+    normals: new Float32Array(gathered.normals),
+    uvs: new Float32Array(gathered.uvs),
+    doubleSided: true,
+    glass: false,
+    cutout: true,
+    texture: key,
+    normalMap: null,
+    gloss: null,
+    metalness: null,
+  });
+  model.triangleCount += gathered.positions.length / 9;
+}
+
+/**
  * Places objects of X-Plane's library into one scene, each file read once, and keeps the lamps
  * they declare. Every corner is marked with its object (see `anchorParts`).
  */
@@ -265,7 +444,7 @@ export async function loadApronScenery(
   const airportRoot = path.join(sceneryRoot, AIRPORT);
   const { model, place, load, lamps, seen } = createPlacer(sceneryRoot, lightTable);
 
-  for (const standing of STANDING) {
+  for (const standing of APRON_STANDING) {
     const file = path.join(airportRoot, standing.object);
     if (!standing.object.endsWith('.agp')) {
       await place(file, standing);
@@ -285,7 +464,11 @@ export async function loadApronScenery(
       });
     }
   }
+  await addFence(airportRoot, model, place, load);
   model.parts = joined(model);
+  await addPaint(sceneryRoot, model, load);
+
+  await addGreenery(sceneryRoot, belt, model);
 
   const forestDir = path.join(sceneryRoot, FORESTS);
   const forestText = await readIfFile(path.join(forestDir, FOREST_OF[belt]));
@@ -353,6 +536,16 @@ export async function loadApronScenery(
   const pavedTexture = pavedStem ? sharp.textures[pavedStem] : undefined;
   const pavementKey = `pavement/${pavedStem}`;
   if (pavedTexture) model.textures[pavementKey] = pavedTexture;
+  // The decal is named by its library path (`lib/g10/decals/x.dcl`); the decals folder
+  // keeps it under its own name.
+  const dclPath = paved?.decal ? path.join(sceneryRoot, DECALS, path.basename(paved.decal)) : null;
+  const dcl = dclPath ? await readIfFile(dclPath) : null;
+  const modulator = dcl ? parseDecalModulator(dcl.toString('utf-8')) : null;
+  const wearStem =
+    dclPath && modulator ? await sharp.load(path.dirname(dclPath), modulator.texture) : null;
+  const wearTexture = wearStem ? sharp.textures[wearStem] : undefined;
+  const wearKey = `pavement/${wearStem}`;
+  if (wearTexture) model.textures[wearKey] = wearTexture;
 
   const linPath = path.join(sceneryRoot, TAXI_LINE);
   const lin = await readIfFile(linPath);
@@ -371,39 +564,17 @@ export async function loadApronScenery(
 
   model.extras = {
     seen,
-    pavement: paved && pavedTexture ? { texture: pavementKey, tile: paved.tile } : null,
+    pavement:
+      paved && pavedTexture
+        ? {
+            texture: pavementKey,
+            tile: paved.tile,
+            wear: modulator && wearTexture ? { texture: wearKey, tile: modulator.tile } : null,
+          }
+        : null,
     taxiLine: line && lineTexture ? { ...line, texture: lineKey } : null,
     moon: moonTexture ? moonKey : null,
     lamps,
-  };
-  return model;
-}
-
-/**
- * The ground equipment round an aircraft parked on the ramp (see `planRampEquipment`), from
- * X-Plane's library, in the apron scenery's frame. Null when none of it was found.
- *
- * @param sceneryRoot X-Plane's default scenery folder; nothing outside it is read
- */
-export async function loadRampEquipment(
-  sceneryRoot: string,
-  placements: RampPlacement[],
-  lightTable: LightTable
-): Promise<AircraftModel | null> {
-  const airportRoot = path.join(sceneryRoot, AIRPORT);
-  const { model, place, lamps, seen } = createPlacer(sceneryRoot, lightTable);
-  for (const placement of placements) {
-    const object = RAMP_EQUIPMENT[placement.kind];
-    await place(path.join(airportRoot, object), { ...placement, object, height: 0 });
-  }
-  if (model.parts.length === 0) return null;
-  model.parts = joined(model);
-  model.extras = {
-    seen,
-    lamps,
-    pavement: null,
-    taxiLine: null,
-    moon: null,
   };
   return model;
 }

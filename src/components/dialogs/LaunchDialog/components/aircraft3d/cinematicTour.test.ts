@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   type ClearView,
   FILM_ASPECT,
+  FILM_SUBTITLE_PX,
   type ShotFrame,
   TOUR_FADE_S,
   type TourStage,
   actAt,
   actLength,
+  filmBarPx,
   filmSet,
   inStepWithLine,
   shotStart,
@@ -222,5 +224,17 @@ describe('actAt', () => {
     expect(actAt(studio!, end, true)?.dark).toBeGreaterThan(0.9);
     expect(actAt(studio!, end, false)?.dark).toBe(0);
     expect(actAt(studio!, actLength(studio!), true)).toBeNull();
+  });
+});
+
+describe('filmBarPx', () => {
+  it('crops a tall frame to the film, a bar above and below', () => {
+    expect(filmBarPx(1200, 800)).toBeCloseTo((800 - 1200 / FILM_ASPECT) / 2, 6);
+  });
+
+  it('keeps a bar tall enough for a line of subtitle in a frame as wide as the film or wider', () => {
+    // The preview beside the aircraft list (1000 by 450) and a ultrawide window (3440 by 1300).
+    expect(filmBarPx(1000, 450)).toBe(FILM_SUBTITLE_PX);
+    expect(filmBarPx(3440, 1300)).toBe(FILM_SUBTITLE_PX);
   });
 });

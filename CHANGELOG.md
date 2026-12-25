@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The ramp in the 3D preview now looks like a real airport instead of a pile of equipment in front of the aircraft.** Vehicles are parked to the side, with a taxiway, fences and trees around.
+- **The 3D preview now uses less memory.** A detailed add-on aircraft takes several hundred megabytes less than before.
+
+### Fixed
+
+- **Tour subtitles no longer cover the picture.** They stay in the black bars, also after you resize the window.
+- **The aircraft is no longer blurry on the ramp.** The camera was focusing on the hangar behind it.
+- **Plan flight and Explore no longer stay stuck on the new SimBrief OFP page.** They now show the plan or Explore without pressing Back first.
+- **Morse code no longer runs past the edge of the navaid card.** It now has its own line, with shorter dashes so the longest idents fit.
+
 ## [2.30.0] - 2026-12-22
 
 ### Added

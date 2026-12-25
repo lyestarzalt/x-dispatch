@@ -118,6 +118,17 @@ const PARTS_START = 0.15;
 const PARTS_END = 0.85;
 /** The film's frame: 2.39 wide to 1 high, the canvas's full width between bars. */
 export const FILM_ASPECT = 2.39;
+/** The least height of the film's bars: one line of subtitle with room above and below it. */
+export const FILM_SUBTITLE_PX = 56;
+
+/**
+ * The height of each of the film's bars over a frame `widthPx` by `heightPx`: what crops it to
+ * the film's shape, and never less than a line of subtitle needs, so the narration is always
+ * read on black, also in a frame as wide as the film or wider.
+ */
+export function filmBarPx(widthPx: number, heightPx: number): number {
+  return Math.max(FILM_SUBTITLE_PX, (heightPx - widthPx / FILM_ASPECT) / 2);
+}
 /** How long the closing orbit takes, unless its line needs longer. */
 const FINALE_S: Seconds = 9;
 /** How long the picture takes to come up from black at an act's start, or go to black at its end. */

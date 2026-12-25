@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  parkedShape,
   rampCameraReach,
   rampClearGround,
   rampLightBox,
   rampStandZ,
   shadowDepth,
+  skyShadowDepth,
 } from './ramp';
 
 describe('rampStandZ', () => {
@@ -63,26 +63,15 @@ describe('shadowDepth', () => {
   });
 });
 
-describe('parkedShape', () => {
-  it('finds the ends, the wingtips and the fuselage width', () => {
-    const corners: number[] = [];
-    const add = (x: number, y: number, z: number) => corners.push(x, y, z);
-    // Fuselage from z -5 (nose) to 5 (tail), 1 m either side, from 0.8 m up.
-    for (let z = -5; z <= 5; z += 0.25) {
-      add(-1, 0.8, z);
-      add(1, 0.8, z);
-      add(0, 2, z);
-    }
-    // Wings out to x = +-6 at z = -1.
-    add(-6, 1.5, -1);
-    add(6, 1.5, -1);
-    // The gear, low down, is no part of the width.
-    add(1.5, 0, 0);
-    const shape = parkedShape(corners);
-    expect(shape.noseZ).toBe(-5);
-    expect(shape.tailZ).toBe(5);
-    expect(shape.span).toBe(12);
-    expect(shape.wingtipZ).toBeCloseTo(-1, 6);
-    expect(shape.halfWidth).toBe(1);
+describe('skyShadowDepth', () => {
+  it("takes away the sky's share: what the sun leaves, all of it under cloud", () => {
+    expect(skyShadowDepth(3, 1, 1, 0)).toBeCloseTo(0.25, 6);
+    expect(skyShadowDepth(0, 1, 1, 0)).toBe(1);
+  });
+
+  it('fades as night falls, and is nothing with no light at all', () => {
+    expect(skyShadowDepth(0, -0.3, 0.2, 0.5)).toBeCloseTo(0.5, 6);
+    expect(skyShadowDepth(0, -0.3, 0.01, 1)).toBe(0);
+    expect(skyShadowDepth(0, -0.3, 0, 0)).toBe(0);
   });
 });

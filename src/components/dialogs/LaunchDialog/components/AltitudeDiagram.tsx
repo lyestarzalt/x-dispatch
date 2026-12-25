@@ -276,7 +276,7 @@ export function AltitudeDiagram({
                 textAnchor="start"
                 fill="oklch(var(--muted-foreground))"
                 fontSize="9"
-                fontFamily="monospace"
+                fontFamily="B612, monospace"
               >
                 {formatAlt(alt)}
               </text>
@@ -331,7 +331,7 @@ export function AltitudeDiagram({
             fill="oklch(var(--success))"
             fontSize="9"
             fontWeight="500"
-            fontFamily="monospace"
+            fontFamily="B612, monospace"
           >
             {airportElevationFt.toLocaleString()} ft — Airport
           </text>
@@ -567,7 +567,7 @@ export function AltitudeDiagram({
               textAnchor="start"
               fill={isSelected ? 'oklch(var(--foreground))' : 'oklch(var(--muted-foreground))'}
               fontSize="9"
-              fontFamily="monospace"
+              fontFamily="B612, monospace"
               className="pointer-events-none"
             >
               {String(Math.round(w.direction_deg)).padStart(3, '0')}° @ {w.speed_kts} kts
