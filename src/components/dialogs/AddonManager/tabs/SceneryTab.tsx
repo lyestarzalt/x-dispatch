@@ -20,6 +20,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import {
   AlertCircle,
+  ArrowDownUp,
   Boxes,
   Check,
   Globe,
@@ -30,7 +31,6 @@ import {
   RefreshCw,
   Save,
   Search,
-  Sparkles,
   Undo2,
   X,
 } from 'lucide-react';
@@ -476,7 +476,7 @@ export function SceneryTab() {
             disabled={isPending}
             className="gap-1.5"
           >
-            {sortMutation.isPending ? <Spinner /> : <Sparkles className="h-3.5 w-3.5" />}
+            {sortMutation.isPending ? <Spinner /> : <ArrowDownUp className="h-3.5 w-3.5" />}
             {t('addonManager.scenery.autoSort')}
           </Button>
 

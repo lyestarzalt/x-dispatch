@@ -10,7 +10,7 @@ import {
   Monitor,
   Palette,
   PlaneLanding,
-  Rocket,
+  PlaneTakeoff,
   Route,
   Ruler,
   ScrollText,
@@ -50,7 +50,7 @@ export interface TabConfig {
  */
 export const SETTINGS_TABS: readonly TabConfig[] = [
   { id: 'xplane', icon: XPlaneMark, labelKey: 'settings.tabs.xplane' },
-  { id: 'launcher', icon: Rocket, labelKey: 'settings.tabs.launcher' },
+  { id: 'launcher', icon: PlaneTakeoff, labelKey: 'settings.tabs.launcher' },
   { id: 'data', icon: Database, labelKey: 'settings.tabs.data' },
   { id: 'appearance', icon: Palette, labelKey: 'settings.tabs.appearance' },
   { id: 'flight-strip', icon: GalleryHorizontal, labelKey: 'settings.tabs.flightStrip' },
