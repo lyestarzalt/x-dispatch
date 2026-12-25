@@ -3346,31 +3346,6 @@ function registerIpcHandlers() {
     }
   });
 
-  handle('launcher:getRampEquipment', async (_, placements: unknown) => {
-    const xplanePath = dataManager.getXPlanePath();
-    if (!xplanePath) return null;
-    const { isRampPlacementList } = await import('./lib/aircraftModel/rampEquipment');
-    if (!isRampPlacementList(placements)) return null;
-    const startedAt = Date.now();
-    try {
-      const { loadRampEquipment, DEFAULT_SCENERY_DIR } =
-        await import('./lib/aircraftModel/loadApronScenery');
-      const { readLightTable } = await import('./lib/aircraftModel/modelFiles');
-      const equipment = await loadRampEquipment(
-        path.resolve(xplanePath, DEFAULT_SCENERY_DIR),
-        placements,
-        await readLightTable(xplanePath)
-      );
-      logger.launcher.info(
-        `3D preview ramp equipment: ${placements.length} pieces, ${equipment ? `${Math.round(equipment.triangleCount)} triangles` : 'none found'} in ${Date.now() - startedAt} ms`
-      );
-      return sendLarge(equipment);
-    } catch (error) {
-      logger.launcher.warn('3D preview ramp equipment failed:', error);
-      return null;
-    }
-  });
-
   // X-Plane API handlers (REST + WebSocket)
   // REST goes through main process to avoid CORS issues with localhost
   handle('xplaneService:setPort', async (_, port: unknown) => {

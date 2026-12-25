@@ -4,7 +4,6 @@
  * Both build the same objects from a transport; the channel names live only here,
  * so the desktop and a tablet cannot drift apart.
  */
-import type { RampPlacement } from '@/lib/aircraftModel/rampEquipment';
 import type { AssistantCommand, AssistantToolOutcome } from '@/lib/assistant/tools';
 import type { AssistantAccessStatus } from '@/lib/assistant/types';
 import type { PresenceRequest } from '@/lib/discordPresence/activity';
@@ -329,8 +328,6 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       ) => t.invoke('launcher:getLiveryPaint', acfPath, fromLivery, toLivery, fullTextures, stems),
       getHangarScene: () => t.invoke('launcher:getHangarScene'),
       getApronScenery: (belt: string) => t.invoke('launcher:getApronScenery', belt),
-      getRampEquipment: (placements: RampPlacement[]) =>
-        t.invoke('launcher:getRampEquipment', placements),
       takeReplyChunk: (id: string, start: number, length: number) =>
         t.invoke('launcher:takeReplyChunk', id, start, length),
     },

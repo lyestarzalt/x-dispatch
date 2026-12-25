@@ -102,7 +102,7 @@ import {
   openingView,
   roomInHall,
 } from './cameraPresets';
-import { FILM_ASPECT, filmSet } from './cinematicTour';
+import { filmBarPx, filmSet } from './cinematicTour';
 import { entryTimeline } from './entryTiming';
 import {
   cloudCover,
@@ -423,10 +423,6 @@ export function Aircraft3DPreview({
   // Laminar's own aircraft have a narrated film; the Tour button carries a mark for it.
   const narrated = Boolean(tourScriptFor(acfPath)?.voice);
   const startTour = () => {
-    const shown = frame.current;
-    if (shown) {
-      setLetterbox(Math.max(0, (shown.clientHeight - shown.clientWidth / FILM_ASPECT) / 2));
-    }
     insideBefore.current = insideWanted;
     setInsideWanted(true);
     setTourAsked(true);
@@ -657,6 +653,17 @@ export function Aircraft3DPreview({
   const setTracePace = useLaunchStore((state) => state.setTracePace);
   const [pictureMenu, setPictureMenu] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
+  // The film's bars fit the frame through the whole tour: a window resized or made full screen
+  // keeps the picture cropped and the subtitle on black.
+  useEffect(() => {
+    const shown = frame.current;
+    if (!touring || !shown) return;
+    const watch = new ResizeObserver(() =>
+      setLetterbox(filmBarPx(shown.clientWidth, shown.clientHeight))
+    );
+    watch.observe(shown);
+    return () => watch.disconnect();
+  }, [touring]);
   // The view's shape is read as the panel opens: a traced picture keeps it.
   const [viewShape, setViewShape] = useState<{ width: number; height: number } | null>(null);
   const openPictureMenu = (open: boolean) => {

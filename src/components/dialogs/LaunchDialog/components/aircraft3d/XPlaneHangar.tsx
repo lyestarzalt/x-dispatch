@@ -20,22 +20,21 @@ import {
   WebGLCubeRenderTarget,
   type WebGLRenderTarget,
 } from 'three';
-import { type ParkedShape, planRampEquipment } from '@/lib/aircraftModel/rampEquipment';
-import { useRampEquipment } from '@/queries';
 import type { AircraftModel, HangarScene } from '@/types/aircraftModel';
 import type { Meters, Milliseconds, Seconds } from '@/types/units';
 import { ConcreteFloor } from './ConcreteFloor';
+import { RampSkyShadow } from './RampSkyShadow';
 import { createAir, setAir } from './airFog';
-import { type BuiltApron, buildApron } from './apronScenery';
+import type { BuiltApron } from './apronScenery';
 import { type BuiltHangar, HANGAR_SKY, LOWEST_DRAWN } from './buildHangar';
 import { createCubeStrip } from './cubeStrip';
 import { entryTimeline } from './entryTiming';
 import { floorMirrorShown } from './floorMirror';
 import { type LightBox, createHallLight, hideSurfaces } from './hallLight';
-import { MOST_ANISOTROPY, keptApron, keptHangar } from './keptScene';
+import { keptApron, keptHangar } from './keptScene';
 import { meanRadiance } from './metering';
 import { type Doorway, type OutsideAir, STILL_AIR, outdoorLampsOn } from './outdoors';
-import { rampClearGround, rampLightBox, shadowDepth, shapeMoved } from './ramp';
+import { rampClearGround, rampLightBox, shadowDepth, skyShadowDepth } from './ramp';
 import { clearReflectionRoom, setReflectionRoom } from './roomReflections';
 import { type SkyLook, luma } from './skyLook';
 import { setWhiteBalance } from './whiteBalance';
@@ -102,10 +101,10 @@ interface XPlaneHangarProps {
   shellShown?: boolean;
   /**
    * The aircraft stands out on the ramp, in front of the open door (see `rampStandZ`): where
-   * its middle is along z, its length and span, and where it meets the ground (in the scene's
-   * frame), which the ground equipment is set round. Left out, it stands in the hall.
+   * its middle is along z (in the scene's frame), its length and span. Left out, it stands in
+   * the hall.
    */
-  ramp?: { z: Meters; length: Meters; span: Meters; shape: ParkedShape | null } | null;
+  ramp?: { z: Meters; length: Meters; span: Meters } | null;
   /** Told what stands in and around the hall and where its door is, once built; null when gone. */
   onStanding?: (standing: HangarStanding | null) => void;
   /** The aircraft's landing and taxi lights while they are lit: they reach the apron too. */
@@ -212,47 +211,6 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       setOutside(null);
     };
   }, [hangar, apron]);
-
-  // Out on the ramp: the ground equipment round the aircraft (see `planRampEquipment`), in the
-  // apron scenery's frame, which starts at the door.
-  const rampShape = ramp?.shape ?? null;
-  const placements = useMemo(
-    () =>
-      hangar && rampShape ? planRampEquipment(shapeMoved(rampShape, hangar.size.depth / 2)) : null,
-    [hangar, rampShape]
-  );
-  const { data: equipmentModel } = useRampEquipment(placements);
-  const [equipment, setEquipment] = useState<BuiltApron | null>(null);
-  const onRamp = rampZ !== null;
-  useEffect(() => {
-    if (!hangar || !equipmentModel || !onRamp) return;
-    let cancelled = false;
-    let built: BuiltApron | null = null;
-    void buildApron(
-      equipmentModel,
-      MOST_ANISOTROPY,
-      -hangar.size.depth / 2,
-      hangar.size,
-      hangar.falling,
-      hangar.floods
-    ).then((result) => {
-      if (cancelled) {
-        result.dispose();
-        return;
-      }
-      built = result;
-      hangar.object.add(result.object);
-      setEquipment(result);
-    });
-    return () => {
-      cancelled = true;
-      if (built) {
-        hangar.object.remove(built.object);
-        built.dispose();
-      }
-      setEquipment(null);
-    };
-  }, [hangar, equipmentModel, onRamp]);
 
   // Out on the ramp, whatever stands where the aircraft is parked is set aside.
   const rampLength = ramp?.length ?? 0;
@@ -399,10 +357,9 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   useEffect(() => {
     hangar?.setSky(sky, wet);
     outside?.setSky(sky, wet);
-    equipment?.setSky(sky, wet);
     setAir(haze, sky.extinction);
     markStale();
-  }, [hangar, outside, equipment, haze, sky, wet, markStale]);
+  }, [hangar, outside, haze, sky, wet, markStale]);
 
   useEffect(() => {
     hangar?.setAir(air);
@@ -429,7 +386,6 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       outsideClock.current += Math.min(deltaS, MOST_OUTSIDE_STEP_S);
       hangar.setTime(outsideClock.current);
       outside?.setTime(outsideClock.current);
-      equipment?.setTime(outsideClock.current);
     }
     // A view of the hall from anywhere but the camera is taken without the floor's mirror,
     // which is drawn for the camera's eye alone.
@@ -564,6 +520,13 @@ export const XPlaneHangar = memo(function XPlaneHangar({
     luma([sky.ambient.r, sky.ambient.g, sky.ambient.b])
   );
   const rampShadowSide = Math.max(rampLength, rampSpan) * 3;
+  // And under it, the softer pool where it hides the sky from the concrete.
+  const rampSkyShadow = skyShadowDepth(
+    luma([sky.sun.r, sky.sun.g, sky.sun.b]),
+    sky.sunDirection[1],
+    luma([sky.ambient.r, sky.ambient.g, sky.ambient.b]),
+    sky.dark
+  );
 
   return (
     <>
@@ -578,6 +541,15 @@ export const XPlaneHangar = memo(function XPlaneHangar({
           <planeGeometry args={[rampShadowSide, rampShadowSide]} />
           <shadowMaterial transparent opacity={rampShadow} depthWrite={false} />
         </mesh>
+      )}
+      {rampZ !== null && hangar && outside && aircraft && (
+        <RampSkyShadow
+          key={`${aircraft.uuid}:${rampZ}`}
+          reach={Math.max(rampLength, rampSpan)}
+          z={rampZ}
+          depth={rampSkyShadow}
+          onSettled={onChanged}
+        />
       )}
       {hangar && (
         <>

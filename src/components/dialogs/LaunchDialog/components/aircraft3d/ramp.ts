@@ -1,5 +1,3 @@
-import { type BufferAttribute, Matrix4, Mesh, type Object3D, Vector3 } from 'three';
-import type { ParkedShape } from '@/lib/aircraftModel/rampEquipment';
 import type { Meters } from '@/types/units';
 import type { LightBox } from './hallLight';
 
@@ -109,98 +107,19 @@ export function shadowDepth(sunLuma: number, sunUp: number, ambientLuma: number)
   return sun + ambientLuma > 0 ? sun / (sun + ambientLuma) : 0;
 }
 
-/** Every corner of an object's meshes, in the object's own frame: x, y, z in turn. */
-export function cornersOf(object: Object3D): Float32Array {
-  object.updateMatrixWorld(true);
-  const toObject = new Matrix4().copy(object.matrixWorld).invert();
-  const meshes: Mesh[] = [];
-  object.traverse((child) => {
-    if (child instanceof Mesh && child.geometry.getAttribute('position')) meshes.push(child);
-  });
-  const count = meshes.reduce(
-    (sum, mesh) => sum + (mesh.geometry.getAttribute('position') as BufferAttribute).count,
-    0
-  );
-  const corners = new Float32Array(count * 3);
-  const at = new Vector3();
-  const matrix = new Matrix4();
-  let offset = 0;
-  for (const mesh of meshes) {
-    const position = mesh.geometry.getAttribute('position') as BufferAttribute;
-    matrix.multiplyMatrices(toObject, mesh.matrixWorld);
-    for (let i = 0; i < position.count; i++) {
-      at.fromBufferAttribute(position, i).applyMatrix4(matrix);
-      corners[offset++] = at.x;
-      corners[offset++] = at.y;
-      corners[offset++] = at.z;
-    }
-  }
-  return corners;
-}
-
-/** The fuselage's width is taken this share of its length back from the nose, and this far up. */
-const WIDTH_STATION = 0.15;
-const WIDTH_ABOVE_GROUND: Meters = 0.5;
-const WIDTH_SLICE: Meters = 0.4;
-
 /**
- * How an aircraft is laid out on the ground, from its corners (see `cornersOf`) as it stands,
- * x right wing, y up, z towards the tail.
+ * How much of the light on level ground the aircraft takes away by standing between it and the
+ * sky: the sky's share (what `shadowDepth` leaves), fading out as night falls, when the apron is
+ * lit by its floodlights instead.
+ *
+ * @param dark how dark it is outdoors, 0 at midday to nearly 1 at night (see `SkyLook.dark`)
  */
-export function parkedShape(corners: ArrayLike<number>): ParkedShape {
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let minZ = Infinity;
-  let maxZ = -Infinity;
-  for (let i = 0; i < corners.length; i += 3) {
-    const x = corners[i] ?? 0;
-    const y = corners[i + 1] ?? 0;
-    const z = corners[i + 2] ?? 0;
-    minX = Math.min(minX, x);
-    maxX = Math.max(maxX, x);
-    minY = Math.min(minY, y);
-    minZ = Math.min(minZ, z);
-    maxZ = Math.max(maxZ, z);
-  }
-  // The wingtips: where the corners reach farthest out to either side.
-  const farthest = Math.max(-minX, maxX);
-  let tipZ = 0;
-  let tips = 0;
-  // The fuselage's width a little behind the cockpit, clear of the gear.
-  const stationZ = minZ + WIDTH_STATION * (maxZ - minZ);
-  let halfWidth = 0;
-  for (let n = 0; n < corners.length; n += 3) {
-    const x = corners[n] ?? 0;
-    const y = corners[n + 1] ?? 0;
-    const z = corners[n + 2] ?? 0;
-    if (Math.abs(x) > farthest * 0.98) {
-      tipZ += z;
-      tips += 1;
-    }
-    if (Math.abs(z - stationZ) < WIDTH_SLICE && y > minY + WIDTH_ABOVE_GROUND) {
-      halfWidth = Math.max(halfWidth, Math.abs(x));
-    }
-  }
-  return {
-    noseZ: minZ,
-    tailZ: maxZ,
-    span: maxX - minX,
-    wingtipZ: tips > 0 ? tipZ / tips : (minZ + maxZ) / 2,
-    halfWidth,
-  };
-}
-
-/**
- * A shape moved along z, from the aircraft's frame to the scene's or the scenery's. Across it
- * stays where it is: the aircraft is parked on the middle of the lead-in line.
- */
-export function shapeMoved(shape: ParkedShape, dz: Meters): ParkedShape {
-  return {
-    noseZ: shape.noseZ + dz,
-    tailZ: shape.tailZ + dz,
-    span: shape.span,
-    wingtipZ: shape.wingtipZ + dz,
-    halfWidth: shape.halfWidth,
-  };
+export function skyShadowDepth(
+  sunLuma: number,
+  sunUp: number,
+  ambientLuma: number,
+  dark: number
+): number {
+  if (!(ambientLuma > 0)) return 0;
+  return (1 - shadowDepth(sunLuma, sunUp, ambientLuma)) * (1 - Math.min(1, Math.max(0, dark)));
 }

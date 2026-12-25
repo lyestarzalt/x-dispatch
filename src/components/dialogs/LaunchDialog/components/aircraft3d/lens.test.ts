@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { blurWidthPx, lensRadius, throughLens } from './lens';
+import { blurWidthPx, focusDistance, lensRadius, throughLens } from './lens';
+import { rampStandZ } from './ramp';
 
 function seen(camera: PerspectiveCamera, x: number, y: number, ahead: number): Vector3 {
   return new Vector3(x, y, -ahead).applyMatrix4(camera.projectionMatrix);
@@ -60,5 +61,21 @@ describe('blurWidthPx', () => {
       return (seen(camera, 0, 0, 1).x * heightPx * 1.5) / 2;
     };
     expect(blurWidthPx(0.01, 5, 1, 40, heightPx)).toBeCloseTo(Math.abs(at(0.01) - at(-0.01)), 3);
+  });
+});
+
+describe('focusDistance', () => {
+  it('focuses on the aircraft where it stands, out on the ramp as in the hall', () => {
+    // A Cessna 172 (8.3 m long, 11 m span, 2.7 m high) parked on the ramp before a hall whose
+    // door is 25 m from its middle, seen from 6 m in front of its nose.
+    const standZ = rampStandZ(25, 8.3, 11);
+    const targetY = 2.7 * 0.3;
+    const camera = new Vector3(0, 1.7, standZ - 8.3 / 2 - 6);
+    const toAircraft = camera.distanceTo(new Vector3(0, targetY, standZ));
+    expect(focusDistance(camera, targetY, standZ)).toBeCloseTo(toAircraft, 6);
+    expect(focusDistance(camera, targetY, 0)).toBeCloseTo(
+      camera.distanceTo(new Vector3(0, targetY, 0)),
+      6
+    );
   });
 });

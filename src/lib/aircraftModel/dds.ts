@@ -92,3 +92,87 @@ export function trimDdsToSize(file: Uint8Array, maxSize: number): Uint8Array {
   outView.setUint32(OFF_LINEAR_SIZE, levelBytes(width, height), true);
   return out;
 }
+
+/** Colour DXT/BC formats, by the offset of the colour half within a block. */
+const COLOUR_AT_BY_FOURCC = new Map<number, number>([
+  [fourCC('DXT1'), 0],
+  [fourCC('DXT3'), 8],
+  [fourCC('DXT5'), 8],
+]);
+const COLOUR_AT_BY_DXGI = new Map<number, number>([
+  [71, 0],
+  [72, 0],
+  [74, 8],
+  [75, 8],
+  [77, 8],
+  [78, 8],
+]);
+/** The level averaged: the first no larger than this on its long side, already a blur of the whole. */
+const MEAN_LEVEL_PX = 64;
+
+const srgbToLinear = (value: number) =>
+  value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+const from565 = (c: number): [number, number, number] => [
+  srgbToLinear(((c >> 11) & 31) / 31),
+  srgbToLinear(((c >> 5) & 63) / 63),
+  srgbToLinear((c & 31) / 31),
+];
+
+/**
+ * A DXT1, DXT3 or DXT5 texture's average colour, linear red, green and blue from 0 to 1: what
+ * a surface painted with it reflects as a whole. Read from a small level, whose texels are each
+ * already the average of many. Null for anything else (normal maps, BC7, a broken file).
+ */
+export function ddsMeanColor(file: Uint8Array): [number, number, number] | null {
+  if (file.byteLength < HEADER_BYTES) return null;
+  const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  if (view.getUint32(0, true) !== MAGIC) return null;
+  const code = view.getUint32(OFF_FOURCC, true);
+  const isDx10 = code === fourCC('DX10');
+  if (isDx10 && file.byteLength < HEADER_BYTES + DX10_HEADER_BYTES) return null;
+  const dxgi = isDx10 ? view.getUint32(OFF_DXGI_FORMAT, true) : 0;
+  const colourAt = isDx10 ? COLOUR_AT_BY_DXGI.get(dxgi) : COLOUR_AT_BY_FOURCC.get(code);
+  const blockBytes = isDx10 ? BLOCK_BYTES_BY_DXGI.get(dxgi) : BLOCK_BYTES_BY_FOURCC.get(code);
+  if (colourAt === undefined || !blockBytes) return null;
+
+  let width = view.getUint32(OFF_WIDTH, true);
+  let height = view.getUint32(OFF_HEIGHT, true);
+  let levels = Math.max(1, view.getUint32(OFF_MIP_COUNT, true));
+  let at = HEADER_BYTES + (isDx10 ? DX10_HEADER_BYTES : 0);
+  const blocksOf = (w: number, h: number) =>
+    Math.max(1, Math.ceil(w / 4)) * Math.max(1, Math.ceil(h / 4));
+  while (levels > 1 && Math.max(width, height) > MEAN_LEVEL_PX) {
+    at += blocksOf(width, height) * blockBytes;
+    width = Math.max(1, width >> 1);
+    height = Math.max(1, height >> 1);
+    levels--;
+  }
+  const blocks = blocksOf(width, height);
+  if (at + blocks * blockBytes > file.byteLength) return null;
+
+  const sum = [0, 0, 0];
+  for (let block = 0; block < blocks; block++) {
+    const offset = at + block * blockBytes + colourAt;
+    const c0 = view.getUint16(offset, true);
+    const c1 = view.getUint16(offset + 2, true);
+    const picks = view.getUint32(offset + 4, true);
+    const a = from565(c0);
+    const b = from565(c1);
+    // Only DXT1 has the three-colour mode, where the fourth pick is transparent black.
+    const four = c0 > c1 || colourAt === 8;
+    const palette = [
+      a,
+      b,
+      four ? a.map((v, i) => (2 * v + b[i]!) / 3) : a.map((v, i) => (v + b[i]!) / 2),
+      four ? a.map((v, i) => (v + 2 * b[i]!) / 3) : [0, 0, 0],
+    ];
+    for (let texel = 0; texel < 16; texel++) {
+      const colour = palette[(picks >>> (2 * texel)) & 3]!;
+      sum[0]! += colour[0]!;
+      sum[1]! += colour[1]!;
+      sum[2]! += colour[2]!;
+    }
+  }
+  const texels = blocks * 16;
+  return [sum[0]! / texels, sum[1]! / texels, sum[2]! / texels];
+}

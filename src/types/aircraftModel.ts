@@ -148,8 +148,16 @@ export interface AircraftModel {
 
 /** Textures of X-Plane's that the outdoors is drawn with, as keys into the model's `textures`. */
 export interface ApronExtras {
-  /** The apron's concrete and the size of the ground one copy of it covers (its `.pol`'s `SCALE`). */
-  pavement: { texture: string; tile: [Meters, Meters] } | null;
+  /**
+   * The apron's concrete and the size of the ground one copy of it covers (its `.pol`'s
+   * `SCALE`), with the stains and streaks X-Plane lays over it at a larger scale: its decal's
+   * modulator and the ground one copy of that covers.
+   */
+  pavement: {
+    texture: string;
+    tile: [Meters, Meters];
+    wear: { texture: string; tile: Meters } | null;
+  } | null;
   /**
    * The paint of a taxiway centre line (a `.lin`): the strip of the texture that holds it, from
    * `left` to `right` as shares of the texture's width, and the ground the whole texture covers,

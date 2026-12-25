@@ -6,14 +6,18 @@ import {
   ShaderMaterial,
   Vector2,
 } from 'three';
+import {
+  LEAD_IN_END_Z,
+  TAXIWAY,
+  TAXIWAY_CENTRE_LIGHT_SPACING,
+  TAXIWAY_EDGE_LIGHT_SPACING,
+} from '@/lib/aircraftModel/apronLayout';
 import type { SeenLamp } from '@/types/aircraftModel';
 import type { Hertz, Meters, Seconds } from '@/types/units';
 import {
-  APRON_REACH,
   EDGE_INTENSITY,
   EDGE_LAMP_HEIGHT,
   EDGE_LIGHT,
-  EDGE_LIGHT_SPACING_RAD,
   LEAD_IN_BEAM_COS,
   LEAD_IN_BEAM_RISE,
   LEAD_IN_INTENSITY,
@@ -59,10 +63,10 @@ void main() {
 `;
 
 /**
- * The taxiway lights themselves after dark: green down the lead-in line and blue round the
- * apron's edge, each at X-Plane's own candela, height and beam (see `LEAD_IN_INTENSITY`) over the
- * light it throws on the concrete, which the ground shader draws. One draw of points, hidden by
- * day.
+ * The taxiway lights themselves after dark: green down the lead-in line and the taxiway's
+ * centre line and blue along its edges, each at X-Plane's own candela, height and beam (see
+ * `LEAD_IN_INTENSITY`) over the light it throws on the concrete, which the ground shader draws.
+ * One draw of points, hidden by day.
  *
  * @param doorZ where the door stands; the lights run out from it
  */
@@ -90,26 +94,36 @@ export function buildApronLamps(doorZ: Meters): {
     colors.push(...color);
     axes.push(...axis);
   };
-  // Each centre line fixture is two lamps back to back, one up the line and one down it.
+  // Each centre line fixture is two lamps back to back, one up the line and one down it: down
+  // the lead-in line as far as its curves, then along the taxiway's centre line.
   const level = Math.sqrt(1 - LEAD_IN_BEAM_RISE ** 2);
-  for (let out = LEAD_IN_LIGHT_SPACING / 2; out < APRON_REACH; out += LEAD_IN_LIGHT_SPACING) {
+  for (let out = LEAD_IN_LIGHT_SPACING / 2; out < -LEAD_IN_END_Z; out += LEAD_IN_LIGHT_SPACING) {
     for (const way of [-1, 1]) {
       lamp(0, LEAD_IN_LAMP_HEIGHT, doorZ - out, leadIn, [0, LEAD_IN_BEAM_RISE, way * level]);
     }
   }
-  // The edge is the half circle in front of the door; behind it stands the hangar.
+  const taxiwayZ = doorZ + TAXIWAY.z;
   for (
-    let bearing = EDGE_LIGHT_SPACING_RAD / 2;
-    bearing < Math.PI / 2;
-    bearing += EDGE_LIGHT_SPACING_RAD
+    let x = TAXIWAY_CENTRE_LIGHT_SPACING / 2;
+    x < TAXIWAY.halfLength;
+    x += TAXIWAY_CENTRE_LIGHT_SPACING
   ) {
     for (const side of [-1, 1]) {
-      lamp(
-        side * APRON_REACH * Math.sin(bearing),
-        EDGE_LAMP_HEIGHT,
-        doorZ - APRON_REACH * Math.cos(bearing),
-        edge
-      );
+      for (const way of [-1, 1]) {
+        lamp(side * x, LEAD_IN_LAMP_HEIGHT, taxiwayZ, leadIn, [way * level, LEAD_IN_BEAM_RISE, 0]);
+      }
+    }
+  }
+  // Blue along both edges of the taxiway.
+  for (
+    let x = TAXIWAY_EDGE_LIGHT_SPACING / 2;
+    x < TAXIWAY.halfLength;
+    x += TAXIWAY_EDGE_LIGHT_SPACING
+  ) {
+    for (const side of [-1, 1]) {
+      for (const edgeZ of [taxiwayZ - TAXIWAY.halfWidth, taxiwayZ + TAXIWAY.halfWidth]) {
+        lamp(side * x, EDGE_LAMP_HEIGHT, edgeZ, edge);
+      }
     }
   }
   const geometry = new BufferGeometry();

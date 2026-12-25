@@ -86,15 +86,23 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
+/** Picks one of `items` by its share, with numbers from 0 up to 1. */
+export function pickByShare<T extends { share: number }>(
+  items: readonly T[],
+  random: () => number
+): T {
+  const total = items.reduce((sum, item) => sum + item.share, 0);
+  let left = random() * total;
+  for (const item of items) {
+    left -= item.share;
+    if (left <= 0) return item;
+  }
+  return items[items.length - 1] as T;
+}
+
 /** Picks a tree by its share. */
 export function pickTree(forest: Forest, random: () => number): ForestTree {
-  const total = forest.trees.reduce((sum, tree) => sum + tree.share, 0);
-  let left = random() * total;
-  for (const tree of forest.trees) {
-    left -= tree.share;
-    if (left <= 0) return tree;
-  }
-  return forest.trees[forest.trees.length - 1] as ForestTree;
+  return pickByShare(forest.trees, random);
 }
 
 /**

@@ -82,7 +82,7 @@ import { floorMirrorMoving } from './floorMirror';
 import { HeldLightPass } from './heldLight';
 import { takeAircraft } from './keptScene';
 import { flashAt } from './lampGlow';
-import { blurWidthPx, lensRadius, throughLens } from './lens';
+import { blurWidthPx, focusDistance, lensRadius, throughLens } from './lens';
 import { LENS_GLARE, incidentForExposure } from './metering';
 import { APRON_REACH, type OutsideAir, SCENERY_REACH } from './outdoors';
 import {
@@ -92,7 +92,7 @@ import {
   pixelRatioFor,
 } from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
-import { cornersOf, parkedShape, rampCameraReach, rampStandZ, shapeMoved } from './ramp';
+import { rampCameraReach, rampStandZ } from './ramp';
 import { onDisc, withinPixel } from './sampling';
 import {
   CLEAR_VISIBILITY,
@@ -374,10 +374,9 @@ function Scene({
   const lampSampler = useRef<((sample: number | null) => void) | null>(null);
   const awaited = useRef(false);
   const bufferSize = useMemo(() => new Vector2(), []);
-  const focusOn = useMemo(() => new Vector3(), []);
   const depthRange = useMemo(() => createDepthRange(), []);
   useEffect(() => () => depthRange.dispose(), [depthRange]);
-  const lens = useRef({ open: false, walking: false, targetY: 0 });
+  const lens = useRef({ open: false, walking: false, targetY: 0, standZ: 0 });
   /** The aircraft's lamps while they are lit, for their beacons and strobes to flash. */
   const litLamps = useRef<BuiltLamps | null>(null);
   // Set when the light changed, for the camera's exposure to be metered again (see `AutoExposure`).
@@ -574,7 +573,7 @@ function Scene({
       camera instanceof ThreePerspectiveCamera
         ? camera
         : null;
-    const focus: Meters = camera.position.distanceTo(focusOn.set(0, lens.current.targetY, 0));
+    const focus = focusDistance(camera.position, lens.current.targetY, lens.current.standZ);
     if (!still.gathering || (still.complete && !awaited.current)) {
       // Through the lens the picture takes as many frames as its widest blur needs: that of
       // the nearest or of the farthest thing in view, whichever is more out of focus.
@@ -832,17 +831,6 @@ function Scene({
   // Out on the ramp: where the aircraft's middle stands along z, its tail clear of the door.
   const rampZ = onRamp && doorDistance !== null ? rampStandZ(doorDistance, length, reach) : null;
   const standZ = rampZ ?? 0;
-  // Where the aircraft meets the ground and how it is laid out, for the equipment round it on
-  // the ramp: read off its corners once, when it is first put out there.
-  const onRampNow = rampZ !== null;
-  const ownShape = useMemo(
-    () => (aircraft && onRampNow ? parkedShape(cornersOf(aircraft.object)) : null),
-    [aircraft, onRampNow]
-  );
-  const rampShape = useMemo(
-    () => (ownShape && rampZ !== null ? shapeMoved(ownShape, rampZ - (minZ + maxZ) / 2) : null),
-    [ownShape, rampZ, minZ, maxZ]
-  );
   // The ball the parked aircraft fits in, for the camera's meter (see `AutoExposure`).
   const subjectBall = useMemo(
     () => ({
@@ -854,10 +842,10 @@ function Scene({
   );
   // Opening or closing the lens, or what it focuses on, takes the still picture again.
   useEffect(() => {
-    lens.current = { open: depthOfField, walking, targetY };
+    lens.current = { open: depthOfField, walking, targetY, standZ };
     sceneChanged();
     invalidate();
-  }, [depthOfField, walking, targetY, sceneChanged, invalidate]);
+  }, [depthOfField, walking, targetY, standZ, sceneChanged, invalidate]);
   // In X-Plane's hangar the camera stays between the walls, whose steel frames would block it;
   // on the ramp it stays in front of the hangar (see `rampCameraReach`).
   const room = xplaneHangar && rampZ === null ? roomAround(xplaneHangar) : Infinity;
@@ -1442,7 +1430,7 @@ function Scene({
           lampShadows={hallLampsOn}
           apron={apron}
           shellShown={outside || walkedOut || rampZ !== null}
-          ramp={rampZ === null ? null : { z: rampZ, length, span, shape: rampShape }}
+          ramp={rampZ === null ? null : { z: rampZ, length, span }}
           onStanding={setStanding}
           floorReflection={mirrorFloor && parts.floorMirror}
           sky={sky}

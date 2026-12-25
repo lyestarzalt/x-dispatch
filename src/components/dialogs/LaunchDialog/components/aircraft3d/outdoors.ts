@@ -18,6 +18,13 @@ import {
   Vector3,
   Vector4,
 } from 'three';
+import {
+  APRON as APRON_AREA,
+  LEAD_IN_END_Z,
+  TAXIWAY,
+  TAXIWAY_CENTRE_LIGHT_SPACING,
+  TAXIWAY_EDGE_LIGHT_SPACING,
+} from '@/lib/aircraftModel/apronLayout';
 import { toRadians } from '@/lib/utils/geomath/sphere';
 import type { Candela, Lux, Meters, Nits } from '@/types/units';
 import { PHASE_GLSL, type Rgb, SKY_VIEW, SUN_RADIUS } from './atmosphere';
@@ -94,15 +101,57 @@ export interface Doorway {
 const DOOR_SHADOW_EDGE: Meters = 0.05;
 /** A green light every so often along the lead-in line. */
 export const LEAD_IN_LIGHT_SPACING: Meters = 15;
-/** A blue light every so often round the apron's edge, as an angle seen from the door. */
-export const EDGE_LIGHT_SPACING_RAD = 0.08;
 /**
  * The cloud layer is drawn a unit overhead; this turns the wind's metres into that unit, a few
  * times faster than a layer at 1500 m would drift, so that it is seen to move at all.
  */
 const CLOUD_DRIFT = 3 / 1500;
-/** The apron runs this far out from the door; grass beyond. */
+/** How far out from the door a person on foot may walk. */
 export const APRON_REACH: Meters = 195;
+/**
+ * The ground shader's twin of `apronOutside`: how far a point (from the middle of the door)
+ * lies outside the concrete, negative inside it.
+ */
+export const APRON_OUTSIDE_GLSL = /* glsl */ `
+float apronOutside( vec2 fromDoor ) {
+	return max( abs( fromDoor.x ) - ${APRON_AREA.halfWidth.toFixed(1)}, max( - fromDoor.y - ${APRON_AREA.depth.toFixed(1)}, fromDoor.y - ${APRON_AREA.behind.toFixed(1)} ) );
+}
+`;
+
+/** X-Plane's apron concrete, once read (see `ApronExtras`). */
+export interface Pavement {
+  map: Texture;
+  tile: [Meters, Meters];
+  wear: { map: Texture; tile: Meters } | null;
+  /** The texture's average, linear: what the concrete reflects as a whole, far off and in bounce. */
+  albedo: Color;
+}
+
+/**
+ * X-Plane's concrete as the ground shows it: its texture near, settling far off to its average
+ * (`apron`), where the tiles would show as a pattern, and darkened or lightened by X-Plane's own
+ * wear. The ground and the shadows laid on it read the same, so a shadow darkens the concrete
+ * that is there and not a grey of its own.
+ */
+export const PAVED_GLSL = /* glsl */ `
+uniform sampler2D pavement;
+uniform vec3 pavementSize;
+uniform sampler2D pavementWear;
+uniform vec2 wearSize;
+vec3 pavedConcrete( vec2 ground, float reach, vec3 apron ) {
+	vec3 paved = texture2D( pavement, ground / pavementSize.xy ).rgb;
+	return mix( apron, paved, 1.0 - smoothstep( 60.0, 220.0, reach ) );
+}
+// X-Plane's own wear over its concrete: patchy stains (blue) and streaks (alpha), at the
+// decal's large scale and again at one that never lines up with it, so the repeat does not
+// show. It stays out to the edge, where it breaks up the one far colour.
+float pavedWear( vec2 ground ) {
+	if ( wearSize.y < 0.5 ) return 0.0;
+	vec4 stains = texture2D( pavementWear, ground / wearSize.x );
+	vec4 across = texture2D( pavementWear, ground.yx / ( wearSize.x * 2.37 ) + 0.31 );
+	return 1.6 * ( stains.b - 0.58 ) + 1.6 * ( across.b - 0.58 ) + 0.9 * ( stains.a - 0.52 );
+}
+`;
 /** The camera sees this far, past the last of the trees round the apron. */
 export const SCENERY_REACH: Meters = 900;
 /** Concrete apron slabs are cast in squares about this size. */
@@ -226,7 +275,12 @@ const FRAGMENT = /* glsl */ `
 #define SLAB ${SLAB.toFixed(1)}
 #define APRON_REACH ${APRON_REACH.toFixed(1)}
 #define LEAD_IN_SPACING ${LEAD_IN_LIGHT_SPACING.toFixed(1)}
-#define EDGE_SPACING ${EDGE_LIGHT_SPACING_RAD.toFixed(3)}
+#define LEAD_IN_END ${LEAD_IN_END_Z.toFixed(1)}
+#define TAXIWAY_Z ${TAXIWAY.z.toFixed(1)}
+#define TAXIWAY_HALF ${TAXIWAY.halfWidth.toFixed(2)}
+#define TAXIWAY_REACH ${TAXIWAY.halfLength.toFixed(1)}
+#define EDGE_SPACING ${TAXIWAY_EDGE_LIGHT_SPACING.toFixed(1)}
+#define CENTRE_SPACING ${TAXIWAY_CENTRE_LIGHT_SPACING.toFixed(1)}
 #define TABLE_WIDTH ${SKY_VIEW.width.toFixed(1)}
 #define TABLE_HEIGHT ${SKY_VIEW.height.toFixed(1)}
 #define DISC_SINE ${DISC_SINE.toFixed(6)}
@@ -274,14 +328,14 @@ uniform vec3 edgeLight;
 // X-Plane's own moon map and apron concrete, once read from the installation (z and w say so).
 uniform sampler2D moonMap;
 uniform vec4 moonDirection;
-uniform sampler2D pavement;
-uniform vec3 pavementSize;
+${PAVED_GLSL}
 // X-Plane's taxi line paint: the strip of its texture (left, right), and the ground the whole
 // texture covers across the line and along it; nothing across when it is not there.
 uniform sampler2D linePaint;
 uniform vec4 lineStrip;
 varying vec3 vDirection;
 ${PHASE_GLSL}
+${APRON_OUTSIDE_GLSL}
 // How much of a pixel a line covers, fading out where it gets thinner than a pixel.
 float stroke( float distance, float halfWidth, float pixel ) {
 	return clamp( ( halfWidth - distance ) / pixel + 0.5, 0.0, 1.0 ) * min( 1.0, 2.0 * halfWidth / pixel );
@@ -430,18 +484,27 @@ void main() {
 		color = mix( color, apron * 0.5, joint * 0.8 );
 		// X-Plane's concrete, with its own slabs and joints, in place of the drawn ones; far off,
 		// where its tiles would show as a pattern, it settles to the apron's one colour.
-		if ( pavementSize.z > 0.5 ) {
-			vec3 paved = texture2D( pavement, ground / pavementSize.xy ).rgb;
-			color = mix( apron, paved, 1.0 - smoothstep( 60.0, 220.0, reach ) );
-		}
+		if ( pavementSize.z > 0.5 ) color = pavedConcrete( ground, reach, apron );
+		vec2 fromHangar = ground - vec2( 0.0, doorZ );
+		float worn = pavedWear( ground );
+		// Rubber and oil where every aircraft runs: down the lead-in line from the door and along
+		// the taxiway's centre line, in streaks the way the wheels go.
+		float onLeadIn = ( 1.0 - smoothstep( 0.6, 2.4, abs( ground.x ) ) ) * step( fromHangar.y, -4.0 ) * step( LEAD_IN_END, fromHangar.y );
+		float onCentre = ( 1.0 - smoothstep( 0.8, 3.2, abs( fromHangar.y - TAXIWAY_Z ) ) ) * step( abs( ground.x ), TAXIWAY_REACH );
+		worn -= 0.22 * onLeadIn * noise( vec2( ground.x * 4.0, ground.y * 0.2 ) );
+		worn -= 0.22 * onCentre * noise( vec2( ground.x * 0.2, ground.y * 4.0 ) );
+		// The concrete's edge, ragged where the grass creeps over it, with the dirt it gathers.
+		float edge = apronOutside( fromHangar ) + 2.5 * ( noise( ground * 0.08 ) - 0.5 ) + 1.0 * ( noise( ground * 0.6 ) - 0.5 );
+		worn -= 0.18 * smoothstep( -5.0, 0.0, edge );
+		color *= 1.0 + clamp( worn, -0.35, 0.25 );
 		if ( lineStrip.z > 0.0 ) {
 			// The paint as X-Plane lays it: its own width, wear and black edging.
 			float across = 0.5 * ( lineStrip.x + lineStrip.y ) + ground.x / lineStrip.z;
 			vec4 paint = texture2D( linePaint, vec2( across, ground.y / lineStrip.w ) );
-			float onStrip = step( lineStrip.x, across ) * step( across, lineStrip.y ) * step( ground.y, doorZ );
+			float onStrip = step( lineStrip.x, across ) * step( across, lineStrip.y ) * step( ground.y, doorZ ) * step( doorZ + LEAD_IN_END, ground.y );
 			color = mix( color, paint.rgb, paint.a * onStrip );
 		} else {
-			float line = stroke( abs( ground.x ), 0.075, pixel.x ) * step( ground.y, doorZ );
+			float line = stroke( abs( ground.x ), 0.075, pixel.x ) * step( ground.y, doorZ ) * step( doorZ + LEAD_IN_END, ground.y );
 			color = mix( color, taxiLine, line );
 		}
 		// Lit by the sun, where the hangar does not shade it, and by the whole sky.
@@ -454,22 +517,30 @@ void main() {
 		if ( lampsOn > 0.0 ) {
 			vec3 point = vec3( ground.x, 0.0, ground.y );
 			vec3 flooded = floodsOn( point, vec3( 0.0, 1.0, 0.0 ) ) / lampsOn;
-			// The taxiway lights: green down the lead-in line, blue round the apron's edge, each
-			// lighting the concrete round it as a lamp that high does (the lamps themselves are
-			// drawn as points, see apronLamps).
+			// The taxiway lights: green down the lead-in line and the taxiway's centre line, blue
+			// along the taxiway's edges, each lighting the concrete round it as a lamp that high
+			// does (the lamps themselves are drawn as points, see apronLamps).
 			vec2 fromDoor = ground - vec2( 0.0, doorZ );
-			float outM = length( fromDoor );
+			float offTaxiway = step( TAXIWAY_REACH, abs( ground.x ) ) * 1e3;
+			// Each as (across the line, along it to the nearest light).
 			vec2 onLine = vec2( ground.x, ( fract( fromDoor.y / LEAD_IN_SPACING ) - 0.5 ) * LEAD_IN_SPACING );
-			float toLine = length( onLine ) + step( 0.0, fromDoor.y ) * 1e3 + step( APRON_REACH, outM ) * 1e3;
-			float bearing = atan( fromDoor.x, - fromDoor.y );
-			float spoke = EDGE_SPACING;
-			float toEdge = length( vec2( outM - APRON_REACH, ( fract( bearing / spoke ) - 0.5 ) * spoke * outM ) );
+			float toLine = length( onLine ) + step( 0.0, fromDoor.y ) * 1e3 + step( fromDoor.y, LEAD_IN_END ) * 1e3;
+			vec2 onCentre = vec2( fromDoor.y - TAXIWAY_Z, ( fract( ground.x / CENTRE_SPACING ) - 0.5 ) * CENTRE_SPACING );
+			float toCentre = length( onCentre ) + offTaxiway;
+			float edgeAlong = ( fract( ground.x / EDGE_SPACING ) - 0.5 ) * EDGE_SPACING;
+			float toEdge = min(
+				length( vec2( edgeAlong, fromDoor.y - TAXIWAY_Z - TAXIWAY_HALF ) ),
+				length( vec2( edgeAlong, fromDoor.y - TAXIWAY_Z + TAXIWAY_HALF ) )
+			) + offTaxiway;
 			// A centre line light shines along the line from flush in the concrete, so it lights
 			// a streak of it ahead and behind and nothing to the side; an edge light on its stalk
 			// lights a pool round its foot.
 			float low = LEAD_IN_HEIGHT;
-			float along = ( sqrt( 1.0 - LEAD_IN_RISE * LEAD_IN_RISE ) * abs( onLine.y ) - LEAD_IN_RISE * low ) * inversesqrt( toLine * toLine + low * low );
+			float level = sqrt( 1.0 - LEAD_IN_RISE * LEAD_IN_RISE );
+			float along = ( level * abs( onLine.y ) - LEAD_IN_RISE * low ) * inversesqrt( toLine * toLine + low * low );
 			flooded += leadInLight * smoothstep( LEAD_IN_CONE.x, LEAD_IN_CONE.y, along ) * low / pow( toLine * toLine + low * low, 1.5 );
+			float alongCentre = ( level * abs( onCentre.y ) - LEAD_IN_RISE * low ) * inversesqrt( toCentre * toCentre + low * low );
+			flooded += leadInLight * smoothstep( LEAD_IN_CONE.x, LEAD_IN_CONE.y, alongCentre ) * low / pow( toCentre * toCentre + low * low, 1.5 );
 			float high = EDGE_HEIGHT;
 			flooded += edgeLight * high / pow( toEdge * toEdge + high * high, 1.5 );
 			lit += color * mix( 1.0, 0.55, wet ) * flooded * lampsOn / 3.1415927;
@@ -487,7 +558,9 @@ void main() {
 		color = mix( lit, horizon, sheet * ( 0.06 + 0.5 * glance ) );
 		// Grass beyond the apron, then haze up to the trees.
 		vec3 open = ( onGround + ambient ) / 3.1415927;
-		color = mix( color, mix( grass, snowCover, step( 0.001, snow ) ) * open, smoothstep( APRON_REACH - 15.0, APRON_REACH, length( ground - vec2( 0.0, doorZ ) ) ) );
+		// A sharp edge, softened only as much as a pixel covers out there so it never shimmers.
+		float blur = 1.5 * max( pixel.x, pixel.y );
+		color = mix( color, mix( grass, snowCover, step( 0.001, snow ) ) * open, smoothstep( -0.6 - blur, 0.8 + blur, edge ) );
 		color = mix( color, trees * open, smoothstep( 150.0, 900.0, reach ) );
 		// The air between takes its share of the light and gives the horizon's in its place.
 		color = mix( horizon, color, exp( - extinction * max( reach, 0.0 ) ) );
@@ -573,8 +646,7 @@ export function buildOutdoors(
   /** X-Plane's moon map and apron concrete (see `ApronExtras`), once they are read; null for none. */
   setTextures: (
     moon: Texture | null,
-    pavement: Texture | null,
-    tile: [Meters, Meters],
+    pavement: Pavement | null,
     line: { map: Texture; left: number; right: number; covers: [Meters, Meters] } | null
   ) => void;
   /** The rain and snow, for whatever else is drawn out there (see `FALLING_GLSL`). */
@@ -650,6 +722,8 @@ export function buildOutdoors(
       moonDirection: { value: new Vector4(0, 1, 0, 0) },
       pavement: { value: null as Texture | null },
       pavementSize: { value: new Vector3(1, 1, 0) },
+      pavementWear: { value: null as Texture | null },
+      wearSize: { value: new Vector2(1, 0) },
       linePaint: { value: null as Texture | null },
       lineStrip: { value: new Vector4(0, 0, 0, 1) },
       apron: { value: APRON },
@@ -703,7 +777,7 @@ export function buildOutdoors(
         );
       });
     },
-    setTextures: (moon, pavement, tile, line) => {
+    setTextures: (moon, pavement, line) => {
       if (uniforms.linePaint) uniforms.linePaint.value = line?.map ?? null;
       uniforms.lineStrip?.value.set(
         line?.left ?? 0,
@@ -713,8 +787,15 @@ export function buildOutdoors(
       );
       hasMoon = moon !== null;
       if (uniforms.moonMap) uniforms.moonMap.value = moon;
-      if (uniforms.pavement) uniforms.pavement.value = pavement;
-      uniforms.pavementSize?.value.set(tile[0], tile[1], pavement ? 1 : 0);
+      if (uniforms.pavement) uniforms.pavement.value = pavement?.map ?? null;
+      if (uniforms.apron) uniforms.apron.value = pavement?.albedo ?? APRON;
+      uniforms.pavementSize?.value.set(
+        pavement?.tile[0] ?? 1,
+        pavement?.tile[1] ?? 1,
+        pavement ? 1 : 0
+      );
+      if (uniforms.pavementWear) uniforms.pavementWear.value = pavement?.wear?.map ?? null;
+      uniforms.wearSize?.value.set(pavement?.wear?.tile ?? 1, pavement?.wear ? 1 : 0);
       uniforms.moonDirection?.value.setW(hasMoon && moonKnown ? 1 : 0);
     },
     setAir: (air) => {

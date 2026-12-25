@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The ramp in the 3D preview now looks like a working airfield instead of equipment piled at the aircraft's nose.** The aircraft stands clear, with vehicles parked in painted bays to the side, a lit taxiway, fences, worn concrete and X-Plane 12's own trees around it.
+
+### Fixed
+
+- **Tour subtitles no longer sit on the picture.** In a wide preview or after a resize the black bars were too thin to hold them.
+- **Depth of field no longer focuses on the hangar when the aircraft is on the ramp.**
+
 ## [2.30.0] - 2026-12-22
 
 ### Added

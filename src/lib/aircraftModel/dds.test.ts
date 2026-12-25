@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trimDdsToSize } from './dds';
+import { ddsMeanColor, trimDdsToSize } from './dds';
 import { ddsFixture as dds } from './ddsFixture';
 
 const u32 = (file: Uint8Array, offset: number) =>
@@ -36,5 +36,45 @@ describe('trimDdsToSize', () => {
     const single = dds(64, 64, 'DXT5', 16);
     new DataView(single.buffer).setUint32(28, 1, true);
     expect(trimDdsToSize(single, 16)).toBe(single);
+  });
+});
+
+/** One 4×4 picture of one block: two 565 end colours and the sixteen 2-bit picks. */
+function oneBlock(code: string, c0: number, c1: number, picks: number): Uint8Array {
+  const blockBytes = code === 'DXT1' ? 8 : 16;
+  const file = dds(4, 4, code, blockBytes);
+  const view = new DataView(file.buffer);
+  view.setUint32(28, 1, true);
+  const colourAt = 128 + blockBytes - 8;
+  view.setUint16(colourAt, c0, true);
+  view.setUint16(colourAt + 2, c1, true);
+  view.setUint32(colourAt + 4, picks, true);
+  return file.subarray(0, 128 + blockBytes);
+}
+
+describe('ddsMeanColor', () => {
+  it('averages the texels in linear light', () => {
+    const white = ddsMeanColor(oneBlock('DXT1', 0xffff, 0x0000, 0));
+    expect(white?.[0]).toBeCloseTo(1, 6);
+    expect(white?.[2]).toBeCloseTo(1, 6);
+    // Half the texels white, half black (pick 1): half the light, not mid sRGB grey.
+    const half = ddsMeanColor(oneBlock('DXT1', 0xffff, 0x0000, 0x55555555 & 0x0000ffff));
+    expect(half?.[1]).toBeCloseTo(0.5, 6);
+  });
+
+  it('reads the colour half of a DXT5 block', () => {
+    // Pure red end colour, every texel on it.
+    const red = ddsMeanColor(oneBlock('DXT5', 0xf800, 0x0000, 0));
+    expect(red?.[0]).toBeCloseTo(1, 6);
+    expect(red?.[1]).toBeCloseTo(0, 6);
+  });
+
+  it('reads a small level of a large file, which is already the average', () => {
+    expect(ddsMeanColor(dds(1024, 2048, 'DXT1', 8))).not.toBeNull();
+  });
+
+  it('gives null for what is not a block-compressed colour DDS', () => {
+    expect(ddsMeanColor(new Uint8Array(16))).toBeNull();
+    expect(ddsMeanColor(dds(64, 64, 'ATI2', 16))).toBeNull();
   });
 });

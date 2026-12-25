@@ -86,7 +86,6 @@ export {
   usePrefetchLiveryPaint,
   useHangarScene,
   useApronScenery,
-  useRampEquipment,
   launchKeys,
 } from './useLaunchQuery';
 

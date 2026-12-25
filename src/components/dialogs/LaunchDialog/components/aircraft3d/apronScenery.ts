@@ -12,22 +12,26 @@ import {
   OneFactor,
   ShaderMaterial,
   type Texture,
+  Vector2,
   Vector3,
   Vector4,
 } from 'three';
-import type { AircraftModel } from '@/types/aircraftModel';
+import { ddsMeanColor } from '@/lib/aircraftModel/dds';
+import type { AircraftModel, AircraftModelTexture } from '@/types/aircraftModel';
 import type { Meters, Seconds } from '@/types/units';
 import { buildSeenLamps } from './apronLamps';
 import { decodeTexture } from './buildAircraft';
 import {
   APRON,
-  APRON_REACH,
+  APRON_OUTSIDE_GLSL,
   FALLING_GLSL,
   FLOODS_GLSL,
   type FallingUniforms,
   type FloodUniforms,
   type Floodlight,
   GRASS,
+  PAVED_GLSL,
+  type Pavement,
 } from './outdoors';
 import { nitsInScene } from './photometry';
 import type { SkyLook } from './skyLook';
@@ -130,8 +134,9 @@ void main() {
 `;
 /**
  * The same triangles laid flat on the ground along the sun's rays. A shadow is drawn as the
- * colour of shaded ground, kept only where it is darker than what is there: two shadows that
- * overlap then darken the ground once, with no stencil and no shadow map.
+ * colour of shaded ground, the concrete that is there lit by the sky alone, kept only where it
+ * is darker than what is there: two shadows that overlap then darken the ground once, with no
+ * stencil and no shadow map.
  */
 const SHADOW_VERTEX = /* glsl */ `
 uniform mat3 uvTransform;
@@ -150,7 +155,9 @@ void main() {
 `;
 const SHADOW_FRAGMENT = /* glsl */ `
 uniform sampler2D map;
-uniform vec3 apronShade;
+uniform vec3 apronAlbedo;
+// The light in shade, the sky's alone, over pi; wet concrete darkened (see outdoors).
+uniform vec3 shadeLight;
 uniform vec3 grassShade;
 uniform vec3 lowSky;
 uniform float extinction;
@@ -158,16 +165,30 @@ uniform float doorZ;
 uniform vec3 hall;
 varying vec2 vUv;
 varying vec3 vGround;
+${APRON_OUTSIDE_GLSL}
+${PAVED_GLSL}
 void main() {
 	if ( texture2D( map, vUv ).a < 0.5 ) discard;
 	// Not on the hall's own floor, which has its own shadows.
 	if ( abs( vGround.x ) < hall.x && vGround.z > doorZ && vGround.z < doorZ + hall.z ) discard;
-	float outM = length( vGround.xz - vec2( 0.0, doorZ ) );
-	vec3 color = mix( apronShade, grassShade, smoothstep( ${(APRON_REACH - 15).toFixed(1)}, ${APRON_REACH.toFixed(1)}, outM ) );
 	float away = length( vGround - cameraPosition );
+	float onGrass = smoothstep( -1.0, 1.0, apronOutside( vGround.xz - vec2( 0.0, doorZ ) ) );
+	vec3 color = grassShade;
+	// The trees' shadows, many layers deep, lie on the grass: the concrete is read only under it.
+	if ( onGrass < 1.0 ) {
+		vec3 concrete = pavementSize.z > 0.5 ? pavedConcrete( vGround.xz, away, apronAlbedo ) : apronAlbedo;
+		concrete *= 1.0 + clamp( pavedWear( vGround.xz ), -0.35, 0.25 );
+		color = mix( concrete * shadeLight, grassShade, onGrass );
+	}
 	gl_FragColor = vec4( mix( lowSky, color, exp( - extinction * away ) ), 1.0 );
 }
 `;
+
+/** A texture's average, linear; null when it cannot be read without decoding (a PNG). */
+function averageColor(source: AircraftModelTexture): Color | null {
+  const mean = source.format === 'dds' ? ddsMeanColor(source.data) : null;
+  return mean ? new Color(...mean) : null;
+}
 
 function nowhere(part: { positions: Float32Array }): Float32Array {
   const anchors = new Float32Array(part.positions.length);
@@ -181,7 +202,7 @@ export interface BuiltApron {
   setSky: (sky: SkyLook, wet: boolean) => void;
   /** X-Plane's moon map and apron concrete, when the scenery came with them (see `ApronExtras`). */
   moon: Texture | null;
-  pavement: { map: Texture; tile: [Meters, Meters] } | null;
+  pavement: Pavement | null;
   taxiLine: { map: Texture; left: number; right: number; covers: [Meters, Meters] } | null;
   /** The floodlights its masts carry, the ones that shine down, where they stand in the scene. */
   floods: Floodlight[];
@@ -230,7 +251,11 @@ export async function buildApron(
     lowSky: { value: new Color(0, 0, 0) },
     extinction: { value: 0 },
     apronAlbedo: { value: APRON },
-    apronShade: { value: new Color(0, 0, 0) },
+    shadeLight: { value: new Color(0, 0, 0) },
+    pavement: { value: null as Texture | null },
+    pavementSize: { value: new Vector3(1, 1, 0) },
+    pavementWear: { value: null as Texture | null },
+    wearSize: { value: new Vector2(1, 0) },
     grassShade: { value: new Color(0, 0, 0) },
     doorZ: { value: doorZ },
     hall: { value: new Vector3(hall.width / 2, hall.height, hall.depth) },
@@ -285,6 +310,9 @@ export async function buildApron(
       polygonOffsetUnits: -(part.layer ?? 0),
     });
     object.add(new Mesh(geometry, lit));
+    disposables.push(geometry, lit);
+    // Paint on the ground casts no shadow.
+    if ((part.layer ?? 0) < 0) continue;
     const shade = new ShaderMaterial({
       uniforms: { ...shared, map: { value: map }, uvTransform },
       vertexShader: SHADOW_VERTEX,
@@ -302,7 +330,7 @@ export async function buildApron(
     shadow.frustumCulled = false;
     shadow.renderOrder = 2;
     shadows.add(shadow);
-    disposables.push(geometry, lit, shade);
+    disposables.push(shade);
   }
 
   const heads = buildSeenLamps(model.extras?.seen ?? []);
@@ -312,6 +340,18 @@ export async function buildApron(
   const moon = model.extras?.moon ? await mapFor(model.extras.moon) : null;
   const paved = model.extras?.pavement;
   const pavedMap = paved ? await mapFor(paved.texture) : null;
+  const wearMap = paved?.wear ? await mapFor(paved.wear.texture) : null;
+  // Everything that reads the concrete as one colour (the far ground, the light it sends up
+  // under the wings) takes the texture's own average, not a grey of its own.
+  const pavedSource = paved ? model.textures[paved.texture] : undefined;
+  const albedo = pavedSource ? averageColor(pavedSource) : null;
+  if (albedo) shared.apronAlbedo.value = albedo;
+  if (paved && pavedMap) {
+    shared.pavement.value = pavedMap;
+    shared.pavementSize.value.set(paved.tile[0], paved.tile[1], 1);
+    shared.pavementWear.value = wearMap;
+    shared.wearSize.value.set(paved.wear?.tile ?? 1, paved.wear && wearMap ? 1 : 0);
+  }
 
   const line = model.extras?.taxiLine;
   const lineMap = line ? await mapFor(line.texture) : null;
@@ -331,7 +371,15 @@ export async function buildApron(
         intensity: lamp.intensity,
         beamCos: lamp.coneCos,
       })),
-    pavement: paved && pavedMap ? { map: pavedMap, tile: paved.tile } : null,
+    pavement:
+      paved && pavedMap
+        ? {
+            map: pavedMap,
+            tile: paved.tile,
+            wear: paved.wear && wearMap ? { map: wearMap, tile: paved.wear.tile } : null,
+            albedo: albedo ?? APRON,
+          }
+        : null,
     moves: heads.moves,
     setTime: heads.setTime,
     keepClear: (ground) => {
@@ -350,7 +398,7 @@ export async function buildApron(
       shared.lowSky.value.copy(sky.lowSky);
       shared.extinction.value = sky.extinction;
       const shade = (wet ? WET_DARKENS : 1) / Math.PI;
-      shared.apronShade.value.copy(APRON).multiply(sky.ambient).multiplyScalar(shade);
+      shared.shadeLight.value.copy(sky.ambient).multiplyScalar(shade);
       shared.grassShade.value
         .copy(GRASS)
         .multiply(sky.ambient)
