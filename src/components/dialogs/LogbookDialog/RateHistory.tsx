@@ -19,7 +19,7 @@ interface RateHistoryProps {
   width: number;
 }
 
-const HEIGHT = 108;
+const HEIGHT = 168;
 const PAD_RIGHT = 132;
 const PAD_Y = 8;
 
