@@ -8,6 +8,7 @@ import * as fs from 'fs';
 import { airports, airportsCustom, aptFileMeta, getDb } from '@/lib/db';
 import logger from '@/lib/utils/logger';
 import { yieldToEventLoop } from '@/lib/utils/yieldToEventLoop';
+import type { Feet } from '@/types/units';
 import type {
   Airport,
   AirportScenery,
@@ -523,6 +524,28 @@ export function getAirportsInBounds(
     merged.set(r.icao, r);
   }
   return [...merged.values()];
+}
+
+/** Elevation (ft) and country of an airport; custom scenery wins over the global set. */
+export function getAirportFacts(
+  icao: string
+): { elevationFt: Feet | null; country: string | null } | null {
+  const db = getDb();
+  const code = icao.toUpperCase();
+  const custom = db
+    .select({ elevation: airportsCustom.elevation, country: airportsCustom.country })
+    .from(airportsCustom)
+    .where(eq(airportsCustom.icao, code))
+    .get();
+  const row =
+    custom ??
+    db
+      .select({ elevation: airports.elevation, country: airports.country })
+      .from(airports)
+      .where(eq(airports.icao, code))
+      .get();
+  if (row) return { elevationFt: row.elevation, country: row.country || null };
+  return null;
 }
 
 /** The airport's name as the map shows it; custom scenery wins over the global set. */

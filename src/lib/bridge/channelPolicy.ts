@@ -47,6 +47,7 @@ export const REMOTE_ALLOWED_CHANNELS: readonly string[] = [
   'performance:windsAloft',
   'flightplan:resolveRoute',
   'flightplan:exportPlan',
+  'flights:achievements',
   'flights:get',
   'flights:list',
   'flights:liveState',

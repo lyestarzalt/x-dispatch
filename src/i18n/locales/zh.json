@@ -3110,7 +3110,9 @@
     "title": "飞行日志",
     "tabs": {
       "flights": "飞行",
-      "launches": "启动历史"
+      "launches": "启动历史",
+      "achievements": "成就",
+      "landings": "着陆"
     },
     "empty": "尚无已记录的飞行",
     "emptyHint": "X-Plane 连接期间会自动记录飞行。开始滑行后，第一条记录就会出现在这里。",
@@ -3176,6 +3178,85 @@
       "time": "时间",
       "notFlown": "未飞行",
       "cruiseAt": "{{altitude}}"
+    },
+    "achievements": {
+      "progress": "已获得 {{earned}} / {{total}}",
+      "hidden": "隐藏",
+      "notEarned": "尚未获得",
+      "earned": "{{date}} 获得",
+      "earnedMetal": "{{metal}}，{{date}} 获得",
+      "next": "{{target}} 可得{{metal}}",
+      "showFlight": "显示飞行",
+      "loadFailed": "无法加载成就",
+      "metal": {
+        "bronze": "铜",
+        "silver": "银",
+        "gold": "金"
+      },
+      "toast": {
+        "one": "获得成就",
+        "many": "获得成就",
+        "level": "{{name}}，{{metal}}",
+        "show": "显示"
+      },
+      "names": {
+        "stripes": "Stripes",
+        "clearedToLand": "Cleared to Land",
+        "greatCircle": "Great Circle",
+        "stayCurrent": "Stay Current",
+        "greaser": "Greaser",
+        "inTheGroove": "In the Groove",
+        "deadCentre": "Dead Centre",
+        "onTheNumbers": "On the Numbers",
+        "captainsOnly": "Captains Only",
+        "thinAir": "Thin Air",
+        "passport": "Passport",
+        "pinsOnTheMap": "Pins on the Map",
+        "typeRatings": "Type Ratings",
+        "nightRating": "Night Rating",
+        "longHaul": "Long Haul",
+        "returnToField": "Return to Field",
+        "touchAndGo": "Touch and Go",
+        "arcticChristmas": "Arctic Christmas"
+      },
+      "rules": {
+        "stripes": "飞行日志中的空中时间。",
+        "clearedToLand": "飞行日志中的着陆次数。",
+        "greatCircle": "飞行距离。",
+        "stayCurrent": "连续有飞行的周数。",
+        "greaser": "评级为黄油着陆的着陆次数。",
+        "inTheGroove": "连续评级为漂亮的着陆或黄油着陆的次数。",
+        "deadCentre": "距跑道中线 2 米以内的接地次数。",
+        "onTheNumbers": "过跑道入口 150 至 600 米的接地次数。",
+        "captainsOnly": "在这 8 个机场中着陆过的数量：Lukla, Innsbruck, St Maarten, Courchevel, Paro, Madeira, Saba, Gibraltar。",
+        "thinAir": "着陆过的海拔最高的机场。",
+        "passport": "着陆过的国家数。",
+        "pinsOnTheMap": "着陆过的机场数。",
+        "typeRatings": "飞过的机型数。",
+        "nightRating": "夜间着陆次数。",
+        "longHaul": "单次飞行的最长空中时间。",
+        "returnToField": "在空中飞行 2 小时后，在起飞的机场着陆。",
+        "touchAndGo": "一次飞行中着陆两次。",
+        "arcticChristmas": "12 月 24 日或 25 日在罗瓦涅米着陆。"
+      }
+    },
+    "filter": "机场或机型",
+    "table": {
+      "date": "日期",
+      "runway": "跑道",
+      "total": "飞行：{{count}}",
+      "interrupted": "中断：{{count}}"
+    },
+    "threshold": "跑道入口",
+    "allFlights": "所有飞行",
+    "fromTo": "{{from}} 至 {{to}}",
+    "landingsTab": {
+      "empty": "尚无在已识别跑道上的接地记录。",
+      "points": "接地点",
+      "allAircraft": "所有机型",
+      "records": "纪录",
+      "shortestRunway": "最短跑道",
+      "longestFlight": "最长飞行"
     }
   },
   "landing": {

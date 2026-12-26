@@ -35,6 +35,7 @@ import type { Feet, NauticalMiles } from '@/types/units';
 import {
   getAirportBreakdown,
   getAirportCount,
+  getAirportFacts,
   getAirportName,
   getAirportsInBounds,
   getAllAirports as getAllAirportsFromDb,
@@ -587,6 +588,10 @@ export class XPlaneDataManager {
 
   getAirportName(icao: string): string | null {
     return getAirportName(icao);
+  }
+
+  getAirportFacts(icao: string): { elevationFt: Feet | null; country: string | null } | null {
+    return getAirportFacts(icao);
   }
 
   /**

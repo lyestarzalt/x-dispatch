@@ -1,9 +1,14 @@
 import { type BrowserWindow, app, dialog, shell } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
+import type { AirportFacts } from '@/lib/achievements/definitions';
+import { achievementsSnapshot, evaluateAchievements } from '@/lib/achievements/evaluate';
+import { AchievementStore } from '@/lib/achievements/store';
 import { broadcast, handle } from '@/lib/remote/handlerRegistry';
+import { errorMessage } from '@/lib/utils/errors';
 import logger from '@/lib/utils/logger';
 import { METERS_PER_DEG_LAT } from '@/lib/utils/units/constants';
+import type { AchievementsSnapshot } from '@/types/achievements';
 import type { AircraftHint, FlightAirport, FlightRecorderEvent } from '@/types/flightRecorder';
 import type { Feet, Meters } from '@/types/units';
 import { FlightRecorder } from './FlightRecorder';
@@ -28,6 +33,8 @@ export interface LogbookImportResult {
 export interface FlightRecorderIpcDeps {
   getMainWindow: () => BrowserWindow | null;
   getAirportName: (icao: string) => string | null;
+  /** Elevation and country of an airport, null when it is not in the database. */
+  getAirportFacts: (icao: string) => AirportFacts | null;
   /** Airports inside a lat/lon box — a database query, not a full-table load. */
   getAirportsInBounds: (
     minLat: number,
@@ -72,7 +79,14 @@ function liveryNameFromPath(liveryPath: string | null): string | null {
 }
 
 export function registerFlightRecorderIPC(deps: FlightRecorderIpcDeps): FlightRecorder {
-  const store = new FlightStore(path.join(app.getPath('userData'), 'flights'));
+  // XD_LOGBOOK_DIR points the logbook and its achievements at another folder (a sample logbook
+  // for screenshots), leaving the pilot's own untouched.
+  const sampleDir = process.env.XD_LOGBOOK_DIR;
+  const store = new FlightStore(sampleDir || path.join(app.getPath('userData'), 'flights'));
+  const achievements = new AchievementStore(
+    path.join(sampleDir || app.getPath('userData'), 'achievements.json'),
+    { warn: (msg) => logger.tracker.warn(msg) }
+  );
   const recovered = store.recoverInterrupted();
   if (recovered.length) {
     logger.tracker.info(`Marked ${recovered.length} interrupted flight(s) as aborted`);
@@ -145,8 +159,44 @@ export function registerFlightRecorderIPC(deps: FlightRecorderIpcDeps): FlightRe
     };
   };
 
+  /**
+   * Reads the logbook against the achievement rules and writes down any level newly reached.
+   * The airport database may not be loaded yet, so a failed lookup only delays a level.
+   */
+  const syncAchievements = (endedFlightId: string | null = null): AchievementsSnapshot => {
+    const airportFacts = new Map<string, AirportFacts | null>();
+    const evaluation = evaluateAchievements(store.list(), {
+      airport: (icao) => {
+        if (!airportFacts.has(icao)) {
+          let facts: AirportFacts | null = null;
+          try {
+            facts = deps.getAirportFacts(icao);
+          } catch {
+            // Database not open yet.
+          }
+          airportFacts.set(icao, facts);
+        }
+        return airportFacts.get(icao) ?? null;
+      },
+    });
+    const added = achievements.add(evaluation.crossings);
+    // Only the flight that just ended is announced; levels found in older flights (the first
+    // run over an existing logbook, an import) are added without a notice for each.
+    const announced = added.filter((e) => endedFlightId !== null && e.flightId === endedFlightId);
+    if (added.length) logger.tracker.info(`Achievements: ${added.length} level(s) earned`);
+    if (announced.length) broadcast('flights:event', { type: 'achievements', earned: announced });
+    return achievementsSnapshot(evaluation.values, achievements.list());
+  };
+
   const emit = (event: FlightRecorderEvent) => {
     broadcast('flights:event', event);
+    if (event.type === 'flightEnded') {
+      try {
+        syncAchievements(event.flight.id);
+      } catch (err) {
+        logger.tracker.warn(`Achievements could not be updated: ${errorMessage(err)}`);
+      }
+    }
   };
 
   const recorder = new FlightRecorder({
@@ -178,6 +228,7 @@ export function registerFlightRecorderIPC(deps: FlightRecorderIpcDeps): FlightRe
     const live = recorder.liveState().flight;
     if (live) store.create(live);
   });
+  handle('flights:achievements', () => syncAchievements());
   handle('flights:liveState', () => recorder.liveState());
   handle('flights:setAircraftHint', (_, hint: AircraftHint | null) => {
     recorder.setAircraftHint(hint);

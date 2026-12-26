@@ -3110,7 +3110,9 @@
     "title": "Carnet de vol",
     "tabs": {
       "flights": "Vols",
-      "launches": "Historique des lancements"
+      "launches": "Historique des lancements",
+      "achievements": "Succès",
+      "landings": "Atterrissages"
     },
     "empty": "Aucun vol enregistré pour le moment",
     "emptyHint": "Les vols sont enregistrés automatiquement tant que X-Plane est connecté. Roulez vers la piste et votre première entrée apparaîtra ici.",
@@ -3176,6 +3178,85 @@
       "time": "Durée",
       "notFlown": "Non effectué",
       "cruiseAt": "à {{altitude}}"
+    },
+    "achievements": {
+      "progress": "{{earned}} sur {{total}} obtenus",
+      "hidden": "Caché",
+      "notEarned": "Pas encore obtenu",
+      "earned": "Obtenu le {{date}}",
+      "earnedMetal": "{{metal}}, obtenu le {{date}}",
+      "next": "{{metal}} à {{target}}",
+      "showFlight": "Voir le vol",
+      "loadFailed": "Impossible de charger les succès",
+      "metal": {
+        "bronze": "Bronze",
+        "silver": "Argent",
+        "gold": "Or"
+      },
+      "toast": {
+        "one": "Succès obtenu",
+        "many": "Succès obtenus",
+        "level": "{{name}}, {{metal}}",
+        "show": "Voir"
+      },
+      "names": {
+        "stripes": "Stripes",
+        "clearedToLand": "Cleared to Land",
+        "greatCircle": "Great Circle",
+        "stayCurrent": "Stay Current",
+        "greaser": "Greaser",
+        "inTheGroove": "In the Groove",
+        "deadCentre": "Dead Centre",
+        "onTheNumbers": "On the Numbers",
+        "captainsOnly": "Captains Only",
+        "thinAir": "Thin Air",
+        "passport": "Passport",
+        "pinsOnTheMap": "Pins on the Map",
+        "typeRatings": "Type Ratings",
+        "nightRating": "Night Rating",
+        "longHaul": "Long Haul",
+        "returnToField": "Return to Field",
+        "touchAndGo": "Touch and Go",
+        "arcticChristmas": "Arctic Christmas"
+      },
+      "rules": {
+        "stripes": "Temps de vol dans votre carnet.",
+        "clearedToLand": "Atterrissages dans votre carnet.",
+        "greatCircle": "Distance parcourue.",
+        "stayCurrent": "Semaines de suite avec un vol.",
+        "greaser": "Atterrissages notés Du beurre.",
+        "inTheGroove": "Atterrissages de suite notés Superbe atterrissage ou Du beurre.",
+        "deadCentre": "Touchers à 2 m ou moins de l'axe de piste.",
+        "onTheNumbers": "Touchers entre 150 et 600 m après le seuil.",
+        "captainsOnly": "Aéroports où vous avez atterri parmi ces 8 : Lukla, Innsbruck, St Maarten, Courchevel, Paro, Madeira, Saba, Gibraltar.",
+        "thinAir": "Aéroport le plus haut où vous avez atterri.",
+        "passport": "Pays où vous avez atterri.",
+        "pinsOnTheMap": "Aéroports où vous avez atterri.",
+        "typeRatings": "Types d'avion pilotés.",
+        "nightRating": "Atterrissages de nuit.",
+        "longHaul": "Plus long temps de vol sur un seul vol.",
+        "returnToField": "Atterrissez là où vous avez décollé, après 2 heures en l'air.",
+        "touchAndGo": "Atterrissez deux fois pendant un vol.",
+        "arcticChristmas": "Atterrissez à Rovaniemi le 24 ou le 25 décembre."
+      }
+    },
+    "filter": "Aéroport ou avion",
+    "table": {
+      "date": "Date",
+      "runway": "Piste",
+      "total": "Vols : {{count}}",
+      "interrupted": "interrompus : {{count}}"
+    },
+    "threshold": "seuil",
+    "allFlights": "Tous les vols",
+    "fromTo": "{{from}} à {{to}}",
+    "landingsTab": {
+      "empty": "Pas encore de toucher sur une piste identifiée.",
+      "points": "Points de toucher",
+      "allAircraft": "Tous les avions",
+      "records": "Records",
+      "shortestRunway": "Piste la plus courte",
+      "longestFlight": "Vol le plus long"
     }
   },
   "landing": {

@@ -3110,7 +3110,9 @@
     "title": "Бортжурнал",
     "tabs": {
       "flights": "Полёты",
-      "launches": "История запусков"
+      "launches": "История запусков",
+      "achievements": "Достижения",
+      "landings": "Посадки"
     },
     "empty": "Записанных полётов пока нет",
     "emptyHint": "Полёты записываются автоматически, пока X-Plane подключён. Начните руление, и первая запись появится здесь.",
@@ -3176,6 +3178,85 @@
       "time": "Время",
       "notFlown": "Не выполнялся",
       "cruiseAt": "на {{altitude}}"
+    },
+    "achievements": {
+      "progress": "Получено {{earned}} из {{total}}",
+      "hidden": "Скрыто",
+      "notEarned": "Ещё не получено",
+      "earned": "Получено {{date}}",
+      "earnedMetal": "{{metal}}, получено {{date}}",
+      "next": "{{metal}} при {{target}}",
+      "showFlight": "Показать полёт",
+      "loadFailed": "Не удалось загрузить достижения",
+      "metal": {
+        "bronze": "Бронза",
+        "silver": "Серебро",
+        "gold": "Золото"
+      },
+      "toast": {
+        "one": "Достижение получено",
+        "many": "Достижения получены",
+        "level": "{{name}}, {{metal}}",
+        "show": "Показать"
+      },
+      "names": {
+        "stripes": "Stripes",
+        "clearedToLand": "Cleared to Land",
+        "greatCircle": "Great Circle",
+        "stayCurrent": "Stay Current",
+        "greaser": "Greaser",
+        "inTheGroove": "In the Groove",
+        "deadCentre": "Dead Centre",
+        "onTheNumbers": "On the Numbers",
+        "captainsOnly": "Captains Only",
+        "thinAir": "Thin Air",
+        "passport": "Passport",
+        "pinsOnTheMap": "Pins on the Map",
+        "typeRatings": "Type Ratings",
+        "nightRating": "Night Rating",
+        "longHaul": "Long Haul",
+        "returnToField": "Return to Field",
+        "touchAndGo": "Touch and Go",
+        "arcticChristmas": "Arctic Christmas"
+      },
+      "rules": {
+        "stripes": "Время в воздухе в вашем журнале.",
+        "clearedToLand": "Посадки в вашем журнале.",
+        "greatCircle": "Пройденное расстояние.",
+        "stayCurrent": "Недели подряд с полётом.",
+        "greaser": "Посадки с оценкой «Как по маслу».",
+        "inTheGroove": "Посадки подряд с оценкой «Отличная посадка» или «Как по маслу».",
+        "deadCentre": "Касания не дальше 2 м от осевой линии.",
+        "onTheNumbers": "Касания от 150 до 600 м за торцом полосы.",
+        "captainsOnly": "Аэропорты, где вы садились, из этих 8: Lukla, Innsbruck, St Maarten, Courchevel, Paro, Madeira, Saba, Gibraltar.",
+        "thinAir": "Самый высокий аэропорт, где вы садились.",
+        "passport": "Страны, где вы садились.",
+        "pinsOnTheMap": "Аэропорты, где вы садились.",
+        "typeRatings": "Типы самолётов, на которых вы летали.",
+        "nightRating": "Посадки ночью.",
+        "longHaul": "Самое долгое время в воздухе за один полёт.",
+        "returnToField": "Сядьте там, откуда взлетели, после 2 часов в воздухе.",
+        "touchAndGo": "Сядьте дважды за один полёт.",
+        "arcticChristmas": "Сядьте в Рованиеми 24 или 25 декабря."
+      }
+    },
+    "filter": "Аэропорт или самолёт",
+    "table": {
+      "date": "Дата",
+      "runway": "Полоса",
+      "total": "Полёты: {{count}}",
+      "interrupted": "прервано: {{count}}"
+    },
+    "threshold": "торец",
+    "allFlights": "Все полёты",
+    "fromTo": "{{from}} – {{to}}",
+    "landingsTab": {
+      "empty": "Пока нет касаний на опознанной полосе.",
+      "points": "Точки касания",
+      "allAircraft": "Все самолёты",
+      "records": "Рекорды",
+      "shortestRunway": "Самая короткая полоса",
+      "longestFlight": "Самый долгий полёт"
     }
   },
   "landing": {

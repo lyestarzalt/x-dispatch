@@ -500,6 +500,7 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       get: (id: string) => t.invoke('flights:get', id),
       delete: (id: string) => t.invoke('flights:delete', id),
       clear: () => t.invoke('flights:clear'),
+      achievements: () => t.invoke('flights:achievements'),
       liveState: () => t.invoke('flights:liveState'),
       setAircraftHint: (hint: AircraftHint | null) => t.invoke('flights:setAircraftHint', hint),
       setEnabled: (enabled: boolean) => t.invoke('flights:setEnabled', enabled),

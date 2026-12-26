@@ -732,6 +732,8 @@ declare global {
       get: (id: string) => Promise<FlightDetail | null>;
       delete: (id: string) => Promise<void>;
       clear: () => Promise<void>;
+      /** Every achievement with the levels held; also writes down any level newly reached. */
+      achievements: () => Promise<import('@/types/achievements').AchievementsSnapshot>;
       liveState: () => Promise<LiveRecorderState>;
       setAircraftHint: (hint: AircraftHint | null) => Promise<void>;
       setEnabled: (enabled: boolean) => Promise<void>;

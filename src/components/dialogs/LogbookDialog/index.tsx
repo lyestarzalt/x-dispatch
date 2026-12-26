@@ -1,7 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as VisuallyHidden from '@radix-ui/react-visually-hidden';
-import { BookOpen, Download, History, PlaneLanding, Plus, Trash2, Upload, X } from 'lucide-react';
+import {
+  BookOpen,
+  Crosshair,
+  Download,
+  History,
+  Medal as MedalIcon,
+  PlaneLanding,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import {
   FULL_SCREEN_DIALOG,
@@ -21,7 +32,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogPanel, DialogTitle } from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCoverMap } from '@/hooks/useMapCover';
 import type { FlightEditInput } from '@/lib/flightRecorder/flightEdit';
@@ -32,17 +43,22 @@ import {
   useClearFlights,
   useCreateFlight,
   useExportFlightsCsv,
+  useFlightDetailQuery,
   useFlightsQuery,
   useImportFlightsCsv,
   useUpdateFlight,
 } from '@/queries/useFlightsQuery';
 import { type LogbookTab, useAppStore } from '@/stores/appStore';
 import type { FlightSummary } from '@/types/flightRecorder';
-import { FlightDetailPanel } from './FlightDetailPanel';
+import { Achievements } from './Achievements';
+import { FlightDebrief } from './FlightDebrief';
 import { FlightEditDialog } from './FlightEditDialog';
-import { FlightList } from './FlightList';
+import { FlightsTable } from './FlightsTable';
+import { Landings } from './Landings';
 import { LaunchHistory } from './LaunchHistory';
-import { LogbookTotals } from './LogbookTotals';
+import { LogbookMap } from './LogbookMap';
+
+const EMPTY_FLIGHTS: FlightSummary[] = [];
 
 export default function LogbookDialog() {
   const { t } = useTranslation();
@@ -54,8 +70,17 @@ export default function LogbookDialog() {
   const setLogbookTab = useAppStore((s) => s.setLogbookTab);
   const setLogbookFlight = useAppStore((s) => s.setLogbookFlight);
   const closeLogbook = useAppStore((s) => s.closeLogbook);
+  const openLogbook = useAppStore((s) => s.openLogbook);
+  const showFlight = (id: string) => {
+    setFilter('');
+    openLogbook('flights', id);
+  };
+  const pickAirport = (icao: string) => {
+    setFilter(icao);
+    openLogbook('flights', null);
+  };
 
-  const { data: flights = [] } = useFlightsQuery(open);
+  const { data: flights = EMPTY_FLIGHTS, isFetched } = useFlightsQuery(open);
   const clearFlights = useClearFlights();
   const createFlight = useCreateFlight();
   const updateFlight = useUpdateFlight();
@@ -112,11 +137,31 @@ export default function LogbookDialog() {
     });
   };
 
+  const [filter, setFilter] = useState('');
+  const shownFlights = useMemo(() => {
+    const query = filter.trim().toUpperCase();
+    if (!query) return flights;
+    return flights.filter((f) =>
+      [
+        f.departure?.icao,
+        f.departure?.name,
+        f.arrival?.icao,
+        f.arrival?.name,
+        f.aircraft.icao,
+        f.aircraft.name,
+      ].some((value) => value?.toUpperCase().includes(query))
+    );
+  }, [flights, filter]);
+
+  // A flight that was deleted, or is filtered out, is no longer the open one.
+  const openFlightId = tab === 'flights' ? flightId : null;
   useEffect(() => {
-    if (!open || tab !== 'flights') return;
-    if (flightId && !flights.some((f) => f.id === flightId)) setLogbookFlight(null);
-    if (!flightId && flights.length > 0) setLogbookFlight(flights[0]!.id);
-  }, [open, tab, flights, flightId, setLogbookFlight]);
+    if (!open || !openFlightId || !isFetched) return;
+    if (!shownFlights.some((f) => f.id === openFlightId)) setLogbookFlight(null);
+  }, [open, openFlightId, isFetched, shownFlights, setLogbookFlight]);
+  const { data: openFlight, isLoading: openFlightLoading } = useFlightDetailQuery(
+    open ? openFlightId : null
+  );
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && closeLogbook()}>
@@ -138,6 +183,14 @@ export default function LogbookDialog() {
                   <PlaneLanding className="h-3.5 w-3.5" />
                   {t('logbook.tabs.flights')}
                 </TabsTrigger>
+                <TabsTrigger value="landings" className="h-6 gap-1.5 text-xs">
+                  <Crosshair className="h-3.5 w-3.5" />
+                  {t('logbook.tabs.landings')}
+                </TabsTrigger>
+                <TabsTrigger value="achievements" className="h-6 gap-1.5 text-xs">
+                  <MedalIcon className="h-3.5 w-3.5" />
+                  {t('logbook.tabs.achievements')}
+                </TabsTrigger>
                 <TabsTrigger value="launches" className="h-6 gap-1.5 text-xs">
                   <History className="h-3.5 w-3.5" />
                   {t('logbook.tabs.launches')}
@@ -148,6 +201,13 @@ export default function LogbookDialog() {
           <div className="flex items-center gap-2">
             {tab === 'flights' && (
               <>
+                <Input
+                  value={filter}
+                  onChange={(event) => setFilter(event.target.value)}
+                  placeholder={t('logbook.filter')}
+                  aria-label={t('logbook.filter')}
+                  className="h-7 w-52"
+                />
                 <DesktopOnly>
                   <Button variant="ghost" size="xs" onClick={() => setEditing('new')}>
                     <Plus className="h-3.5 w-3.5" />
@@ -225,6 +285,8 @@ export default function LogbookDialog() {
           <div className="min-h-0 flex-1">
             <LaunchHistory />
           </div>
+        ) : tab === 'achievements' ? (
+          <Achievements open={open} flights={flights} onShowFlight={showFlight} />
         ) : flights.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-12 text-center">
             <PlaneLanding className="text-muted-foreground/40 h-10 w-10" />
@@ -233,24 +295,46 @@ export default function LogbookDialog() {
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col">
-            <LogbookTotals flights={flights} />
-            <div className="flex min-h-0 flex-1">
-              <ScrollArea className="border-border/50 w-[380px] flex-shrink-0 border-r">
-                <FlightList flights={flights} selectedId={flightId} onSelect={setLogbookFlight} />
-              </ScrollArea>
-              <div className="min-w-0 flex-1">
-                {flightId ? (
-                  <FlightDetailPanel
-                    flightId={flightId}
-                    onDeleted={() => setLogbookFlight(null)}
-                    onEdit={setEditing}
-                  />
-                ) : (
-                  <div className="text-muted-foreground flex h-full items-center justify-center text-sm">
-                    {t('logbook.selectFlight')}
+            <div className="min-h-0 flex-1">
+              <LogbookMap
+                flights={tab === 'flights' ? shownFlights : flights}
+                selectedId={openFlightId}
+                selectedTrack={openFlight?.track ?? null}
+                onSelectFlight={showFlight}
+                onPickAirport={pickAirport}
+              />
+            </div>
+            <div className="border-border/50 bg-card h-[424px] max-h-[68%] shrink-0 border-t">
+              {tab === 'landings' ? (
+                <Landings flights={flights} onShowFlight={showFlight} />
+              ) : (
+                <div className="flex h-full min-h-0">
+                  <div
+                    className={cn(
+                      'min-w-0',
+                      openFlightId ? 'border-border/50 w-[560px] shrink-0 border-r' : 'flex-1'
+                    )}
+                  >
+                    <FlightsTable
+                      flights={shownFlights}
+                      selectedId={openFlightId}
+                      compact={openFlightId !== null}
+                      onSelect={setLogbookFlight}
+                    />
                   </div>
-                )}
-              </div>
+                  {openFlightId && (
+                    <div className="min-w-0 flex-1">
+                      <FlightDebrief
+                        flight={openFlight ?? undefined}
+                        loading={openFlightLoading}
+                        onClose={() => setLogbookFlight(null)}
+                        onDeleted={() => setLogbookFlight(null)}
+                        onEdit={setEditing}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}

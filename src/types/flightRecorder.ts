@@ -1,4 +1,5 @@
 import type { RecordedPerformance } from '@/lib/performance/recorded';
+import type { EarnedLevel } from '@/types/achievements';
 import type {
   Degrees,
   Feet,
@@ -156,7 +157,9 @@ export type FlightRecorderEvent =
   | { type: 'track'; flightId: string; points: TrackPointTuple[] }
   | { type: 'landing'; flightId: string; report: LandingReport }
   | { type: 'flightUpdated'; flight: FlightSummary }
-  | { type: 'flightEnded'; flight: FlightSummary };
+  | { type: 'flightEnded'; flight: FlightSummary }
+  /** Levels the flight that just ended has earned. */
+  | { type: 'achievements'; earned: EarnedLevel[] };
 
 export interface AircraftHint {
   icao: string | null;

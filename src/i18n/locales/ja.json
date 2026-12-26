@@ -3110,7 +3110,9 @@
     "title": "ログブック",
     "tabs": {
       "flights": "フライト",
-      "launches": "起動履歴"
+      "launches": "起動履歴",
+      "achievements": "実績",
+      "landings": "着陸"
     },
     "empty": "記録されたフライトはまだありません",
     "emptyHint": "X-Plane が接続されている間、フライトは自動で記録されます。タキシングを始めると最初の記録がここに表示されます。",
@@ -3176,6 +3178,85 @@
       "time": "時間",
       "notFlown": "飛行なし",
       "cruiseAt": "{{altitude}}"
+    },
+    "achievements": {
+      "progress": "{{total}} 個中 {{earned}} 個獲得",
+      "hidden": "非公開",
+      "notEarned": "未獲得",
+      "earned": "{{date}} に獲得",
+      "earnedMetal": "{{metal}}、{{date}} に獲得",
+      "next": "{{target}} で{{metal}}",
+      "showFlight": "フライトを表示",
+      "loadFailed": "実績を読み込めませんでした",
+      "metal": {
+        "bronze": "ブロンズ",
+        "silver": "シルバー",
+        "gold": "ゴールド"
+      },
+      "toast": {
+        "one": "実績を獲得",
+        "many": "実績を獲得",
+        "level": "{{name}}、{{metal}}",
+        "show": "表示"
+      },
+      "names": {
+        "stripes": "Stripes",
+        "clearedToLand": "Cleared to Land",
+        "greatCircle": "Great Circle",
+        "stayCurrent": "Stay Current",
+        "greaser": "Greaser",
+        "inTheGroove": "In the Groove",
+        "deadCentre": "Dead Centre",
+        "onTheNumbers": "On the Numbers",
+        "captainsOnly": "Captains Only",
+        "thinAir": "Thin Air",
+        "passport": "Passport",
+        "pinsOnTheMap": "Pins on the Map",
+        "typeRatings": "Type Ratings",
+        "nightRating": "Night Rating",
+        "longHaul": "Long Haul",
+        "returnToField": "Return to Field",
+        "touchAndGo": "Touch and Go",
+        "arcticChristmas": "Arctic Christmas"
+      },
+      "rules": {
+        "stripes": "ログブックの飛行時間。",
+        "clearedToLand": "ログブックの着陸回数。",
+        "greatCircle": "飛行距離。",
+        "stayCurrent": "フライトのある週の連続数。",
+        "greaser": "評価がバターの着陸回数。",
+        "inTheGroove": "グレートランディングまたはバターの連続着陸回数。",
+        "deadCentre": "センターラインから 2 m 以内の接地回数。",
+        "onTheNumbers": "滑走路末端から 150〜600 m の接地回数。",
+        "captainsOnly": "次の 8 空港のうち着陸した数: Lukla, Innsbruck, St Maarten, Courchevel, Paro, Madeira, Saba, Gibraltar。",
+        "thinAir": "着陸した中で最も標高の高い空港。",
+        "passport": "着陸した国の数。",
+        "pinsOnTheMap": "着陸した空港の数。",
+        "typeRatings": "飛ばした機種の数。",
+        "nightRating": "夜間の着陸回数。",
+        "longHaul": "1 回のフライトでの最長飛行時間。",
+        "returnToField": "2 時間飛んでから、離陸した空港に着陸する。",
+        "touchAndGo": "1 回のフライトで 2 回着陸する。",
+        "arcticChristmas": "12 月 24 日か 25 日にロヴァニエミに着陸する。"
+      }
+    },
+    "filter": "空港または機体",
+    "table": {
+      "date": "日付",
+      "runway": "滑走路",
+      "total": "フライト: {{count}}",
+      "interrupted": "中断: {{count}}"
+    },
+    "threshold": "滑走路末端",
+    "allFlights": "すべてのフライト",
+    "fromTo": "{{from}} から {{to}}",
+    "landingsTab": {
+      "empty": "滑走路を特定できた接地はまだありません。",
+      "points": "接地点",
+      "allAircraft": "すべての機体",
+      "records": "記録",
+      "shortestRunway": "最も短い滑走路",
+      "longestFlight": "最も長いフライト"
     }
   },
   "landing": {

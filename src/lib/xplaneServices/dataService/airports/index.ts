@@ -288,6 +288,7 @@ export async function resyncCustomScenery(
 export {
   getAirportBreakdown,
   getAirportCount,
+  getAirportFacts,
   getAirportName,
   getAirportsInBounds,
   getDistinctCountries,
