@@ -8,6 +8,7 @@ import {
   setLogbookData,
 } from '@/components/Map/layers/dynamic/LogbookTracksLayer';
 import {
+  WORLD_BOUNDS,
   boundsOfLines,
   logbookBounds,
   logbookMapData,
@@ -32,6 +33,27 @@ interface LogbookMapProps {
 
 const FIT_PADDING = 56;
 const FIT_MAX_ZOOM = 11;
+/** The longitude the map is centred on when the logbook spans the world. */
+const WORLD_CENTRE_LON = 10;
+/** Airport codes hang under their dots, so the world sits a little high. */
+const WORLD_OFFSET: [number, number] = [0, -14];
+/** MapLibre draws the world 512 px wide at zoom 0. */
+const WORLD_PX_AT_ZOOM_0 = 512;
+
+/** The zoom at which one world is as wide as the map, or null while the map has no width. */
+function oneWorldZoom(map: maplibregl.Map): number | null {
+  const width = map.getContainer().clientWidth;
+  return width > 0 ? Math.max(0, Math.log2(width / WORLD_PX_AT_ZOOM_0)) : null;
+}
+
+/** The latitude drawn halfway between two others on the map. */
+function middleLatitude(south: number, north: number): number {
+  const y =
+    (maplibregl.MercatorCoordinate.fromLngLat([0, south]).y +
+      maplibregl.MercatorCoordinate.fromLngLat([0, north]).y) /
+    2;
+  return new maplibregl.MercatorCoordinate(0.5, y).toLngLat().lat;
+}
 
 /** Every flight in the logbook on a map of its own; click a line to open the flight. */
 export function LogbookMap({
@@ -76,6 +98,13 @@ export function LogbookMap({
       touchPitch: false,
     });
     mapRef.current = map;
+    // Never zoomed out past one world: a second copy would draw every flight twice.
+    const keepOneWorld = () => {
+      const zoom = oneWorldZoom(map);
+      if (zoom !== null) map.setMinZoom(zoom);
+    };
+    keepOneWorld();
+    map.on('resize', keepOneWorld);
     map.on('load', () => {
       addLogbookLayers(map, getBasemapTheme(styleUrl));
       setReady(true);
@@ -124,7 +153,22 @@ export function LogbookMap({
       : logbookBounds(data);
     if (!bounds) return;
     framed.current = frameKey;
-    map.fitBounds(bounds, { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, duration: 500 });
+    if (bounds === WORLD_BOUNDS) {
+      const zoom = oneWorldZoom(map);
+      if (zoom !== null) map.setMinZoom(zoom);
+      // One world is wider than the map is tall, so the airports set the latitude shown.
+      const airports =
+        boundsOfLines([
+          data.places.features.map((f) => f.geometry.coordinates as [number, number]),
+        ]) ?? WORLD_BOUNDS;
+      const center: [number, number] = [
+        WORLD_CENTRE_LON,
+        middleLatitude(airports[0][1], airports[1][1]),
+      ];
+      map.easeTo({ center, zoom: zoom ?? 1, offset: WORLD_OFFSET, duration: 500 });
+    } else {
+      map.fitBounds(bounds, { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, duration: 500 });
+    }
   }, [ready, frameKey, data]);
 
   return <div ref={containerRef} className={cn('h-full w-full', className)} />;

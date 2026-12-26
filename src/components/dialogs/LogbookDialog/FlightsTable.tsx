@@ -41,7 +41,11 @@ export function FlightsTable({ flights, selectedId, compact, onSelect }: Flights
   const selectedRow = useRef<HTMLTableRowElement>(null);
 
   useEffect(() => {
-    selectedRow.current?.scrollIntoView({ block: 'nearest' });
+    // Only the table scrolls: scrollIntoView would also move the dialog behind it.
+    const row = selectedRow.current;
+    const scroller = row?.closest('table')?.parentElement;
+    if (!row || !scroller) return;
+    scroller.scrollTop = row.offsetTop - (scroller.clientHeight - row.offsetHeight) / 2;
   }, [selectedId, compact]);
 
   const complete = flights.filter((f) => f.status === 'complete');
