@@ -3110,7 +3110,9 @@
     "title": "Logbuch",
     "tabs": {
       "flights": "Flüge",
-      "launches": "Startverlauf"
+      "launches": "Startverlauf",
+      "achievements": "Erfolge",
+      "landings": "Landungen"
     },
     "empty": "Noch keine aufgezeichneten Flüge",
     "emptyHint": "Flüge werden automatisch aufgezeichnet, solange X-Plane verbunden ist. Rolle los, und dein erster Eintrag erscheint hier.",
@@ -3176,6 +3178,85 @@
       "time": "Dauer",
       "notFlown": "Nicht geflogen",
       "cruiseAt": "in {{altitude}}"
+    },
+    "achievements": {
+      "progress": "{{earned}} von {{total}} erreicht",
+      "hidden": "Versteckt",
+      "notEarned": "Noch nicht erreicht",
+      "earned": "Erreicht am {{date}}",
+      "earnedMetal": "{{metal}}, erreicht am {{date}}",
+      "next": "{{metal}} bei {{target}}",
+      "showFlight": "Flug anzeigen",
+      "loadFailed": "Erfolge konnten nicht geladen werden",
+      "metal": {
+        "bronze": "Bronze",
+        "silver": "Silber",
+        "gold": "Gold"
+      },
+      "toast": {
+        "one": "Erfolg erreicht",
+        "many": "Erfolge erreicht",
+        "level": "{{name}}, {{metal}}",
+        "show": "Anzeigen"
+      },
+      "names": {
+        "stripes": "Stripes",
+        "clearedToLand": "Cleared to Land",
+        "greatCircle": "Great Circle",
+        "stayCurrent": "Stay Current",
+        "greaser": "Greaser",
+        "inTheGroove": "In the Groove",
+        "deadCentre": "Dead Centre",
+        "onTheNumbers": "On the Numbers",
+        "captainsOnly": "Captains Only",
+        "thinAir": "Thin Air",
+        "passport": "Passport",
+        "pinsOnTheMap": "Pins on the Map",
+        "typeRatings": "Type Ratings",
+        "nightRating": "Night Rating",
+        "longHaul": "Long Haul",
+        "returnToField": "Return to Field",
+        "touchAndGo": "Touch and Go",
+        "arcticChristmas": "Arctic Christmas"
+      },
+      "rules": {
+        "stripes": "Flugzeit in deinem Logbuch.",
+        "clearedToLand": "Landungen in deinem Logbuch.",
+        "greatCircle": "Geflogene Strecke.",
+        "stayCurrent": "Wochen in Folge mit einem Flug.",
+        "greaser": "Landungen mit der Wertung Butterweich.",
+        "inTheGroove": "Landungen in Folge mit Tolle Landung oder Butterweich.",
+        "deadCentre": "Aufsetzen höchstens 2 m neben der Mittellinie.",
+        "onTheNumbers": "Aufsetzen 150 bis 600 m hinter der Schwelle.",
+        "captainsOnly": "Angeflogene Flughäfen aus diesen 8: Lukla, Innsbruck, St Maarten, Courchevel, Paro, Madeira, Saba, Gibraltar.",
+        "thinAir": "Höchster Flughafen, auf dem du gelandet bist.",
+        "passport": "Länder, in denen du gelandet bist.",
+        "pinsOnTheMap": "Flughäfen, auf denen du gelandet bist.",
+        "typeRatings": "Geflogene Flugzeugtypen.",
+        "nightRating": "Landungen bei Nacht.",
+        "longHaul": "Längste Flugzeit auf einem Flug.",
+        "returnToField": "Lande nach 2 Stunden in der Luft dort, wo du gestartet bist.",
+        "touchAndGo": "Lande zweimal auf einem Flug.",
+        "arcticChristmas": "Lande am 24. oder 25. Dezember in Rovaniemi."
+      }
+    },
+    "filter": "Flughafen oder Flugzeug",
+    "table": {
+      "date": "Datum",
+      "runway": "Piste",
+      "total": "Flüge: {{count}}",
+      "interrupted": "unterbrochen: {{count}}"
+    },
+    "threshold": "Schwelle",
+    "allFlights": "Alle Flüge",
+    "fromTo": "{{from}} nach {{to}}",
+    "landingsTab": {
+      "empty": "Noch kein Aufsetzen auf einer erkannten Piste.",
+      "points": "Aufsetzpunkte",
+      "allAircraft": "Alle Flugzeuge",
+      "records": "Rekorde",
+      "shortestRunway": "Kürzeste Piste",
+      "longestFlight": "Längster Flug"
     }
   },
   "landing": {

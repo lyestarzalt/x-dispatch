@@ -3578,6 +3578,7 @@ function registerIpcHandlers() {
   registerFlightRecorderIPC({
     getMainWindow: () => mainWindow,
     getAirportName: (icao) => dataManager.getAirportName(icao),
+    getAirportFacts: (icao) => dataManager.getAirportFacts(icao),
     getAirportsInBounds: (minLat, maxLat, minLon, maxLon) =>
       dataManager.getAirportsInBounds(minLat, maxLat, minLon, maxLon),
     getAirportData: (icao) => dataManager.getAirportData(icao),

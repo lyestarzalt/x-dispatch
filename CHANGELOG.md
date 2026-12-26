@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Landings tab in the Logbook.** Every touchdown drawn on one runway, your touchdown rates over time and your records.
+- **Achievements in the Logbook.** 18 medals in bronze, silver and gold for your flights and landings, and one you have earned stays yours even if you delete the flight.
+
 ### Changed
 
+- **The Logbook now shows your flights on a map with a table underneath, instead of a list of cards.** Click a flight to see its altitude profile and where it touched down on the runway.
 - **The ramp in the 3D preview now looks like a real airport instead of a pile of equipment in front of the aircraft.** Vehicles are parked to the side, with a taxiway, fences and trees around.
 - **The 3D preview now uses less memory.** A detailed add-on aircraft takes several hundred megabytes less than before.
 

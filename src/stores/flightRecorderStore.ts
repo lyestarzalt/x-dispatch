@@ -77,6 +77,8 @@ export const useFlightRecorderStore = create<FlightRecorderStoreState>()((set) =
         case 'flightEnded':
           if (state.live.flight?.id !== event.flight.id) return {};
           return { live: { ...state.live, flight: event.flight, phase: 'parked' } };
+        case 'achievements':
+          return {};
       }
     }),
 

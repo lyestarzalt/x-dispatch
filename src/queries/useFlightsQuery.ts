@@ -3,6 +3,9 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import i18n from 'i18next';
 import { toast } from 'sonner';
 import { buildUnitFormatters } from '@/hooks/useUnits';
+import { ACHIEVEMENTS } from '@/lib/achievements/definitions';
+import { METAL_KEYS, highestLevels } from '@/lib/achievements/levels';
+import { metalIndex } from '@/lib/achievements/medalArt';
 import type { FlightEditInput } from '@/lib/flightRecorder/flightEdit';
 import { cruiseAltitudeFor } from '@/lib/flightplan/profile/cruiseAltitude';
 import { builtinProfile } from '@/lib/performance/builtin';
@@ -13,11 +16,13 @@ import { useFlightPlanStore } from '@/stores/flightPlanStore';
 import { useFlightRecorderStore } from '@/stores/flightRecorderStore';
 import { usePerformanceStore } from '@/stores/performanceStore';
 import { useSettingsStore } from '@/stores/settingsStore';
+import type { EarnedLevel } from '@/types/achievements';
 
 export const flightKeys = {
   all: ['flights'] as const,
   list: ['flights', 'list'] as const,
   detail: (id: string) => ['flights', 'detail', id] as const,
+  achievements: ['flights', 'achievements'] as const,
 };
 
 /** The logbook list, for callers outside React. */
@@ -37,6 +42,19 @@ export const flightDetailQuery = (id: string) =>
 
 export function useFlightsQuery(enabled = true) {
   return useQuery({ ...flightsListQuery, enabled });
+}
+
+/**
+ * Achievements and how far each one is. Under the flights key, so it is read
+ * again whenever the logbook changes.
+ */
+export function useAchievementsQuery(enabled = true) {
+  return useQuery({
+    queryKey: flightKeys.achievements,
+    queryFn: () => window.flightsAPI.achievements(),
+    staleTime: 30_000,
+    enabled,
+  });
 }
 
 export function useFlightDetailQuery(id: string | null) {
@@ -88,6 +106,29 @@ export function useClearFlights() {
   });
 }
 
+/** Says which achievements the flight that just ended earned, one notice for all of them. */
+function announceAchievements(earned: EarnedLevel[]): void {
+  const top = highestLevels(earned);
+  if (top.length === 0) return;
+  const lines = top.map(({ id, level }) => {
+    const name = i18n.t(`logbook.achievements.names.${id}`, { defaultValue: id });
+    const definition = ACHIEVEMENTS.find((d) => d.id === id);
+    if (!definition || definition.levels.length === 1) return name;
+    const metal = i18n.t(
+      `logbook.achievements.metal.${METAL_KEYS[metalIndex(level, definition.levels.length)]}`
+    );
+    return i18n.t('logbook.achievements.toast.level', { name, metal });
+  });
+  toast(i18n.t(`logbook.achievements.toast.${top.length === 1 ? 'one' : 'many'}`), {
+    description: lines.join(', '),
+    duration: 15_000,
+    action: {
+      label: i18n.t('logbook.achievements.toast.show'),
+      onClick: () => useAppStore.getState().openLogbook('achievements'),
+    },
+  });
+}
+
 /**
  * Keeps the renderer's recorder mirror in sync with the main process and
  * refreshes the logbook when a flight changes. Mount once, next to the
@@ -133,6 +174,7 @@ export function useFlightRecorderStream(): void {
         });
         notification.onclick = () => window.focus();
       }
+      if (event.type === 'achievements') announceAchievements(event.earned);
       if (event.type === 'flightEnded') {
         const ended = event.flight;
         // The list is read again so it holds the flight that just ended.

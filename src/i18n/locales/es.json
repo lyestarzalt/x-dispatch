@@ -3110,7 +3110,9 @@
     "title": "Bitácora",
     "tabs": {
       "flights": "Vuelos",
-      "launches": "Historial de lanzamientos"
+      "launches": "Historial de lanzamientos",
+      "achievements": "Logros",
+      "landings": "Aterrizajes"
     },
     "empty": "Aún no hay vuelos grabados",
     "emptyHint": "Los vuelos se graban automáticamente mientras X-Plane está conectado. Rueda hacia la pista y tu primera entrada aparecerá aquí.",
@@ -3176,6 +3178,85 @@
       "time": "Tiempo",
       "notFlown": "No volado",
       "cruiseAt": "a {{altitude}}"
+    },
+    "achievements": {
+      "progress": "{{earned}} de {{total}} conseguidos",
+      "hidden": "Oculto",
+      "notEarned": "Aún no conseguido",
+      "earned": "Conseguido el {{date}}",
+      "earnedMetal": "{{metal}}, conseguido el {{date}}",
+      "next": "{{metal}} con {{target}}",
+      "showFlight": "Ver vuelo",
+      "loadFailed": "No se pudieron cargar los logros",
+      "metal": {
+        "bronze": "Bronce",
+        "silver": "Plata",
+        "gold": "Oro"
+      },
+      "toast": {
+        "one": "Logro conseguido",
+        "many": "Logros conseguidos",
+        "level": "{{name}}, {{metal}}",
+        "show": "Ver"
+      },
+      "names": {
+        "stripes": "Stripes",
+        "clearedToLand": "Cleared to Land",
+        "greatCircle": "Great Circle",
+        "stayCurrent": "Stay Current",
+        "greaser": "Greaser",
+        "inTheGroove": "In the Groove",
+        "deadCentre": "Dead Centre",
+        "onTheNumbers": "On the Numbers",
+        "captainsOnly": "Captains Only",
+        "thinAir": "Thin Air",
+        "passport": "Passport",
+        "pinsOnTheMap": "Pins on the Map",
+        "typeRatings": "Type Ratings",
+        "nightRating": "Night Rating",
+        "longHaul": "Long Haul",
+        "returnToField": "Return to Field",
+        "touchAndGo": "Touch and Go",
+        "arcticChristmas": "Arctic Christmas"
+      },
+      "rules": {
+        "stripes": "Tiempo de vuelo en tu libro de vuelo.",
+        "clearedToLand": "Aterrizajes en tu libro de vuelo.",
+        "greatCircle": "Distancia volada.",
+        "stayCurrent": "Semanas seguidas con un vuelo.",
+        "greaser": "Aterrizajes con la nota Mantequilla.",
+        "inTheGroove": "Aterrizajes seguidos con Gran aterrizaje o Mantequilla.",
+        "deadCentre": "Tomas a 2 m o menos del eje de pista.",
+        "onTheNumbers": "Tomas entre 150 y 600 m después del umbral.",
+        "captainsOnly": "Aeropuertos en los que has aterrizado de estos 8: Lukla, Innsbruck, St Maarten, Courchevel, Paro, Madeira, Saba, Gibraltar.",
+        "thinAir": "Aeropuerto más alto en el que has aterrizado.",
+        "passport": "Países en los que has aterrizado.",
+        "pinsOnTheMap": "Aeropuertos en los que has aterrizado.",
+        "typeRatings": "Tipos de aeronave volados.",
+        "nightRating": "Aterrizajes de noche.",
+        "longHaul": "Mayor tiempo de vuelo en un solo vuelo.",
+        "returnToField": "Aterriza donde despegaste, tras 2 horas en el aire.",
+        "touchAndGo": "Aterriza dos veces en un vuelo.",
+        "arcticChristmas": "Aterriza en Rovaniemi el 24 o el 25 de diciembre."
+      }
+    },
+    "filter": "Aeropuerto o aeronave",
+    "table": {
+      "date": "Fecha",
+      "runway": "Pista",
+      "total": "Vuelos: {{count}}",
+      "interrupted": "interrumpidos: {{count}}"
+    },
+    "threshold": "umbral",
+    "allFlights": "Todos los vuelos",
+    "fromTo": "{{from}} a {{to}}",
+    "landingsTab": {
+      "empty": "Aún no hay tomas en una pista identificada.",
+      "points": "Puntos de toma",
+      "allAircraft": "Todas las aeronaves",
+      "records": "Récords",
+      "shortestRunway": "Pista más corta",
+      "longestFlight": "Vuelo más largo"
     }
   },
   "landing": {

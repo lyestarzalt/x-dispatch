@@ -3110,7 +3110,9 @@
     "title": "Cap'n's Log",
     "tabs": {
       "flights": "Voyages",
-      "launches": "Launch history"
+      "launches": "Launch history",
+      "achievements": "Achievements",
+      "landings": "Landin's"
     },
     "empty": "No voyages logged yet",
     "emptyHint": "Voyages get logged on their own while X-Plane be aboard. Roll out an' yer first entry shows here.",
@@ -3176,6 +3178,85 @@
       "time": "Time",
       "notFlown": "Not sailed",
       "cruiseAt": "at {{altitude}}"
+    },
+    "achievements": {
+      "progress": "{{earned}} of {{total}} earned",
+      "hidden": "Hidden",
+      "notEarned": "Not earned yet",
+      "earned": "Earned {{date}}",
+      "earnedMetal": "{{metal}}, earned {{date}}",
+      "next": "{{metal}} at {{target}}",
+      "showFlight": "Show voyage",
+      "loadFailed": "Couldn't load yer achievements",
+      "metal": {
+        "bronze": "Bronze",
+        "silver": "Silver",
+        "gold": "Gold"
+      },
+      "toast": {
+        "one": "Achievement earned",
+        "many": "Achievements earned",
+        "level": "{{name}}, {{metal}}",
+        "show": "Show"
+      },
+      "names": {
+        "stripes": "Stripes",
+        "clearedToLand": "Cleared to Land",
+        "greatCircle": "Great Circle",
+        "stayCurrent": "Stay Current",
+        "greaser": "Greaser",
+        "inTheGroove": "In the Groove",
+        "deadCentre": "Dead Centre",
+        "onTheNumbers": "On the Numbers",
+        "captainsOnly": "Captains Only",
+        "thinAir": "Thin Air",
+        "passport": "Passport",
+        "pinsOnTheMap": "Pins on the Map",
+        "typeRatings": "Type Ratings",
+        "nightRating": "Night Rating",
+        "longHaul": "Long Haul",
+        "returnToField": "Return to Field",
+        "touchAndGo": "Touch and Go",
+        "arcticChristmas": "Arctic Christmas"
+      },
+      "rules": {
+        "stripes": "Time aloft in yer logbook.",
+        "clearedToLand": "Landin's in yer logbook.",
+        "greatCircle": "Distance sailed.",
+        "stayCurrent": "Weeks in a row with a voyage.",
+        "greaser": "Landin's rated Butter!",
+        "inTheGroove": "Landin's in a row rated Fine landin'! or Butter!",
+        "deadCentre": "Touchdowns within 2 m of the centerline.",
+        "onTheNumbers": "Touchdowns 150 to 600 m past the threshold.",
+        "captainsOnly": "Ports landed at, out of these 8: Lukla, Innsbruck, St Maarten, Courchevel, Paro, Madeira, Saba, Gibraltar.",
+        "thinAir": "Highest port landed at.",
+        "passport": "Countries landed in.",
+        "pinsOnTheMap": "Ports landed at.",
+        "typeRatings": "Aircraft types flown.",
+        "nightRating": "Landin's at night.",
+        "longHaul": "Longest time aloft on one voyage.",
+        "returnToField": "Land where ye took off, after 2 hours aloft.",
+        "touchAndGo": "Land twice on one voyage.",
+        "arcticChristmas": "Land at Rovaniemi on 24 or 25 December."
+      }
+    },
+    "filter": "Port or vessel",
+    "table": {
+      "date": "Date",
+      "runway": "Runway",
+      "total": "Voyages: {{count}}",
+      "interrupted": "cut short: {{count}}"
+    },
+    "threshold": "threshold",
+    "allFlights": "All voyages",
+    "fromTo": "{{from}} to {{to}}",
+    "landingsTab": {
+      "empty": "No touchdown on a known runway yet.",
+      "points": "Touchdown points",
+      "allAircraft": "All vessels",
+      "records": "Records",
+      "shortestRunway": "Shortest runway",
+      "longestFlight": "Longest voyage"
     }
   },
   "landing": {

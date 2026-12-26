@@ -101,7 +101,7 @@ export type MapCommand =
 /** The nav layers that are plain on/off switches in the Layers panel. */
 export type NavLayerSwitch = 'navaids' | 'ils' | 'airspaces' | 'natTracks';
 
-export type LogbookTab = 'flights' | 'launches';
+export type LogbookTab = 'flights' | 'landings' | 'launches' | 'achievements';
 export type SettingsTabRequest = SettingsTab;
 
 /** What a link wants to download, shown to the user before anything is fetched. */

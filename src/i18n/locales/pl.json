@@ -3110,7 +3110,9 @@
     "title": "Dziennik lotów",
     "tabs": {
       "flights": "Loty",
-      "launches": "Historia uruchomień"
+      "launches": "Historia uruchomień",
+      "achievements": "Osiągnięcia",
+      "landings": "Lądowania"
     },
     "empty": "Brak nagranych lotów",
     "emptyHint": "Loty są nagrywane automatycznie, gdy X-Plane jest połączony. Rozpocznij kołowanie, a pierwszy wpis pojawi się tutaj.",
@@ -3176,6 +3178,85 @@
       "time": "Czas",
       "notFlown": "Nie wykonano",
       "cruiseAt": "na {{altitude}}"
+    },
+    "achievements": {
+      "progress": "Zdobyto {{earned}} z {{total}}",
+      "hidden": "Ukryte",
+      "notEarned": "Jeszcze nie zdobyto",
+      "earned": "Zdobyto {{date}}",
+      "earnedMetal": "{{metal}}, zdobyto {{date}}",
+      "next": "{{metal}} przy {{target}}",
+      "showFlight": "Pokaż lot",
+      "loadFailed": "Nie udało się wczytać osiągnięć",
+      "metal": {
+        "bronze": "Brąz",
+        "silver": "Srebro",
+        "gold": "Złoto"
+      },
+      "toast": {
+        "one": "Zdobyto osiągnięcie",
+        "many": "Zdobyto osiągnięcia",
+        "level": "{{name}}, {{metal}}",
+        "show": "Pokaż"
+      },
+      "names": {
+        "stripes": "Stripes",
+        "clearedToLand": "Cleared to Land",
+        "greatCircle": "Great Circle",
+        "stayCurrent": "Stay Current",
+        "greaser": "Greaser",
+        "inTheGroove": "In the Groove",
+        "deadCentre": "Dead Centre",
+        "onTheNumbers": "On the Numbers",
+        "captainsOnly": "Captains Only",
+        "thinAir": "Thin Air",
+        "passport": "Passport",
+        "pinsOnTheMap": "Pins on the Map",
+        "typeRatings": "Type Ratings",
+        "nightRating": "Night Rating",
+        "longHaul": "Long Haul",
+        "returnToField": "Return to Field",
+        "touchAndGo": "Touch and Go",
+        "arcticChristmas": "Arctic Christmas"
+      },
+      "rules": {
+        "stripes": "Czas w powietrzu w twoim dzienniku.",
+        "clearedToLand": "Lądowania w twoim dzienniku.",
+        "greatCircle": "Przeleciany dystans.",
+        "stayCurrent": "Tygodnie z rzędu z lotem.",
+        "greaser": "Lądowania z oceną Jak po maśle.",
+        "inTheGroove": "Lądowania z rzędu z oceną Świetne lądowanie lub Jak po maśle.",
+        "deadCentre": "Przyziemienia do 2 m od osi pasa.",
+        "onTheNumbers": "Przyziemienia od 150 do 600 m za progiem.",
+        "captainsOnly": "Lotniska, na których wylądowano, z tych 8: Lukla, Innsbruck, St Maarten, Courchevel, Paro, Madeira, Saba, Gibraltar.",
+        "thinAir": "Najwyżej położone lotnisko, na którym wylądowano.",
+        "passport": "Kraje, w których wylądowano.",
+        "pinsOnTheMap": "Lotniska, na których wylądowano.",
+        "typeRatings": "Typy samolotów, którymi latano.",
+        "nightRating": "Lądowania w nocy.",
+        "longHaul": "Najdłuższy czas w powietrzu w jednym locie.",
+        "returnToField": "Wyląduj tam, skąd wystartowano, po 2 godzinach w powietrzu.",
+        "touchAndGo": "Wyląduj dwa razy w jednym locie.",
+        "arcticChristmas": "Wyląduj w Rovaniemi 24 lub 25 grudnia."
+      }
+    },
+    "filter": "Lotnisko lub samolot",
+    "table": {
+      "date": "Data",
+      "runway": "Pas",
+      "total": "Loty: {{count}}",
+      "interrupted": "przerwane: {{count}}"
+    },
+    "threshold": "próg",
+    "allFlights": "Wszystkie loty",
+    "fromTo": "{{from}} do {{to}}",
+    "landingsTab": {
+      "empty": "Brak jeszcze przyziemień na rozpoznanym pasie.",
+      "points": "Punkty przyziemienia",
+      "allAircraft": "Wszystkie samoloty",
+      "records": "Rekordy",
+      "shortestRunway": "Najkrótszy pas",
+      "longestFlight": "Najdłuższy lot"
     }
   },
   "landing": {

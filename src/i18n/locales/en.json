@@ -3110,7 +3110,9 @@
     "title": "Logbook",
     "tabs": {
       "flights": "Flights",
-      "launches": "Launch history"
+      "launches": "Launch history",
+      "achievements": "Achievements",
+      "landings": "Landings"
     },
     "empty": "No recorded flights yet",
     "emptyHint": "Flights are recorded automatically while X-Plane is connected. Taxi out and your first entry appears here.",
@@ -3176,6 +3178,85 @@
       "time": "Time",
       "notFlown": "Not flown",
       "cruiseAt": "at {{altitude}}"
+    },
+    "achievements": {
+      "progress": "{{earned}} of {{total}} earned",
+      "hidden": "Hidden",
+      "notEarned": "Not earned yet",
+      "earned": "Earned {{date}}",
+      "earnedMetal": "{{metal}}, earned {{date}}",
+      "next": "{{metal}} at {{target}}",
+      "showFlight": "Show flight",
+      "loadFailed": "Could not load achievements",
+      "metal": {
+        "bronze": "Bronze",
+        "silver": "Silver",
+        "gold": "Gold"
+      },
+      "toast": {
+        "one": "Achievement earned",
+        "many": "Achievements earned",
+        "level": "{{name}}, {{metal}}",
+        "show": "Show"
+      },
+      "names": {
+        "stripes": "Stripes",
+        "clearedToLand": "Cleared to Land",
+        "greatCircle": "Great Circle",
+        "stayCurrent": "Stay Current",
+        "greaser": "Greaser",
+        "inTheGroove": "In the Groove",
+        "deadCentre": "Dead Centre",
+        "onTheNumbers": "On the Numbers",
+        "captainsOnly": "Captains Only",
+        "thinAir": "Thin Air",
+        "passport": "Passport",
+        "pinsOnTheMap": "Pins on the Map",
+        "typeRatings": "Type Ratings",
+        "nightRating": "Night Rating",
+        "longHaul": "Long Haul",
+        "returnToField": "Return to Field",
+        "touchAndGo": "Touch and Go",
+        "arcticChristmas": "Arctic Christmas"
+      },
+      "rules": {
+        "stripes": "Air time in your logbook.",
+        "clearedToLand": "Landings in your logbook.",
+        "greatCircle": "Distance flown.",
+        "stayCurrent": "Weeks in a row with a flight.",
+        "greaser": "Landings rated Butter.",
+        "inTheGroove": "Landings in a row rated Great landing or Butter.",
+        "deadCentre": "Touchdowns within 2 m of the centreline.",
+        "onTheNumbers": "Touchdowns 150 to 600 m past the threshold.",
+        "captainsOnly": "Airports landed at, out of these 8: Lukla, Innsbruck, St Maarten, Courchevel, Paro, Madeira, Saba, Gibraltar.",
+        "thinAir": "Highest airport landed at.",
+        "passport": "Countries landed in.",
+        "pinsOnTheMap": "Airports landed at.",
+        "typeRatings": "Aircraft types flown.",
+        "nightRating": "Landings at night.",
+        "longHaul": "Longest air time on one flight.",
+        "returnToField": "Land where you took off, after 2 hours in the air.",
+        "touchAndGo": "Land twice on one flight.",
+        "arcticChristmas": "Land at Rovaniemi on 24 or 25 December."
+      }
+    },
+    "filter": "Airport or aircraft",
+    "table": {
+      "date": "Date",
+      "runway": "Runway",
+      "total": "Flights: {{count}}",
+      "interrupted": "interrupted: {{count}}"
+    },
+    "threshold": "threshold",
+    "allFlights": "All flights",
+    "fromTo": "{{from}} to {{to}}",
+    "landingsTab": {
+      "empty": "No touchdown on an identified runway yet.",
+      "points": "Touchdown points",
+      "allAircraft": "All aircraft",
+      "records": "Records",
+      "shortestRunway": "Shortest runway",
+      "longestFlight": "Longest flight"
     }
   },
   "landing": {
