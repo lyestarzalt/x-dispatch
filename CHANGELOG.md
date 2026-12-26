@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.31.0] - 2026-12-26
+
 ### Added
 
 - **Landings tab in the Logbook.** Every touchdown drawn on one runway, your touchdown rates over time and your records.
@@ -1414,7 +1416,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.30.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.31.0...HEAD
+[2.31.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.30.0...v2.31.0
 [2.30.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.29.0...v2.30.0
 [2.29.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.28.0...v2.29.0
 [2.28.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.27.0...v2.28.0
