@@ -1,4 +1,4 @@
-import type { Meters, MetersPerSecond, Radians } from '@/types/units';
+import type { Meters, MetersPerSecond, Radians, Seconds } from '@/types/units';
 
 /** A person walking round the aircraft. */
 export const WALKER: {
@@ -183,4 +183,37 @@ export function nearestFreePlace(
     }
   }
   return wanted;
+}
+
+/**
+ * The walk's keys, by position on the keyboard (`KeyboardEvent.code`) so they sit under the same
+ * fingers on any layout; the first of each is the one the hint names (see `useKeyCaps`).
+ */
+export const WALK_KEY_CODES = {
+  move: ['KeyW', 'KeyA', 'KeyS', 'KeyD'],
+  down: 'KeyQ',
+  up: 'KeyE',
+  turnLeft: 'KeyZ',
+  turnRight: 'KeyX',
+  crouch: 'KeyC',
+  torch: 'KeyF',
+} as const;
+
+/** A turn key held down takes this long over a quarter turn; Shift halves it. */
+export const QUARTER_TURN_S: Seconds = 1.1;
+
+/**
+ * Where the view faces after a turn key was held for `deltaS`: `turn` is 1 to the right, -1 to
+ * the left. `zoom` is the lens against the one the walk began with (1 or less): zoomed in, the
+ * view turns as much slower, as a drag does, so what is looked at never rushes past.
+ */
+export function keyTurn(
+  heading: Radians,
+  turn: number,
+  deltaS: Seconds,
+  zoom: number,
+  brisk: boolean
+): Radians {
+  const rate = (Math.PI / 2 / QUARTER_TURN_S) * (brisk ? 2 : 1) * Math.min(1, zoom);
+  return heading - turn * rate * deltaS;
 }

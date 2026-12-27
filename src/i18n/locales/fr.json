@@ -1838,7 +1838,7 @@
       "interior": "Cockpit et cabine",
       "seat": "Cockpit",
       "seatStop": "Quitter le cockpit",
-      "seatHint": "W A S D pour bouger, Q et E descendre et monter, glisser pour regarder, Maj pour aller vite, molette pour zoomer",
+      "seatHint": "{{move}} bouger, {{down}} {{up}} descendre et monter, {{turnLeft}} {{turnRight}} tourner, Maj plus vite, glisser pour regarder, molette pour zoomer",
       "parts": {
         "label": "Parties mobiles",
         "reset": "Réinitialiser",
@@ -1873,7 +1873,7 @@
       "lightsHint": "Feux de navigation, anticollision, d'atterrissage et de roulage allumés, s'il en a.",
       "walk": "Faire le tour à pied",
       "walkStop": "Arrêter la visite",
-      "walkHint": "W A S D pour marcher, glisser pour regarder, Maj pour presser le pas, C pour s'accroupir, molette pour zoomer, F pour la lampe torche",
+      "walkHint": "{{move}} marcher, {{turnLeft}} {{turnRight}} tourner, Maj plus vite, {{crouch}} s'accroupir, {{torch}} lampe, glisser pour regarder, molette pour zoomer",
       "views": {
         "front": "Avant",
         "side": "Côté",

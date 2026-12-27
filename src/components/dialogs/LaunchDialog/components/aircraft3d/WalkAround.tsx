@@ -5,9 +5,11 @@ import { clamp } from '@/lib/utils/math';
 import type { Degrees, Hertz, Meters, Radians, Seconds } from '@/types/units';
 import {
   WALKER,
+  WALK_KEY_CODES,
   type WalkApron,
   type WalkSpace,
   createWalkSpace,
+  keyTurn,
   nearestFreePlace,
   offGround,
   walkStep,
@@ -34,20 +36,24 @@ const ZOOM: { widest: Degrees; narrowest: Degrees } = { widest: 74, narrowest: 6
 const ZOOM_PER_WHEEL_UNIT = 0.001;
 
 /** The keys by position on the keyboard, so they sit under the same fingers on any layout. */
+const [AHEAD, LEFT, BACK, RIGHT] = WALK_KEY_CODES.move;
 const KEYS = {
-  ahead: ['KeyW', 'ArrowUp'],
-  back: ['KeyS', 'ArrowDown'],
-  left: ['KeyA', 'ArrowLeft'],
-  right: ['KeyD', 'ArrowRight'],
+  ahead: [AHEAD, 'ArrowUp'],
+  back: [BACK, 'ArrowDown'],
+  left: [LEFT, 'ArrowLeft'],
+  right: [RIGHT, 'ArrowRight'],
+  // The view turned on the spot, for going round the aircraft without the mouse.
+  turnLeft: [WALK_KEY_CODES.turnLeft],
+  turnRight: [WALK_KEY_CODES.turnRight],
   brisk: ['ShiftLeft', 'ShiftRight'],
-  crouch: ['KeyC', 'ControlLeft'],
+  crouch: [WALK_KEY_CODES.crouch, 'ControlLeft'],
   // Seated only: the head goes up and down as well.
-  up: ['KeyE'],
-  down: ['KeyQ'],
+  up: [WALK_KEY_CODES.up],
+  down: [WALK_KEY_CODES.down],
 };
 /** Lights the hand torch or puts it out. */
-const TORCH_KEY = 'KeyF';
-const HANDLED = new Set(Object.values(KEYS).flat());
+const TORCH_KEY = WALK_KEY_CODES.torch;
+const HANDLED = new Set<string>(Object.values(KEYS).flat());
 
 function typingInto(target: EventTarget | null): boolean {
   return (
@@ -108,7 +114,7 @@ interface WalkAroundProps {
 
 /**
  * The camera as a person on the hangar floor: eyes at standing height, walking at a walking
- * pace with the keys, looking round by dragging. The aircraft is solid, so it is walked round,
+ * pace with the keys, looking round by dragging or with the two turn keys. The aircraft is solid, so it is walked round,
  * or under where a wing or a tail is high enough, and bending down gets under more of it.
  */
 export function WalkAround({
@@ -202,6 +208,9 @@ export function WalkAround({
   useEffect(() => {
     const keys = held.current;
     const onKey = (event: KeyboardEvent) => {
+      // A shortcut of the app or the system (Cmd+Z, Alt+Tab) is not a step or a turn. A key
+      // let go of is always noted, so none stays held after its shortcut.
+      if (event.type === 'keydown' && (event.metaKey || event.altKey)) return;
       if (event.code === TORCH_KEY && !typingInto(event.target)) {
         event.preventDefault();
         if (event.type === 'keydown' && !event.repeat && !stood.current) torchKey.current?.();
@@ -278,6 +287,12 @@ export function WalkAround({
     const deltaS = Math.min(elapsedS, LONGEST_STRIDE_S);
     const ahead = Number(pressed(KEYS.ahead)) - Number(pressed(KEYS.back));
     const aside = Number(pressed(KEYS.right)) - Number(pressed(KEYS.left));
+    const turn = Number(pressed(KEYS.turnRight)) - Number(pressed(KEYS.turnLeft));
+    if (turn !== 0) {
+      const zoom = camera instanceof PerspectiveCamera ? camera.fov / started.current : 1;
+      now.heading = keyTurn(now.heading, turn, deltaS, zoom, pressed(KEYS.brisk));
+      now.turned = true;
+    }
 
     if (seat) {
       // A head moved about the cabin: level with the keys, up and down with two more.
@@ -300,7 +315,7 @@ export function WalkAround({
       camera.rotation.set(now.pitch, now.heading, 0);
       camera.position.set(now.x, now.eye, now.z);
       onMoved();
-      if (moved) invalidate();
+      if (moved || turn !== 0) invalidate();
       return;
     }
     // Bent double while asked to, and for as long as there is no room to stand back up.
@@ -332,7 +347,7 @@ export function WalkAround({
     camera.rotation.set(now.pitch, now.heading, 0);
     camera.position.set(now.x, now.eye + Math.sin(now.stride) * HEAD_BOB, now.z);
     onMoved();
-    if (walked > 0 || settling || ahead !== 0 || aside !== 0) invalidate();
+    if (walked > 0 || settling || ahead !== 0 || aside !== 0 || turn !== 0) invalidate();
   });
 
   return null;

@@ -1838,7 +1838,7 @@
       "interior": "コックピットと客室",
       "seat": "コックピット",
       "seatStop": "コックピットを出る",
-      "seatHint": "W A S D で移動、Q と E で下と上、ドラッグで見回す、Shift で速く、スクロールでズーム",
+      "seatHint": "{{move}} 移動、{{down}} {{up}} 下と上、{{turnLeft}} {{turnRight}} 向き、Shift 速く、ドラッグで見回す、スクロールでズーム",
       "parts": {
         "label": "可動部",
         "reset": "リセット",
@@ -1873,7 +1873,7 @@
       "lightsHint": "航法灯、衝突防止灯、着陸灯、タキシー灯を点灯します(装備されている場合)。",
       "walk": "歩いて見る",
       "walkStop": "歩くのをやめる",
-      "walkHint": "W A S D で歩く、ドラッグで見回す、Shift で早足、C でしゃがむ、スクロールでズーム、F でライト",
+      "walkHint": "{{move}} 歩く、{{turnLeft}} {{turnRight}} 向き、Shift 早足、{{crouch}} しゃがむ、{{torch}} ライト、ドラッグで見回す、スクロールでズーム",
       "views": {
         "front": "正面",
         "side": "側面",

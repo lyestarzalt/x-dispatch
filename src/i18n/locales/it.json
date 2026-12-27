@@ -1838,7 +1838,7 @@
       "interior": "Cockpit e cabina",
       "seat": "Cockpit",
       "seatStop": "Esci dal cockpit",
-      "seatHint": "W A S D per muoverti, Q ed E giù e su, trascina per guardare, Maiusc per andare veloce, rotella per lo zoom",
+      "seatHint": "{{move}} muoverti, {{down}} {{up}} giù e su, {{turnLeft}} {{turnRight}} girare, Maiusc veloce, trascina per guardare, rotella per lo zoom",
       "parts": {
         "label": "Parti mobili",
         "reset": "Ripristina",
@@ -1873,7 +1873,7 @@
       "lightsHint": "Luci di navigazione, anticollisione, atterraggio e rullaggio accese, se presenti.",
       "walk": "Cammina intorno",
       "walkStop": "Smetti di camminare",
-      "walkHint": "W A S D per camminare, trascina per guardare, Maiusc per affrettarti, C per abbassarti, scorri per lo zoom, F per la torcia",
+      "walkHint": "{{move}} camminare, {{turnLeft}} {{turnRight}} girare, Maiusc veloce, {{crouch}} abbassarsi, {{torch}} torcia, trascina per guardare, rotella per lo zoom",
       "views": {
         "front": "Fronte",
         "side": "Lato",

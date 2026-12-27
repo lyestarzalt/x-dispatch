@@ -1838,7 +1838,7 @@
       "interior": "Helm an' cabin",
       "seat": "The helm",
       "seatStop": "Leave the helm",
-      "seatHint": "W A S D to move, Q an' E down an' up, drag to look about, Shift to hurry, scroll to spyglass",
+      "seatHint": "{{move}} move, {{down}} {{up}} down an' up, {{turnLeft}} {{turnRight}} come about, Shift hurry, drag to look about, scroll to spyglass",
       "parts": {
         "label": "Movin' parts",
         "reset": "Reset",
@@ -1873,7 +1873,7 @@
       "lightsHint": "Navigation, beacon, landin' an' taxi lanterns lit, where the ship carries 'em.",
       "walk": "Walk the deck",
       "walkStop": "Stop walkin'",
-      "walkHint": "W A S D to walk, drag to look about, Shift to hurry, C to duck, scroll to zoom, F for the lantern",
+      "walkHint": "{{move}} walk, {{turnLeft}} {{turnRight}} come about, Shift hurry, {{crouch}} duck, {{torch}} lantern, drag to look about, scroll to spyglass",
       "views": {
         "front": "Bow",
         "side": "Broadside",

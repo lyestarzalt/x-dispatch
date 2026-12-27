@@ -1838,7 +1838,7 @@
       "interior": "Cockpit und Kabine",
       "seat": "Cockpit",
       "seatStop": "Cockpit verlassen",
-      "seatHint": "W A S D bewegen, Q und E runter und hoch, ziehen zum Umsehen, Shift schneller, Scrollen zoomt",
+      "seatHint": "{{move}} bewegen, {{down}} {{up}} runter und hoch, {{turnLeft}} {{turnRight}} drehen, Umschalt schnell, ziehen zum Umsehen, scrollen zoomt",
       "parts": {
         "label": "Bewegliche Teile",
         "reset": "Zurücksetzen",
@@ -1873,7 +1873,7 @@
       "lightsHint": "Positions-, Kollisions-, Lande- und Rolllichter an, sofern vorhanden.",
       "walk": "Herumgehen",
       "walkStop": "Rundgang beenden",
-      "walkHint": "W A S D zum Gehen, ziehen zum Umsehen, Umschalt für schnell, C zum Ducken, scrollen zum Zoomen, F für die Taschenlampe",
+      "walkHint": "{{move}} gehen, {{turnLeft}} {{turnRight}} drehen, Umschalt schnell, {{crouch}} ducken, {{torch}} Lampe, ziehen zum Umsehen, scrollen zoomt",
       "views": {
         "front": "Vorne",
         "side": "Seite",

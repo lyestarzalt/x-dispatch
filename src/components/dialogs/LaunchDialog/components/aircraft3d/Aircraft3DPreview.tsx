@@ -51,6 +51,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useKeyCaps } from '@/hooks/useKeyCaps';
 import { usePageHide } from '@/hooks/usePageHide';
 import { useUnits } from '@/hooks/useUnits';
 import { addonPartLabel, addonPartSwitches, hiddenParts } from '@/lib/aircraftModel/addonParts';
@@ -132,6 +133,7 @@ import {
   traceTimeLeft,
   tracedPictureSize,
 } from './traceSupport';
+import { WALK_KEY_CODES } from './walkSpace';
 
 /** The views offered as buttons, in the order shown; `outside` needs X-Plane's hangar. */
 const VIEW_BUTTONS = ['front', 'side', 'rear', 'top', 'outside'] as const;
@@ -433,6 +435,7 @@ export function Aircraft3DPreview({
   const [tourVoice, setTourVoice] = useState<TourVoice | null | undefined>(null);
   const voiceAsked = useRef(0);
   const [touring, setTouring] = useState(false);
+  const keyCapOf = useKeyCaps();
   // What the film's black picture waits for: the warm-up before it rolls, the pilot's own hangar
   // after it. Shown as the loading screen, so no half-set picture is seen.
   const [tourProgress, setTourProgress] = useState<TourProgress | null>(null);
@@ -820,6 +823,16 @@ export function Aircraft3DPreview({
     />
   );
   const tourWaits = touring ? tourProgress : null;
+  // The walk's keys are read by position, so the hint names them as this keyboard prints them.
+  const walkKeys = {
+    move: WALK_KEY_CODES.move.map(keyCapOf).join(' '),
+    down: keyCapOf(WALK_KEY_CODES.down),
+    up: keyCapOf(WALK_KEY_CODES.up),
+    turnLeft: keyCapOf(WALK_KEY_CODES.turnLeft),
+    turnRight: keyCapOf(WALK_KEY_CODES.turnRight),
+    crouch: keyCapOf(WALK_KEY_CODES.crouch),
+    torch: keyCapOf(WALK_KEY_CODES.torch),
+  };
   return (
     <div
       ref={frame}
@@ -1312,14 +1325,18 @@ export function Aircraft3DPreview({
           </PreviewToolButton>
         </div>
       )}
+      {/* The keys, on the bottom edge between the two corners' buttons, on the toolbars' own
+          panel: read as easily over a sunlit apron as in a dark hall. */}
       {chrome && (
-        <p className="text-muted-foreground pointer-events-none absolute bottom-12 left-3 max-w-[calc(100%-1.5rem)] truncate text-xs">
-          {seated
-            ? t('launcher.preview.seatHint')
-            : walking
-              ? t('launcher.preview.walkHint')
-              : t('launcher.preview.hint')}
-        </p>
+        <div className="pointer-events-none absolute inset-x-56 bottom-3 flex justify-center">
+          <p className="bg-popover/70 text-foreground/90 line-clamp-2 max-w-full min-w-0 rounded-md px-2 py-0.5 text-center text-xs leading-snug backdrop-blur-sm">
+            {seated
+              ? t('launcher.preview.seatHint', walkKeys)
+              : walking
+                ? t('launcher.preview.walkHint', walkKeys)
+                : t('launcher.preview.hint')}
+          </p>
+        </div>
       )}
       {/* The film's bars: they close in as a tour starts and open again as it ends. */}
       <div

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { WALKER, createWalkSpace, nearestFreePlace, offGround, walkStep } from './walkSpace';
+import {
+  QUARTER_TURN_S,
+  WALKER,
+  createWalkSpace,
+  keyTurn,
+  nearestFreePlace,
+  offGround,
+  walkStep,
+} from './walkSpace';
 
 /** A 20 by 20 m hall with a wing 4 m wide across it at z = 0, `height` above the floor. */
 function hallWithWing(height: number) {
@@ -95,5 +103,22 @@ describe('offGround', () => {
     expect(offGround(ground, 0, -141)).toBe(true);
     // Not round the side of the hangar.
     expect(offGround(ground, 55, 0)).toBe(true);
+  });
+});
+
+describe('keyTurn', () => {
+  it('turns a quarter turn to the right in the time set, and to the left the other way', () => {
+    expect(keyTurn(0, 1, QUARTER_TURN_S, 1, false)).toBeCloseTo(-Math.PI / 2);
+    expect(keyTurn(0, -1, QUARTER_TURN_S, 1, false)).toBeCloseTo(Math.PI / 2);
+  });
+
+  it('turns twice as fast with Shift, and slower zoomed in', () => {
+    expect(keyTurn(0, 1, QUARTER_TURN_S, 1, true)).toBeCloseTo(-Math.PI);
+    expect(keyTurn(0, 1, QUARTER_TURN_S, 0.5, false)).toBeCloseTo(-Math.PI / 4);
+    expect(keyTurn(0, 1, QUARTER_TURN_S, 3, false)).toBeCloseTo(-Math.PI / 2);
+  });
+
+  it('stays put with no key held', () => {
+    expect(keyTurn(1.2, 0, 1, 1, false)).toBe(1.2);
   });
 });
