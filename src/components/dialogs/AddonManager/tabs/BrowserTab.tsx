@@ -2,20 +2,41 @@
 // Shows installed addons - Aircraft and Plugins with tabs (Plugins first)
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, Check, Plane, Plug, RefreshCw, Search } from 'lucide-react';
+import { AlertCircle, Check, MoreHorizontal, Plane, Plug, RefreshCw, Search } from 'lucide-react';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { groupByFunction } from '@/lib/addonManager/browser/pluginFunctions';
+import type { ScriptKind } from '@/lib/addonManager/core/types';
+import { type NoteModule, noteKey } from '@/lib/addonManager/notes/note';
+import { scanDiff, scanDiffLines } from '@/lib/addonManager/scanDiff';
 import { quickFade } from '@/lib/motionPresets';
 import { errorMessage } from '@/lib/utils/errors';
 import { toastError } from '@/lib/utils/toastError';
 import {
+  useAddonListExport,
+  useAddonNotes,
   useAircraftDelete,
   useAircraftList,
   useAircraftLock,
@@ -25,12 +46,41 @@ import {
   usePluginLock,
   usePluginToggle,
 } from '@/queries/useAddonManager';
+import { AddonNoteDialog, type NoteTarget } from '../components/AddonNoteDialog';
 import { AircraftCard } from '../components/AircraftCard';
 import { LiveryDialog } from '../components/LiveryDialog';
+import { LiverySearchDialog } from '../components/LiverySearchDialog';
 import { PluginEntry } from '../components/PluginEntry';
+import { RenameDialog, type RenameTarget } from '../components/RenameDialog';
 import { ScriptsDialog } from '../components/ScriptsDialog';
 
 type SubTab = 'plugins' | 'aircraft';
+
+/** What the list is narrowed to, beside the search text. */
+const FILTERS = ['all', 'enabled', 'disabled', 'update', 'updater'] as const;
+type Filter = (typeof FILTERS)[number];
+
+/** The plugins that run scripts, by folder name in lower case. */
+const SCRIPT_HOSTS: Partial<Record<string, ScriptKind>> = {
+  flywithlua: 'lua',
+  xppython3: 'python',
+};
+
+const PLUGIN_NOTES: NoteModule = 'plugins';
+const AIRCRAFT_NOTES: NoteModule = 'aircraft';
+const AIRCRAFT_KIND: RenameTarget['kind'] = 'aircraft';
+const LUA_SCRIPTS: ScriptKind = 'lua';
+
+function passes(
+  filter: Filter,
+  item: { enabled: boolean; hasUpdate: boolean; updateUrl?: string }
+): boolean {
+  if (filter === 'enabled') return item.enabled;
+  if (filter === 'disabled') return !item.enabled;
+  if (filter === 'update') return item.hasUpdate;
+  if (filter === 'updater') return Boolean(item.updateUrl);
+  return true;
+}
 
 export function BrowserTab() {
   const { t } = useTranslation();
@@ -42,7 +92,14 @@ export function BrowserTab() {
     folder: string;
     name: string;
   }>({ open: false, folder: '', name: '' });
-  const [scriptsOpen, setScriptsOpen] = useState(false);
+  const [scriptsKind, setScriptsKind] = useState<ScriptKind | null>(null);
+  const [filter, setFilter] = useState<Filter>('all');
+  const [byFunction, setByFunction] = useState(false);
+  const [liverySearch, setLiverySearch] = useState(false);
+  const [noteTarget, setNoteTarget] = useState<NoteTarget | null>(null);
+  const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
+  const { data: notes } = useAddonNotes();
+  const exportList = useAddonListExport();
 
   // Aircraft queries
   const {
@@ -70,22 +127,30 @@ export function BrowserTab() {
 
   // Filter by search
   const filteredAircraft = useMemo(() => {
-    if (!search.trim()) return aircraft;
-    const lower = search.toLowerCase();
+    const lower = search.trim().toLowerCase();
     return aircraft.filter(
       (a) =>
-        a.displayName.toLowerCase().includes(lower) || a.folderName.toLowerCase().includes(lower)
+        passes(filter, a) &&
+        (!lower ||
+          a.displayName.toLowerCase().includes(lower) ||
+          a.folderName.toLowerCase().includes(lower))
     );
-  }, [aircraft, search]);
+  }, [aircraft, search, filter]);
 
   const filteredPlugins = useMemo(() => {
-    if (!search.trim()) return plugins;
-    const lower = search.toLowerCase();
+    const lower = search.trim().toLowerCase();
     return plugins.filter(
       (p) =>
-        p.displayName.toLowerCase().includes(lower) || p.folderName.toLowerCase().includes(lower)
+        passes(filter, p) &&
+        (!lower ||
+          p.displayName.toLowerCase().includes(lower) ||
+          p.folderName.toLowerCase().includes(lower))
     );
-  }, [plugins, search]);
+  }, [plugins, search, filter]);
+  const pluginSections = useMemo(
+    () => (byFunction ? groupByFunction(filteredPlugins) : null),
+    [byFunction, filteredPlugins]
+  );
 
   // Statistics
   const aircraftStats = useMemo(() => {
@@ -114,6 +179,39 @@ export function BrowserTab() {
     window.appAPI.openPath(`${xplanePath}/Resources/plugins/${relativePath}`);
   };
 
+  /** The list on show as a CSV file. */
+  const handleExport = async () => {
+    const module = subTab === 'plugins' ? PLUGIN_NOTES : AIRCRAFT_NOTES;
+    const items = subTab === 'plugins' ? plugins : aircraft;
+    const rows: (string | number | boolean)[][] = [
+      [
+        t('addonManager.export.name'),
+        t('addonManager.export.folder'),
+        t('addonManager.export.enabled'),
+        t('addonManager.export.version'),
+        t('addonManager.export.link'),
+        t('addonManager.export.note'),
+      ],
+      ...items.map((item) => {
+        const note = notes?.[noteKey(module, item.folderName)];
+        return [
+          item.displayName,
+          item.folderName,
+          item.enabled,
+          item.version ?? '',
+          note?.link ?? '',
+          note?.note ?? '',
+        ];
+      }),
+    ];
+    try {
+      const path = await exportList.mutateAsync({ kind: module, rows });
+      if (path) toast.success(t('addonManager.export.done', { path }));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
+
   const handleDeleteAircraft = async (folderName: string) => {
     const ac = aircraft.find((a) => a.folderName === folderName);
     if (!ac) return;
@@ -139,6 +237,26 @@ export function BrowserTab() {
   const isAircraftPending =
     aircraftToggle.isPending || aircraftDelete.isPending || aircraftLock.isPending;
   const isPluginPending = pluginToggle.isPending || pluginDelete.isPending || pluginLock.isPending;
+
+  const renderPlugin = (plugin: (typeof plugins)[number]) => {
+    const scripts = SCRIPT_HOSTS[plugin.folderName.toLowerCase()];
+    return (
+      <PluginEntry
+        key={plugin.folderName}
+        plugin={plugin}
+        onToggle={(name) => pluginToggle.mutate(name)}
+        onDelete={handleDeletePlugin}
+        onLock={(name) => pluginLock.mutate(name)}
+        onOpenFolder={handleOpenPluginFolder}
+        onOpenScripts={scripts ? () => setScriptsKind(scripts) : undefined}
+        note={notes?.[noteKey(PLUGIN_NOTES, plugin.folderName)]}
+        onNote={(name) =>
+          setNoteTarget({ module: PLUGIN_NOTES, folderName: name, label: plugin.displayName })
+        }
+        disabled={isPluginPending}
+      />
+    );
+  };
 
   const totalAddons = aircraft.length + plugins.length;
   const totalEnabled = aircraftStats.enabled + pluginStats.enabled;
@@ -167,21 +285,45 @@ export function BrowserTab() {
             className="h-8 w-48 text-sm"
             startIcon={<Search />}
           />
+          <Select value={filter} onValueChange={(value) => setFilter(value as Filter)}>
+            <SelectTrigger
+              className="h-8 w-40 shrink-0 text-sm"
+              aria-label={t('addonManager.browser.filter.label')}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {FILTERS.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {t(`addonManager.browser.filter.${value}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           <Button
             variant="ghost"
             size="sm"
             onClick={async () => {
-              const beforeAc = aircraft.length;
-              const beforePl = plugins.length;
+              const before = [...aircraft, ...plugins].map((item) => item.displayName);
               const [acResult, plResult] = await Promise.all([refetchAircraft(), refetchPlugins()]);
-              const afterAc = acResult.data?.length ?? beforeAc;
-              const afterPl = plResult.data?.length ?? beforePl;
-              const diff = afterAc + afterPl - beforeAc - beforePl;
-              if (diff > 0) {
-                toast.success(t('addonManager.rescanFound', { count: diff }));
-              } else if (diff < 0) {
-                toast.success(t('addonManager.rescanRemoved', { count: Math.abs(diff) }));
+              const diff = scanDiff(
+                before,
+                [...(acResult.data ?? aircraft), ...(plResult.data ?? plugins)].map(
+                  (item) => item.displayName
+                )
+              );
+              const parts: string[] = [];
+              for (const line of scanDiffLines(diff)) {
+                parts.push(
+                  t(`addonManager.rescanNames.${line.key}`, {
+                    names: line.names,
+                    count: line.count,
+                  })
+                );
+              }
+              if (parts.length > 0) {
+                toast.success(parts.join(', '));
               } else {
                 toast(t('addonManager.rescanNoChanges'), { icon: <Check className="h-4 w-4" /> });
               }
@@ -194,6 +336,31 @@ export function BrowserTab() {
             />
             {t('addonManager.rescan')}
           </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground h-8 w-8"
+                aria-label={t('addonManager.scenery.more')}
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuCheckboxItem checked={byFunction} onCheckedChange={setByFunction}>
+                {t('addonManager.browser.groupByFunction')}
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setLiverySearch(true)}>
+                {t('addonManager.liverySearch.open')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void handleExport()}>
+                {t('addonManager.export.open')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -288,22 +455,16 @@ export function BrowserTab() {
             >
               <ScrollArea className="h-full">
                 <div className="flex flex-col gap-2 p-4">
-                  {filteredPlugins.map((plugin) => (
-                    <PluginEntry
-                      key={plugin.folderName}
-                      plugin={plugin}
-                      onToggle={(name) => pluginToggle.mutate(name)}
-                      onDelete={handleDeletePlugin}
-                      onLock={(name) => pluginLock.mutate(name)}
-                      onOpenFolder={handleOpenPluginFolder}
-                      onOpenScripts={
-                        plugin.folderName.toLowerCase() === 'flywithlua'
-                          ? () => setScriptsOpen(true)
-                          : undefined
-                      }
-                      disabled={isPluginPending}
-                    />
-                  ))}
+                  {pluginSections
+                    ? pluginSections.map((section) => (
+                        <section key={section.fn} className="flex flex-col gap-2">
+                          <p className="xp-section-heading pt-2">
+                            {t(`addonManager.browser.function.${section.fn}`)}
+                          </p>
+                          {section.plugins.map(renderPlugin)}
+                        </section>
+                      ))
+                    : filteredPlugins.map(renderPlugin)}
                 </div>
               </ScrollArea>
             </motion.div>
@@ -361,6 +522,21 @@ export function BrowserTab() {
                           name: ac.displayName,
                         })
                       }
+                      note={notes?.[noteKey(AIRCRAFT_NOTES, ac.folderName)]}
+                      onNote={(name) =>
+                        setNoteTarget({
+                          module: AIRCRAFT_NOTES,
+                          folderName: name,
+                          label: ac.displayName,
+                        })
+                      }
+                      onRename={(name) =>
+                        setRenameTarget({
+                          kind: AIRCRAFT_KIND,
+                          folderName: name,
+                          name: ac.displayName,
+                        })
+                      }
                       disabled={isAircraftPending}
                     />
                   ))}
@@ -380,7 +556,18 @@ export function BrowserTab() {
       />
 
       {/* Scripts Dialog */}
-      <ScriptsDialog open={scriptsOpen} onClose={() => setScriptsOpen(false)} />
+      <ScriptsDialog
+        open={scriptsKind !== null}
+        kind={scriptsKind ?? LUA_SCRIPTS}
+        onClose={() => setScriptsKind(null)}
+      />
+      <LiverySearchDialog
+        open={liverySearch}
+        onClose={() => setLiverySearch(false)}
+        onOpenFolder={handleOpenAircraftFolder}
+      />
+      <AddonNoteDialog target={noteTarget} onClose={() => setNoteTarget(null)} />
+      <RenameDialog target={renameTarget} onClose={() => setRenameTarget(null)} />
     </div>
   );
 }

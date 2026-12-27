@@ -589,6 +589,21 @@ declare global {
             }
           | { ok: false; error: import('@/lib/addonManager/core/types').SceneryError }
         >;
+        rename: (
+          folderName: string,
+          newName: string
+        ) => Promise<
+          | { ok: true; value: void }
+          | { ok: false; error: import('@/lib/addonManager/core/types').SceneryError }
+        >;
+        /** Move a pack to a saved install location, or with null back into Custom Scenery. */
+        relocate: (
+          folderName: string,
+          locationId: string | null
+        ) => Promise<
+          | { ok: true; value: import('@/lib/addonManager/core/types').SceneryRelocateOutcome }
+          | { ok: false; error: import('@/lib/addonManager/core/types').SceneryError }
+        >;
       };
       profiles: {
         state: () => Promise<import('@/lib/addonManager/profiles/types').ProfilesState>;
@@ -676,6 +691,18 @@ declare global {
           | { ok: true; value: void }
           | { ok: false; error: import('@/lib/addonManager/core/types').BrowserError }
         >;
+        scanAllLiveries: () => Promise<{
+          ok: true;
+          value: import('@/lib/addonManager/core/types').AircraftLivery[];
+        }>;
+        /** Answers with the aircraft's new folder relative to `Aircraft`. */
+        renameAircraft: (
+          folderName: string,
+          newName: string
+        ) => Promise<
+          | { ok: true; value: string }
+          | { ok: false; error: import('@/lib/addonManager/core/types').BrowserError }
+        >;
         scanLuaScripts: () => Promise<
           | { ok: true; value: import('@/lib/addonManager/core/types').LuaScriptInfo[] }
           | { ok: false; error: import('@/lib/addonManager/core/types').BrowserError }
@@ -750,6 +777,28 @@ declare global {
           callback: (progress: import('@/lib/addonManager/installer/types').InstallProgress) => void
         ) => () => void;
       };
+      notes: {
+        list: () => Promise<{
+          ok: true;
+          value: import('@/lib/addonManager/notes/note').AddonNotes;
+        }>;
+        set: (
+          module: import('@/lib/addonManager/notes/note').NoteModule,
+          folderName: string,
+          note: import('@/lib/addonManager/notes/note').AddonNote
+        ) => Promise<
+          | { ok: true; value: import('@/lib/addonManager/notes/note').AddonNotes }
+          | { ok: false; error: import('@/lib/addonManager/core/types').BrowserError }
+        >;
+      };
+      /** Opens a save dialog; the written file's path, or null when cancelled. */
+      exportCsv: (
+        kind: import('@/lib/addonManager/notes/note').NoteModule,
+        rows: (string | number | boolean)[][]
+      ) => Promise<
+        | { ok: true; value: string | null }
+        | { ok: false; error: import('@/lib/addonManager/core/types').BrowserError }
+      >;
     };
     debugAPI: {
       dbTables: () => Promise<

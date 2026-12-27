@@ -482,3 +482,221 @@ describe('SceneryManager — delete of linked packs', () => {
     expect(fs.existsSync(path.join(real, 'Earth nav data', 'apt.dat'))).toBe(true);
   });
 });
+
+describe('SceneryManager — rename', () => {
+  const ini = () => fs.readFileSync(path.join(customScenery, 'scenery_packs.ini'), 'utf-8');
+  const pack = (name: string) => {
+    fs.mkdirSync(path.join(customScenery, name, 'Earth nav data'), { recursive: true });
+    fs.writeFileSync(path.join(customScenery, name, 'Earth nav data', 'apt.dat'), 'I\n');
+  };
+
+  beforeEach(() => {
+    pack('Alpha');
+    pack('Bravo');
+    pack('Charlie');
+    fs.writeFileSync(
+      path.join(customScenery, 'scenery_packs.ini'),
+      [
+        'I',
+        '1000 Version',
+        'SCENERY',
+        '',
+        'SCENERY_PACK Custom Scenery/Alpha/',
+        'SCENERY_PACK_DISABLED Custom Scenery/Bravo/',
+        'SCENERY_PACK Custom Scenery/Charlie/',
+        '',
+      ].join('\n')
+    );
+  });
+
+  it('renames the folder and keeps the line in its place and state', async () => {
+    const result = await new SceneryManager(xpRoot).rename('Bravo', 'Bravo v2');
+    expect(result.ok).toBe(true);
+    expect(fs.existsSync(path.join(customScenery, 'Bravo'))).toBe(false);
+    expect(fs.existsSync(path.join(customScenery, 'Bravo v2', 'Earth nav data', 'apt.dat'))).toBe(
+      true
+    );
+    expect(ini()).toBe(
+      [
+        'I',
+        '1000 Version',
+        'SCENERY',
+        '',
+        'SCENERY_PACK Custom Scenery/Alpha/',
+        'SCENERY_PACK_DISABLED Custom Scenery/Bravo v2/',
+        'SCENERY_PACK Custom Scenery/Charlie/',
+        '',
+      ].join('\n')
+    );
+  });
+
+  it('refuses a name another pack carries, and changes nothing', async () => {
+    const before = ini();
+    const result = await new SceneryManager(xpRoot).rename('Bravo', 'Charlie');
+    expect(result).toEqual({ ok: false, error: { code: 'NAME_TAKEN', name: 'Charlie' } });
+    expect(fs.existsSync(path.join(customScenery, 'Bravo'))).toBe(true);
+    expect(ini()).toBe(before);
+  });
+
+  it('refuses a name no file system or X-Plane would take', async () => {
+    const mgr = new SceneryManager(xpRoot);
+    for (const name of ['a/b', 'CON', 'ends with dot.', ' padded', 'Pack.lnk', '']) {
+      expect(await mgr.rename('Bravo', name)).toEqual({
+        ok: false,
+        error: { code: 'INVALID_NAME', name },
+      });
+    }
+  });
+
+  it('renames a link without touching the folder it leads to', async () => {
+    const target = path.join(externalDrive, 'Delta');
+    fs.mkdirSync(target);
+    fs.symlinkSync(target, path.join(customScenery, 'Delta'), 'dir');
+    const result = await new SceneryManager(xpRoot).rename('Delta', 'Delta HD');
+    expect(result.ok).toBe(true);
+    expect(fs.lstatSync(path.join(customScenery, 'Delta HD')).isSymbolicLink()).toBe(true);
+    expect(fs.existsSync(target)).toBe(true);
+  });
+
+  it('leaves a shortcut alone', async () => {
+    const target = path.join(externalDrive, 'Echo');
+    fs.mkdirSync(target);
+    fs.writeFileSync(path.join(customScenery, 'Echo.lnk'), buildMinimalLnk(target, 'ascii'));
+    expect(await new SceneryManager(xpRoot).rename('Echo', 'Echo 2')).toEqual({
+      ok: false,
+      error: { code: 'NOT_MOVABLE', folderName: 'Echo' },
+    });
+  });
+
+  it('puts the folder back when the list cannot be written', async () => {
+    const mgr = new SceneryManager(xpRoot);
+    vi.spyOn(mgr, 'save').mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'WRITE_FAILED', path: 'ini', reason: 'disk full' },
+    });
+    const result = await mgr.rename('Bravo', 'Bravo v2');
+    expect(result.ok).toBe(false);
+    expect(fs.existsSync(path.join(customScenery, 'Bravo'))).toBe(true);
+    expect(fs.existsSync(path.join(customScenery, 'Bravo v2'))).toBe(false);
+  });
+});
+
+describe('SceneryManager — move to an install location and back', () => {
+  const tile = (root: string) => path.join(root, 'Earth nav data', '+40+000', '+47+008.dsf');
+  const iniPath = () => path.join(customScenery, 'scenery_packs.ini');
+
+  beforeEach(() => {
+    fs.mkdirSync(path.dirname(tile(path.join(customScenery, 'Ortho'))), { recursive: true });
+    fs.writeFileSync(tile(path.join(customScenery, 'Ortho')), buildDsf());
+    fs.writeFileSync(
+      iniPath(),
+      ['I', '1000 Version', 'SCENERY', '', 'SCENERY_PACK_DISABLED Custom Scenery/Ortho/', ''].join(
+        '\n'
+      )
+    );
+  });
+
+  it('moves the files out, leaves a link, and does not touch the list', async () => {
+    const before = fs.readFileSync(iniPath(), 'utf-8');
+    const mgr = new SceneryManager(xpRoot);
+    const result = await mgr.relocate('Ortho', externalDrive, [externalDrive]);
+    expect(result).toEqual({
+      ok: true,
+      value: { path: path.join(externalDrive, 'Ortho'), leftover: null },
+    });
+    expect(fs.lstatSync(path.join(customScenery, 'Ortho')).isSymbolicLink()).toBe(true);
+    expect(fs.existsSync(tile(path.join(externalDrive, 'Ortho')))).toBe(true);
+    // X-Plane reads the pack through the link.
+    expect(fs.existsSync(tile(path.join(customScenery, 'Ortho')))).toBe(true);
+    expect(fs.readFileSync(iniPath(), 'utf-8')).toBe(before);
+    expect(fs.readdirSync(externalDrive)).toEqual(['Ortho']);
+
+    const listed = await mgr.analyze({ locationPaths: [externalDrive] });
+    const entry = listed.ok ? listed.value.find((e) => e.folderName === 'Ortho') : undefined;
+    expect(entry?.storedAt?.location).toBe(fs.realpathSync(externalDrive));
+    expect(entry?.plainFolder).toBeUndefined();
+  });
+
+  it('brings the files back and drops the link', async () => {
+    const mgr = new SceneryManager(xpRoot);
+    await mgr.relocate('Ortho', externalDrive, [externalDrive]);
+    const result = await mgr.relocate('Ortho', null, [externalDrive]);
+    expect(result.ok).toBe(true);
+    const inPlace = path.join(customScenery, 'Ortho');
+    expect(fs.lstatSync(inPlace).isDirectory()).toBe(true);
+    expect(fs.existsSync(tile(inPlace))).toBe(true);
+    expect(fs.existsSync(path.join(externalDrive, 'Ortho'))).toBe(false);
+    expect(fs.readdirSync(customScenery).sort()).toEqual(['Ortho', 'scenery_packs.ini']);
+
+    const listed = await mgr.analyze();
+    const entry = listed.ok ? listed.value.find((e) => e.folderName === 'Ortho') : undefined;
+    expect(entry?.plainFolder).toBe(true);
+  });
+
+  it('copies across drives, checks the copy, then swaps the folder for a link', async () => {
+    const mgr = new SceneryManager(xpRoot);
+    // The first rename is the same-drive attempt: answer as another volume would.
+    const rename = vi.spyOn(fs.promises, 'rename').mockImplementationOnce(async () => {
+      throw Object.assign(new Error('cross-device link'), { code: 'EXDEV' });
+    });
+    try {
+      const result = await mgr.relocate('Ortho', externalDrive, [externalDrive]);
+      expect(result).toEqual({
+        ok: true,
+        value: { path: path.join(externalDrive, 'Ortho'), leftover: null },
+      });
+    } finally {
+      rename.mockRestore();
+    }
+    expect(fs.lstatSync(path.join(customScenery, 'Ortho')).isSymbolicLink()).toBe(true);
+    expect(fs.existsSync(tile(path.join(externalDrive, 'Ortho')))).toBe(true);
+    // No staging or old copy left on either side.
+    expect(fs.readdirSync(externalDrive)).toEqual(['Ortho']);
+    expect(fs.readdirSync(customScenery).sort()).toEqual(['Ortho', 'scenery_packs.ini']);
+  });
+
+  it('refuses when the location already holds a folder of that name', async () => {
+    fs.mkdirSync(path.join(externalDrive, 'Ortho'));
+    const result = await new SceneryManager(xpRoot).relocate('Ortho', externalDrive, [
+      externalDrive,
+    ]);
+    expect(result).toEqual({ ok: false, error: { code: 'NAME_TAKEN', name: 'Ortho' } });
+    expect(fs.lstatSync(path.join(customScenery, 'Ortho')).isDirectory()).toBe(true);
+  });
+
+  it('refuses a location whose drive is not there', async () => {
+    const gone = path.join(TMP_ROOT, 'unplugged');
+    expect(await new SceneryManager(xpRoot).relocate('Ortho', gone, [gone])).toEqual({
+      ok: false,
+      error: { code: 'LOCATION_UNAVAILABLE', path: gone },
+    });
+  });
+
+  it('never moves back a pack the pilot linked from a folder of their own', async () => {
+    const own = path.join(TMP_ROOT, 'my-scenery', 'Mine');
+    fs.mkdirSync(own, { recursive: true });
+    fs.symlinkSync(own, path.join(customScenery, 'Mine'), 'dir');
+    const result = await new SceneryManager(xpRoot).relocate('Mine', null, [externalDrive]);
+    expect(result).toEqual({ ok: false, error: { code: 'NOT_MOVABLE', folderName: 'Mine' } });
+    expect(fs.existsSync(own)).toBe(true);
+    expect(fs.lstatSync(path.join(customScenery, 'Mine')).isSymbolicLink()).toBe(true);
+  });
+
+  it('puts the pack back when the link cannot be made', async () => {
+    const mgr = new SceneryManager(xpRoot);
+    const symlink = vi
+      .spyOn(fs.promises, 'symlink')
+      // canLink's own test link succeeds; the real one is refused.
+      .mockImplementationOnce(fs.promises.symlink.bind(fs.promises))
+      .mockRejectedValue(Object.assign(new Error('not permitted'), { code: 'EPERM' }));
+    try {
+      const result = await mgr.relocate('Ortho', externalDrive, [externalDrive]);
+      expect(result.ok).toBe(false);
+    } finally {
+      symlink.mockRestore();
+    }
+    expect(fs.lstatSync(path.join(customScenery, 'Ortho')).isDirectory()).toBe(true);
+    expect(fs.existsSync(tile(path.join(customScenery, 'Ortho')))).toBe(true);
+    expect(fs.readdirSync(externalDrive)).toEqual([]);
+  });
+});

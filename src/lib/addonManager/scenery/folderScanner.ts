@@ -2,7 +2,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { isFileEntry } from '@/lib/utils/fsEntries';
-import { parseDsfHeader } from '../core/dsfParser';
+import { isExclusionOnlyDsf, readDsfInfo } from '../core/dsfParser';
 import { type SceneryClassification, createDefaultClassification } from '../core/types';
 import { readAptSummary } from './aptIdents';
 
@@ -156,13 +156,24 @@ export async function scanSceneryFolder(folderPath: string): Promise<SceneryClas
           classification.dsfPaths = earthNavResult.dsfPaths;
 
           if (earthNavResult.firstDsfPath) {
-            classification.dsfInfo = parseDsfHeader(earthNavResult.firstDsfPath);
+            classification.dsfInfo = await readDsfInfo(earthNavResult.firstDsfPath);
+          }
+          // Said only when every tile was read: the scan keeps the first few paths.
+          if (
+            !earthNavResult.hasAptDat &&
+            earthNavResult.dsfCount > 0 &&
+            earthNavResult.dsfCount === earthNavResult.dsfPaths.length
+          ) {
+            const checks = await Promise.all(earthNavResult.dsfPaths.map(isExclusionOnlyDsf));
+            if (checks.every(Boolean)) classification.exclusionOnly = true;
           }
         }
 
         // Also check for plugins in subdirectories (one level)
         if (lowerName === 'plugins') {
-          classification.hasPlugins = await hasPluginFiles(entryPath);
+          const names = await pluginFolderNames(entryPath);
+          if (names.length > 0) classification.pluginNames = names;
+          classification.hasPlugins = names.length > 0 || (await hasPluginFiles(entryPath));
         } else if (lowerName !== 'earth nav data' && !entry.name.startsWith('.')) {
           subfolders.push(entry.name);
         }
@@ -266,6 +277,45 @@ async function scanEarthNavData(earthNavPath: string): Promise<EarthNavScanResul
 
   await scan(earthNavPath, 0);
   return result;
+}
+
+/** A plugin folder holds an .xpl somewhere in its first two levels (`64/win.xpl`, `mac.xpl`). */
+async function holdsPlugin(dir: string, depth: number): Promise<boolean> {
+  let entries: fs.Dirent[];
+  try {
+    entries = await fs.promises.readdir(dir, { withFileTypes: true });
+  } catch {
+    return false;
+  }
+  for (const entry of entries) {
+    if ((await isFileEntry(entry, dir)) && entry.name.toLowerCase().endsWith('.xpl')) return true;
+  }
+  if (depth >= 2) return false;
+  for (const entry of entries) {
+    if (
+      (await isDirectoryEntry(entry, dir)) &&
+      (await holdsPlugin(path.join(dir, entry.name), depth + 1))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The plugins a pack ships in its `plugins` folder, each in a folder of its own. */
+async function pluginFolderNames(pluginsPath: string): Promise<string[]> {
+  const names: string[] = [];
+  try {
+    const entries = await fs.promises.readdir(pluginsPath, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.name.startsWith('.')) continue;
+      if (!(await isDirectoryEntry(entry, pluginsPath))) continue;
+      if (await holdsPlugin(path.join(pluginsPath, entry.name), 1)) names.push(entry.name);
+    }
+  } catch {
+    // No list is the same as no plugins.
+  }
+  return names.sort((a, b) => a.localeCompare(b));
 }
 
 async function hasPluginFiles(pluginsPath: string): Promise<boolean> {

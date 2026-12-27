@@ -2495,7 +2495,10 @@
         "FILE_IN_USE": "{{fileName}} is open in another program. Close it and try again.",
         "PERMISSION_DENIED": "Permission denied. The X-Plane folder is in a protected location. Run X-Dispatch as administrator.",
         "PATH_TRAVERSAL": "Unsafe path refused: {{path}}",
-        "INVALID_INPUT": "Invalid input: {{field}}"
+        "INVALID_INPUT": "Invalid input: {{field}}",
+        "INVALID_NAME": "\"{{name}}\" cannot be a folder name.",
+        "NAME_TAKEN": "A folder named \"{{name}}\" already exists.",
+        "RENAME_FAILED": "The folder could not be renamed: {{reason}}"
       },
       "searchPlaceholder": "Search…",
       "stats": {
@@ -2522,7 +2525,32 @@
       "unlock": "Unlock",
       "tabStats": "{{total}} add-ons, {{enabled}} on, {{disabled}} off",
       "versionUpdate": "v{{current}} → {{latest}}",
-      "version": "v{{version}}"
+      "version": "v{{version}}",
+      "filter": {
+        "label": "Show",
+        "all": "All",
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "update": "Update available",
+        "updater": "With an updater"
+      },
+      "groupByFunction": "Group plugins by function",
+      "function": {
+        "scripting": "Scripting",
+        "developer": "Developer tools",
+        "online": "Online flying",
+        "traffic": "Traffic",
+        "atc": "ATC",
+        "weather": "Weather",
+        "camera": "Camera and views",
+        "ground": "Ground services",
+        "sceneryAnimation": "Scenery animation",
+        "hardware": "Hardware",
+        "cockpit": "Cockpit and avionics",
+        "connection": "Connection to other apps",
+        "updater": "Updaters",
+        "other": "Other"
+      }
     },
     "scenery": {
       "errors": {
@@ -2534,7 +2562,14 @@
         "WRITE_FAILED": "Couldn't write scenery_packs.ini: {{reason}}",
         "DELETE_FAILED": "Couldn't delete it: {{reason}}",
         "FILE_IN_USE": "{{fileName}} is open in another program. Close it and try again.",
-        "BACKUP_FAILED": "Backup failed: {{reason}}"
+        "BACKUP_FAILED": "Backup failed: {{reason}}",
+        "INVALID_NAME": "\"{{name}}\" cannot be a folder name.",
+        "NAME_TAKEN": "A folder named \"{{name}}\" already exists.",
+        "NOT_MOVABLE": "{{folderName}} is not a plain folder in Custom Scenery, so X-Dispatch leaves it where it is.",
+        "LOCATION_UNAVAILABLE": "{{path}} is not connected.",
+        "LINK_UNSUPPORTED": "Custom Scenery cannot link to {{path}}.",
+        "NO_ROOM": "Not enough room on {{path}}.",
+        "MOVE_FAILED": "The pack could not be moved: {{reason}}"
       },
       "loading": "Scanning scenery folders…",
       "loadingHint": "This may take a moment for large installations",
@@ -2663,12 +2698,65 @@
         "librariesHint": "Other packs can use objects from this one.",
         "contents": "Files and folders",
         "measuring": "Measuring the folder…",
-        "showOnMap": "Show on map"
+        "showOnMap": "Show on map",
+        "storedAt": "Files stored at",
+        "featurePluginNamed": "Plugin: {{name}}"
       },
       "linkRemoved": "Removed the link to {{name}}. Its files were kept.",
       "deleteLinkDescription": "Remove the link to \"{{name}}\" from Custom Scenery? The pack's files are not deleted.",
       "deleteLinkedDescription": "Permanently delete \"{{name}}\"? The link in Custom Scenery and the pack's folder below are both removed. This cannot be undone.",
-      "deleteLinkConfirm": "Remove link"
+      "deleteLinkConfirm": "Remove link",
+      "move": {
+        "open": "Move to another drive",
+        "back": "Move back to Custom Scenery",
+        "description": "The files of {{name}} go to the folder you pick. A link stays in Custom Scenery, so X-Plane loads the pack as before.",
+        "backDescription": "The files of {{name}} come back into Custom Scenery and the link is removed.",
+        "location": "Move to",
+        "noLocations": "No folder on another drive is set up yet.",
+        "size": "Pack size: {{size}}",
+        "slow": "A large pack takes minutes to copy. Keep X-Dispatch open and X-Plane closed until it ends.",
+        "confirm": "Move",
+        "done": "Moved to {{path}}",
+        "leftover": "Moved, but the old copy could not be removed: {{path}}"
+      },
+      "proposals": {
+        "open": "Order suggestions ({{count}})",
+        "title": "Order suggestions",
+        "description": "Packs X-Plane would load in the wrong order. Take the moves one by one, or sort the whole list.",
+        "none": "Every pack is where it should be.",
+        "reason": {
+          "TIER": "Sits among packs of another kind.",
+          "AUTOORTHO_OVERLAYS": "AutoOrtho overlays go above its imagery: above {{above}}.",
+          "AUTOORTHO_BASE": "AutoOrtho imagery goes above {{above}}.",
+          "XWORLD_LAYERS": "X-World layers go in the order of their numbers: above {{above}}."
+        },
+        "position": "Line {{from}} to line {{to}}",
+        "accept": "Move",
+        "sortAll": "Sort everything",
+        "staged": "Save the order to keep these moves."
+      },
+      "libraryList": {
+        "title": "Library names",
+        "description": "The names other scenery asks for, with the packs that provide each.",
+        "search": "Search a name or a pack",
+        "none": "No installed pack provides a library.",
+        "allOff": "Every pack off"
+      },
+      "continent": {
+        "africa": "Africa",
+        "antarctica": "Antarctica",
+        "asia": "Asia",
+        "europe": "Europe",
+        "northAmerica": "North America",
+        "oceania": "Oceania",
+        "southAmerica": "South America",
+        "other": "Other",
+        "all": "All of {{continent}}"
+      },
+      "exclusionOnly": "Exclusions only",
+      "exclusionOnlyHint": "This pack only hides scenery below it in the list. It draws nothing itself.",
+      "more": "More",
+      "saveFirst": "Save or discard the order first."
     },
     "liveryDialog": {
       "title": "Liveries",
@@ -2683,7 +2771,9 @@
       "loading": "Loading scripts…",
       "loadFailed": "Failed to load scripts",
       "notFound": "No scripts found",
-      "confirmDelete": "Delete script \"{{name}}\"? This cannot be undone."
+      "confirmDelete": "Delete script \"{{name}}\"? This cannot be undone.",
+      "titlePython": "Python plugins",
+      "subtitlePython": "XPPython3 PythonPlugins folder"
     },
     "aircraftCard": {
       "liveries": "{{count}} liveries",
@@ -2705,7 +2795,7 @@
     },
     "pluginEntry": {
       "scripts": "{{count}} scripts",
-      "manageScripts": "Manage Lua scripts",
+      "manageScripts": "Manage scripts",
       "lock": "Lock (prevent changes)",
       "unlock": "Unlock",
       "openFolder": "Open folder",
@@ -2745,7 +2835,15 @@
       },
       "overlap": "Two enabled mesh packs cover this tile. X-Plane draws the first one only.",
       "allOff": "Every pack on this tile is disabled",
-      "more": "and {{count}} more"
+      "more": "and {{count}} more",
+      "pick": {
+        "start": "Pick tiles",
+        "count": "{{count}} tile(s) picked",
+        "clear": "Clear",
+        "hint": "Click a tile to pick it, click again to let go.",
+        "keep": "Keep only this scenery",
+        "keepDescription": "Scenery on the {{count}} picked tile(s) stays enabled, scenery elsewhere is disabled. Libraries are not touched."
+      }
     },
     "flightScenery": {
       "open": "For this flight",
@@ -2837,6 +2935,52 @@
       "manage": "Manage profiles",
       "putBackPrevious": "Put back previous setup",
       "putBack": "Put back"
+    },
+    "notes": {
+      "title": "Note and link",
+      "note": "Note",
+      "notePlaceholder": "Where it came from, what to redo after an update",
+      "link": "Link",
+      "linkInvalid": "A link starts with http:// or https://",
+      "openLink": "Open the link",
+      "version": "Installed version"
+    },
+    "rename": {
+      "title": "Rename folder",
+      "description": {
+        "scenery": "The pack keeps its place in the list, its note and its place in profiles.",
+        "aircraft": "The aircraft keeps its note and its place in profiles. Its files are not touched."
+      },
+      "name": "New name",
+      "invalid": "A folder name cannot hold < > : \" / \\ | ? * or end with a dot.",
+      "confirm": "Rename",
+      "done": "Renamed to {{name}}"
+    },
+    "export": {
+      "open": "Export list (CSV)",
+      "done": "List saved to {{path}}",
+      "position": "Position",
+      "name": "Name",
+      "folder": "Folder",
+      "enabled": "Enabled",
+      "kind": "Kind",
+      "airports": "Airports",
+      "version": "Version",
+      "link": "Link",
+      "note": "Note"
+    },
+    "rescanNames": {
+      "added": "New: {{names}}",
+      "addedMore": "New: {{names}} and {{count}} more",
+      "removed": "Gone: {{names}}",
+      "removedMore": "Gone: {{names}} and {{count}} more"
+    },
+    "liverySearch": {
+      "open": "Find a livery",
+      "title": "Liveries of every aircraft",
+      "description": "{{count}} liveries installed.",
+      "search": "Search a livery or an aircraft",
+      "more": "{{count}} more. Narrow the search to see them."
     }
   },
   "simbrief": {

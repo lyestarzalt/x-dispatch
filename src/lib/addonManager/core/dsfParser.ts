@@ -97,6 +97,7 @@ export function parseDsfHeader(dsfPath: string): DsfInfo {
             isOverlay: propResult.isOverlay,
             creationAgent: propResult.creationAgent,
             hasTerrainRefs: propResult.hasTerrainRefs,
+            hasExclusions: propResult.hasExclusions,
           };
         }
       }
@@ -119,6 +120,7 @@ interface PropResult {
   isOverlay: boolean;
   creationAgent: string;
   hasTerrainRefs: boolean;
+  hasExclusions: boolean;
 }
 
 function findPropInHead(fd: number, headStart: number, headLength: number): PropResult | undefined {
@@ -181,7 +183,46 @@ function parsePropData(data: Buffer): PropResult {
     props.has('sim/require_object') ||
     (props.get('sim/planet') ?? '').includes('earth');
 
-  return { isOverlay, creationAgent, hasTerrainRefs };
+  // sim/exclude_obj, _fac, _for, _bch, _net, _lin, _pol, _str: zones that hide what lies below
+  const hasExclusions = [...props.keys()].some((key) => key.startsWith('sim/exclude_'));
+
+  return { isOverlay, creationAgent, hasTerrainRefs, hasExclusions };
+}
+
+/**
+ * The header properties out of DSF bytes. `complete` is false when the buffer ends
+ * before the header does; `info.parsed` is false for something that is not a DSF.
+ */
+export function parseDsfInfo(buffer: Buffer): { complete: boolean; info: DsfInfo } {
+  const unread: DsfInfo = { parsed: false };
+  if (buffer.length < 12) return { complete: false, info: unread };
+  if (buffer.toString('ascii', 0, 8) !== DSF_MAGIC) return { complete: true, info: unread };
+
+  let offset = 12;
+  while (offset + 8 <= buffer.length) {
+    const id = buffer.readUInt32LE(offset);
+    const length = buffer.readUInt32LE(offset + 4);
+    if (length < 8) return { complete: true, info: unread };
+    if (id !== ATOM_DAEH) {
+      offset += length;
+      continue;
+    }
+    if (offset + length > buffer.length) return { complete: false, info: unread };
+    let inner = offset + 8;
+    const end = offset + length;
+    while (inner + 8 <= end) {
+      const innerId = buffer.readUInt32LE(inner);
+      const innerLength = buffer.readUInt32LE(inner + 4);
+      if (innerLength < 8 || inner + innerLength > end) break;
+      if (innerId === ATOM_PORP) {
+        const props = parsePropData(buffer.subarray(inner + 8, inner + innerLength));
+        return { complete: true, info: { parsed: true, ...props } };
+      }
+      inner += innerLength;
+    }
+    return { complete: true, info: unread };
+  }
+  return { complete: false, info: unread };
 }
 
 /**
@@ -264,11 +305,25 @@ async function readLeadingBytes(filePath: string, maxBytes: number): Promise<Buf
   }
 }
 
+/** What one read of a tile gives: its header properties and its definition tables. */
+interface DsfRead {
+  info: DsfInfo;
+  definitions: DsfDefinitions | null;
+}
+
+function parseDsf(buffer: Buffer): { complete: boolean; read: DsfRead } {
+  const parsed = parseDsfDefinitions(buffer);
+  return {
+    complete: parsed.complete,
+    read: { info: parseDsfInfo(buffer).info, definitions: parsed.definitions },
+  };
+}
+
 /**
- * Decompress a 7-Zip-wrapped DSF to stdout and stop as soon as the definition
- * tables are in hand: a 200 MB mesh tile costs a few hundred kilobytes.
+ * Decompress a 7-Zip-wrapped DSF to stdout and stop as soon as the header and the
+ * definition tables are in hand: a 200 MB mesh tile costs a few hundred kilobytes.
  */
-async function readCompressedDefinitions(filePath: string): Promise<DsfDefinitions | null> {
+async function readCompressed(filePath: string): Promise<DsfRead | null> {
   // From app.asar.unpacked in the packaged app: inside app.asar it cannot run.
   const sevenZip = await get7zipPath();
   return new Promise((resolve) => {
@@ -279,12 +334,12 @@ async function readCompressedDefinitions(filePath: string): Promise<DsfDefinitio
       stdio: ['ignore', 'pipe', 'ignore'],
       windowsHide: true,
     });
-    const finish = (definitions: DsfDefinitions | null) => {
+    const finish = (read: DsfRead | null) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
       child.kill();
-      resolve(definitions);
+      resolve(read);
     };
     const timer = setTimeout(() => finish(null), DECOMPRESS_TIMEOUT_MS);
 
@@ -292,50 +347,78 @@ async function readCompressedDefinitions(filePath: string): Promise<DsfDefinitio
       if (done) return;
       chunks.push(chunk);
       total += chunk.length;
-      const parsed = parseDsfDefinitions(Buffer.concat(chunks));
-      if (parsed.complete) finish(parsed.definitions);
+      const parsed = parseDsf(Buffer.concat(chunks));
+      if (parsed.complete) finish(parsed.read);
       else if (total > MAX_DEFINITIONS_BYTES) finish(null);
     });
     child.on('error', () => finish(null));
     child.on('close', () => {
       if (done) return;
-      finish(parseDsfDefinitions(Buffer.concat(chunks)).definitions);
+      finish(parseDsf(Buffer.concat(chunks)).read);
     });
   });
 }
 
-const definitionsCache = new Map<string, { key: string; definitions: DsfDefinitions | null }>();
-const DEFINITIONS_CACHE_LIMIT = 4000;
+const UNREAD: DsfRead = { info: { parsed: false }, definitions: null };
+const readCache = new Map<string, { key: string; read: DsfRead }>();
+const READ_CACHE_LIMIT = 4000;
+
+/** One read of a DSF on disk, plain or 7-Zip-compressed, cached by size and mtime. */
+async function readDsf(dsfPath: string): Promise<DsfRead> {
+  let key: string;
+  try {
+    const stat = await fs.promises.stat(dsfPath);
+    key = `${stat.size}:${stat.mtimeMs}`;
+  } catch {
+    return UNREAD;
+  }
+  const cached = readCache.get(dsfPath);
+  if (cached && cached.key === key) return cached.read;
+
+  let read: DsfRead;
+  try {
+    const head = await readLeadingBytes(dsfPath, 8);
+    if (head[0] === 0x37 && head[1] === 0x7a) {
+      read = (await readCompressed(dsfPath)) ?? UNREAD;
+    } else {
+      read = parseDsf(await readLeadingBytes(dsfPath, MAX_DEFINITIONS_BYTES)).read;
+    }
+  } catch {
+    read = UNREAD;
+  }
+
+  if (readCache.size >= READ_CACHE_LIMIT) readCache.clear();
+  readCache.set(dsfPath, { key, read });
+  return read;
+}
 
 /**
  * The definition tables of a DSF on disk, plain or 7-Zip-compressed; null when
  * the file is not a readable DSF. Results are cached by size and mtime.
  */
 export async function readDsfDefinitions(dsfPath: string): Promise<DsfDefinitions | null> {
-  let key: string;
-  try {
-    const stat = await fs.promises.stat(dsfPath);
-    key = `${stat.size}:${stat.mtimeMs}`;
-  } catch {
-    return null;
-  }
-  const cached = definitionsCache.get(dsfPath);
-  if (cached && cached.key === key) return cached.definitions;
+  return (await readDsf(dsfPath)).definitions;
+}
 
-  let definitions: DsfDefinitions | null;
-  try {
-    const head = await readLeadingBytes(dsfPath, 8);
-    if (head[0] === 0x37 && head[1] === 0x7a) {
-      definitions = await readCompressedDefinitions(dsfPath);
-    } else {
-      const bytes = await readLeadingBytes(dsfPath, MAX_DEFINITIONS_BYTES);
-      definitions = parseDsfDefinitions(bytes).definitions;
-    }
-  } catch {
-    definitions = null;
-  }
+/**
+ * The header properties of a DSF on disk. Unlike `parseDsfHeader` this also reads a
+ * 7-Zip-compressed tile, which is how Ortho4XP and most mesh packs ship theirs.
+ */
+export async function readDsfInfo(dsfPath: string): Promise<DsfInfo> {
+  return (await readDsf(dsfPath)).info;
+}
 
-  if (definitionsCache.size >= DEFINITIONS_CACHE_LIMIT) definitionsCache.clear();
-  definitionsCache.set(dsfPath, { key, definitions });
-  return definitions;
+/**
+ * True when a tile does nothing but hide what lies under it: an overlay with exclusion
+ * zones and not one object, polygon, road or terrain of its own.
+ */
+export async function isExclusionOnlyDsf(dsfPath: string): Promise<boolean> {
+  const { info, definitions } = await readDsf(dsfPath);
+  if (!info.parsed || !info.isOverlay || !info.hasExclusions || !definitions) return false;
+  return (
+    definitions.objects.length === 0 &&
+    definitions.polygons.length === 0 &&
+    definitions.networks.length === 0 &&
+    definitions.terrain.length === 0
+  );
 }

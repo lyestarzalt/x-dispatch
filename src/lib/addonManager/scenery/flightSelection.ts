@@ -117,7 +117,19 @@ export function flightScenery(
   const airports = [plan.departure.icao, plan.arrival.icao, plan.alternate?.icao ?? ''].filter(
     Boolean
   );
-  const selection = selectForFlight(entries, tilesAlongRoute(points), airports);
+  return sceneryFor(entries, tilesAlongRoute(points), airports);
+}
+
+/**
+ * The switches and the setup that leave on only the scenery of `tiles` and `airports`:
+ * for a flight, or for tiles picked on the coverage map.
+ */
+export function sceneryFor(
+  entries: SceneryEntry[],
+  tiles: Set<string>,
+  airports: string[] = []
+): FlightScenery {
+  const selection = selectForFlight(entries, tiles, airports);
   return {
     selection,
     setup: {

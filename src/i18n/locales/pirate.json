@@ -2495,7 +2495,10 @@
         "FILE_IN_USE": "{{fileName}} be open in another program. Close it an' try again.",
         "PERMISSION_DENIED": "Access denied, matey. The X-Plane hold be in protected waters. Run X-Dispatch as the admiral.",
         "PATH_TRAVERSAL": "Treacherous path refused: {{path}}",
-        "INVALID_INPUT": "Bad input: {{field}}"
+        "INVALID_INPUT": "Bad input: {{field}}",
+        "INVALID_NAME": "\"{{name}}\" can't be a locker name.",
+        "NAME_TAKEN": "A locker named \"{{name}}\" already be aboard.",
+        "RENAME_FAILED": "The locker wouldn't take a new name: {{reason}}"
       },
       "searchPlaceholder": "Search fer...",
       "stats": {
@@ -2522,7 +2525,32 @@
       "unlock": "Unbolt",
       "tabStats": "{{total}} addons, {{enabled}} aboard, {{disabled}} ashore",
       "versionUpdate": "v{{current}} → {{latest}}",
-      "version": "v{{version}}"
+      "version": "v{{version}}",
+      "filter": {
+        "label": "Show",
+        "all": "All hands",
+        "enabled": "Hoisted",
+        "disabled": "Stowed",
+        "update": "Refit waitin'",
+        "updater": "With a refitter"
+      },
+      "groupByFunction": "Muster plugins by duty",
+      "function": {
+        "scripting": "Scriptin'",
+        "developer": "Shipwright tools",
+        "online": "Sailin' online",
+        "traffic": "Traffic",
+        "atc": "ATC",
+        "weather": "Weather",
+        "camera": "Spyglass an' views",
+        "ground": "Dockside services",
+        "sceneryAnimation": "Scenery animation",
+        "hardware": "Hardware",
+        "cockpit": "Helm an' instruments",
+        "connection": "Lines to other apps",
+        "updater": "Refitters",
+        "other": "Other"
+      }
     },
     "scenery": {
       "errors": {
@@ -2534,7 +2562,14 @@
         "WRITE_FAILED": "Couldn't write scenery_packs.ini: {{reason}}",
         "DELETE_FAILED": "Couldn't scuttle it: {{reason}}",
         "FILE_IN_USE": "{{fileName}} be open in another program. Close it an' try again.",
-        "BACKUP_FAILED": "Backup failed: {{reason}}"
+        "BACKUP_FAILED": "Backup failed: {{reason}}",
+        "INVALID_NAME": "\"{{name}}\" can't be a locker name.",
+        "NAME_TAKEN": "A locker named \"{{name}}\" already be aboard.",
+        "NOT_MOVABLE": "{{folderName}} be no plain locker in Custom Scenery, so X-Dispatch leaves it be.",
+        "LOCATION_UNAVAILABLE": "{{path}} be not moored.",
+        "LINK_UNSUPPORTED": "Custom Scenery can't run a line to {{path}}.",
+        "NO_ROOM": "Not enough room on {{path}}.",
+        "MOVE_FAILED": "The chest wouldn't be hauled: {{reason}}"
       },
       "loading": "Scannin' scenery folders...",
       "loadingHint": "This may take a moment fer large installations",
@@ -2663,12 +2698,65 @@
         "librariesHint": "Other chests may borrow goods from this one.",
         "contents": "Files an' lockers",
         "measuring": "Weighin' the locker…",
-        "showOnMap": "Show on the chart"
+        "showOnMap": "Show on the chart",
+        "storedAt": "Goods stowed at",
+        "featurePluginNamed": "Plugin: {{name}}"
       },
       "linkRemoved": "Cut the line to {{name}}. Her cargo was kept.",
       "deleteLinkDescription": "Cut the line to \"{{name}}\" from Custom Scenery? The chest's cargo is not scuttled.",
       "deleteLinkedDescription": "Permanently scuttle \"{{name}}\"? The line in Custom Scenery and the chest's locker below both go. This cannot be undone.",
-      "deleteLinkConfirm": "Cut the line"
+      "deleteLinkConfirm": "Cut the line",
+      "move": {
+        "open": "Haul to another ship",
+        "back": "Haul back to Custom Scenery",
+        "description": "The goods o' {{name}} go to the locker ye pick. A line stays in Custom Scenery, so X-Plane hauls the chest as before.",
+        "backDescription": "The goods o' {{name}} come back to Custom Scenery an' the line be cut.",
+        "location": "Haul to",
+        "noLocations": "No locker on another ship be set up yet.",
+        "size": "Chest weight: {{size}}",
+        "slow": "A heavy chest takes minutes to haul. Keep X-Dispatch open an' X-Plane shut till it be done.",
+        "confirm": "Haul",
+        "done": "Hauled to {{path}}",
+        "leftover": "Hauled, but the old copy wouldn't go overboard: {{path}}"
+      },
+      "proposals": {
+        "open": "Stowin' advice ({{count}})",
+        "title": "Stowin' advice",
+        "description": "Chests X-Plane would haul in the wrong order. Take the moves one by one, or sort the whole hold.",
+        "none": "Every chest be where it belongs.",
+        "reason": {
+          "TIER": "Sits among chests o' another kind.",
+          "AUTOORTHO_OVERLAYS": "AutoOrtho overlays go above its pictures: above {{above}}.",
+          "AUTOORTHO_BASE": "AutoOrtho pictures go above {{above}}.",
+          "XWORLD_LAYERS": "X-World layers go by their numbers: above {{above}}."
+        },
+        "position": "Berth {{from}} to berth {{to}}",
+        "accept": "Shift it",
+        "sortAll": "Sort the whole hold",
+        "staged": "Save the order to keep these moves, matey."
+      },
+      "libraryList": {
+        "title": "Library names",
+        "description": "The names other scenery calls fer, with the chests that carry each.",
+        "search": "Hunt a name or a chest",
+        "none": "No chest aboard carries a library.",
+        "allOff": "Every chest shut"
+      },
+      "continent": {
+        "africa": "Africa",
+        "antarctica": "Antarctica",
+        "asia": "Asia",
+        "europe": "Europe",
+        "northAmerica": "North America",
+        "oceania": "Oceania",
+        "southAmerica": "South America",
+        "other": "Uncharted",
+        "all": "All o' {{continent}}"
+      },
+      "exclusionOnly": "Exclusions only",
+      "exclusionOnlyHint": "This chest only hides scenery below it in the list. It draws naught itself.",
+      "more": "More",
+      "saveFirst": "Save or scrap the order first."
     },
     "liveryDialog": {
       "title": "Paint Schemes",
@@ -2683,7 +2771,9 @@
       "loading": "Loadin' scripts...",
       "loadFailed": "Failed ta load scripts",
       "notFound": "No script scrolls aboard",
-      "confirmDelete": "Scuttle script \"{{name}}\"? This cannot be undone."
+      "confirmDelete": "Scuttle script \"{{name}}\"? This cannot be undone.",
+      "titlePython": "Python plugins",
+      "subtitlePython": "XPPython3 PythonPlugins locker"
     },
     "aircraftCard": {
       "liveries": "{{count}} liveries aboard",
@@ -2705,7 +2795,7 @@
     },
     "pluginEntry": {
       "scripts": "{{count}} script scrolls",
-      "manageScripts": "Mind Lua scripts",
+      "manageScripts": "Mind the scripts",
       "lock": "Lock fast (prevent changes)",
       "unlock": "Unbolt",
       "openFolder": "Open locker",
@@ -2745,7 +2835,15 @@
       },
       "overlap": "Two hoisted mesh chests cover this tile. X-Plane draws but the first.",
       "allOff": "Every chest on this tile be struck",
-      "more": "an' {{count}} more"
+      "more": "an' {{count}} more",
+      "pick": {
+        "start": "Pick squares",
+        "count": "{{count}} square(s) picked",
+        "clear": "Clear",
+        "hint": "Click a square to pick it, click again to let go.",
+        "keep": "Keep only this scenery",
+        "keepDescription": "Scenery on the {{count}} picked square(s) stays hoisted, scenery elsewhere be stowed. Libraries stay untouched."
+      }
     },
     "flightScenery": {
       "open": "Fer this voyage",
@@ -2837,6 +2935,52 @@
       "manage": "Mind the riggings",
       "putBackPrevious": "Put back the previous riggin'",
       "putBack": "Put back"
+    },
+    "notes": {
+      "title": "Scribble an' link",
+      "note": "Scribble",
+      "notePlaceholder": "Where ye plundered it, what to redo after a refit",
+      "link": "Link",
+      "linkInvalid": "A link starts with http:// or https://, matey",
+      "openLink": "Follow the link",
+      "version": "Version aboard"
+    },
+    "rename": {
+      "title": "Rename the locker",
+      "description": {
+        "scenery": "The chest keeps its berth in the list, its scribble an' its place in profiles.",
+        "aircraft": "The vessel keeps its scribble an' its place in profiles. Her files stay untouched."
+      },
+      "name": "New name",
+      "invalid": "A locker name can't carry < > : \" / \\ | ? * nor end with a dot.",
+      "confirm": "Rename",
+      "done": "Now called {{name}}"
+    },
+    "export": {
+      "open": "Write out the manifest (CSV)",
+      "done": "Manifest stowed at {{path}}",
+      "position": "Berth",
+      "name": "Name",
+      "folder": "Locker",
+      "enabled": "Hoisted",
+      "kind": "Kind",
+      "airports": "Ports",
+      "version": "Version",
+      "link": "Link",
+      "note": "Scribble"
+    },
+    "rescanNames": {
+      "added": "Fresh aboard: {{names}}",
+      "addedMore": "Fresh aboard: {{names}} an' {{count}} more",
+      "removed": "Gone overboard: {{names}}",
+      "removedMore": "Gone overboard: {{names}} an' {{count}} more"
+    },
+    "liverySearch": {
+      "open": "Hunt a livery",
+      "title": "Liveries o' every vessel",
+      "description": "{{count}} liveries aboard.",
+      "search": "Hunt a livery or a vessel",
+      "more": "{{count}} more. Narrow the hunt to spy 'em."
     }
   },
   "simbrief": {

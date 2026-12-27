@@ -34,6 +34,8 @@ interface SceneryPrefsState {
   ) => void;
   removeCustomGroup: (xplanePath: string, id: string) => void;
   setInstallLocation: (xplanePath: string, locationId: string | null) => void;
+  /** A pack's folder was renamed: its tier and its place in groups follow it. */
+  renamePack: (xplanePath: string, from: string, to: string) => void;
 }
 
 const EMPTY: SceneryPrefs = { categoryOverrides: {}, customGroups: [], installLocationId: null };
@@ -54,6 +56,25 @@ export function migrateSceneryPrefs(persisted: unknown, version: number): unknow
   }
 
   return state;
+}
+
+/** `prefs` with every mention of the pack `from` now naming `to`. */
+export function renamePackInPrefs(prefs: SceneryPrefs, from: string, to: string): SceneryPrefs {
+  const categoryOverrides = { ...prefs.categoryOverrides };
+  const tier = categoryOverrides[from];
+  if (tier !== undefined) {
+    delete categoryOverrides[from];
+    categoryOverrides[to] = tier;
+  }
+  return {
+    ...prefs,
+    categoryOverrides,
+    customGroups: prefs.customGroups.map((group) =>
+      group.members.includes(from)
+        ? { ...group, members: group.members.map((name) => (name === from ? to : name)) }
+        : group
+    ),
+  };
 }
 
 /** The prefs for one X-Plane folder, never undefined. */
@@ -100,6 +121,8 @@ export const useSceneryPrefsStore = create<SceneryPrefsState>()(
           })),
         setInstallLocation: (xplanePath, locationId) =>
           update(xplanePath, (prefs) => ({ ...prefs, installLocationId: locationId })),
+        renamePack: (xplanePath, from, to) =>
+          update(xplanePath, (prefs) => renamePackInPrefs(prefs, from, to)),
       };
     },
     {

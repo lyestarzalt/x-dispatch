@@ -2,6 +2,7 @@
  * Scenery coverage for the map: one square per one-degree tile, saying which packs ship it
  * and whether two terrain packs fight over it. Pure, so the layer only draws.
  */
+import type { Degrees } from '@/types/units';
 import { type SceneryEntry, SceneryPriority } from '../core/types';
 import { packTiles, tileCorner } from './tiles';
 
@@ -63,6 +64,64 @@ export function coverageTiles(
   return tiles;
 }
 
+/** A tile's square as a closed ring; null for a malformed name. */
+function tileRing(tile: string): [number, number][] | null {
+  const corner = tileCorner(tile);
+  if (!corner) return null;
+  const { latitude: lat, longitude: lon } = corner;
+  return [
+    [lon, lat],
+    [lon + 1, lat],
+    [lon + 1, lat + 1],
+    [lon, lat + 1],
+    [lon, lat],
+  ];
+}
+
+/** Plain squares for a list of tile names: the tiles the pilot picked on the map. */
+export function tilesGeoJSON(tiles: string[]): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
+  const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
+  for (const tile of tiles) {
+    const ring = tileRing(tile);
+    if (!ring) continue;
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'Polygon', coordinates: [ring] },
+      properties: { tile },
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
+/** An airport as the map needs it. Latitude in [-90, 90], longitude in [-180, 180]. */
+export interface PlacedAirport {
+  icao: string;
+  lat: Degrees;
+  lon: Degrees;
+}
+
+/**
+ * The airports a pack declares, as points. An identifier the airport list does not know
+ * (a pack's own code for a private strip) has no position and is left out.
+ */
+export function packAirportsGeoJSON(
+  icaos: string[],
+  airports: PlacedAirport[]
+): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  const wanted = new Set(icaos.map((icao) => icao.toUpperCase()));
+  const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
+  if (wanted.size === 0) return { type: 'FeatureCollection', features };
+  for (const airport of airports) {
+    if (!wanted.has(airport.icao.toUpperCase())) continue;
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [airport.lon, airport.lat] },
+      properties: { icao: airport.icao },
+    });
+  }
+  return { type: 'FeatureCollection', features };
+}
+
 /** Most pack names a square's hover text lists before it says how many more there are. */
 const MAX_LISTED_PACKS = 6;
 
@@ -70,23 +129,11 @@ const MAX_LISTED_PACKS = 6;
 export function coverageGeoJSON(tiles: CoverageTile[]): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
   const features: GeoJSON.Feature<GeoJSON.Polygon>[] = [];
   for (const tile of tiles) {
-    const corner = tileCorner(tile.tile);
-    if (!corner) continue;
-    const { latitude: lat, longitude: lon } = corner;
+    const ring = tileRing(tile.tile);
+    if (!ring) continue;
     features.push({
       type: 'Feature',
-      geometry: {
-        type: 'Polygon',
-        coordinates: [
-          [
-            [lon, lat],
-            [lon + 1, lat],
-            [lon + 1, lat + 1],
-            [lon, lat + 1],
-            [lon, lat],
-          ],
-        ],
-      },
+      geometry: { type: 'Polygon', coordinates: [ring] },
       properties: {
         tile: tile.tile,
         kind: tile.kind,

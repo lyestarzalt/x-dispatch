@@ -19,6 +19,9 @@ interface FlightSceneryDialogProps {
   flight: FlightScenery | null;
   /** `EDDM to EDDH`, for the heading. */
   routeLabel: string;
+  /** Replaces the flight's own heading and description, for a selection made on the map. */
+  title?: string;
+  description?: string;
   onClose: () => void;
 }
 
@@ -43,6 +46,8 @@ export function FlightSceneryDialog({
   open,
   flight,
   routeLabel,
+  title,
+  description,
   onClose,
 }: FlightSceneryDialogProps) {
   const { t } = useTranslation();
@@ -65,9 +70,9 @@ export function FlightSceneryDialog({
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('addonManager.flightScenery.title')}</DialogTitle>
+          <DialogTitle>{title ?? t('addonManager.flightScenery.title')}</DialogTitle>
           <DialogDescription>
-            {t('addonManager.flightScenery.description', { route: routeLabel })}
+            {description ?? t('addonManager.flightScenery.description', { route: routeLabel })}
           </DialogDescription>
         </DialogHeader>
         {nothing ? (

@@ -2495,7 +2495,10 @@
         "FILE_IN_USE": "{{fileName}} は別のプログラムで開かれています。閉じてからやり直してください。",
         "PERMISSION_DENIED": "アクセスが拒否されました。X-Plane フォルダは保護された場所にあります。X-Dispatch を管理者として実行してください。",
         "PATH_TRAVERSAL": "安全でないパスを拒否しました: {{path}}",
-        "INVALID_INPUT": "無効な入力: {{field}}"
+        "INVALID_INPUT": "無効な入力: {{field}}",
+        "INVALID_NAME": "「{{name}}」はフォルダ名にできません。",
+        "NAME_TAKEN": "「{{name}}」という名前のフォルダは既にあります。",
+        "RENAME_FAILED": "フォルダ名を変更できませんでした: {{reason}}"
       },
       "searchPlaceholder": "検索…",
       "stats": {
@@ -2522,7 +2525,32 @@
       "unlock": "ロック解除",
       "tabStats": "{{total}} 個のアドオン、有効 {{enabled}}、無効 {{disabled}}",
       "versionUpdate": "v{{current}} → {{latest}}",
-      "version": "v{{version}}"
+      "version": "v{{version}}",
+      "filter": {
+        "label": "表示",
+        "all": "すべて",
+        "enabled": "有効",
+        "disabled": "無効",
+        "update": "更新あり",
+        "updater": "アップデーター付き"
+      },
+      "groupByFunction": "プラグインを機能別にまとめる",
+      "function": {
+        "scripting": "スクリプト",
+        "developer": "開発ツール",
+        "online": "オンラインフライト",
+        "traffic": "トラフィック",
+        "atc": "ATC",
+        "weather": "気象",
+        "camera": "カメラとビュー",
+        "ground": "グランドサービス",
+        "sceneryAnimation": "シーナリーのアニメーション",
+        "hardware": "ハードウェア",
+        "cockpit": "コックピットとアビオニクス",
+        "connection": "他のアプリとの接続",
+        "updater": "アップデーター",
+        "other": "その他"
+      }
     },
     "scenery": {
       "errors": {
@@ -2534,7 +2562,14 @@
         "WRITE_FAILED": "scenery_packs.ini を書き込めません: {{reason}}",
         "DELETE_FAILED": "削除できません: {{reason}}",
         "FILE_IN_USE": "{{fileName}} は別のプログラムで開かれています。閉じてからやり直してください。",
-        "BACKUP_FAILED": "バックアップに失敗しました: {{reason}}"
+        "BACKUP_FAILED": "バックアップに失敗しました: {{reason}}",
+        "INVALID_NAME": "「{{name}}」はフォルダ名にできません。",
+        "NAME_TAKEN": "「{{name}}」という名前のフォルダは既にあります。",
+        "NOT_MOVABLE": "{{folderName}} は Custom Scenery 内の通常のフォルダではないため、X-Dispatch はそのままにします。",
+        "LOCATION_UNAVAILABLE": "{{path}} は接続されていません。",
+        "LINK_UNSUPPORTED": "Custom Scenery から {{path}} へリンクできません。",
+        "NO_ROOM": "{{path}} の空きが足りません。",
+        "MOVE_FAILED": "パックを移動できませんでした: {{reason}}"
       },
       "loading": "シーナリーフォルダを確認中…",
       "loadingHint": "大規模なインストールでは時間がかかる場合があります",
@@ -2663,12 +2698,65 @@
         "librariesHint": "他のパックがこのパックのオブジェクトを使えます。",
         "contents": "ファイルとフォルダ",
         "measuring": "フォルダを計測中…",
-        "showOnMap": "地図に表示"
+        "showOnMap": "地図に表示",
+        "storedAt": "ファイルの保存先",
+        "featurePluginNamed": "プラグイン: {{name}}"
       },
       "linkRemoved": "{{name}} へのリンクを削除しました。ファイルは残っています。",
       "deleteLinkDescription": "Custom Scenery から \"{{name}}\" へのリンクを削除しますか？パックのファイルは削除されません。",
       "deleteLinkedDescription": "\"{{name}}\"を完全に削除しますか？Custom Scenery のリンクと下記のパックのフォルダの両方が削除されます。この操作は元に戻せません。",
-      "deleteLinkConfirm": "リンクを削除"
+      "deleteLinkConfirm": "リンクを削除",
+      "move": {
+        "open": "別のドライブへ移動",
+        "back": "Custom Scenery に戻す",
+        "description": "{{name}} のファイルは選んだフォルダに移ります。Custom Scenery にはリンクが残るため、X-Plane はこれまでどおり読み込みます。",
+        "backDescription": "{{name}} のファイルは Custom Scenery に戻り、リンクは削除されます。",
+        "location": "移動先",
+        "noLocations": "別のドライブのフォルダがまだ登録されていません。",
+        "size": "パックのサイズ: {{size}}",
+        "slow": "大きなパックのコピーには数分かかります。終わるまで X-Dispatch は開いたまま、X-Plane は閉じたままにしてください。",
+        "confirm": "移動",
+        "done": "{{path}} に移動しました",
+        "leftover": "移動しましたが、古いコピーを削除できませんでした: {{path}}"
+      },
+      "proposals": {
+        "open": "並び順の提案 ({{count}})",
+        "title": "並び順の提案",
+        "description": "X-Plane が誤った順序で読み込むパックです。1 つずつ移動するか、リスト全体を並べ替えてください。",
+        "none": "すべてのパックが正しい位置にあります。",
+        "reason": {
+          "TIER": "別の種類のパックの間にあります。",
+          "AUTOORTHO_OVERLAYS": "AutoOrtho のオーバーレイは画像より上に置きます: {{above}} の上。",
+          "AUTOORTHO_BASE": "AutoOrtho の画像は {{above}} の上に置きます。",
+          "XWORLD_LAYERS": "X-World のレイヤーは番号順に並べます: {{above}} の上。"
+        },
+        "position": "{{from}} 行目から {{to}} 行目へ",
+        "accept": "移動",
+        "sortAll": "すべて並べ替え",
+        "staged": "この移動を残すには並び順を保存してください。"
+      },
+      "libraryList": {
+        "title": "ライブラリ名",
+        "description": "他のシーナリーが要求する名前と、それを提供するパックです。",
+        "search": "名前またはパックを検索",
+        "none": "ライブラリを提供するパックはインストールされていません。",
+        "allOff": "すべて無効"
+      },
+      "continent": {
+        "africa": "アフリカ",
+        "antarctica": "南極",
+        "asia": "アジア",
+        "europe": "ヨーロッパ",
+        "northAmerica": "北アメリカ",
+        "oceania": "オセアニア",
+        "southAmerica": "南アメリカ",
+        "other": "その他",
+        "all": "{{continent}} 全体"
+      },
+      "exclusionOnly": "除外のみ",
+      "exclusionOnlyHint": "このパックはリストで下にあるシーナリーを隠すだけで、自身は何も描画しません。",
+      "more": "その他",
+      "saveFirst": "先に並び順を保存するか破棄してください。"
     },
     "liveryDialog": {
       "title": "塗装",
@@ -2683,7 +2771,9 @@
       "loading": "スクリプトを読み込み中…",
       "loadFailed": "スクリプトの読み込みに失敗しました",
       "notFound": "スクリプトが見つかりません",
-      "confirmDelete": "スクリプト「{{name}}」を削除しますか？この操作は取り消せません。"
+      "confirmDelete": "スクリプト「{{name}}」を削除しますか？この操作は取り消せません。",
+      "titlePython": "Python プラグイン",
+      "subtitlePython": "XPPython3 の PythonPlugins フォルダ"
     },
     "aircraftCard": {
       "liveries": "{{count}}件の塗装",
@@ -2705,7 +2795,7 @@
     },
     "pluginEntry": {
       "scripts": "{{count}}件のスクリプト",
-      "manageScripts": "Lua スクリプトを管理",
+      "manageScripts": "スクリプトを管理",
       "lock": "ロック（変更を防止）",
       "unlock": "ロック解除",
       "openFolder": "フォルダを開く",
@@ -2745,7 +2835,15 @@
       },
       "overlap": "有効なメッシュパックが 2 つこのタイルを覆っています。X-Plane は最初の 1 つだけを描画します。",
       "allOff": "このタイルのパックはすべて無効です",
-      "more": "ほか {{count}} 件"
+      "more": "ほか {{count}} 件",
+      "pick": {
+        "start": "タイルを選ぶ",
+        "count": "{{count}} タイルを選択中",
+        "clear": "クリア",
+        "hint": "タイルをクリックで選択、もう一度クリックで解除します。",
+        "keep": "このシーナリーだけ残す",
+        "keepDescription": "選んだ {{count}} タイルのシーナリーは有効のまま、ほかの場所のシーナリーは無効になります。ライブラリは変更されません。"
+      }
     },
     "flightScenery": {
       "open": "このフライト用",
@@ -2837,6 +2935,52 @@
       "manage": "プロファイルを管理",
       "putBackPrevious": "以前の構成に戻す",
       "putBack": "元に戻す"
+    },
+    "notes": {
+      "title": "メモとリンク",
+      "note": "メモ",
+      "notePlaceholder": "入手元、更新後にやり直すこと",
+      "link": "リンク",
+      "linkInvalid": "リンクは http:// または https:// で始まります",
+      "openLink": "リンクを開く",
+      "version": "インストールしたバージョン"
+    },
+    "rename": {
+      "title": "フォルダ名を変更",
+      "description": {
+        "scenery": "パックはリスト内の位置、メモ、プロファイル内の設定を保ちます。",
+        "aircraft": "機体はメモとプロファイル内の設定を保ちます。ファイルは変更されません。"
+      },
+      "name": "新しい名前",
+      "invalid": "フォルダ名に < > : \" / \\ | ? * は使えず、末尾をピリオドにもできません。",
+      "confirm": "名前を変更",
+      "done": "{{name}} に変更しました"
+    },
+    "export": {
+      "open": "リストを書き出す (CSV)",
+      "done": "リストを {{path}} に保存しました",
+      "position": "位置",
+      "name": "名前",
+      "folder": "フォルダ",
+      "enabled": "有効",
+      "kind": "種類",
+      "airports": "空港",
+      "version": "バージョン",
+      "link": "リンク",
+      "note": "メモ"
+    },
+    "rescanNames": {
+      "added": "新規: {{names}}",
+      "addedMore": "新規: {{names}} ほか {{count}} 件",
+      "removed": "なくなった項目: {{names}}",
+      "removedMore": "なくなった項目: {{names}} ほか {{count}} 件"
+    },
+    "liverySearch": {
+      "open": "塗装を探す",
+      "title": "すべての機体の塗装",
+      "description": "{{count}} 個の塗装がインストールされています。",
+      "search": "塗装または機体を検索",
+      "more": "ほか {{count}} 件。絞り込むと表示されます。"
     }
   },
   "simbrief": {

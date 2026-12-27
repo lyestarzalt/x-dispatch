@@ -5,7 +5,13 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { isRecord } from '@/lib/utils/typeGuards';
-import { type AddonProfile, type AddonSetup, PROFILE_MODULES, type PreferenceSet } from './types';
+import {
+  type AddonProfile,
+  type AddonSetup,
+  PROFILE_MODULES,
+  type PreferenceSet,
+  type ProfileModule,
+} from './types';
 
 const PROFILES_FILE = 'addon_profiles.json';
 
@@ -66,6 +72,28 @@ function parseInstall(value: unknown): InstallProfiles {
     preferenceSets: list(value.preferenceSets, parsePreferenceSet),
     previous: parseSetup(value.previous),
     activeId: typeof value.activeId === 'string' ? value.activeId : null,
+  };
+}
+
+/**
+ * The profiles with one add-on's name changed wherever a profile, or the setup kept from
+ * before, lists it as off: a renamed folder stays off in the profiles that had it off.
+ */
+export function renameInProfiles(
+  current: InstallProfiles,
+  module: ProfileModule,
+  from: string,
+  to: string
+): InstallProfiles {
+  const rename = <T extends AddonSetup>(setup: T): T => {
+    const list = setup[module];
+    if (!list?.includes(from)) return setup;
+    return { ...setup, [module]: list.map((name) => (name === from ? to : name)) };
+  };
+  return {
+    ...current,
+    profiles: current.profiles.map(rename),
+    previous: current.previous ? rename(current.previous) : null,
   };
 }
 

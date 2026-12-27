@@ -6,8 +6,13 @@
  */
 import i18n from 'i18next';
 import type * as maplibregl from 'maplibre-gl';
-import { type CoverageTile, coverageGeoJSON } from '@/lib/addonManager/scenery/coverage';
+import {
+  type CoverageTile,
+  coverageGeoJSON,
+  tilesGeoJSON,
+} from '@/lib/addonManager/scenery/coverage';
 import type { BasemapTheme } from '@/lib/map/basemapTheme';
+import { labelFont } from '@/lib/map/labelFonts';
 import { escapeHtml } from '@/lib/utils/escape';
 import { removeLayersAndSource, safeAddGeoJSONSource } from '../types';
 
@@ -15,6 +20,16 @@ const SOURCE_ID = 'scenery-coverage-source';
 const FILL_ID = 'scenery-coverage-fill';
 const OUTLINE_ID = 'scenery-coverage-outline';
 const OVERLAP_ID = 'scenery-coverage-overlap';
+
+const PICKED_SOURCE_ID = 'scenery-coverage-picked-source';
+const PICKED_FILL_ID = 'scenery-coverage-picked-fill';
+const PICKED_OUTLINE_ID = 'scenery-coverage-picked-outline';
+const AIRPORTS_SOURCE_ID = 'scenery-coverage-airports-source';
+const AIRPORTS_DOT_ID = 'scenery-coverage-airports';
+const AIRPORTS_LABEL_ID = 'scenery-coverage-airports-labels';
+
+/** The brand colour (`--primary`), as the measure tool draws with. */
+const PICKED_COLOR = '#0FB5E8';
 
 /** The layer that receives hover. */
 export const SCENERY_COVERAGE_HIT_LAYER_ID = FILL_ID;
@@ -83,8 +98,71 @@ export function addSceneryCoverageLayer(
   });
 }
 
+/** Outlines the tiles the pilot picked, above the coverage squares. */
+export function setSceneryPickedTiles(map: maplibregl.Map, tiles: string[]): void {
+  if (!map.getStyle()) return;
+  safeAddGeoJSONSource(map, PICKED_SOURCE_ID, tilesGeoJSON(tiles));
+  if (map.getLayer(PICKED_FILL_ID)) return;
+  map.addLayer({
+    id: PICKED_FILL_ID,
+    type: 'fill',
+    source: PICKED_SOURCE_ID,
+    paint: { 'fill-color': PICKED_COLOR, 'fill-opacity': 0.25 },
+  });
+  map.addLayer({
+    id: PICKED_OUTLINE_ID,
+    type: 'line',
+    source: PICKED_SOURCE_ID,
+    paint: { 'line-color': PICKED_COLOR, 'line-width': 2.5 },
+  });
+}
+
+/** Marks the airports of the pack on show, each with its code. */
+export function setSceneryPackAirports(
+  map: maplibregl.Map,
+  airports: GeoJSON.FeatureCollection<GeoJSON.Point>,
+  theme: BasemapTheme
+): void {
+  if (!map.getStyle()) return;
+  safeAddGeoJSONSource(map, AIRPORTS_SOURCE_ID, airports);
+  const ink = theme === 'light' ? '#111827' : '#FFFFFF';
+  const halo = theme === 'light' ? '#FFFFFF' : '#111827';
+  if (map.getLayer(AIRPORTS_DOT_ID)) {
+    map.setPaintProperty(AIRPORTS_DOT_ID, 'circle-stroke-color', halo);
+    map.setPaintProperty(AIRPORTS_LABEL_ID, 'text-color', ink);
+    map.setPaintProperty(AIRPORTS_LABEL_ID, 'text-halo-color', halo);
+    return;
+  }
+  map.addLayer({
+    id: AIRPORTS_DOT_ID,
+    type: 'circle',
+    source: AIRPORTS_SOURCE_ID,
+    paint: {
+      'circle-radius': 4,
+      'circle-color': SCENERY_COVERAGE_COLORS.airport,
+      'circle-stroke-color': halo,
+      'circle-stroke-width': 1.5,
+    },
+  });
+  map.addLayer({
+    id: AIRPORTS_LABEL_ID,
+    type: 'symbol',
+    source: AIRPORTS_SOURCE_ID,
+    layout: {
+      'text-field': ['get', 'icao'],
+      'text-font': labelFont(map, 'bold'),
+      'text-size': 11,
+      'text-offset': [0, 1.1],
+      'text-anchor': 'top',
+    },
+    paint: { 'text-color': ink, 'text-halo-color': halo, 'text-halo-width': 1.5 },
+  });
+}
+
 export function removeSceneryCoverageLayer(map: maplibregl.Map): void {
   if (!map.getStyle()) return;
+  removeLayersAndSource(map, AIRPORTS_DOT_ID, AIRPORTS_SOURCE_ID, [AIRPORTS_LABEL_ID]);
+  removeLayersAndSource(map, PICKED_FILL_ID, PICKED_SOURCE_ID, [PICKED_OUTLINE_ID]);
   removeLayersAndSource(map, FILL_ID, SOURCE_ID, [OVERLAP_ID, OUTLINE_ID]);
 }
 

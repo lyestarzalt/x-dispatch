@@ -2495,7 +2495,10 @@
         "FILE_IN_USE": "{{fileName}} está abierto en otro programa. Ciérralo e inténtalo de nuevo.",
         "PERMISSION_DENIED": "Permiso denegado. La carpeta de X-Plane está en una ubicación protegida. Ejecuta X-Dispatch como administrador.",
         "PATH_TRAVERSAL": "Ruta insegura rechazada: {{path}}",
-        "INVALID_INPUT": "Entrada no válida: {{field}}"
+        "INVALID_INPUT": "Entrada no válida: {{field}}",
+        "INVALID_NAME": "\"{{name}}\" no puede ser un nombre de carpeta.",
+        "NAME_TAKEN": "Ya existe una carpeta llamada \"{{name}}\".",
+        "RENAME_FAILED": "No se pudo renombrar la carpeta: {{reason}}"
       },
       "searchPlaceholder": "Buscar…",
       "stats": {
@@ -2522,7 +2525,32 @@
       "unlock": "Desbloquear",
       "tabStats": "{{total}} complementos, {{enabled}} activos, {{disabled}} inactivos",
       "versionUpdate": "v{{current}} → {{latest}}",
-      "version": "v{{version}}"
+      "version": "v{{version}}",
+      "filter": {
+        "label": "Mostrar",
+        "all": "Todos",
+        "enabled": "Activados",
+        "disabled": "Desactivados",
+        "update": "Con actualización",
+        "updater": "Con actualizador"
+      },
+      "groupByFunction": "Agrupar plugins por función",
+      "function": {
+        "scripting": "Scripts",
+        "developer": "Herramientas de desarrollo",
+        "online": "Vuelo en línea",
+        "traffic": "Tráfico",
+        "atc": "ATC",
+        "weather": "Meteorología",
+        "camera": "Cámara y vistas",
+        "ground": "Servicios de tierra",
+        "sceneryAnimation": "Animación de escenarios",
+        "hardware": "Hardware",
+        "cockpit": "Cabina y aviónica",
+        "connection": "Conexión con otras apps",
+        "updater": "Actualizadores",
+        "other": "Otros"
+      }
     },
     "scenery": {
       "errors": {
@@ -2534,7 +2562,14 @@
         "WRITE_FAILED": "No se pudo escribir scenery_packs.ini: {{reason}}",
         "DELETE_FAILED": "No se pudo eliminar: {{reason}}",
         "FILE_IN_USE": "{{fileName}} está abierto en otro programa. Ciérralo e inténtalo de nuevo.",
-        "BACKUP_FAILED": "Falló la copia de seguridad: {{reason}}"
+        "BACKUP_FAILED": "Falló la copia de seguridad: {{reason}}",
+        "INVALID_NAME": "\"{{name}}\" no puede ser un nombre de carpeta.",
+        "NAME_TAKEN": "Ya existe una carpeta llamada \"{{name}}\".",
+        "NOT_MOVABLE": "{{folderName}} no es una carpeta normal de Custom Scenery, así que X-Dispatch la deja donde está.",
+        "LOCATION_UNAVAILABLE": "{{path}} no está conectada.",
+        "LINK_UNSUPPORTED": "Custom Scenery no puede enlazar con {{path}}.",
+        "NO_ROOM": "No hay sitio suficiente en {{path}}.",
+        "MOVE_FAILED": "No se pudo mover el paquete: {{reason}}"
       },
       "loading": "Analizando carpetas de escenarios…",
       "loadingHint": "Esto puede tardar un momento para instalaciones grandes",
@@ -2663,12 +2698,65 @@
         "librariesHint": "Otros paquetes pueden usar objetos de este.",
         "contents": "Archivos y carpetas",
         "measuring": "Midiendo la carpeta…",
-        "showOnMap": "Mostrar en el mapa"
+        "showOnMap": "Mostrar en el mapa",
+        "storedAt": "Archivos guardados en",
+        "featurePluginNamed": "Plugin: {{name}}"
       },
       "linkRemoved": "Se quitó el enlace a {{name}}. Sus archivos se conservaron.",
       "deleteLinkDescription": "¿Quitar de Custom Scenery el enlace a \"{{name}}\"? Los archivos del paquete no se borran.",
       "deleteLinkedDescription": "¿Eliminar permanentemente \"{{name}}\"? Se quitan el enlace en Custom Scenery y la carpeta del paquete indicada abajo. Esta acción no se puede deshacer.",
-      "deleteLinkConfirm": "Quitar enlace"
+      "deleteLinkConfirm": "Quitar enlace",
+      "move": {
+        "open": "Mover a otra unidad",
+        "back": "Devolver a Custom Scenery",
+        "description": "Los archivos de {{name}} van a la carpeta que elijas. En Custom Scenery queda un enlace, así que X-Plane carga el paquete como antes.",
+        "backDescription": "Los archivos de {{name}} vuelven a Custom Scenery y el enlace se quita.",
+        "location": "Mover a",
+        "noLocations": "Aún no hay ninguna carpeta de otra unidad.",
+        "size": "Tamaño del paquete: {{size}}",
+        "slow": "Copiar un paquete grande lleva minutos. Deja X-Dispatch abierto y X-Plane cerrado hasta que termine.",
+        "confirm": "Mover",
+        "done": "Movido a {{path}}",
+        "leftover": "Movido, pero no se pudo quitar la copia antigua: {{path}}"
+      },
+      "proposals": {
+        "open": "Sugerencias de orden ({{count}})",
+        "title": "Sugerencias de orden",
+        "description": "Paquetes que X-Plane cargaría en mal orden. Acepta los cambios uno a uno u ordena toda la lista.",
+        "none": "Cada paquete está donde debe.",
+        "reason": {
+          "TIER": "Está entre paquetes de otro tipo.",
+          "AUTOORTHO_OVERLAYS": "Los overlays de AutoOrtho van encima de sus imágenes: encima de {{above}}.",
+          "AUTOORTHO_BASE": "Las imágenes de AutoOrtho van encima de {{above}}.",
+          "XWORLD_LAYERS": "Las capas de X-World van en el orden de sus números: encima de {{above}}."
+        },
+        "position": "De la línea {{from}} a la {{to}}",
+        "accept": "Mover",
+        "sortAll": "Ordenar todo",
+        "staged": "Guarda el orden para conservar estos cambios."
+      },
+      "libraryList": {
+        "title": "Nombres de biblioteca",
+        "description": "Los nombres que piden otros escenarios, con los paquetes que aportan cada uno.",
+        "search": "Buscar un nombre o un paquete",
+        "none": "Ningún paquete instalado aporta una biblioteca.",
+        "allOff": "Todos desactivados"
+      },
+      "continent": {
+        "africa": "África",
+        "antarctica": "Antártida",
+        "asia": "Asia",
+        "europe": "Europa",
+        "northAmerica": "América del Norte",
+        "oceania": "Oceanía",
+        "southAmerica": "América del Sur",
+        "other": "Otros",
+        "all": "Todo: {{continent}}"
+      },
+      "exclusionOnly": "Solo exclusiones",
+      "exclusionOnlyHint": "Este paquete solo oculta escenario situado debajo en la lista. No dibuja nada.",
+      "more": "Más",
+      "saveFirst": "Guarda o descarta el orden primero."
     },
     "liveryDialog": {
       "title": "Libreas",
@@ -2683,7 +2771,9 @@
       "loading": "Cargando scripts…",
       "loadFailed": "Error al cargar scripts",
       "notFound": "No se encontraron scripts",
-      "confirmDelete": "¿Eliminar script \"{{name}}\"? Esta acción no se puede deshacer."
+      "confirmDelete": "¿Eliminar script \"{{name}}\"? Esta acción no se puede deshacer.",
+      "titlePython": "Plugins de Python",
+      "subtitlePython": "Carpeta PythonPlugins de XPPython3"
     },
     "aircraftCard": {
       "liveries": "{{count}} libreas",
@@ -2705,7 +2795,7 @@
     },
     "pluginEntry": {
       "scripts": "{{count}} scripts",
-      "manageScripts": "Gestionar scripts Lua",
+      "manageScripts": "Gestionar scripts",
       "lock": "Bloquear (evitar cambios)",
       "unlock": "Desbloquear",
       "openFolder": "Abrir carpeta",
@@ -2745,7 +2835,15 @@
       },
       "overlap": "Dos paquetes de malla activados cubren esta tesela. X-Plane solo dibuja el primero.",
       "allOff": "Todos los paquetes de esta tesela están desactivados",
-      "more": "y {{count}} más"
+      "more": "y {{count}} más",
+      "pick": {
+        "start": "Elegir teselas",
+        "count": "{{count}} tesela(s) elegida(s)",
+        "clear": "Borrar",
+        "hint": "Haz clic en una tesela para elegirla y otra vez para soltarla.",
+        "keep": "Dejar solo este escenario",
+        "keepDescription": "El escenario de las {{count}} tesela(s) elegidas sigue activado y el de otros sitios se desactiva. Las bibliotecas no se tocan."
+      }
     },
     "flightScenery": {
       "open": "Para este vuelo",
@@ -2837,6 +2935,52 @@
       "manage": "Gestionar perfiles",
       "putBackPrevious": "Recuperar la configuración anterior",
       "putBack": "Recuperar"
+    },
+    "notes": {
+      "title": "Nota y enlace",
+      "note": "Nota",
+      "notePlaceholder": "De dónde viene, qué rehacer tras una actualización",
+      "link": "Enlace",
+      "linkInvalid": "Un enlace empieza por http:// o https://",
+      "openLink": "Abrir el enlace",
+      "version": "Versión instalada"
+    },
+    "rename": {
+      "title": "Renombrar carpeta",
+      "description": {
+        "scenery": "El paquete conserva su lugar en la lista, su nota y su lugar en los perfiles.",
+        "aircraft": "El avión conserva su nota y su lugar en los perfiles. Sus archivos no se tocan."
+      },
+      "name": "Nombre nuevo",
+      "invalid": "Un nombre de carpeta no puede llevar < > : \" / \\ | ? * ni acabar en punto.",
+      "confirm": "Renombrar",
+      "done": "Renombrada a {{name}}"
+    },
+    "export": {
+      "open": "Exportar lista (CSV)",
+      "done": "Lista guardada en {{path}}",
+      "position": "Posición",
+      "name": "Nombre",
+      "folder": "Carpeta",
+      "enabled": "Activado",
+      "kind": "Tipo",
+      "airports": "Aeropuertos",
+      "version": "Versión",
+      "link": "Enlace",
+      "note": "Nota"
+    },
+    "rescanNames": {
+      "added": "Nuevo: {{names}}",
+      "addedMore": "Nuevo: {{names}} y {{count}} más",
+      "removed": "Ya no está: {{names}}",
+      "removedMore": "Ya no está: {{names}} y {{count}} más"
+    },
+    "liverySearch": {
+      "open": "Buscar una librea",
+      "title": "Libreas de todos los aviones",
+      "description": "{{count}} libreas instaladas.",
+      "search": "Buscar una librea o un avión",
+      "more": "{{count}} más. Afina la búsqueda para verlas."
     }
   },
   "simbrief": {

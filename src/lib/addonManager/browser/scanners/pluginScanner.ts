@@ -3,6 +3,7 @@ import * as path from 'path';
 import { isDirEntry, isFileEntry } from '@/lib/utils/fsEntries';
 import type { PluginInfo, PluginPlatform } from '../../core/types';
 import { detectVersion, findUpdaterCfg, findVersionFiles } from '../version/detector';
+import { scanLuaScripts } from './luaScriptScanner';
 
 const MAX_XPL_SEARCH_DEPTH = 3;
 
@@ -62,28 +63,17 @@ async function scanSinglePluginFolder(
   const versionFiles = await findVersionFiles(pluginPath);
   const versionData = await detectVersion(updaterCfg, versionFiles);
 
-  // FlyWithLua special case
-  let hasScripts = false;
-  let scriptCount = 0;
-  if (folderName.toLowerCase() === 'flywithlua') {
-    const scriptsDir = path.join(pluginPath, 'Scripts');
-    try {
-      const scriptEntries = await fs.promises.readdir(scriptsDir, { withFileTypes: true });
-      let count = 0;
-      for (const e of scriptEntries) {
-        if (
-          (await isFileEntry(e, scriptsDir)) &&
-          ['.lua', '.xfml'].includes(path.extname(e.name).toLowerCase())
-        ) {
-          count++;
-        }
-      }
-      hasScripts = count > 0;
-      scriptCount = count;
-    } catch {
-      // Ignore (or no Scripts folder)
-    }
-  }
+  // The two script hosts: FlyWithLua keeps its scripts in its own folder, XPPython3 in
+  // PythonPlugins beside it.
+  const lowerName = folderName.toLowerCase();
+  const scriptKind =
+    lowerName === 'flywithlua' ? 'lua' : lowerName === 'xppython3' ? 'python' : null;
+  // `<X-Plane>/Resources/plugins/<folder>`
+  const xplanePath = path.dirname(path.dirname(path.dirname(pluginPath)));
+  const scriptCount = scriptKind
+    ? scanLuaScripts(xplanePath).filter((script) => script.kind === scriptKind).length
+    : 0;
+  const hasScripts = scriptCount > 0;
 
   return {
     folderName,

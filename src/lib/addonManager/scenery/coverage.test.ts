@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SceneryPriority } from '../core/types';
-import { coverageBounds, coverageGeoJSON, coverageTiles } from './coverage';
+import {
+  coverageBounds,
+  coverageGeoJSON,
+  coverageTiles,
+  packAirportsGeoJSON,
+  tilesGeoJSON,
+} from './coverage';
 import { testPack } from './packFixture';
 
 const entries = [
@@ -55,5 +61,42 @@ describe('coverage geometry', () => {
     ]);
     expect(coverageBounds(tiles)).toEqual([8, 10, 11, 48]);
     expect(coverageBounds([])).toBeNull();
+  });
+});
+
+describe('tilesGeoJSON', () => {
+  it('draws one square per picked tile and skips a malformed name', () => {
+    const collection = tilesGeoJSON(['+47+008', 'nonsense']);
+    expect(collection.features).toHaveLength(1);
+    expect(collection.features[0]?.properties).toEqual({ tile: '+47+008' });
+    expect(collection.features[0]?.geometry.coordinates[0]).toEqual([
+      [8, 47],
+      [9, 47],
+      [9, 48],
+      [8, 48],
+      [8, 47],
+    ]);
+  });
+});
+
+describe('packAirportsGeoJSON', () => {
+  const airports = [
+    { icao: 'LFMN', lat: 43.66, lon: 7.21 },
+    { icao: 'LSZH', lat: 47.46, lon: 8.55 },
+  ];
+
+  it('places the airports the pack declares, whatever their case', () => {
+    const collection = packAirportsGeoJSON(['lfmn', 'XPRIV'], airports);
+    expect(collection.features).toEqual([
+      {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [7.21, 43.66] },
+        properties: { icao: 'LFMN' },
+      },
+    ]);
+  });
+
+  it('is empty for a pack without airports', () => {
+    expect(packAirportsGeoJSON([], airports).features).toEqual([]);
   });
 });

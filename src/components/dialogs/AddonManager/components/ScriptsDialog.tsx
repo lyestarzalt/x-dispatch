@@ -13,6 +13,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
+import type { ScriptKind } from '@/lib/addonManager/core/types';
 import { errorMessage } from '@/lib/utils/errors';
 import { cn } from '@/lib/utils/helpers';
 import { toastError } from '@/lib/utils/toastError';
@@ -22,17 +23,23 @@ import {
   useLuaScriptToggle,
 } from '@/queries/useAddonManager';
 
-const LUA_EXTENSION = '.lua';
-const DISABLED_EXTENSION = '.xfml';
+/** File endings of a script that runs and of one switched off, per host plugin. */
+const EXTENSIONS: Record<ScriptKind, { on: string; off: string }> = {
+  lua: { on: '.lua', off: '.xfml' },
+  python: { on: '.py', off: '.xfmy' },
+};
 
 interface ScriptsDialogProps {
   open: boolean;
+  /** FlyWithLua's scripts or XPPython3's plugins. */
+  kind: ScriptKind;
   onClose: () => void;
 }
 
-export function ScriptsDialog({ open, onClose }: ScriptsDialogProps) {
+export function ScriptsDialog({ open, kind, onClose }: ScriptsDialogProps) {
   const { t } = useTranslation();
-  const { data: scripts = [], isLoading, error } = useLuaScriptList(open);
+  const { data: allScripts = [], isLoading, error } = useLuaScriptList(open);
+  const scripts = allScripts.filter((script) => script.kind === kind);
   const toggleMutation = useLuaScriptToggle();
   const deleteMutation = useLuaScriptDelete();
 
@@ -51,8 +58,20 @@ export function ScriptsDialog({ open, onClose }: ScriptsDialogProps) {
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('addonManager.scriptsDialog.title')}</DialogTitle>
-          <DialogDescription>{t('addonManager.scriptsDialog.subtitle')}</DialogDescription>
+          <DialogTitle>
+            {t(
+              kind === 'python'
+                ? 'addonManager.scriptsDialog.titlePython'
+                : 'addonManager.scriptsDialog.title'
+            )}
+          </DialogTitle>
+          <DialogDescription>
+            {t(
+              kind === 'python'
+                ? 'addonManager.scriptsDialog.subtitlePython'
+                : 'addonManager.scriptsDialog.subtitle'
+            )}
+          </DialogDescription>
         </DialogHeader>
 
         {isLoading ? (
@@ -95,7 +114,7 @@ export function ScriptsDialog({ open, onClose }: ScriptsDialogProps) {
 
                   {/* Extension indicator */}
                   <span className="text-muted-foreground text-sm">
-                    {script.enabled ? LUA_EXTENSION : DISABLED_EXTENSION}
+                    {script.enabled ? EXTENSIONS[kind].on : EXTENSIONS[kind].off}
                   </span>
 
                   {/* Delete button */}

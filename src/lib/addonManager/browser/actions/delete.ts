@@ -4,6 +4,7 @@ import { errorMessage } from '@/lib/utils/errors';
 import { REMOVE_TREE, fileInUseError } from '../../core/fileErrors';
 import type { BrowserError, Result } from '../../core/types';
 import { err, ok } from '../../core/types';
+import { describeScript } from '../scanners/luaScriptScanner';
 import { validatePathWithin } from './pathGuard';
 
 /**
@@ -108,12 +109,10 @@ export function deleteLuaScript(xplanePath: string, fileName: string): Result<vo
     return err({ code: 'PATH_TRAVERSAL', path: fileName });
   }
 
-  const ext = path.extname(fileName).toLowerCase();
-  if (ext !== '.lua' && ext !== '.xfml') {
-    return err({ code: 'INVALID_INPUT', field: 'fileName' });
-  }
+  const script = describeScript(xplanePath, fileName);
+  if (!script) return err({ code: 'INVALID_INPUT', field: 'fileName' });
 
-  const filePath = path.join(xplanePath, 'Resources', 'plugins', 'FlyWithLua', 'Scripts', fileName);
+  const filePath = path.join(script.dir, fileName);
 
   if (!fs.existsSync(filePath)) {
     return err({ code: 'NOT_FOUND', path: filePath });

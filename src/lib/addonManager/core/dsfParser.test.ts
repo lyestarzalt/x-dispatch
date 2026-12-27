@@ -4,7 +4,14 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildDsf } from './dsfFixture';
-import { parseDsfDefinitions, parseDsfHeader, readDsfDefinitions } from './dsfParser';
+import {
+  isExclusionOnlyDsf,
+  parseDsfDefinitions,
+  parseDsfHeader,
+  parseDsfInfo,
+  readDsfDefinitions,
+  readDsfInfo,
+} from './dsfParser';
 
 let dir: string;
 
@@ -74,6 +81,13 @@ describe('readDsfDefinitions', () => {
     expect(fs.readFileSync(compressed).subarray(0, 2)).toEqual(Buffer.from([0x37, 0x7a]));
 
     expect((await readDsfDefinitions(compressed))?.polygons).toEqual(TILE.polygons);
+    // The header of a compressed tile is read too, so a mesh pack shipped this way gets a type.
+    expect(parseDsfHeader(compressed)).toEqual({ parsed: false });
+    expect(await readDsfInfo(compressed)).toMatchObject({
+      parsed: true,
+      isOverlay: true,
+      creationAgent: 'WorldEditor',
+    });
   });
 
   it('returns null for a missing or foreign file', async () => {
@@ -81,5 +95,52 @@ describe('readDsfDefinitions', () => {
     const text = path.join(dir, 'text.dsf');
     fs.writeFileSync(text, 'hello');
     expect(await readDsfDefinitions(text)).toBeNull();
+  });
+});
+
+describe('parseDsfInfo', () => {
+  it('reads the header properties from bytes', () => {
+    expect(parseDsfInfo(buildDsf(TILE))).toEqual({
+      complete: true,
+      info: {
+        parsed: true,
+        isOverlay: true,
+        creationAgent: 'WorldEditor',
+        hasTerrainRefs: false,
+        hasExclusions: false,
+      },
+    });
+  });
+
+  it('says when the bytes end inside the header', () => {
+    expect(parseDsfInfo(buildDsf(TILE).subarray(0, 30))).toEqual({
+      complete: false,
+      info: { parsed: false },
+    });
+  });
+});
+
+describe('isExclusionOnlyDsf', () => {
+  const write = (name: string, fixture: Parameters<typeof buildDsf>[0]) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, buildDsf(fixture));
+    return file;
+  };
+
+  it('is true for an overlay with exclusion zones and nothing drawn', async () => {
+    const file = write('exclude.dsf', {
+      properties: { 'sim/overlay': '1', 'sim/exclude_obj': '8.0/47.0/8.1/47.1' },
+    });
+    expect(await isExclusionOnlyDsf(file)).toBe(true);
+  });
+
+  it('is false once the tile places an object, or has no exclusion zone', async () => {
+    const withObject = write('object.dsf', {
+      properties: { 'sim/overlay': '1', 'sim/exclude_obj': '8.0/47.0/8.1/47.1' },
+      objects: ['objects/tower.obj'],
+    });
+    const noZone = write('empty.dsf', { properties: { 'sim/overlay': '1' } });
+    expect(await isExclusionOnlyDsf(withObject)).toBe(false);
+    expect(await isExclusionOnlyDsf(noZone)).toBe(false);
   });
 });

@@ -56,6 +56,12 @@ const USER_SIDE_CODES = new Set([
   'LOCATION_NAME_TAKEN',
   'LINK_TARGET_MISSING',
   'LINK_FAILED',
+  // A rename or a move the pilot can put right: another name, another folder, more room.
+  'INVALID_NAME',
+  'NAME_TAKEN',
+  'NOT_MOVABLE',
+  'LINK_UNSUPPORTED',
+  'NO_ROOM',
 ]);
 
 /**

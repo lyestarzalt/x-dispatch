@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SceneryPriority } from '@/lib/addonManager/core/types';
-import { migrateSceneryPrefs, sceneryPrefsFor, useSceneryPrefsStore } from './sceneryPrefsStore';
+import {
+  migrateSceneryPrefs,
+  renamePackInPrefs,
+  sceneryPrefsFor,
+  useSceneryPrefsStore,
+} from './sceneryPrefsStore';
 
 const XP = '/sims/X-Plane 12';
 
@@ -63,5 +68,26 @@ describe('sceneryPrefsStore', () => {
     store.removeCustomGroup(XP, id);
     groups = sceneryPrefsFor(useSceneryPrefsStore.getState(), XP).customGroups;
     expect(groups).toEqual([]);
+  });
+});
+
+describe('renamePackInPrefs', () => {
+  it('moves the tier and the group membership to the new name, and nothing else', () => {
+    const prefs = {
+      categoryOverrides: { Old: SceneryPriority.Library, Other: SceneryPriority.Mesh },
+      customGroups: [
+        { id: 'a', name: 'Mine', members: ['Old', 'Other'] },
+        { id: 'b', name: 'Theirs', members: ['Other'] },
+      ],
+      installLocationId: 'drive-d',
+    };
+    const renamed = renamePackInPrefs(prefs, 'Old', 'New');
+    expect(renamed.categoryOverrides).toEqual({
+      New: SceneryPriority.Library,
+      Other: SceneryPriority.Mesh,
+    });
+    expect(renamed.customGroups[0]?.members).toEqual(['New', 'Other']);
+    expect(renamed.customGroups[1]).toBe(prefs.customGroups[1]);
+    expect(renamed.installLocationId).toBe('drive-d');
   });
 });

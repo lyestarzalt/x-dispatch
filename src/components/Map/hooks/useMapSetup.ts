@@ -10,6 +10,7 @@ import type { DistanceUnit } from '@/lib/utils/units';
 import { Airport } from '@/lib/xplaneServices/dataService';
 import { useAppStore } from '@/stores/appStore';
 import { useMapStore } from '@/stores/mapStore';
+import { useSceneryCoverageStore } from '@/stores/sceneryCoverageStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { EnrichedFlightPlan } from '@/types/fms';
 import { ilsLayer } from '../layers/navigation';
@@ -409,6 +410,8 @@ export function setupAirportPopup(
     if (feature.geometry.type !== 'Point') return;
     // A network pilot or ATC badge over the airport takes the click.
     if (overlayClaimsClick(map, e.point)) return;
+    // So does the scenery coverage while its tiles are being picked.
+    if (useSceneryCoverageStore.getState().picking) return;
     const icao = feature.properties.icao as string;
     const coords = feature.geometry.coordinates.slice() as [number, number];
     await onAirportClick(icao, coords);

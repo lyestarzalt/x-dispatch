@@ -1,6 +1,7 @@
 import * as path from 'path';
 import type {
   AircraftInfo,
+  AircraftLivery,
   BrowserError,
   LiveryInfo,
   LuaScriptInfo,
@@ -8,7 +9,8 @@ import type {
   Result,
 } from '../core/types';
 import { deleteAircraft, deleteLivery, deleteLuaScript, deletePlugin } from './actions/delete';
-import { applyLockState, isLocked, toggleLock } from './actions/lock';
+import { applyLockState, isLocked, renameLocked, toggleLock } from './actions/lock';
+import { renameAircraft } from './actions/rename';
 import { toggleAircraft, toggleLuaScript, togglePlugin } from './actions/toggle';
 import { syncUpdaterCfg } from './actions/updaterCfg';
 import { scanAircraft } from './scanners/aircraftScanner';
@@ -65,6 +67,13 @@ export class BrowserManager {
     return toggleLock(this.appDataPath, 'aircraft', folderName);
   }
 
+  /** Rename an aircraft's folder; its lock follows. Returns the new path under `Aircraft`. */
+  renameAircraft(folderName: string, newName: string): Result<string, BrowserError> {
+    const result = renameAircraft(this.xplanePath, folderName, newName);
+    if (result.ok) renameLocked(this.appDataPath, 'aircraft', folderName, result.value);
+    return result;
+  }
+
   // ===== PLUGINS =====
 
   async scanPlugins(): Promise<PluginInfo[]> {
@@ -108,6 +117,24 @@ export class BrowserManager {
 
   scanLiveries(aircraftFolder: string): Result<LiveryInfo[], BrowserError> {
     return scanLiveries(this.xplanePath, aircraftFolder);
+  }
+
+  /** Every livery of every aircraft, for a search across the whole hangar. */
+  async scanAllLiveries(): Promise<AircraftLivery[]> {
+    const liveries: AircraftLivery[] = [];
+    for (const aircraft of await scanAircraft(this.xplanePath)) {
+      if (!aircraft.hasLiveries) continue;
+      const result = scanLiveries(this.xplanePath, aircraft.folderName);
+      if (!result.ok) continue;
+      for (const livery of result.value) {
+        liveries.push({
+          ...livery,
+          aircraftFolder: aircraft.folderName,
+          aircraftName: aircraft.displayName,
+        });
+      }
+    }
+    return liveries;
   }
 
   deleteLivery(aircraftFolder: string, liveryFolder: string): Result<void, BrowserError> {

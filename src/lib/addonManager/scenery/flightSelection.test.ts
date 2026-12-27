@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sceneryOffAfter, selectForFlight, tilesAlongRoute } from './flightSelection';
+import { sceneryFor, sceneryOffAfter, selectForFlight, tilesAlongRoute } from './flightSelection';
 import { testPack } from './packFixture';
 
 // LSZH (47.46N 8.55E) to LFPG (49.01N 2.55E)
@@ -33,5 +33,18 @@ describe('selectForFlight', () => {
     const selection = selectForFlight(entries, tilesAlongRoute(route), ['LSZH', 'LFPG', 'eddf']);
     expect(selection).toEqual({ enable: ['LSZH'], disable: ['KJFK'], needed: 3 });
     expect(sceneryOffAfter(entries, selection)).toEqual(['KJFK', 'KLAX off']);
+  });
+});
+
+describe('sceneryFor', () => {
+  it('leaves on only the packs of the picked tiles and touches no other add-on', () => {
+    const entries = [
+      testPack('Alps', { tiles: ['+47+008'], enabled: false }),
+      testPack('Florida', { tiles: ['+25-081'] }),
+      testPack('Library'),
+    ];
+    const { selection, setup } = sceneryFor(entries, new Set(['+47+008']));
+    expect(selection).toEqual({ enable: ['Alps'], disable: ['Florida'], needed: 1 });
+    expect(setup).toEqual({ scenery: ['Florida'], plugins: null, scripts: null, aircraft: null });
   });
 });

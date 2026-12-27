@@ -1,6 +1,16 @@
 // src/components/dialogs/AddonManager/components/PluginEntry.tsx
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Code, FolderOpen, Lock, Plug, Power, Trash2, Unlock } from 'lucide-react';
+import {
+  AlertTriangle,
+  Code,
+  FolderOpen,
+  Lock,
+  Plug,
+  Power,
+  StickyNote,
+  Trash2,
+  Unlock,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,6 +23,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PluginInfo, PluginPlatform } from '@/lib/addonManager/core/types';
+import type { AddonNote } from '@/lib/addonManager/notes/note';
 import { cn } from '@/lib/utils/helpers';
 
 const PLATFORM_LABELS: Record<PluginInfo['platform'], string> = {
@@ -42,6 +53,8 @@ interface PluginEntryProps {
   onLock: (folderName: string) => void;
   onOpenFolder: (folderName: string) => void;
   onOpenScripts?: () => void;
+  note?: AddonNote;
+  onNote: (folderName: string) => void;
   disabled: boolean;
 }
 
@@ -52,11 +65,12 @@ export function PluginEntry({
   onLock,
   onOpenFolder,
   onOpenScripts,
+  note,
+  onNote,
   disabled,
 }: PluginEntryProps) {
   const { t } = useTranslation();
   const thisSystem = SYSTEM_NAMES[SYSTEM_OF[window.appAPI.platform] ?? 'win'];
-  const isFlyWithLua = plugin.folderName.toLowerCase() === 'flywithlua';
 
   return (
     <ContextMenu>
@@ -81,6 +95,24 @@ export function PluginEntry({
 
           {/* Plugin name */}
           <span className="min-w-0 flex-1 truncate font-mono text-sm">{plugin.displayName}</span>
+
+          {note && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="text-muted-foreground hover:text-foreground shrink-0"
+                  onClick={() => onNote(plugin.folderName)}
+                  aria-label={t('addonManager.notes.title')}
+                >
+                  <StickyNote className="h-3.5 w-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs whitespace-pre-wrap">
+                {note.note || note.link}
+              </TooltipContent>
+            </Tooltip>
+          )}
 
           {/* No file for this computer: X-Plane will not load it */}
           {plugin.missingForSystem && (
@@ -121,8 +153,8 @@ export function PluginEntry({
             </Badge>
           )}
 
-          {/* Scripts button (FlyWithLua only) */}
-          {isFlyWithLua && plugin.hasScripts && onOpenScripts && (
+          {/* Scripts button (FlyWithLua and XPPython3) */}
+          {plugin.hasScripts && onOpenScripts && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -213,12 +245,16 @@ export function PluginEntry({
             ? t('addonManager.pluginEntry.unlock')
             : t('addonManager.pluginEntry.lock')}
         </ContextMenuItem>
-        {isFlyWithLua && plugin.hasScripts && onOpenScripts && (
+        {plugin.hasScripts && onOpenScripts && (
           <ContextMenuItem onSelect={onOpenScripts}>
             <Code className="mr-2 h-3.5 w-3.5" />
             {t('addonManager.pluginEntry.manageScripts')}
           </ContextMenuItem>
         )}
+        <ContextMenuItem onSelect={() => onNote(plugin.folderName)}>
+          <StickyNote className="mr-2 h-3.5 w-3.5" />
+          {t('addonManager.notes.title')}
+        </ContextMenuItem>
         <ContextMenuItem onSelect={() => onOpenFolder(plugin.folderName)}>
           <FolderOpen className="mr-2 h-3.5 w-3.5" />
           {t('addonManager.pluginEntry.openFolder')}

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import i18n from 'i18next';
 import type {
   AircraftInfo,
+  AircraftLivery,
   BrokenLink,
   LiveryInfo,
   LuaScriptInfo,
@@ -19,6 +20,7 @@ import {
 } from '@/lib/addonManager/core/types';
 import type { InstallLocationsState, LocationError } from '@/lib/addonManager/installer/locations';
 import { type InstallerError, getInstallerErrorMessage } from '@/lib/addonManager/installer/types';
+import type { AddonNote, AddonNotes, NoteModule } from '@/lib/addonManager/notes/note';
 import type {
   AddonSetup,
   ProfileCreateInput,
@@ -44,7 +46,9 @@ export const addonKeys = {
   aircraftIcon: (iconPath: string) => ['addon', 'aircraftIcon', iconPath] as const,
   plugins: ['addon', 'plugins'] as const,
   liveries: (aircraftFolder: string) => ['addon', 'liveries', aircraftFolder] as const,
+  allLiveries: ['addon', 'allLiveries'] as const,
   luaScripts: ['addon', 'luaScripts'] as const,
+  notes: ['addon', 'notes'] as const,
 };
 
 /**
@@ -316,6 +320,99 @@ export function useSceneryDeletePlan(folderName: string | null) {
     staleTime: 0,
     gcTime: 0,
     retry: false,
+  });
+}
+
+/** Rename a pack's folder; its line keeps its place and state. */
+export function useSceneryRename() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ folderName, newName }: { folderName: string; newName: string }) => {
+      const result = await window.addonManagerAPI.scenery.rename(folderName, newName);
+      if (!result.ok) throw sceneryError(result.error);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: addonKeys.scenery });
+      void queryClient.invalidateQueries({ queryKey: addonKeys.profiles });
+      void queryClient.invalidateQueries({ queryKey: addonKeys.notes });
+    },
+  });
+}
+
+/**
+ * Move a pack's files to a saved install location (`locationId`), or back into Custom
+ * Scenery (null). A large pack takes as long as copying it does.
+ */
+export function useSceneryRelocate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      folderName,
+      locationId,
+    }: {
+      folderName: string;
+      locationId: string | null;
+    }) => {
+      const result = await window.addonManagerAPI.scenery.relocate(folderName, locationId);
+      if (!result.ok) throw sceneryError(result.error);
+      return result.value;
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: addonKeys.scenery });
+      void queryClient.invalidateQueries({ queryKey: addonKeys.installLocations });
+    },
+  });
+}
+
+// ===== NOTES =====
+
+const NO_NOTES: AddonNotes = {};
+
+/** The pilot's notes, links and versions for add-ons, by `noteKey`. */
+export function useAddonNotes(enabled = true) {
+  return useQuery({
+    queryKey: addonKeys.notes,
+    queryFn: async () => (await window.addonManagerAPI.notes.list()).value,
+    placeholderData: NO_NOTES,
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+export function useAddonNoteSave() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      module,
+      folderName,
+      note,
+    }: {
+      module: NoteModule;
+      folderName: string;
+      note: AddonNote;
+    }) => {
+      const result = await window.addonManagerAPI.notes.set(module, folderName, note);
+      if (!result.ok) throw browserError(result.error);
+      return result.value;
+    },
+    onSuccess: (notes) => queryClient.setQueryData(addonKeys.notes, notes),
+  });
+}
+
+/** Save a list as a CSV file where the pilot says. Resolves to its path, or null when cancelled. */
+export function useAddonListExport() {
+  return useMutation({
+    mutationFn: async ({
+      kind,
+      rows,
+    }: {
+      kind: NoteModule;
+      rows: (string | number | boolean)[][];
+    }) => {
+      const result = await window.addonManagerAPI.exportCsv(kind, rows);
+      if (!result.ok) throw browserError(result.error);
+      return result.value;
+    },
   });
 }
 
@@ -658,6 +755,35 @@ export function useLiveryList(aircraftFolder: string, enabled = true) {
   });
 }
 
+/** Every livery of every aircraft, read when the livery search opens. */
+export function useAllLiveries(enabled = true) {
+  return useQuery({
+    queryKey: addonKeys.allLiveries,
+    queryFn: async (): Promise<AircraftLivery[]> =>
+      (await window.addonManagerAPI.browser.scanAllLiveries()).value,
+    enabled,
+    staleTime: 0,
+  });
+}
+
+/** Rename an aircraft's folder. Resolves to its new path under `Aircraft`. */
+export function useAircraftRename() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ folderName, newName }: { folderName: string; newName: string }) => {
+      const result = await window.addonManagerAPI.browser.renameAircraft(folderName, newName);
+      if (!result.ok) throw browserError(result.error);
+      return result.value;
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: addonKeys.aircraft });
+      void queryClient.invalidateQueries({ queryKey: addonKeys.profiles });
+      void queryClient.invalidateQueries({ queryKey: addonKeys.notes });
+      void queryClient.invalidateQueries({ queryKey: launchKeys.aircraftList });
+    },
+  });
+}
+
 export function useLiveryDelete() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -677,6 +803,7 @@ export function useLiveryDelete() {
     },
     onSuccess: (_, { aircraftFolder }) => {
       queryClient.invalidateQueries({ queryKey: addonKeys.liveries(aircraftFolder) });
+      queryClient.invalidateQueries({ queryKey: addonKeys.allLiveries });
       queryClient.invalidateQueries({ queryKey: addonKeys.aircraft });
       queryClient.invalidateQueries({ queryKey: launchKeys.aircraftList });
     },

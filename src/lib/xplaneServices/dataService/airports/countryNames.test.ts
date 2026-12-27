@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTRY_NAMES, normalizeCountry } from './countryNames';
+import { COUNTRY_NAMES, countryCode, normalizeCountry } from './countryNames';
 
 describe('normalizeCountry', () => {
   it('maps the Gateway "CODE Name" form to one display name per code', () => {
@@ -42,5 +42,19 @@ describe('normalizeCountry', () => {
       expect(COUNTRY_NAMES[code], code).toBeTruthy();
     }
     expect(Object.keys(COUNTRY_NAMES).length).toBeGreaterThanOrEqual(240);
+  });
+});
+
+describe('countryCode', () => {
+  it('reads the code in front, a plain name or a known spelling', () => {
+    expect(countryCode('FRA France')).toBe('FRA');
+    expect(countryCode('USA')).toBe('USA');
+    expect(countryCode('portugal')).toBe('PRT');
+    expect(countryCode('Great Britain')).toBe('GBR');
+  });
+
+  it('is undefined for text that names no country', () => {
+    expect(countryCode('Sanaa Intl')).toBeUndefined();
+    expect(countryCode('XXX Nowhere')).toBeUndefined();
   });
 });

@@ -2495,7 +2495,10 @@
         "FILE_IN_USE": "{{fileName}} ist in einem anderen Programm geöffnet. Schließen und erneut versuchen.",
         "PERMISSION_DENIED": "Zugriff verweigert. Der X-Plane-Ordner liegt an einem geschützten Ort. X-Dispatch als Administrator ausführen.",
         "PATH_TRAVERSAL": "Unsicherer Pfad abgelehnt: {{path}}",
-        "INVALID_INPUT": "Ungültige Eingabe: {{field}}"
+        "INVALID_INPUT": "Ungültige Eingabe: {{field}}",
+        "INVALID_NAME": "„{{name}}“ kann kein Ordnername sein.",
+        "NAME_TAKEN": "Ein Ordner namens „{{name}}“ existiert bereits.",
+        "RENAME_FAILED": "Der Ordner konnte nicht umbenannt werden: {{reason}}"
       },
       "searchPlaceholder": "Suchen…",
       "stats": {
@@ -2522,7 +2525,32 @@
       "unlock": "Entsperren",
       "tabStats": "{{total}} Add-ons, {{enabled}} ein, {{disabled}} aus",
       "versionUpdate": "v{{current}} → {{latest}}",
-      "version": "v{{version}}"
+      "version": "v{{version}}",
+      "filter": {
+        "label": "Anzeigen",
+        "all": "Alle",
+        "enabled": "Aktiviert",
+        "disabled": "Deaktiviert",
+        "update": "Update verfügbar",
+        "updater": "Mit Updater"
+      },
+      "groupByFunction": "Plugins nach Funktion gruppieren",
+      "function": {
+        "scripting": "Skripte",
+        "developer": "Entwicklerwerkzeuge",
+        "online": "Online-Fliegen",
+        "traffic": "Verkehr",
+        "atc": "ATC",
+        "weather": "Wetter",
+        "camera": "Kamera und Ansichten",
+        "ground": "Bodendienste",
+        "sceneryAnimation": "Szenerie-Animation",
+        "hardware": "Hardware",
+        "cockpit": "Cockpit und Avionik",
+        "connection": "Verbindung zu anderen Apps",
+        "updater": "Updater",
+        "other": "Sonstige"
+      }
     },
     "scenery": {
       "errors": {
@@ -2534,7 +2562,14 @@
         "WRITE_FAILED": "scenery_packs.ini konnte nicht geschrieben werden: {{reason}}",
         "DELETE_FAILED": "Löschen fehlgeschlagen: {{reason}}",
         "FILE_IN_USE": "{{fileName}} ist in einem anderen Programm geöffnet. Schließen und erneut versuchen.",
-        "BACKUP_FAILED": "Sicherung fehlgeschlagen: {{reason}}"
+        "BACKUP_FAILED": "Sicherung fehlgeschlagen: {{reason}}",
+        "INVALID_NAME": "„{{name}}“ kann kein Ordnername sein.",
+        "NAME_TAKEN": "Ein Ordner namens „{{name}}“ existiert bereits.",
+        "NOT_MOVABLE": "{{folderName}} ist kein einfacher Ordner in Custom Scenery, daher lässt X-Dispatch es, wo es ist.",
+        "LOCATION_UNAVAILABLE": "{{path}} ist nicht verbunden.",
+        "LINK_UNSUPPORTED": "Custom Scenery kann nicht auf {{path}} verknüpfen.",
+        "NO_ROOM": "Nicht genug Platz auf {{path}}.",
+        "MOVE_FAILED": "Das Paket konnte nicht verschoben werden: {{reason}}"
       },
       "loading": "Szenerie-Ordner werden durchsucht…",
       "loadingHint": "Dies kann bei großen Installationen einen Moment dauern",
@@ -2663,12 +2698,65 @@
         "librariesHint": "Andere Pakete können Objekte aus diesem verwenden.",
         "contents": "Dateien und Ordner",
         "measuring": "Ordner wird vermessen…",
-        "showOnMap": "Auf der Karte zeigen"
+        "showOnMap": "Auf der Karte zeigen",
+        "storedAt": "Dateien liegen in",
+        "featurePluginNamed": "Plugin: {{name}}"
       },
       "linkRemoved": "Verknüpfung zu {{name}} entfernt. Die Dateien wurden behalten.",
       "deleteLinkDescription": "Verknüpfung zu \"{{name}}\" aus Custom Scenery entfernen? Die Dateien des Pakets werden nicht gelöscht.",
       "deleteLinkedDescription": "\"{{name}}\" dauerhaft löschen? Die Verknüpfung in Custom Scenery und der Ordner des Pakets unten werden beide entfernt. Dies kann nicht rückgängig gemacht werden.",
-      "deleteLinkConfirm": "Verknüpfung entfernen"
+      "deleteLinkConfirm": "Verknüpfung entfernen",
+      "move": {
+        "open": "Auf ein anderes Laufwerk verschieben",
+        "back": "Zurück nach Custom Scenery verschieben",
+        "description": "Die Dateien von {{name}} kommen in den gewählten Ordner. In Custom Scenery bleibt eine Verknüpfung, X-Plane lädt das Paket wie bisher.",
+        "backDescription": "Die Dateien von {{name}} kommen zurück nach Custom Scenery, die Verknüpfung wird entfernt.",
+        "location": "Verschieben nach",
+        "noLocations": "Noch ist kein Ordner auf einem anderen Laufwerk eingerichtet.",
+        "size": "Paketgröße: {{size}}",
+        "slow": "Ein großes Paket zu kopieren dauert Minuten. Lass X-Dispatch offen und X-Plane geschlossen, bis es fertig ist.",
+        "confirm": "Verschieben",
+        "done": "Verschoben nach {{path}}",
+        "leftover": "Verschoben, aber die alte Kopie ließ sich nicht entfernen: {{path}}"
+      },
+      "proposals": {
+        "open": "Vorschläge zur Reihenfolge ({{count}})",
+        "title": "Vorschläge zur Reihenfolge",
+        "description": "Pakete, die X-Plane in falscher Reihenfolge laden würde. Übernimm die Verschiebungen einzeln oder sortiere die ganze Liste.",
+        "none": "Jedes Paket ist am richtigen Platz.",
+        "reason": {
+          "TIER": "Liegt zwischen Paketen anderer Art.",
+          "AUTOORTHO_OVERLAYS": "AutoOrtho-Overlays gehören über die Luftbilder: über {{above}}.",
+          "AUTOORTHO_BASE": "AutoOrtho-Luftbilder gehören über {{above}}.",
+          "XWORLD_LAYERS": "X-World-Ebenen stehen in der Reihenfolge ihrer Nummern: über {{above}}."
+        },
+        "position": "Zeile {{from}} nach Zeile {{to}}",
+        "accept": "Verschieben",
+        "sortAll": "Alles sortieren",
+        "staged": "Speichere die Reihenfolge, um diese Verschiebungen zu behalten."
+      },
+      "libraryList": {
+        "title": "Bibliotheksnamen",
+        "description": "Die Namen, die andere Szenerien verlangen, mit den Paketen, die sie liefern.",
+        "search": "Name oder Paket suchen",
+        "none": "Kein installiertes Paket liefert eine Bibliothek.",
+        "allOff": "Alle Pakete aus"
+      },
+      "continent": {
+        "africa": "Afrika",
+        "antarctica": "Antarktis",
+        "asia": "Asien",
+        "europe": "Europa",
+        "northAmerica": "Nordamerika",
+        "oceania": "Ozeanien",
+        "southAmerica": "Südamerika",
+        "other": "Sonstige",
+        "all": "Ganz {{continent}}"
+      },
+      "exclusionOnly": "Nur Ausschlüsse",
+      "exclusionOnlyHint": "Dieses Paket blendet nur Szenerie aus, die in der Liste darunter steht. Es zeichnet selbst nichts.",
+      "more": "Mehr",
+      "saveFirst": "Speichere oder verwirf zuerst die Reihenfolge."
     },
     "liveryDialog": {
       "title": "Bemalungen",
@@ -2683,7 +2771,9 @@
       "loading": "Skripte werden geladen…",
       "loadFailed": "Laden der Skripte fehlgeschlagen",
       "notFound": "Keine Skripte gefunden",
-      "confirmDelete": "Skript \"{{name}}\" löschen? Dies kann nicht rückgängig gemacht werden."
+      "confirmDelete": "Skript \"{{name}}\" löschen? Dies kann nicht rückgängig gemacht werden.",
+      "titlePython": "Python-Plugins",
+      "subtitlePython": "XPPython3-Ordner PythonPlugins"
     },
     "aircraftCard": {
       "liveries": "{{count}} Bemalungen",
@@ -2705,7 +2795,7 @@
     },
     "pluginEntry": {
       "scripts": "{{count}} Skripte",
-      "manageScripts": "Lua-Skripte verwalten",
+      "manageScripts": "Skripte verwalten",
       "lock": "Sperren (Änderungen verhindern)",
       "unlock": "Entsperren",
       "openFolder": "Ordner öffnen",
@@ -2745,7 +2835,15 @@
       },
       "overlap": "Zwei aktivierte Mesh-Pakete decken diese Kachel ab. X-Plane zeichnet nur das erste.",
       "allOff": "Alle Pakete auf dieser Kachel sind deaktiviert",
-      "more": "und {{count}} weitere"
+      "more": "und {{count}} weitere",
+      "pick": {
+        "start": "Kacheln wählen",
+        "count": "{{count}} Kachel(n) gewählt",
+        "clear": "Leeren",
+        "hint": "Klicke eine Kachel an, um sie zu wählen, erneut, um sie abzuwählen.",
+        "keep": "Nur diese Szenerie behalten",
+        "keepDescription": "Szenerie auf den {{count}} gewählten Kachel(n) bleibt aktiviert, Szenerie anderswo wird deaktiviert. Bibliotheken bleiben unberührt."
+      }
     },
     "flightScenery": {
       "open": "Für diesen Flug",
@@ -2837,6 +2935,52 @@
       "manage": "Profile verwalten",
       "putBackPrevious": "Vorheriges Setup wiederherstellen",
       "putBack": "Wiederherstellen"
+    },
+    "notes": {
+      "title": "Notiz und Link",
+      "note": "Notiz",
+      "notePlaceholder": "Woher es stammt, was nach einem Update zu wiederholen ist",
+      "link": "Link",
+      "linkInvalid": "Ein Link beginnt mit http:// oder https://",
+      "openLink": "Link öffnen",
+      "version": "Installierte Version"
+    },
+    "rename": {
+      "title": "Ordner umbenennen",
+      "description": {
+        "scenery": "Das Paket behält seinen Platz in der Liste, seine Notiz und seinen Platz in Profilen.",
+        "aircraft": "Das Flugzeug behält seine Notiz und seinen Platz in Profilen. Seine Dateien bleiben unberührt."
+      },
+      "name": "Neuer Name",
+      "invalid": "Ein Ordnername darf < > : \" / \\ | ? * nicht enthalten und nicht mit einem Punkt enden.",
+      "confirm": "Umbenennen",
+      "done": "Umbenannt in {{name}}"
+    },
+    "export": {
+      "open": "Liste exportieren (CSV)",
+      "done": "Liste gespeichert unter {{path}}",
+      "position": "Position",
+      "name": "Name",
+      "folder": "Ordner",
+      "enabled": "Aktiviert",
+      "kind": "Art",
+      "airports": "Flughäfen",
+      "version": "Version",
+      "link": "Link",
+      "note": "Notiz"
+    },
+    "rescanNames": {
+      "added": "Neu: {{names}}",
+      "addedMore": "Neu: {{names}} und {{count}} weitere",
+      "removed": "Entfernt: {{names}}",
+      "removedMore": "Entfernt: {{names}} und {{count}} weitere"
+    },
+    "liverySearch": {
+      "open": "Lackierung suchen",
+      "title": "Lackierungen aller Flugzeuge",
+      "description": "{{count}} Lackierungen installiert.",
+      "search": "Lackierung oder Flugzeug suchen",
+      "more": "{{count}} weitere. Grenze die Suche ein, um sie zu sehen."
     }
   },
   "simbrief": {

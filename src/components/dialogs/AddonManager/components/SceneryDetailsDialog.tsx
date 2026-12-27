@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, File, Folder, FolderOpen, Map as MapIcon } from 'lucide-react';
+import { ChevronRight, ExternalLink, File, Folder, FolderOpen, Map as MapIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -14,10 +14,11 @@ import {
 import { IcaoCode } from '@/components/ui/icao-code';
 import { Spinner } from '@/components/ui/spinner';
 import type { SceneryEntry, SceneryPriority, SceneryTreeNode } from '@/lib/addonManager/core/types';
+import { noteKey } from '@/lib/addonManager/notes/note';
 import { packTiles } from '@/lib/addonManager/scenery/tiles';
 import { formatFileSize } from '@/lib/utils/format/fileSize';
 import { cn } from '@/lib/utils/helpers';
-import { useSceneryDetails } from '@/queries/useAddonManager';
+import { useAddonNotes, useSceneryDetails } from '@/queries/useAddonManager';
 import { MissingLibraryLinks } from './MissingLibraryLinks';
 import { PriorityBadge } from './PriorityBadge';
 import { SceneryConflictList } from './SceneryConflictList';
@@ -32,6 +33,7 @@ interface SceneryDetailsDialogProps {
   onClose: () => void;
   onOpenFolder: (fullPath: string) => void;
   onShowOnMap: (folderName: string) => void;
+  onEditNote: (folderName: string) => void;
 }
 
 function TreeNode({ node, depth }: { node: SceneryTreeNode; depth: number }) {
@@ -125,10 +127,13 @@ export function SceneryDetailsDialog({
   onClose,
   onOpenFolder,
   onShowOnMap,
+  onEditNote,
 }: SceneryDetailsDialogProps) {
   const { t } = useTranslation();
   const { data: details, isLoading } = useSceneryDetails(entry?.folderName ?? null);
+  const { data: notes } = useAddonNotes();
   if (!entry) return null;
+  const note = notes?.[noteKey('scenery', entry.folderName)];
 
   const classification = entry.classification;
   const airports = classification.airportIcaos ?? [];
@@ -137,7 +142,12 @@ export function SceneryDetailsDialog({
   const missing = entry.missingLibraries ?? [];
   const features = [
     classification.hasSamXml ? t('addonManager.scenery.details.featureSam') : null,
-    classification.hasPlugins ? t('addonManager.scenery.details.featurePlugin') : null,
+    ...(classification.pluginNames?.length
+      ? classification.pluginNames.map((name) =>
+          t('addonManager.scenery.details.featurePluginNamed', { name })
+        )
+      : [classification.hasPlugins ? t('addonManager.scenery.details.featurePlugin') : null]),
+    classification.exclusionOnly ? t('addonManager.scenery.exclusionOnly') : null,
   ].filter((item): item is string => item !== null);
   const size = details
     ? details.truncated
@@ -187,6 +197,40 @@ export function SceneryDetailsDialog({
                 </p>
               )}
               {missing.length > 0 && <MissingLibraryLinks libraries={missing} />}
+            </section>
+          )}
+
+          <section className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="xp-section-heading">{t('addonManager.notes.title')}</p>
+              <Button variant="ghost" size="xs" onClick={() => onEditNote(entry.folderName)}>
+                {note ? t('common.edit') : t('common.add')}
+              </Button>
+            </div>
+            {note?.version && (
+              <p className="text-sm">
+                <span className="text-muted-foreground">{t('addonManager.notes.version')}</span>{' '}
+                <span className="font-mono">{note.version}</span>
+              </p>
+            )}
+            {note?.note && <p className="text-sm whitespace-pre-wrap">{note.note}</p>}
+            {note?.link && (
+              <Button
+                variant="link"
+                size="sm"
+                className="h-auto max-w-full gap-1.5 p-0"
+                onClick={() => window.appAPI.openExternal(note.link)}
+              >
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate font-mono text-xs">{note.link}</span>
+              </Button>
+            )}
+          </section>
+
+          {entry.storedAt && (
+            <section className="space-y-1">
+              <p className="xp-section-heading">{t('addonManager.scenery.details.storedAt')}</p>
+              <p className="font-mono text-xs break-all">{entry.storedAt.target}</p>
             </section>
           )}
 

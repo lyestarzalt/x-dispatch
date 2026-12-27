@@ -1,7 +1,11 @@
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
+import { FlightSceneryDialog } from '@/components/dialogs/AddonManager/components/FlightSceneryDialog';
 import { Button } from '@/components/ui/button';
+import { sceneryFor } from '@/lib/addonManager/scenery/flightSelection';
 import type { AddonManagerTab } from '@/lib/nativeShell/appUrl';
+import { useSceneryList } from '@/queries/useAddonManager';
 import { useAppStore } from '@/stores/appStore';
 import { useSceneryCoverageStore } from '@/stores/sceneryCoverageStore';
 
@@ -21,7 +25,18 @@ export default function SceneryCoverageCard() {
   const visible = useSceneryCoverageStore((s) => s.visible);
   const pack = useSceneryCoverageStore((s) => s.pack);
   const hide = useSceneryCoverageStore((s) => s.hide);
+  const picking = useSceneryCoverageStore((s) => s.picking);
+  const picked = useSceneryCoverageStore((s) => s.picked);
+  const setPicking = useSceneryCoverageStore((s) => s.setPicking);
+  const clearPicked = useSceneryCoverageStore((s) => s.clearPicked);
   const openAddonManager = useAppStore((s) => s.openAddonManager);
+  const { data: entries } = useSceneryList(visible);
+  const [confirming, setConfirming] = useState(false);
+  // The setup that leaves on only the scenery of the picked tiles
+  const keep = useMemo(
+    () => (entries && picked.length > 0 ? sceneryFor(entries, new Set(picked)) : null),
+    [entries, picked]
+  );
   if (!visible) return null;
 
   return (
@@ -62,6 +77,34 @@ export default function SceneryCoverageCard() {
             </li>
           ))}
         </ul>
+        <div className="flex items-center gap-2">
+          <Button
+            variant={picking ? 'secondary' : 'outline'}
+            size="xs"
+            className="min-w-0 flex-1"
+            aria-pressed={picking}
+            onClick={() => setPicking(!picking)}
+          >
+            <span className="truncate">
+              {picking
+                ? t('addonManager.coverage.pick.count', { count: picked.length })
+                : t('addonManager.coverage.pick.start')}
+            </span>
+          </Button>
+          {picked.length > 0 && (
+            <Button variant="ghost" size="xs" className="shrink-0" onClick={clearPicked}>
+              {t('addonManager.coverage.pick.clear')}
+            </Button>
+          )}
+        </div>
+        {picking && (
+          <p className="text-muted-foreground text-xs">{t('addonManager.coverage.pick.hint')}</p>
+        )}
+        {keep && (
+          <Button size="xs" className="w-full" onClick={() => setConfirming(true)}>
+            <span className="truncate">{t('addonManager.coverage.pick.keep')}</span>
+          </Button>
+        )}
         <Button
           variant="outline"
           size="xs"
@@ -74,6 +117,14 @@ export default function SceneryCoverageCard() {
           <span className="truncate">{t('addonManager.coverage.back')}</span>
         </Button>
       </div>
+      <FlightSceneryDialog
+        open={confirming}
+        flight={keep}
+        routeLabel=""
+        title={t('addonManager.coverage.pick.keep')}
+        description={t('addonManager.coverage.pick.keepDescription', { count: picked.length })}
+        onClose={() => setConfirming(false)}
+      />
     </div>
   );
 }

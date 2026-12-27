@@ -7,9 +7,12 @@ import {
   AlertTriangle,
   FolderOpen,
   GripVertical,
+  HardDrive,
   Info,
   Layers,
+  Pencil,
   Power,
+  StickyNote,
   Tag,
   Trash2,
 } from 'lucide-react';
@@ -32,6 +35,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { type SceneryEntry, SceneryPriority } from '@/lib/addonManager/core/types';
+import type { AddonNote } from '@/lib/addonManager/notes/note';
 import { cn } from '@/lib/utils/helpers';
 import { MissingLibraryLinks } from './MissingLibraryLinks';
 import { PriorityBadge } from './PriorityBadge';
@@ -55,6 +59,11 @@ interface SortableSceneryEntryProps {
   /** Any row is selected, so every row shows its checkbox. */
   selecting: boolean;
   onSelect: (folderName: string, selected: boolean) => void;
+  /** What the pilot wrote down about the pack, when anything. */
+  note?: AddonNote;
+  onNote: (folderName: string) => void;
+  onRename: (folderName: string) => void;
+  onMove: (folderName: string) => void;
 }
 
 /** Tiers a user may file a pack under, with their badge text; Global Airports has its own row. */
@@ -85,6 +94,10 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
   selected,
   selecting,
   onSelect,
+  note,
+  onNote,
+  onRename,
+  onMove,
 }: SortableSceneryEntryProps) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -181,6 +194,57 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
               {entry.folderName}
             </span>
           </div>
+
+          {/* The version the pilot noted, and their note */}
+          {note?.version && (
+            <Badge variant="secondary" className="max-w-24 shrink-0 text-xs">
+              <span className="truncate font-mono">{note.version}</span>
+            </Badge>
+          )}
+          {note && (note.note || note.link) && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="text-muted-foreground hover:text-foreground shrink-0"
+                  onClick={() => onNote(entry.folderName)}
+                  aria-label={t('addonManager.notes.title')}
+                >
+                  <StickyNote className="h-3.5 w-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="left" className="max-w-xs whitespace-pre-wrap">
+                {note.note || note.link}
+              </TooltipContent>
+            </Tooltip>
+          )}
+
+          {/* The files are on another drive, behind a link */}
+          {entry.storedAt && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <HardDrive className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+              </TooltipTrigger>
+              <TooltipContent side="left" className="max-w-sm">
+                <span className="block">{t('addonManager.scenery.details.storedAt')}</span>
+                <span className="block font-mono text-xs break-all">{entry.storedAt.target}</span>
+              </TooltipContent>
+            </Tooltip>
+          )}
+
+          {/* The pack only removes default scenery */}
+          {entry.classification.exclusionOnly && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="outline" className="max-w-40 shrink-0 text-xs">
+                  <span className="truncate">{t('addonManager.scenery.exclusionOnly')}</span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent side="left" className="max-w-xs">
+                {t('addonManager.scenery.exclusionOnlyHint')}
+              </TooltipContent>
+            </Tooltip>
+          )}
 
           {/* Why the scan could not tell what the pack is */}
           {entry.unknownReason && (
@@ -310,6 +374,26 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
           <FolderOpen className="mr-2 h-3.5 w-3.5" />
           {t('addonManager.sceneryEntry.openFolder')}
         </ContextMenuItem>
+        <ContextMenuItem onSelect={() => onNote(entry.folderName)}>
+          <StickyNote className="mr-2 h-3.5 w-3.5" />
+          {t('addonManager.notes.title')}
+        </ContextMenuItem>
+        {entry.plainFolder && (
+          <ContextMenuItem onSelect={() => onRename(entry.folderName)} disabled={disabled}>
+            <Pencil className="mr-2 h-3.5 w-3.5" />
+            {t('addonManager.rename.title')}
+          </ContextMenuItem>
+        )}
+        {(entry.plainFolder || entry.storedAt?.location) && (
+          <ContextMenuItem onSelect={() => onMove(entry.folderName)} disabled={disabled}>
+            <HardDrive className="mr-2 h-3.5 w-3.5" />
+            {t(
+              entry.storedAt?.location
+                ? 'addonManager.scenery.move.back'
+                : 'addonManager.scenery.move.open'
+            )}
+          </ContextMenuItem>
+        )}
         <ContextMenuSub>
           <ContextMenuSubTrigger>
             <Tag className="mr-2 h-3.5 w-3.5" />
