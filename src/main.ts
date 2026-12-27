@@ -3145,6 +3145,13 @@ function registerIpcHandlers() {
       });
 
       try {
+        // X-Plane overwrites its log and may rewrite its settings at start: keep the last ones.
+        const [{ backupXPlaneLog }, { backupPreferences }] = await Promise.all([
+          import('./lib/addonManager/profiles/logBackup'),
+          import('./lib/addonManager/profiles/preferences'),
+        ]);
+        backupXPlaneLog(xplanePath);
+        await backupPreferences(xplanePath, Date.now());
         const { getLauncher } = await getLauncherModule();
         const result = await getLauncher(xplanePath).launch(
           flightPayload,

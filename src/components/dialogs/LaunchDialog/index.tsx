@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as VisuallyHidden from '@radix-ui/react-visually-hidden';
+import { useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
@@ -10,8 +11,10 @@ import {
 } from '@/components/dialogs/fullScreenDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogPanel, DialogTitle } from '@/components/ui/dialog';
+import { useFlightScenery } from '@/hooks/useFlightScenery';
 import { useCoverMap } from '@/hooks/useMapCover';
 import { usePageHide } from '@/hooks/usePageHide';
+import { launchSetupTarget } from '@/lib/addonManager/profiles/launchChoice';
 import { dialogTimeBucket } from '@/lib/analytics/buckets';
 import {
   type LaunchFailureProps,
@@ -44,6 +47,12 @@ import {
   useWeatherPresets,
   useXPlaneStatus,
 } from '@/queries';
+import {
+  addonKeys,
+  applyAddonSetup,
+  useAddonProfiles,
+  useSceneryList,
+} from '@/queries/useAddonManager';
 import { useAppStore } from '@/stores/appStore';
 import { useCompanionAppsStore } from '@/stores/companionAppsStore';
 import { useLaunchStore } from '@/stores/launchStore';
@@ -109,6 +118,11 @@ export default function LaunchPanel({ open, onClose, startPosition }: LaunchPane
 
   // Check if X-Plane is already running
   const { data: isXPlaneRunning = false } = useXPlaneStatus({ enabled: open });
+  // What the add-on choice in the right-hand panel resolves to at launch
+  const queryClient = useQueryClient();
+  const { data: addonProfiles } = useAddonProfiles(open);
+  const { data: sceneryEntries } = useSceneryList(open);
+  const flightScenery = useFlightScenery(sceneryEntries);
 
   // Mutation for starting a flight via REST API
   const startFlightMutation = useStartFlight();
@@ -453,6 +467,34 @@ export default function LaunchPanel({ open, onClose, startPosition }: LaunchPane
       const coldStart = async () => {
         const { customLaunchArgs, launchEnv } = useSettingsStore.getState().launcher;
         const customArgs = customLaunchArgs.length > 0 || launchEnv.length > 0;
+        // The add-ons the pilot chose for this flight go in before X-Plane reads them.
+        const addonTarget = launchSetupTarget(
+          useLaunchStore.getState().addonSetup,
+          addonProfiles?.profiles ?? [],
+          flightScenery?.setup ?? null
+        );
+        if (addonTarget !== null) {
+          try {
+            const outcome = await applyAddonSetup(addonTarget, true);
+            void queryClient.invalidateQueries({ queryKey: addonKeys.all });
+            if (outcome.failed.length > 0) {
+              toast.warning(
+                t('addonManager.profiles.failedSome', {
+                  count: outcome.failed.length,
+                  names: outcome.failed.slice(0, 3).join(', '),
+                })
+              );
+            }
+          } catch (err) {
+            // Caught below, which reports the launch as failed in preparation.
+            throw new Error(
+              t('launcher.addons.applyFailed', {
+                reason: err instanceof Error ? err.message : '',
+              }),
+              { cause: err }
+            );
+          }
+        }
         let result: Awaited<ReturnType<typeof window.launcherAPI.launch>>;
         try {
           result = await window.launcherAPI.launch(flightConfig, customLaunchArgs, launchEnv);

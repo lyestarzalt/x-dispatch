@@ -2314,6 +2314,18 @@
     "conditions": {
       "untilSunset": "{{h}}h {{m}}m until sunset",
       "untilSunrise": "{{h}}h {{m}}m until sunrise"
+    },
+    "addons": {
+      "title": "Add-ons",
+      "none": "Leave as they are",
+      "flight": "Only scenery this flight needs",
+      "running": "X-Plane is running. Add-ons are set when it is started from here.",
+      "flightSummary": "Enables {{on}}, disables {{off}}",
+      "warnAllOff": "Your scenery for {{icao}} is disabled ({{pack}}). X-Plane will show its default airport.",
+      "warnMissingLibraries": "{{pack}} needs libraries that are not installed ({{count}}). Some objects will not appear.",
+      "warnOverridden": "{{icao}} is in several enabled packs. X-Plane uses {{winner}}.",
+      "review": "Review",
+      "applyFailed": "Couldn't set up the add-ons: {{reason}}"
     }
   },
   "addonManager": {
@@ -2356,7 +2368,8 @@
         "subtitle": "ZIP, 7z or RAR archives, or a folder",
         "ariaLabel": "Drop or click to select add-on archive files",
         "addMore": "Add more files",
-        "browse": "or browse files"
+        "browse": "or browse files",
+        "types": "Aircraft, scenery, plugins, liveries, navigation data and Lua scripts"
       },
       "itemsDetected": "items ready",
       "analyzing": "Analyzing files",
@@ -2410,7 +2423,11 @@
         "ENOSPC": "The drive is full.",
         "EBUSY": "A file is in use. Close X-Plane and try again.",
         "ENAMETOOLONG": "A file path is too long for this system.",
-        "UNKNOWN": "Something went wrong during the installation."
+        "UNKNOWN": "Something went wrong during the installation.",
+        "LOCATION_UNAVAILABLE": "The folder chosen for scenery is not reachable. Connect its drive and install again.",
+        "LOCATION_NAME_TAKEN": "A folder with this name is already there: {{path}}. Rename or remove it, then install again.",
+        "LINK_TARGET_MISSING": "Custom Scenery links this pack to a folder that is not reachable. Connect its drive, or remove the link under Broken links.",
+        "LINK_FAILED": "The link in Custom Scenery could not be made, so nothing was installed in {{path}}."
       },
       "warnings": {
         "LARGE_ADDON": "Large add-on: {{gb}} GB",
@@ -2439,6 +2456,33 @@
       "variant": {
         "label": "Variant",
         "asShipped": "As shipped"
+      },
+      "locations": {
+        "label": "Install scenery to",
+        "free": "{{size}} free",
+        "notConnected": "Not connected",
+        "add": "Add a folder on another drive…",
+        "manage": "Manage folders",
+        "hint": "The pack goes to {{path}}. A link in Custom Scenery makes X-Plane load it from there.",
+        "noRoom": "Not enough room there: {{needed}} needed, {{free}} free.",
+        "dialogTitle": "Folders for scenery",
+        "dialogDescription": "Folders on other drives where scenery can be installed. X-Plane loads each pack through a link in Custom Scenery.",
+        "empty": "No folder added yet.",
+        "addButton": "Add a folder",
+        "remove": "Remove from list",
+        "removeNote": "Removing a folder from this list deletes nothing. Packs installed there stay and keep working.",
+        "linkedElsewhere": "Custom Scenery holds a link to this pack. The files go to the folder it points to.",
+        "errors": {
+          "LOCATION_NOT_FOLDER": "That is not a folder.",
+          "LOCATION_INSIDE_XPLANE": "That folder is inside X-Plane. Pick one outside it.",
+          "LOCATION_CONTAINS_XPLANE": "X-Plane is inside that folder. Pick a folder used only for scenery.",
+          "LOCATION_DUPLICATE": "That folder is already in the list.",
+          "LOCATION_NOT_WRITABLE": "X-Dispatch cannot write to that folder.",
+          "LOCATION_LINK_UNSUPPORTED": "Custom Scenery cannot link to that folder. Network drives do not work, and the X-Plane drive must not be exFAT or FAT32.",
+          "LOCATION_NOT_FOUND": "That folder is no longer in the list.",
+          "LOCATION_SAVE_FAILED": "The list could not be saved."
+        },
+        "scopeNote": "Only scenery can go on another drive. Aircraft, plugins and the rest always install inside X-Plane."
       }
     },
     "browser": {
@@ -2577,7 +2621,54 @@
         "set": "Set category",
         "reset": "Back to detected",
         "byYou": "Category set by you; Auto-Sort uses it"
-      }
+      },
+      "searchPlaceholder": "Search by pack name or airport code",
+      "country": "Country",
+      "allCountries": "All countries",
+      "unknownShort": {
+        "NESTED_FOLDER": "Unpacked too deep",
+        "EMPTY_FOLDER": "Empty folder",
+        "NO_SCENERY_FILES": "No scenery files"
+      },
+      "unknown": {
+        "NESTED_FOLDER": "The scenery is one folder down, in {{folder}}. Move that folder up into Custom Scenery.",
+        "EMPTY_FOLDER": "This folder holds no files. Delete it or install the pack again.",
+        "NO_SCENERY_FILES": "No Earth nav data, library.txt or plugin was found, so X-Plane has nothing to load from this folder."
+      },
+      "brokenLinks": {
+        "count": "Broken links: {{count}}",
+        "title": "Broken links",
+        "description": "These entries lead to a folder that is not there. Removing one never deletes scenery.",
+        "kind": {
+          "DEAD_SHORTCUT": "Shortcut to {{target}}, which is gone",
+          "DEAD_LINK": "Link to {{target}}, which is gone",
+          "MISSING_FOLDER": "Listed in scenery_packs.ini, folder not found",
+          "EXTERNAL": "Folder outside Custom Scenery not found: {{target}}"
+        }
+      },
+      "details": {
+        "title": "Details",
+        "on": "Enabled",
+        "off": "Disabled",
+        "size": "Size on disk",
+        "files": "Files",
+        "airports": "Airports",
+        "tiles": "Tiles",
+        "atLeast": "over {{value}}",
+        "problems": "Problems",
+        "features": "Uses",
+        "featureSam": "SAM jetways",
+        "featurePlugin": "Its own plugin",
+        "libraries": "Library paths provided: {{count}}",
+        "librariesHint": "Other packs can use objects from this one.",
+        "contents": "Files and folders",
+        "measuring": "Measuring the folder…",
+        "showOnMap": "Show on map"
+      },
+      "linkRemoved": "Removed the link to {{name}}. Its files were kept.",
+      "deleteLinkDescription": "Remove the link to \"{{name}}\" from Custom Scenery? The pack's files are not deleted.",
+      "deleteLinkedDescription": "Permanently delete \"{{name}}\"? The link in Custom Scenery and the pack's folder below are both removed. This cannot be undone.",
+      "deleteLinkConfirm": "Remove link"
     },
     "liveryDialog": {
       "title": "Liveries",
@@ -2618,7 +2709,9 @@
       "lock": "Lock (prevent changes)",
       "unlock": "Unlock",
       "openFolder": "Open folder",
-      "deletePlugin": "Delete plugin"
+      "deletePlugin": "Delete plugin",
+      "wrongSystem": "Not for this system",
+      "wrongSystemHint": "This plugin has no file for this operating system, so X-Plane will not load it."
     },
     "sceneryEntry": {
       "openFolder": "Open folder",
@@ -2637,6 +2730,113 @@
       "Livery": "Livery",
       "LuaScript": "Lua Script",
       "Navdata": "Navigation Data"
+    },
+    "coverage": {
+      "open": "Coverage map",
+      "title": "Scenery coverage",
+      "allPacks": "All packs",
+      "hide": "Hide coverage",
+      "back": "Back to add-ons",
+      "kind": {
+        "mesh": "Terrain mesh",
+        "overlay": "Overlay",
+        "airport": "Airport",
+        "overlapShort": "Mesh overlap"
+      },
+      "overlap": "Two enabled mesh packs cover this tile. X-Plane draws the first one only.",
+      "allOff": "Every pack on this tile is disabled",
+      "more": "and {{count}} more"
+    },
+    "flightScenery": {
+      "open": "For this flight",
+      "hint": "Enable only the scenery the loaded flight plan needs",
+      "noPlan": "Load a flight plan first",
+      "title": "Scenery for this flight",
+      "description": "{{route}}: packs along the route and at its airports stay enabled, packs elsewhere are disabled. Libraries are not touched.",
+      "route": "{{from}} to {{to}}",
+      "nothing": "The scenery is already set for this flight.",
+      "switchOn": "Enable ({{count}})",
+      "switchOff": "Disable ({{count}})",
+      "note": "The setup you have now is kept. Put it back from the Profile box in the sidebar.",
+      "apply": "Apply",
+      "applied": "Scenery set for this flight. Packs in use: {{count}}"
+    },
+    "profiles": {
+      "heading": "Profiles",
+      "description": "A profile remembers which scenery, plugins, scripts and aircraft are enabled.",
+      "empty": "No profiles yet.",
+      "apply": "Apply",
+      "more": "More actions",
+      "rename": "Rename",
+      "updated": "{{name}} now matches the current setup",
+      "preferences": "Preferences",
+      "keepPreferences": "Keep preferences as they are",
+      "previousKept": "The setup from before the last profile is kept.",
+      "forget": "Forget",
+      "previousName": "Previous setup",
+      "applied": "{{name}} applied. Add-ons switched: {{count}}",
+      "lockedLeft": "Locked add-ons left as they were: {{count}}",
+      "failedSome": "Could not switch {{count}}: {{names}}",
+      "preferencesSimRunning": "Preferences not changed: X-Plane is running and would overwrite them when it quits.",
+      "preferencesMissing": "The preferences set of this profile is no longer on disk.",
+      "simRunning": "X-Plane is running. Scenery and plugins change at its next start.",
+      "preferencesHeading": "Preferences sets",
+      "preferencesDescription": "A copy of X-Plane's settings (graphics, joystick, keys). Keep one for VR and one for a monitor, or a clean one to go back to.",
+      "preferencesEmpty": "No preferences sets yet.",
+      "preferencesMeta": "Saved {{date}}, files: {{count}}",
+      "savePreferences": "Save current preferences as a set",
+      "preferencesApplied": "{{name}} is now X-Plane's preferences",
+      "backupsNote": "Before each launch, the last Log.txt and the preferences are copied to Output/log_backups and Output/preferences_backups.",
+      "name": "Name",
+      "covers": "Remember",
+      "module": {
+        "scenery": "Scenery",
+        "plugins": "Plugins",
+        "scripts": "Lua scripts",
+        "aircraft": "Aircraft"
+      },
+      "off": {
+        "scenery": "Scenery disabled: {{count}}",
+        "plugins": "plugins disabled: {{count}}",
+        "scripts": "scripts disabled: {{count}}",
+        "aircraft": "aircraft disabled: {{count}}"
+      },
+      "dialog": {
+        "profile": {
+          "title": "New profile",
+          "description": "Saves which add-ons are enabled right now."
+        },
+        "rename": {
+          "title": "Rename profile",
+          "description": "The profile keeps its setup."
+        },
+        "preferences": {
+          "title": "New preferences set",
+          "description": "Copies X-Plane's settings as they are now."
+        }
+      },
+      "deleteTitle": "Delete?",
+      "deleteDescription": "{{name}} will be deleted. Your add-ons stay as they are.",
+      "restorePrompt": "X-Plane has closed. Put your add-ons back as they were before the flight?",
+      "restored": "Add-ons are back as they were",
+      "errors": {
+        "NOT_FOUND": "This profile no longer exists.",
+        "INVALID_INPUT": "Enter a name, and check that the X-Plane folder is set.",
+        "WRITE_FAILED": "Couldn't save: {{reason}}",
+        "SIM_RUNNING": "Quit X-Plane first: it overwrites its preferences when it quits.",
+        "NO_PREFERENCES": "X-Plane has no preferences yet. Start it once.",
+        "NOTHING_TO_RESTORE": "There is no earlier setup to put back.",
+        "SCENERY_FAILED": "Couldn't change the scenery list: {{reason}}"
+      },
+      "label": "Profile",
+      "noneActive": "No profile",
+      "intro": "Save which add-ons are enabled as a profile, and switch between profiles here.",
+      "new": "New",
+      "newHint": "Save the add-ons enabled now as a new profile",
+      "saveHint": "Save the add-ons enabled now into {{name}}",
+      "manage": "Manage profiles",
+      "putBackPrevious": "Put back previous setup",
+      "putBack": "Put back"
     }
   },
   "simbrief": {

@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readAptIdents } from './aptIdents';
+import { readAptIdents, readAptSummary } from './aptIdents';
 
 let dir: string;
 
@@ -57,5 +57,28 @@ describe('readAptIdents', () => {
       'I\r\n1000 Version\r\n1 10 0 0 KSEA Seattle\r\n99\r\n1 10 0 0 KJFK Ignored\r\n'
     );
     expect(await readAptIdents(file)).toEqual(['KSEA']);
+  });
+});
+
+describe('readAptSummary', () => {
+  it('lists the countries of the airports, most common first', async () => {
+    const file = apt(
+      [
+        'I',
+        '1000 Version',
+        '1 10 0 0 LFPG Paris',
+        '1302 country FRA France',
+        '1 10 0 0 LFPO Orly',
+        '1302 country FRA France',
+        '1 10 0 0 EBBR Brussels',
+        '1302 country BEL Belgium',
+        '1 10 0 0 XXXX Nowhere',
+        '1302 country',
+        '99',
+      ].join('\n')
+    );
+    const summary = await readAptSummary(file);
+    expect(summary.idents).toEqual(['LFPG', 'LFPO', 'EBBR', 'XXXX']);
+    expect(summary.countries).toEqual(['FRA France', 'BEL Belgium']);
   });
 });

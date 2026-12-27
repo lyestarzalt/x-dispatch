@@ -1,6 +1,6 @@
 // src/components/dialogs/AddonManager/components/PluginEntry.tsx
 import { useTranslation } from 'react-i18next';
-import { Code, FolderOpen, Lock, Plug, Power, Trash2, Unlock } from 'lucide-react';
+import { AlertTriangle, Code, FolderOpen, Lock, Plug, Power, Trash2, Unlock } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -68,6 +68,21 @@ export function PluginEntry({
 
           {/* Plugin name */}
           <span className="min-w-0 flex-1 truncate font-mono text-sm">{plugin.displayName}</span>
+
+          {/* No file for this computer: X-Plane will not load it */}
+          {plugin.missingForSystem && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="warning" className="max-w-56 shrink-0 gap-1 text-sm">
+                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{t('addonManager.pluginEntry.wrongSystem')}</span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                {t('addonManager.pluginEntry.wrongSystemHint')}
+              </TooltipContent>
+            </Tooltip>
+          )}
 
           {/* Platform badge */}
           <Badge variant="outline" className="text-sm">

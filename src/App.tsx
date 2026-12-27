@@ -19,10 +19,12 @@ import SetupScreen from './components/screens/SetupScreen';
 import { Toaster } from './components/ui/sonner';
 import { FullScreenSpinner } from './components/ui/spinner';
 import { TooltipProvider } from './components/ui/tooltip';
+import { useAddonRestorePrompt } from './hooks/useAddonRestorePrompt';
 import { useAppActions } from './hooks/useAppActions';
 import { useAssistantCommands } from './hooks/useAssistantCommands';
 import { useDiscordPresenceSync } from './hooks/useDiscordPresenceSync';
 import { useFlightStripWindowSync } from './hooks/useFlightStripWindowSync';
+import { useIsRemoteClient } from './hooks/useIsRemoteClient';
 import { useNativeShell } from './hooks/useNativeShell';
 import { useSettingsStorageSync } from './hooks/useSettingsStorageSync';
 import { useSharedPlanSync } from './hooks/useSharedPlanSync';
@@ -57,6 +59,8 @@ function AppContent() {
   const [appState, setAppState] = useState<AppState>('checking');
   useAppActions(appState === 'ready');
   useAssistantCommands(appState === 'ready');
+  const isRemoteClient = useIsRemoteClient();
+  useAddonRestorePrompt(appState === 'ready' && !isRemoteClient);
   const [airports, setAirports] = useState<Airport[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 

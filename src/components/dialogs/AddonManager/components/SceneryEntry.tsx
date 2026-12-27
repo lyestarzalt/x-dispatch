@@ -3,7 +3,16 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertTriangle, FolderOpen, GripVertical, Layers, Power, Tag, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  FolderOpen,
+  GripVertical,
+  Info,
+  Layers,
+  Power,
+  Tag,
+  Trash2,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -35,6 +44,7 @@ interface SortableSceneryEntryProps {
   onToggle: (folderName: string) => void;
   onOpenFolder: (fullPath: string) => void;
   onDelete: (folderName: string) => void;
+  onDetails: (folderName: string) => void;
   disabled: boolean;
   /** The tier the row shows and sorts by: the user's choice when set. */
   priority: SceneryPriority;
@@ -67,6 +77,7 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
   onToggle,
   onOpenFolder,
   onDelete,
+  onDetails,
   disabled,
   priority,
   overridden,
@@ -171,6 +182,25 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
             </span>
           </div>
 
+          {/* Why the scan could not tell what the pack is */}
+          {entry.unknownReason && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="warning" className="max-w-56 shrink-0 gap-1 text-xs">
+                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  <span className="truncate">
+                    {t(`addonManager.scenery.unknownShort.${entry.unknownReason}`)}
+                  </span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent side="left" className="max-w-xs">
+                {t(`addonManager.scenery.unknown.${entry.unknownReason}`, {
+                  folder: entry.classification.nestedPack ?? '',
+                })}
+              </TooltipContent>
+            </Tooltip>
+          )}
+
           {/* Libraries the pack needs that are not installed */}
           {entry.missingLibraries && entry.missingLibraries.length > 0 && (
             <Popover>
@@ -220,6 +250,21 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
             </Popover>
           )}
 
+          {/* Details button */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="opacity-0 transition-opacity group-hover:opacity-100"
+                onClick={() => onDetails(entry.folderName)}
+              >
+                <Info className="text-muted-foreground h-3.5 w-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="left">{t('addonManager.scenery.details.title')}</TooltipContent>
+          </Tooltip>
+
           {/* Open folder button */}
           <Tooltip>
             <TooltipTrigger asChild>
@@ -256,6 +301,10 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
         <ContextMenuItem onSelect={() => onToggle(entry.folderName)} disabled={disabled}>
           <Power className="mr-2 h-3.5 w-3.5" />
           {entry.enabled ? t('common.disable') : t('common.enable')}
+        </ContextMenuItem>
+        <ContextMenuItem onSelect={() => onDetails(entry.folderName)}>
+          <Info className="mr-2 h-3.5 w-3.5" />
+          {t('addonManager.scenery.details.title')}
         </ContextMenuItem>
         <ContextMenuItem onSelect={() => onOpenFolder(entry.fullPath)}>
           <FolderOpen className="mr-2 h-3.5 w-3.5" />

@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import type { DetectedItem, InstallTask } from '@/lib/addonManager/installer/types';
+import { formatFileSize } from '@/lib/utils/format/fileSize';
 import { cn } from '@/lib/utils/helpers';
 import { MissingLibraryLinks } from './MissingLibraryLinks';
 
@@ -136,16 +137,6 @@ export function DetectedItemCard({
   const selectable = onSelectedChange !== undefined;
   const dimmed = selectable && selected === false;
 
-  const formatSize = (bytes: number) => {
-    if (bytes >= 1024 * 1024 * 1024) {
-      return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-    }
-    if (bytes >= 1024 * 1024) {
-      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    }
-    return `${(bytes / 1024).toFixed(0)} KB`;
-  };
-
   return (
     <div
       className={cn(
@@ -184,7 +175,7 @@ export function DetectedItemCard({
               {t(`addonManager.addonTypes.${item.addonType}`)}
             </Badge>
             <span className="text-muted-foreground text-xs tabular-nums">
-              {formatSize(item.estimatedSize)}
+              {formatFileSize(item.estimatedSize)}
             </span>
             {item.versionInfo && (
               <span className="text-muted-foreground min-w-0 truncate font-mono text-xs">
@@ -272,6 +263,13 @@ export function DetectedItemCard({
               : t('addonManager.installer.review.overwriteHint')}
           </p>
         </div>
+      )}
+
+      {/* The pilot's own link or shortcut: say where the files really go */}
+      {task?.linkedElsewhere && (
+        <p className="border-border/50 text-muted-foreground border-t px-3 py-2 text-xs">
+          {t('addonManager.installer.locations.linkedElsewhere')}
+        </p>
       )}
 
       {/* Option folders: the chosen one replaces the base navigation files */}

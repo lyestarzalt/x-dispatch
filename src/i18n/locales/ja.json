@@ -2314,6 +2314,18 @@
     "conditions": {
       "untilSunset": "日没まで{{h}}時間{{m}}分",
       "untilSunrise": "日の出まで{{h}}時間{{m}}分"
+    },
+    "addons": {
+      "title": "アドオン",
+      "none": "変更しない",
+      "flight": "このフライトに必要なシーナリーのみ",
+      "running": "X-Plane が実行中です。アドオンはここから起動するときに設定されます。",
+      "flightSummary": "有効にする: {{on}}、無効にする: {{off}}",
+      "warnAllOff": "{{icao}} のシーナリーが無効です ({{pack}})。X-Plane は標準の空港を表示します。",
+      "warnMissingLibraries": "{{pack}} に必要なライブラリがインストールされていません ({{count}})。一部のオブジェクトは表示されません。",
+      "warnOverridden": "{{icao}} は有効な複数のパックに含まれています。X-Plane は {{winner}} を使います。",
+      "review": "確認",
+      "applyFailed": "アドオンを設定できませんでした: {{reason}}"
     }
   },
   "addonManager": {
@@ -2356,7 +2368,8 @@
         "subtitle": "ZIP、7z、RAR アーカイブ、またはフォルダー",
         "ariaLabel": "アドオンアーカイブをドロップ、またはクリックして選択",
         "addMore": "ファイルを追加",
-        "browse": "または参照"
+        "browse": "または参照",
+        "types": "機体、シーナリー、プラグイン、塗装、航法データ、Lua スクリプト"
       },
       "itemsDetected": "項目の準備ができました",
       "analyzing": "ファイルを分析中",
@@ -2410,7 +2423,11 @@
         "ENOSPC": "ドライブがいっぱいです。",
         "EBUSY": "ファイルが使用中です。X-Plane を終了してやり直してください。",
         "ENAMETOOLONG": "ファイルパスがこのシステムには長すぎます。",
-        "UNKNOWN": "インストール中に問題が発生しました。"
+        "UNKNOWN": "インストール中に問題が発生しました。",
+        "LOCATION_UNAVAILABLE": "シーナリー用に選んだフォルダにアクセスできません。ドライブを接続してもう一度インストールしてください。",
+        "LOCATION_NAME_TAKEN": "同じ名前のフォルダがすでにあります: {{path}}。名前を変えるか削除してから、もう一度インストールしてください。",
+        "LINK_TARGET_MISSING": "Custom Scenery はこのパックをアクセスできないフォルダにリンクしています。ドライブを接続するか、「リンク切れ」でリンクを削除してください。",
+        "LINK_FAILED": "Custom Scenery にリンクを作成できなかったため、{{path}} には何もインストールされていません。"
       },
       "warnings": {
         "LARGE_ADDON": "大きなアドオン: {{gb}} GB",
@@ -2439,6 +2456,33 @@
       "variant": {
         "label": "バリエーション",
         "asShipped": "配布時のまま"
+      },
+      "locations": {
+        "label": "シーナリーのインストール先",
+        "free": "空き {{size}}",
+        "notConnected": "未接続",
+        "add": "別のドライブのフォルダを追加…",
+        "manage": "フォルダを管理",
+        "hint": "パックは {{path}} に入ります。Custom Scenery のリンクにより X-Plane はそこから読み込みます。",
+        "noRoom": "そこには空きが足りません: 必要 {{needed}}、空き {{free}}。",
+        "dialogTitle": "シーナリー用フォルダ",
+        "dialogDescription": "シーナリーをインストールできる別ドライブのフォルダです。X-Plane は Custom Scenery のリンクを通して各パックを読み込みます。",
+        "empty": "フォルダはまだありません。",
+        "addButton": "フォルダを追加",
+        "remove": "リストから外す",
+        "removeNote": "リストからフォルダを外しても何も削除されません。そこに入れたパックは残り、引き続き使えます。",
+        "linkedElsewhere": "Custom Scenery にこのパックへのリンクがあります。ファイルはリンク先のフォルダに入ります。",
+        "errors": {
+          "LOCATION_NOT_FOLDER": "フォルダではありません。",
+          "LOCATION_INSIDE_XPLANE": "そのフォルダは X-Plane の中にあります。外のフォルダを選んでください。",
+          "LOCATION_CONTAINS_XPLANE": "そのフォルダの中に X-Plane があります。シーナリー専用のフォルダを選んでください。",
+          "LOCATION_DUPLICATE": "そのフォルダはすでにリストにあります。",
+          "LOCATION_NOT_WRITABLE": "X-Dispatch はそのフォルダに書き込めません。",
+          "LOCATION_LINK_UNSUPPORTED": "Custom Scenery からそのフォルダへリンクできません。ネットワークドライブは使えず、X-Plane のドライブは exFAT や FAT32 では不可です。",
+          "LOCATION_NOT_FOUND": "そのフォルダはもうリストにありません。",
+          "LOCATION_SAVE_FAILED": "リストを保存できませんでした。"
+        },
+        "scopeNote": "別のドライブに置けるのはシーナリーだけです。機体やプラグインなどは常に X-Plane 内にインストールされます。"
       }
     },
     "browser": {
@@ -2577,7 +2621,54 @@
         "set": "カテゴリを設定",
         "reset": "検出結果に戻す",
         "byYou": "自分で設定したカテゴリ。自動並べ替えに使われます"
-      }
+      },
+      "searchPlaceholder": "パック名または空港コードで検索",
+      "country": "国",
+      "allCountries": "すべての国",
+      "unknownShort": {
+        "NESTED_FOLDER": "展開先が深すぎます",
+        "EMPTY_FOLDER": "空のフォルダ",
+        "NO_SCENERY_FILES": "シーナリーファイルなし"
+      },
+      "unknown": {
+        "NESTED_FOLDER": "シーナリーは 1 階層下の {{folder}} にあります。そのフォルダを Custom Scenery に移動してください。",
+        "EMPTY_FOLDER": "このフォルダにはファイルがありません。削除するか、パックを再インストールしてください。",
+        "NO_SCENERY_FILES": "Earth nav data、library.txt、プラグインのいずれも見つからないため、X-Plane がこのフォルダから読み込むものはありません。"
+      },
+      "brokenLinks": {
+        "count": "リンク切れ: {{count}}",
+        "title": "リンク切れ",
+        "description": "これらの項目は存在しないフォルダを指しています。削除してもシーナリーは消えません。",
+        "kind": {
+          "DEAD_SHORTCUT": "{{target}} へのショートカット（リンク先なし）",
+          "DEAD_LINK": "{{target}} へのリンク（リンク先なし）",
+          "MISSING_FOLDER": "scenery_packs.ini に記載あり、フォルダなし",
+          "EXTERNAL": "Custom Scenery 外のフォルダが見つかりません: {{target}}"
+        }
+      },
+      "details": {
+        "title": "詳細",
+        "on": "有効",
+        "off": "無効",
+        "size": "ディスク上のサイズ",
+        "files": "ファイル",
+        "airports": "空港",
+        "tiles": "タイル",
+        "atLeast": "{{value}} 以上",
+        "problems": "問題",
+        "features": "使用する機能",
+        "featureSam": "SAM ジェットウェイ",
+        "featurePlugin": "専用プラグイン",
+        "libraries": "提供するライブラリパス: {{count}}",
+        "librariesHint": "他のパックがこのパックのオブジェクトを使えます。",
+        "contents": "ファイルとフォルダ",
+        "measuring": "フォルダを計測中…",
+        "showOnMap": "地図に表示"
+      },
+      "linkRemoved": "{{name}} へのリンクを削除しました。ファイルは残っています。",
+      "deleteLinkDescription": "Custom Scenery から \"{{name}}\" へのリンクを削除しますか？パックのファイルは削除されません。",
+      "deleteLinkedDescription": "\"{{name}}\"を完全に削除しますか？Custom Scenery のリンクと下記のパックのフォルダの両方が削除されます。この操作は元に戻せません。",
+      "deleteLinkConfirm": "リンクを削除"
     },
     "liveryDialog": {
       "title": "塗装",
@@ -2618,7 +2709,9 @@
       "lock": "ロック（変更を防止）",
       "unlock": "ロック解除",
       "openFolder": "フォルダを開く",
-      "deletePlugin": "プラグインを削除"
+      "deletePlugin": "プラグインを削除",
+      "wrongSystem": "このシステム非対応",
+      "wrongSystemHint": "このプラグインにはこの OS 用のファイルがないため、X-Plane は読み込みません。"
     },
     "sceneryEntry": {
       "openFolder": "フォルダを開く",
@@ -2637,6 +2730,113 @@
       "Livery": "塗装",
       "LuaScript": "Lua スクリプト",
       "Navdata": "航法データ"
+    },
+    "coverage": {
+      "open": "カバレッジマップ",
+      "title": "シーナリーのカバレッジ",
+      "allPacks": "すべてのパック",
+      "hide": "カバレッジを隠す",
+      "back": "アドオンに戻る",
+      "kind": {
+        "mesh": "地形メッシュ",
+        "overlay": "オーバーレイ",
+        "airport": "空港",
+        "overlapShort": "メッシュの重複"
+      },
+      "overlap": "有効なメッシュパックが 2 つこのタイルを覆っています。X-Plane は最初の 1 つだけを描画します。",
+      "allOff": "このタイルのパックはすべて無効です",
+      "more": "ほか {{count}} 件"
+    },
+    "flightScenery": {
+      "open": "このフライト用",
+      "hint": "読み込んだフライトプランに必要なシーナリーだけを有効にする",
+      "noPlan": "先にフライトプランを読み込んでください",
+      "title": "このフライトのシーナリー",
+      "description": "{{route}}: ルート沿いと空港のパックは有効のまま、それ以外のパックは無効にします。ライブラリは変更しません。",
+      "route": "{{from}} から {{to}}",
+      "nothing": "シーナリーはすでにこのフライト用になっています。",
+      "switchOn": "有効にする ({{count}})",
+      "switchOff": "無効にする ({{count}})",
+      "note": "現在の構成は保存されます。サイドバーの「プロファイル」から元に戻せます。",
+      "apply": "適用",
+      "applied": "このフライト用にシーナリーを設定しました。使用するパック: {{count}}"
+    },
+    "profiles": {
+      "heading": "プロファイル",
+      "description": "プロファイルは、有効なシーナリー、プラグイン、スクリプト、航空機を記憶します。フライト前に適用してください。",
+      "empty": "プロファイルはまだありません。",
+      "apply": "適用",
+      "more": "その他の操作",
+      "rename": "名前を変更",
+      "updated": "{{name}} を現在の構成に合わせました",
+      "preferences": "設定",
+      "keepPreferences": "設定は変更しない",
+      "previousKept": "最後のプロファイルを適用する前の構成が保存されています。",
+      "forget": "破棄",
+      "previousName": "以前の構成",
+      "applied": "{{name}} を適用しました。切り替えたアドオン: {{count}}",
+      "lockedLeft": "ロック中のアドオンは変更していません: {{count}}",
+      "failedSome": "切り替えできませんでした ({{count}}): {{names}}",
+      "preferencesSimRunning": "設定は変更していません。X-Plane が実行中で、終了時に上書きされるためです。",
+      "preferencesMissing": "このプロファイルの設定セットはディスク上にありません。",
+      "simRunning": "X-Plane が実行中です。シーナリーとプラグインは次回起動時に変わります。",
+      "preferencesHeading": "設定セット",
+      "preferencesDescription": "X-Plane の設定（グラフィック、ジョイスティック、キー）のコピーです。VR 用とモニター用、または戻るためのクリーンな設定を保存できます。",
+      "preferencesEmpty": "設定セットはまだありません。",
+      "preferencesMeta": "{{date}} に保存、ファイル: {{count}}",
+      "savePreferences": "現在の設定をセットとして保存",
+      "preferencesApplied": "{{name}} を X-Plane の設定にしました",
+      "backupsNote": "起動のたびに、直前の Log.txt と設定を Output/log_backups と Output/preferences_backups にコピーします。",
+      "name": "名前",
+      "covers": "記憶する対象",
+      "module": {
+        "scenery": "シーナリー",
+        "plugins": "プラグイン",
+        "scripts": "Lua スクリプト",
+        "aircraft": "航空機"
+      },
+      "off": {
+        "scenery": "無効なシーナリー: {{count}}",
+        "plugins": "無効なプラグイン: {{count}}",
+        "scripts": "無効なスクリプト: {{count}}",
+        "aircraft": "無効な航空機: {{count}}"
+      },
+      "dialog": {
+        "profile": {
+          "title": "新しいプロファイル",
+          "description": "現在有効なアドオンを保存します。"
+        },
+        "rename": {
+          "title": "プロファイル名を変更",
+          "description": "プロファイルの構成はそのままです。"
+        },
+        "preferences": {
+          "title": "新しい設定セット",
+          "description": "X-Plane の現在の設定をコピーします。"
+        }
+      },
+      "deleteTitle": "削除しますか？",
+      "deleteDescription": "{{name}} を削除します。アドオンはそのままです。",
+      "restorePrompt": "X-Plane が終了しました。アドオンをフライト前の状態に戻しますか？",
+      "restored": "アドオンを元の状態に戻しました",
+      "errors": {
+        "NOT_FOUND": "このプロファイルはもう存在しません。",
+        "INVALID_INPUT": "名前を入力し、X-Plane フォルダが設定されているか確認してください。",
+        "WRITE_FAILED": "保存できませんでした: {{reason}}",
+        "SIM_RUNNING": "先に X-Plane を終了してください。終了時に設定が上書きされます。",
+        "NO_PREFERENCES": "X-Plane の設定がまだありません。一度起動してください。",
+        "NOTHING_TO_RESTORE": "戻せる以前の構成がありません。",
+        "SCENERY_FAILED": "シーナリーリストを変更できませんでした: {{reason}}"
+      },
+      "label": "プロファイル",
+      "noneActive": "プロファイルなし",
+      "intro": "有効なアドオンをプロファイルとして保存し、ここで切り替えます。",
+      "new": "新規",
+      "newHint": "現在有効なアドオンを新しいプロファイルとして保存",
+      "saveHint": "現在有効なアドオンを {{name}} に保存",
+      "manage": "プロファイルを管理",
+      "putBackPrevious": "以前の構成に戻す",
+      "putBack": "元に戻す"
     }
   },
   "simbrief": {

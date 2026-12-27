@@ -59,6 +59,50 @@ export interface SceneryClassification {
   libraryExports: string[];
   /** Airports the pack's apt.dat declares, upper case, for spotting packs that overlap. */
   airportIcaos?: string[];
+  /** Countries of those airports as apt.dat names them (`FRA France`), most common first. */
+  airportCountries?: string[];
+  /** A subfolder that is a scenery pack itself: the archive was unpacked one level too deep. */
+  nestedPack?: string;
+  /** The folder holds no files at all. */
+  empty?: boolean;
+  /** A `sam.xml` at the pack's root: it animates jetways through the SAM plugin. */
+  hasSamXml?: boolean;
+}
+
+/** Why a pack could not be given a type, for the pilot to act on. */
+export type UnknownReason = 'NESTED_FOLDER' | 'EMPTY_FOLDER' | 'NO_SCENERY_FILES';
+
+/** A scenery entry that leads nowhere. */
+export interface BrokenLink {
+  /**
+   * DEAD_SHORTCUT: a Windows `.lnk` whose target is gone. DEAD_LINK: a symlink or junction whose
+   * target is gone. MISSING_FOLDER: a line in scenery_packs.ini for a folder that is not there.
+   */
+  kind: 'DEAD_SHORTCUT' | 'DEAD_LINK' | 'MISSING_FOLDER';
+  /** The entry as the pilot knows it: the file or folder name in Custom Scenery. */
+  name: string;
+  /** Where it points, when that could be read. */
+  target?: string;
+  /** The line names a folder outside Custom Scenery, often a drive that is not connected. */
+  external?: boolean;
+}
+
+/** One folder or file in a pack, for the details view. */
+export interface SceneryTreeNode {
+  name: string;
+  dir: boolean;
+  sizeBytes: number;
+  children?: SceneryTreeNode[];
+}
+
+/** What a pack holds on disk; read on request, since sizing an ortho pack takes a while. */
+export interface SceneryDetails {
+  sizeBytes: number;
+  fileCount: number;
+  /** The walk stopped at its file limit, so size and count are a lower bound. */
+  truncated: boolean;
+  /** The pack's top two levels, largest first. */
+  tree: SceneryTreeNode[];
 }
 
 /**
@@ -78,6 +122,8 @@ export interface SceneryEntry {
   missingLibraries?: string[];
   /** Other packs that declare the same airports or ship the same mesh tiles. */
   conflicts?: import('../scenery/conflicts').SceneryConflicts;
+  /** Set on a pack of the Unrecognized tier: what the scan found in its place. */
+  unknownReason?: UnknownReason;
 }
 
 /**
@@ -283,6 +329,8 @@ export interface AircraftInfo {
   iconPath?: string; // Full path to icon11.png or icon10.png thumbnail
 }
 
+export type PluginPlatform = 'win' | 'mac' | 'lin';
+
 /**
  * Scanned plugin information.
  */
@@ -292,6 +340,10 @@ export interface PluginInfo {
   xplFiles: string[]; // Relative paths to .xpl/.xfmp files
   enabled: boolean; // Any .xpl exists = enabled
   platform: 'win' | 'mac' | 'lin' | 'multi' | 'unknown';
+  /** The systems the plugin ships a binary for; empty when its layout does not say. */
+  platforms: PluginPlatform[];
+  /** The plugin names its systems and this computer's is not among them. */
+  missingForSystem: boolean;
   version?: string;
   updateUrl?: string;
   latestVersion?: string;

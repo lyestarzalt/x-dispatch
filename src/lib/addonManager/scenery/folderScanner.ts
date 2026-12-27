@@ -4,7 +4,7 @@ import * as path from 'path';
 import { isFileEntry } from '@/lib/utils/fsEntries';
 import { parseDsfHeader } from '../core/dsfParser';
 import { type SceneryClassification, createDefaultClassification } from '../core/types';
-import { readAptIdents } from './aptIdents';
+import { readAptSummary } from './aptIdents';
 
 const MAX_APT_DAT_DEPTH = 5;
 const MAX_DSF_SEARCH_DEPTH = 3;
@@ -111,6 +111,10 @@ export async function scanSceneryFolder(folderPath: string): Promise<SceneryClas
 
   try {
     const entries = await fs.promises.readdir(folderPath, { withFileTypes: true });
+    const subfolders: string[] = [];
+    if (entries.filter((entry) => !IGNORED_ENTRIES.has(entry.name)).length === 0) {
+      classification.empty = true;
+    }
 
     for (const entry of entries) {
       const entryPath = path.join(folderPath, entry.name);
@@ -122,6 +126,8 @@ export async function scanSceneryFolder(folderPath: string): Promise<SceneryClas
           classification.hasLibraryTxt = true;
           classification.libraryExports = await parseLibraryExports(entryPath);
         }
+
+        if (lowerName === 'sam.xml') classification.hasSamXml = true;
 
         // Check for plugin files
         if (lowerName.endsWith('.xpl')) {
@@ -138,9 +144,11 @@ export async function scanSceneryFolder(folderPath: string): Promise<SceneryClas
           const earthNavResult = await scanEarthNavData(entryPath);
           classification.hasAptDat = earthNavResult.hasAptDat;
           if (earthNavResult.aptDatPath) {
-            classification.airportIcaos = await readAptIdents(earthNavResult.aptDatPath).catch(
-              () => []
-            );
+            const summary = await readAptSummary(earthNavResult.aptDatPath).catch(() => null);
+            classification.airportIcaos = summary?.idents ?? [];
+            if (summary && summary.countries.length > 0) {
+              classification.airportCountries = summary.countries;
+            }
           }
           classification.hasDsf = earthNavResult.hasDsf;
           classification.dsfCount = earthNavResult.dsfCount;
@@ -155,6 +163,23 @@ export async function scanSceneryFolder(folderPath: string): Promise<SceneryClas
         // Also check for plugins in subdirectories (one level)
         if (lowerName === 'plugins') {
           classification.hasPlugins = await hasPluginFiles(entryPath);
+        } else if (lowerName !== 'earth nav data' && !entry.name.startsWith('.')) {
+          subfolders.push(entry.name);
+        }
+      }
+    }
+
+    // Nothing of a scenery pack at this level: an archive unpacked into a folder of its own
+    // leaves the real pack one level down.
+    if (
+      !classification.hasEarthNavData &&
+      !classification.hasLibraryTxt &&
+      !classification.hasPlugins
+    ) {
+      for (const name of subfolders) {
+        if (await looksLikePack(path.join(folderPath, name))) {
+          classification.nestedPack = name;
+          break;
         }
       }
     }
@@ -163,6 +188,22 @@ export async function scanSceneryFolder(folderPath: string): Promise<SceneryClas
   }
 
   return classification;
+}
+
+/** Files a file manager leaves behind; a folder holding only these is empty. */
+const IGNORED_ENTRIES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini', '__MACOSX']);
+
+/** A folder with `Earth nav data` or `library.txt` directly inside is a pack. */
+async function looksLikePack(folderPath: string): Promise<boolean> {
+  try {
+    const entries = await fs.promises.readdir(folderPath);
+    return entries.some((name) => {
+      const lower = name.toLowerCase();
+      return lower === 'earth nav data' || lower === 'library.txt';
+    });
+  } catch {
+    return false;
+  }
 }
 
 interface EarthNavScanResult {

@@ -122,6 +122,9 @@ export function DropZone({ onFilesDropped, disabled }: DropZoneProps) {
       >
         {t('addonManager.installer.dropZone.title')}
       </p>
+      <p className="text-muted-foreground mt-1 text-sm">
+        {t('addonManager.installer.dropZone.types')}
+      </p>
       <p className="text-muted-foreground mt-1 text-xs">
         {t('addonManager.installer.dropZone.subtitle')}
       </p>

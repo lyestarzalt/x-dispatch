@@ -284,6 +284,13 @@ export const ANALYTICS_ERROR_ACTIONS = [
   'scenery_auto_sort',
   'scenery_delete',
   'scenery_restore',
+  // Since 2.32: dead scenery links, add-on profiles and preferences sets
+  'scenery_remove_link',
+  'profile_apply',
+  'profile_save',
+  'profile_delete',
+  'preferences_apply',
+  'preferences_save',
   'aircraft_delete',
   'plugin_delete',
   'livery_delete',

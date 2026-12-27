@@ -2314,6 +2314,18 @@
     "conditions": {
       "untilSunset": "{{h}} Std {{m}} Min bis Sonnenuntergang",
       "untilSunrise": "{{h}} Std {{m}} Min bis Sonnenaufgang"
+    },
+    "addons": {
+      "title": "Add-ons",
+      "none": "Unverändert lassen",
+      "flight": "Nur Szenerie, die dieser Flug braucht",
+      "running": "X-Plane läuft. Add-ons werden eingestellt, wenn es von hier gestartet wird.",
+      "flightSummary": "Aktiviert {{on}}, deaktiviert {{off}}",
+      "warnAllOff": "Deine Szenerie für {{icao}} ist deaktiviert ({{pack}}). X-Plane zeigt seinen Standardflughafen.",
+      "warnMissingLibraries": "{{pack}} braucht Bibliotheken, die nicht installiert sind ({{count}}). Einige Objekte erscheinen nicht.",
+      "warnOverridden": "{{icao}} ist in mehreren aktivierten Paketen. X-Plane verwendet {{winner}}.",
+      "review": "Ansehen",
+      "applyFailed": "Add-ons konnten nicht eingestellt werden: {{reason}}"
     }
   },
   "addonManager": {
@@ -2356,7 +2368,8 @@
         "subtitle": "ZIP-, 7z- oder RAR-Archive oder ein Ordner",
         "ariaLabel": "Add-on-Archive ablegen oder klicken zum Auswählen",
         "addMore": "Weitere Dateien hinzufügen",
-        "browse": "oder Dateien durchsuchen"
+        "browse": "oder Dateien durchsuchen",
+        "types": "Flugzeuge, Szenerie, Plugins, Bemalungen, Navigationsdaten und Lua-Skripte"
       },
       "itemsDetected": "Elemente bereit",
       "analyzing": "Dateien werden analysiert",
@@ -2410,7 +2423,11 @@
         "ENOSPC": "Das Laufwerk ist voll.",
         "EBUSY": "Eine Datei wird verwendet. Schließe X-Plane und versuche es erneut.",
         "ENAMETOOLONG": "Ein Dateipfad ist für dieses System zu lang.",
-        "UNKNOWN": "Bei der Installation ist etwas schiefgelaufen."
+        "UNKNOWN": "Bei der Installation ist etwas schiefgelaufen.",
+        "LOCATION_UNAVAILABLE": "Der für Szenerie gewählte Ordner ist nicht erreichbar. Laufwerk anschließen und erneut installieren.",
+        "LOCATION_NAME_TAKEN": "Ein Ordner mit diesem Namen ist dort schon vorhanden: {{path}}. Umbenennen oder entfernen, dann erneut installieren.",
+        "LINK_TARGET_MISSING": "Custom Scenery verknüpft dieses Paket mit einem nicht erreichbaren Ordner. Laufwerk anschließen oder die Verknüpfung unter „Defekte Verknüpfungen“ entfernen.",
+        "LINK_FAILED": "Die Verknüpfung in Custom Scenery konnte nicht angelegt werden, daher wurde nichts in {{path}} installiert."
       },
       "warnings": {
         "LARGE_ADDON": "Großes Add-on: {{gb}} GB",
@@ -2439,6 +2456,33 @@
       "variant": {
         "label": "Variante",
         "asShipped": "Wie geliefert"
+      },
+      "locations": {
+        "label": "Szenerie installieren nach",
+        "free": "{{size}} frei",
+        "notConnected": "Nicht verbunden",
+        "add": "Ordner auf einem anderen Laufwerk hinzufügen…",
+        "manage": "Ordner verwalten",
+        "hint": "Das Paket kommt nach {{path}}. Eine Verknüpfung in Custom Scenery lässt X-Plane es von dort laden.",
+        "noRoom": "Dort ist nicht genug Platz: {{needed}} nötig, {{free}} frei.",
+        "dialogTitle": "Ordner für Szenerie",
+        "dialogDescription": "Ordner auf anderen Laufwerken, in die Szenerie installiert werden kann. X-Plane lädt jedes Paket über eine Verknüpfung in Custom Scenery.",
+        "empty": "Noch kein Ordner hinzugefügt.",
+        "addButton": "Ordner hinzufügen",
+        "remove": "Aus der Liste entfernen",
+        "removeNote": "Das Entfernen eines Ordners aus dieser Liste löscht nichts. Dort installierte Pakete bleiben und funktionieren weiter.",
+        "linkedElsewhere": "In Custom Scenery liegt eine Verknüpfung zu diesem Paket. Die Dateien kommen in den Ordner, auf den sie zeigt.",
+        "errors": {
+          "LOCATION_NOT_FOLDER": "Das ist kein Ordner.",
+          "LOCATION_INSIDE_XPLANE": "Dieser Ordner liegt in X-Plane. Wähle einen außerhalb.",
+          "LOCATION_CONTAINS_XPLANE": "X-Plane liegt in diesem Ordner. Wähle einen Ordner nur für Szenerie.",
+          "LOCATION_DUPLICATE": "Dieser Ordner ist schon in der Liste.",
+          "LOCATION_NOT_WRITABLE": "X-Dispatch kann in diesen Ordner nicht schreiben.",
+          "LOCATION_LINK_UNSUPPORTED": "Custom Scenery kann nicht auf diesen Ordner verknüpfen. Netzlaufwerke gehen nicht, und das X-Plane-Laufwerk darf nicht exFAT oder FAT32 sein.",
+          "LOCATION_NOT_FOUND": "Dieser Ordner ist nicht mehr in der Liste.",
+          "LOCATION_SAVE_FAILED": "Die Liste konnte nicht gespeichert werden."
+        },
+        "scopeNote": "Nur Szenerie kann auf ein anderes Laufwerk. Flugzeuge, Plugins und alles andere werden immer in X-Plane installiert."
       }
     },
     "browser": {
@@ -2577,7 +2621,54 @@
         "set": "Kategorie festlegen",
         "reset": "Zurück zur Erkennung",
         "byYou": "Kategorie von dir gesetzt; Auto-Sortierung nutzt sie"
-      }
+      },
+      "searchPlaceholder": "Nach Paketname oder Flughafencode suchen",
+      "country": "Land",
+      "allCountries": "Alle Länder",
+      "unknownShort": {
+        "NESTED_FOLDER": "Zu tief entpackt",
+        "EMPTY_FOLDER": "Leerer Ordner",
+        "NO_SCENERY_FILES": "Keine Szeneriedateien"
+      },
+      "unknown": {
+        "NESTED_FOLDER": "Die Szenerie liegt einen Ordner tiefer, in {{folder}}. Verschiebe diesen Ordner nach Custom Scenery.",
+        "EMPTY_FOLDER": "Dieser Ordner enthält keine Dateien. Lösche ihn oder installiere das Paket erneut.",
+        "NO_SCENERY_FILES": "Weder Earth nav data noch library.txt oder ein Plugin gefunden, X-Plane kann aus diesem Ordner nichts laden."
+      },
+      "brokenLinks": {
+        "count": "Defekte Verknüpfungen: {{count}}",
+        "title": "Defekte Verknüpfungen",
+        "description": "Diese Einträge führen zu einem Ordner, den es nicht gibt. Entfernen löscht nie Szenerie.",
+        "kind": {
+          "DEAD_SHORTCUT": "Verknüpfung zu {{target}}, das nicht mehr existiert",
+          "DEAD_LINK": "Link zu {{target}}, das nicht mehr existiert",
+          "MISSING_FOLDER": "In scenery_packs.ini eingetragen, Ordner nicht gefunden",
+          "EXTERNAL": "Ordner außerhalb von Custom Scenery nicht gefunden: {{target}}"
+        }
+      },
+      "details": {
+        "title": "Details",
+        "on": "Aktiviert",
+        "off": "Deaktiviert",
+        "size": "Größe auf dem Datenträger",
+        "files": "Dateien",
+        "airports": "Flughäfen",
+        "tiles": "Kacheln",
+        "atLeast": "über {{value}}",
+        "problems": "Probleme",
+        "features": "Verwendet",
+        "featureSam": "SAM-Fluggastbrücken",
+        "featurePlugin": "Eigenes Plugin",
+        "libraries": "Bereitgestellte Bibliothekspfade: {{count}}",
+        "librariesHint": "Andere Pakete können Objekte aus diesem verwenden.",
+        "contents": "Dateien und Ordner",
+        "measuring": "Ordner wird vermessen…",
+        "showOnMap": "Auf der Karte zeigen"
+      },
+      "linkRemoved": "Verknüpfung zu {{name}} entfernt. Die Dateien wurden behalten.",
+      "deleteLinkDescription": "Verknüpfung zu \"{{name}}\" aus Custom Scenery entfernen? Die Dateien des Pakets werden nicht gelöscht.",
+      "deleteLinkedDescription": "\"{{name}}\" dauerhaft löschen? Die Verknüpfung in Custom Scenery und der Ordner des Pakets unten werden beide entfernt. Dies kann nicht rückgängig gemacht werden.",
+      "deleteLinkConfirm": "Verknüpfung entfernen"
     },
     "liveryDialog": {
       "title": "Bemalungen",
@@ -2618,7 +2709,9 @@
       "lock": "Sperren (Änderungen verhindern)",
       "unlock": "Entsperren",
       "openFolder": "Ordner öffnen",
-      "deletePlugin": "Plugin löschen"
+      "deletePlugin": "Plugin löschen",
+      "wrongSystem": "Nicht für dieses System",
+      "wrongSystemHint": "Dieses Plugin hat keine Datei für dieses Betriebssystem, X-Plane lädt es daher nicht."
     },
     "sceneryEntry": {
       "openFolder": "Ordner öffnen",
@@ -2637,6 +2730,113 @@
       "Livery": "Bemalung",
       "LuaScript": "Lua-Skript",
       "Navdata": "Navigationsdaten"
+    },
+    "coverage": {
+      "open": "Abdeckungskarte",
+      "title": "Szenerie-Abdeckung",
+      "allPacks": "Alle Pakete",
+      "hide": "Abdeckung ausblenden",
+      "back": "Zurück zu den Add-ons",
+      "kind": {
+        "mesh": "Gelände-Mesh",
+        "overlay": "Overlay",
+        "airport": "Flughafen",
+        "overlapShort": "Mesh-Überlappung"
+      },
+      "overlap": "Zwei aktivierte Mesh-Pakete decken diese Kachel ab. X-Plane zeichnet nur das erste.",
+      "allOff": "Alle Pakete auf dieser Kachel sind deaktiviert",
+      "more": "und {{count}} weitere"
+    },
+    "flightScenery": {
+      "open": "Für diesen Flug",
+      "hint": "Nur die Szenerie aktivieren, die der geladene Flugplan braucht",
+      "noPlan": "Zuerst einen Flugplan laden",
+      "title": "Szenerie für diesen Flug",
+      "description": "{{route}}: Pakete entlang der Route und an ihren Flughäfen bleiben aktiviert, Pakete anderswo werden deaktiviert. Bibliotheken bleiben unberührt.",
+      "route": "{{from}} nach {{to}}",
+      "nothing": "Die Szenerie ist bereits für diesen Flug eingestellt.",
+      "switchOn": "Aktivieren ({{count}})",
+      "switchOff": "Deaktivieren ({{count}})",
+      "note": "Dein jetziges Setup wird aufbewahrt. Stelle es über das Feld Profil in der Seitenleiste wieder her.",
+      "apply": "Anwenden",
+      "applied": "Szenerie für diesen Flug eingestellt. Verwendete Pakete: {{count}}"
+    },
+    "profiles": {
+      "heading": "Profile",
+      "description": "Ein Profil merkt sich, welche Szenerien, Plugins, Skripte und Flugzeuge aktiviert sind. Wende eines vor dem Flug an.",
+      "empty": "Noch keine Profile.",
+      "apply": "Anwenden",
+      "more": "Weitere Aktionen",
+      "rename": "Umbenennen",
+      "updated": "{{name}} entspricht jetzt dem aktuellen Setup",
+      "preferences": "Einstellungen",
+      "keepPreferences": "Einstellungen unverändert lassen",
+      "previousKept": "Das Setup von vor dem letzten Profil ist aufbewahrt.",
+      "forget": "Verwerfen",
+      "previousName": "Vorheriges Setup",
+      "applied": "{{name}} angewendet. Umgeschaltete Add-ons: {{count}}",
+      "lockedLeft": "Gesperrte Add-ons unverändert gelassen: {{count}}",
+      "failedSome": "{{count}} konnten nicht umgeschaltet werden: {{names}}",
+      "preferencesSimRunning": "Einstellungen nicht geändert: X-Plane läuft und würde sie beim Beenden überschreiben.",
+      "preferencesMissing": "Der Einstellungssatz dieses Profils ist nicht mehr auf dem Datenträger.",
+      "simRunning": "X-Plane läuft. Szenerie und Plugins ändern sich beim nächsten Start.",
+      "preferencesHeading": "Einstellungssätze",
+      "preferencesDescription": "Eine Kopie der X-Plane-Einstellungen (Grafik, Joystick, Tasten). Behalte eine für VR und eine für den Monitor, oder eine saubere zum Zurückkehren.",
+      "preferencesEmpty": "Noch keine Einstellungssätze.",
+      "preferencesMeta": "Gespeichert am {{date}}, Dateien: {{count}}",
+      "savePreferences": "Aktuelle Einstellungen als Satz speichern",
+      "preferencesApplied": "{{name}} sind jetzt die Einstellungen von X-Plane",
+      "backupsNote": "Vor jedem Start werden die letzte Log.txt und die Einstellungen nach Output/log_backups und Output/preferences_backups kopiert.",
+      "name": "Name",
+      "covers": "Merken",
+      "module": {
+        "scenery": "Szenerien",
+        "plugins": "Plugins",
+        "scripts": "Lua-Skripte",
+        "aircraft": "Flugzeuge"
+      },
+      "off": {
+        "scenery": "Szenerien deaktiviert: {{count}}",
+        "plugins": "Plugins deaktiviert: {{count}}",
+        "scripts": "Skripte deaktiviert: {{count}}",
+        "aircraft": "Flugzeuge deaktiviert: {{count}}"
+      },
+      "dialog": {
+        "profile": {
+          "title": "Neues Profil",
+          "description": "Speichert, welche Add-ons gerade aktiviert sind."
+        },
+        "rename": {
+          "title": "Profil umbenennen",
+          "description": "Das Profil behält sein Setup."
+        },
+        "preferences": {
+          "title": "Neuer Einstellungssatz",
+          "description": "Kopiert die X-Plane-Einstellungen in ihrem jetzigen Zustand."
+        }
+      },
+      "deleteTitle": "Löschen?",
+      "deleteDescription": "{{name}} wird gelöscht. Deine Add-ons bleiben, wie sie sind.",
+      "restorePrompt": "X-Plane wurde beendet. Add-ons wieder so einstellen wie vor dem Flug?",
+      "restored": "Add-ons sind wieder wie zuvor",
+      "errors": {
+        "NOT_FOUND": "Dieses Profil existiert nicht mehr.",
+        "INVALID_INPUT": "Gib einen Namen ein und prüfe, ob der X-Plane-Ordner festgelegt ist.",
+        "WRITE_FAILED": "Speichern fehlgeschlagen: {{reason}}",
+        "SIM_RUNNING": "Beende zuerst X-Plane: Es überschreibt seine Einstellungen beim Beenden.",
+        "NO_PREFERENCES": "X-Plane hat noch keine Einstellungen. Starte es einmal.",
+        "NOTHING_TO_RESTORE": "Es gibt kein früheres Setup zum Wiederherstellen.",
+        "SCENERY_FAILED": "Szenerieliste konnte nicht geändert werden: {{reason}}"
+      },
+      "label": "Profil",
+      "noneActive": "Kein Profil",
+      "intro": "Speichere, welche Add-ons aktiviert sind, als Profil und wechsle hier zwischen Profilen.",
+      "new": "Neu",
+      "newHint": "Die jetzt aktivierten Add-ons als neues Profil speichern",
+      "saveHint": "Die jetzt aktivierten Add-ons in {{name}} speichern",
+      "manage": "Profile verwalten",
+      "putBackPrevious": "Vorheriges Setup wiederherstellen",
+      "putBack": "Wiederherstellen"
     }
   },
   "simbrief": {

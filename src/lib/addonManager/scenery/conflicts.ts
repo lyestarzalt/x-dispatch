@@ -5,6 +5,7 @@
  * are the same story for terrain.
  */
 import { type SceneryEntry, SceneryPriority } from '../core/types';
+import { packTiles } from './tiles';
 
 export interface DuplicateAirport {
   icao: string;
@@ -24,9 +25,6 @@ export interface SceneryConflicts {
   duplicateAirports: DuplicateAirport[];
   duplicateTiles: DuplicateTile[];
 }
-
-/** DSF tile file name: one degree of latitude and longitude, signed and zero-padded. */
-const TILE_FILE = /^([+-]\d{2}[+-]\d{3})\.dsf$/i;
 
 /** Packs built to sit on top of another mesh on purpose. */
 const OVERLAP_BY_DESIGN = /^XPME_/i;
@@ -74,13 +72,7 @@ export function findSceneryConflicts(entries: SceneryEntry[]): Map<string, Scene
   const packsByTile = new Map<string, SceneryEntry[]>();
   for (const entry of entries) {
     if (!MESH_TIERS.has(entry.priority) || OVERLAP_BY_DESIGN.test(entry.folderName)) continue;
-    const seen = new Set<string>();
-    for (const name of entry.classification.dsfFilenames) {
-      const match = TILE_FILE.exec(name);
-      if (!match?.[1]) continue;
-      const tile = match[1];
-      if (seen.has(tile)) continue;
-      seen.add(tile);
+    for (const tile of packTiles(entry)) {
       const list = packsByTile.get(tile) ?? [];
       list.push(entry);
       packsByTile.set(tile, list);

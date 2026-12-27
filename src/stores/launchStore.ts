@@ -28,6 +28,7 @@ import {
   createDefaultWeatherConfig,
   getPresetDefaults,
 } from '@/components/dialogs/LaunchDialog/weatherTypes';
+import { ADDON_SETUP_NONE } from '@/lib/addonManager/profiles/launchChoice';
 import type { Aircraft } from '@/types/aircraft';
 
 /**
@@ -85,6 +86,11 @@ interface LaunchState {
    * (persisted).
    */
   previewHiddenParts: Record<string, Record<string, boolean>>;
+  /**
+   * The add-on setup applied before a cold start: `ADDON_SETUP_NONE`, `ADDON_SETUP_FLIGHT`
+   * (only the scenery this flight needs) or a saved profile's id.
+   */
+  addonSetup: string;
   /** The size last asked of a quick picture (persisted). */
   quickPictureSize: PictureSize;
   /** The size and quality last asked of a ray-traced picture (persisted). */
@@ -137,6 +143,7 @@ interface LaunchState {
   setLiveryThumbWidth: (width: number) => void;
   setPreviewExtra: (extra: PreviewExtra, on: boolean) => void;
   setPreviewPartHidden: (acfPath: string, dataref: string, hidden: boolean) => void;
+  setAddonSetup: (choice: string) => void;
   setQuickPictureSize: (size: PictureSize) => void;
   setTracedPicture: (choice: Partial<TraceChoice>) => void;
   setTracePace: (raysPerMs: number) => void;
@@ -331,6 +338,11 @@ export function migrateLaunchState(persisted: unknown, version: number): LaunchS
     state.previewHiddenParts = {};
   }
 
+  // v16 → v17: the add-on setup applied before X-Plane starts, none until chosen
+  if (version < 17) {
+    state.addonSetup = typeof state.addonSetup === 'string' ? state.addonSetup : ADDON_SETUP_NONE;
+  }
+
   return state as unknown as LaunchState;
 }
 
@@ -345,6 +357,7 @@ export const useLaunchStore = create<LaunchState>()(
       liveryThumbWidth: LIVERY_THUMB_WIDTH.default,
       previewExtras: [],
       previewHiddenParts: {},
+      addonSetup: ADDON_SETUP_NONE,
       quickPictureSize: DEFAULT_PICTURE_SIZE,
       tracedPicture: DEFAULT_TRACE_CHOICE,
       tracePace: null,
@@ -613,6 +626,7 @@ export const useLaunchStore = create<LaunchState>()(
           ),
         })),
 
+      setAddonSetup: (addonSetup) => set({ addonSetup }),
       setPreviewPartHidden: (acfPath, dataref, hidden) =>
         set((state) => ({
           previewHiddenParts: {
@@ -644,6 +658,7 @@ export const useLaunchStore = create<LaunchState>()(
         liveryThumbWidth: state.liveryThumbWidth,
         previewExtras: state.previewExtras,
         previewHiddenParts: state.previewHiddenParts,
+        addonSetup: state.addonSetup,
         quickPictureSize: state.quickPictureSize,
         tracedPicture: state.tracedPicture,
         tracePace: state.tracePace,
@@ -664,7 +679,7 @@ export const useLaunchStore = create<LaunchState>()(
         showFavoritesOnly: state.showFavoritesOnly,
       }),
       migrate: migrateLaunchState,
-      version: 16,
+      version: 17,
     }
   )
 );

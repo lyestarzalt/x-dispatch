@@ -4,11 +4,13 @@ import * as path from 'path';
 import { mapWithConcurrency } from '@/lib/utils/async';
 import { errorMessage } from '@/lib/utils/errors';
 import logger from '@/lib/utils/logger';
-import { resolveLnkSync } from '@/lib/utils/resolveLnk';
+import { resolveLnk, resolveLnkSync } from '@/lib/utils/resolveLnk';
 import { REMOVE_TREE, fileInUseError } from '../core/fileErrors';
 import {
+  type BrokenLink,
   type ParsedIniEntry,
   type Result,
+  type SceneryDetails,
   type SceneryEntry,
   type SceneryError,
   SceneryPriority,
@@ -16,8 +18,11 @@ import {
   err,
   ok,
 } from '../core/types';
-import { classifyScenery } from './classifier';
+import { isInLocation, removeLink, samePath } from '../installer/locations';
+import { findBrokenLinks } from './brokenLinks';
+import { classifyScenery, unknownReason } from './classifier';
 import { findSceneryConflicts } from './conflicts';
+import { readSceneryDetails } from './details';
 import { scanSceneryFolder } from './folderScanner';
 import {
   GLOBAL_AIRPORTS_MARKER,
@@ -41,6 +46,20 @@ interface AnalyzeOptions {
    * list right after anyway.
    */
   classify?: boolean;
+}
+
+/** What a delete did on disk. */
+export interface SceneryDeleteOutcome {
+  /** The pack was a link or shortcut, which was removed. */
+  wasSymlink: boolean;
+  /** The pack's own files were removed; false when only a link went. */
+  filesRemoved: boolean;
+}
+
+/** What a delete would do, for the confirmation. */
+export interface SceneryDeletePlan extends SceneryDeleteOutcome {
+  /** The folder a link or shortcut leads to; null for a real folder or a dead link. */
+  target: string | null;
 }
 
 export class SceneryManager {
@@ -286,6 +305,9 @@ export class SceneryManager {
       originalIndex: index,
       sceneryPath: iniEntry.sceneryPath,
       ...(missingLibraries && missingLibraries.length > 0 ? { missingLibraries } : {}),
+      ...(classify && priority === SceneryPriority.Unrecognized
+        ? { unknownReason: unknownReason(classification) }
+        : {}),
     };
   }
 
@@ -399,17 +421,96 @@ export class SceneryManager {
   }
 
   /**
-   * Delete a scenery folder from disk and remove from INI.
-   * Symlinks are unlinked (target untouched), real folders are removed recursively.
-   * Returns whether the path was a symlink.
+   * Set every pack's state in one write and one backup: a pack named in `disabled` goes
+   * off, every other pack goes on. Returns how many packs changed.
    */
-  async deleteScenery(folderName: string): Promise<Result<{ wasSymlink: boolean }, SceneryError>> {
-    return this.locked(() => this.deleteSceneryNow(folderName));
+  async applyDisabledSet(disabled: string[]): Promise<Result<number, SceneryError>> {
+    return this.locked(async () => {
+      const analyzeResult = await this.analyze({ classify: false });
+      if (!analyzeResult.ok) return analyzeResult;
+      const entries = analyzeResult.value;
+      const off = new Set(disabled);
+      let changed = 0;
+      for (const entry of entries) {
+        const enabled = !off.has(entry.folderName);
+        if (entry.enabled !== enabled) {
+          entry.enabled = enabled;
+          changed++;
+        }
+      }
+      if (changed === 0) return ok(0);
+      const saveResult = await this.save(entries);
+      if (!saveResult.ok) return saveResult;
+      return ok(changed);
+    });
+  }
+
+  /** Lines, links and shortcuts that lead to a folder that is not there. */
+  brokenLinks(): Result<BrokenLink[], SceneryError> {
+    const parseResult = parseSceneryPacksIni(this.iniPath, this.customSceneryPath);
+    if (!parseResult.ok) return parseResult;
+    return ok(findBrokenLinks(this.customSceneryPath, parseResult.value));
+  }
+
+  /**
+   * Clear one dead entry: the link or shortcut file is removed (never its target), and the
+   * list is written again, which drops the line of a folder that is gone.
+   */
+  async removeBrokenLink(name: string): Promise<Result<void, SceneryError>> {
+    return this.locked(async () => {
+      const found = this.brokenLinks();
+      if (!found.ok) return found;
+      const link = found.value.find((item) => item.name === name);
+      if (!link) return err({ code: 'FOLDER_NOT_FOUND', folderName: name });
+      if (link.kind !== 'MISSING_FOLDER') {
+        const linkPath = path.join(this.customSceneryPath, link.name);
+        try {
+          await fs.promises.unlink(linkPath);
+        } catch (e) {
+          return err(
+            fileInUseError(e) ?? { code: 'DELETE_FAILED', path: linkPath, reason: errorMessage(e) }
+          );
+        }
+      }
+      const analyzeResult = await this.analyze({ classify: false });
+      if (!analyzeResult.ok) return analyzeResult;
+      const saved = await this.save(analyzeResult.value);
+      if (!saved.ok) return saved;
+      return ok(undefined);
+    });
+  }
+
+  /** Size, file count and top folders of one pack. */
+  async details(folderName: string): Promise<Result<SceneryDetails, SceneryError>> {
+    const analyzeResult = await this.analyze({ classify: false });
+    if (!analyzeResult.ok) return analyzeResult;
+    const entry = analyzeResult.value.find((e) => e.folderName === folderName);
+    if (!entry || entry.isGlobalAirports) return err({ code: 'FOLDER_NOT_FOUND', folderName });
+    let packPath = entry.fullPath;
+    if (packPath.toLowerCase().endsWith('.lnk')) {
+      const resolved = resolveLnkSync(packPath);
+      if (resolved.ok) packPath = resolved.targetPath;
+    }
+    return ok(await readSceneryDetails(packPath));
+  }
+
+  /**
+   * Delete a pack and drop its line. A real folder is removed. A link (symlink,
+   * junction, Windows shortcut) is removed and what it points to is kept, unless that
+   * folder sits directly inside one of `locationPaths`, the install locations the app
+   * puts packs in: then the pack goes with its link.
+   */
+  async deleteScenery(
+    folderName: string,
+    locationPaths: string[] = []
+  ): Promise<Result<SceneryDeleteOutcome, SceneryError>> {
+    return this.locked(() => this.deleteSceneryNow(folderName, locationPaths));
   }
 
   private async deleteSceneryNow(
-    folderName: string
-  ): Promise<Result<{ wasSymlink: boolean }, SceneryError>> {
+    folderName: string,
+    locationPaths: string[]
+  ): Promise<Result<SceneryDeleteOutcome, SceneryError>> {
     const analyzeResult = await this.analyze({ classify: false });
     if (!analyzeResult.ok) {
       return analyzeResult;
@@ -428,21 +529,16 @@ export class SceneryManager {
       if (gone) {
         const saved = await this.save(entries);
         if (!saved.ok) return saved;
-        return ok({ wasSymlink: false });
+        return ok({ wasSymlink: false, filesRemoved: false });
       }
     }
     if (!entry || entry.isGlobalAirports) {
       return err({ code: 'FOLDER_NOT_FOUND', folderName });
     }
 
-    let wasSymlink: boolean;
+    let outcome: SceneryDeleteOutcome;
     try {
-      wasSymlink = (await fs.promises.lstat(entry.fullPath)).isSymbolicLink();
-      if (wasSymlink) {
-        await fs.promises.unlink(entry.fullPath);
-      } else {
-        await fs.promises.rm(entry.fullPath, REMOVE_TREE);
-      }
+      outcome = await this.removePack(entry.folderName, entry.fullPath, locationPaths);
     } catch (e) {
       return err(
         fileInUseError(e) ?? {
@@ -456,7 +552,87 @@ export class SceneryManager {
     // The folder is gone; a failed write of the list is its own failure, not a silent success.
     const saved = await this.save(entries.filter((e) => e.folderName !== folderName));
     if (!saved.ok) return saved;
-    return ok({ wasSymlink });
+    return ok(outcome);
+  }
+
+  /** What deleting this pack would do, read from the disk without changing it. */
+  async deletePlan(
+    folderName: string,
+    locationPaths: string[] = []
+  ): Promise<Result<SceneryDeletePlan, SceneryError>> {
+    const analyzeResult = await this.analyze({ classify: false });
+    if (!analyzeResult.ok) return analyzeResult;
+    const entry = analyzeResult.value.find((e) => e.folderName === folderName);
+    if (!entry || entry.isGlobalAirports) return err({ code: 'FOLDER_NOT_FOUND', folderName });
+    try {
+      const removal = await this.planRemoval(entry.folderName, entry.fullPath, locationPaths);
+      return ok({
+        wasSymlink: removal.link !== null,
+        filesRemoved: removal.tree !== null,
+        target: removal.target,
+      });
+    } catch {
+      return err({ code: 'FOLDER_NOT_FOUND', folderName });
+    }
+  }
+
+  /**
+   * What a delete removes: the link or shortcut to unlink, and the folder to remove
+   * with everything in it. See `deleteScenery` for the rule.
+   */
+  private async planRemoval(
+    folderName: string,
+    listedPath: string,
+    locationPaths: string[]
+  ): Promise<{ link: string | null; tree: string | null; target: string | null }> {
+    // Without a trailing separator, which would make `lstat` look through a link.
+    const fullPath = path.resolve(listedPath);
+    // Both sides with links followed, or the same folder can carry two spellings.
+    const locations = await Promise.all(
+      locationPaths.map((location) => fs.promises.realpath(location).catch(() => location))
+    );
+    const linked = (link: string, target: string | null) => ({
+      link,
+      tree: target && isInLocation(target, locations) ? target : null,
+      target,
+    });
+
+    if ((await fs.promises.lstat(fullPath)).isSymbolicLink()) {
+      // A dead link has no folder to consider.
+      return linked(fullPath, await fs.promises.realpath(fullPath).catch(() => null));
+    }
+
+    const shortcut = path.join(this.customSceneryPath, `${folderName}.lnk`);
+    // A shortcut the list names directly is one file: only the link goes.
+    if (samePath(fullPath, shortcut)) {
+      const resolved = await resolveLnk(shortcut).catch(() => null);
+      return { link: shortcut, tree: null, target: resolved?.ok ? resolved.targetPath : null };
+    }
+    // A shortcut found in the folder scan is listed under its target's path.
+    const inPlace = path.join(this.customSceneryPath, folderName);
+    if (!samePath(fullPath, inPlace)) {
+      const resolved = await resolveLnk(shortcut).catch(() => null);
+      if (resolved?.ok && samePath(resolved.targetPath, fullPath)) {
+        return linked(shortcut, await fs.promises.realpath(fullPath).catch(() => null));
+      }
+    }
+
+    return { link: null, tree: fullPath, target: null };
+  }
+
+  /** The disk part of a delete. */
+  private async removePack(
+    folderName: string,
+    listedPath: string,
+    locationPaths: string[]
+  ): Promise<SceneryDeleteOutcome> {
+    const removal = await this.planRemoval(folderName, listedPath, locationPaths);
+    if (removal.link) {
+      if ((await fs.promises.lstat(removal.link)).isSymbolicLink()) await removeLink(removal.link);
+      else await fs.promises.unlink(removal.link);
+    }
+    if (removal.tree) await fs.promises.rm(removal.tree, REMOVE_TREE);
+    return { wasSymlink: removal.link !== null, filesRemoved: removal.tree !== null };
   }
 
   /**

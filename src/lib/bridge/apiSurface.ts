@@ -428,6 +428,31 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
         backup: () => t.invoke('addon:scenery:backup'),
         listBackups: () => t.invoke('addon:scenery:listBackups'),
         restore: (backupPath: string) => t.invoke('addon:scenery:restore', backupPath),
+        brokenLinks: () => t.invoke('addon:scenery:brokenLinks'),
+        removeBrokenLink: (name: string) => t.invoke('addon:scenery:removeBrokenLink', name),
+        details: (folderName: string) => t.invoke('addon:scenery:details', folderName),
+        deletePlan: (folderName: string) => t.invoke('addon:scenery:deletePlan', folderName),
+      },
+      profiles: {
+        state: () => t.invoke('addon:profiles:state'),
+        create: (input: import('@/lib/addonManager/profiles/types').ProfileCreateInput) =>
+          t.invoke('addon:profiles:create', input),
+        update: (id: string, patch: { name?: string; preferenceSetId?: string | null }) =>
+          t.invoke('addon:profiles:update', id, patch),
+        recapture: (
+          id: string,
+          modules: import('@/lib/addonManager/profiles/types').ProfileModule[]
+        ) => t.invoke('addon:profiles:recapture', id, modules),
+        remove: (id: string) => t.invoke('addon:profiles:delete', id),
+        apply: (
+          target: string | import('@/lib/addonManager/profiles/types').AddonSetup,
+          remember: boolean
+        ) => t.invoke('addon:profiles:apply', target, remember),
+        restorePrevious: () => t.invoke('addon:profiles:restorePrevious'),
+        forgetPrevious: () => t.invoke('addon:profiles:forgetPrevious'),
+        savePreferences: (name: string) => t.invoke('addon:preferences:save', name),
+        applyPreferences: (id: string) => t.invoke('addon:preferences:apply', id),
+        deletePreferences: (id: string) => t.invoke('addon:preferences:delete', id),
       },
       browser: {
         // Aircraft
@@ -467,6 +492,11 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
           t.invoke('addon:installer:prepareInstall', items),
         install: (tasks: import('@/lib/addonManager/installer/types').InstallTask[]) =>
           t.invoke('addon:installer:install', tasks),
+        locations: {
+          list: () => t.invoke('addon:installer:locations:list'),
+          add: () => t.invoke('addon:installer:locations:add'),
+          remove: (id: string) => t.invoke('addon:installer:locations:remove', id),
+        },
         onProgress: (
           callback: (progress: import('@/lib/addonManager/installer/types').InstallProgress) => void
         ) => t.on('addon:installer:progress', callback),

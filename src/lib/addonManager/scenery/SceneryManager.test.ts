@@ -289,7 +289,7 @@ describe('SceneryManager — delete', () => {
 
     const result = await new SceneryManager(xpRoot).deleteScenery('Alpha');
 
-    expect(result).toEqual({ ok: true, value: { wasSymlink: false } });
+    expect(result).toEqual({ ok: true, value: { wasSymlink: false, filesRemoved: false } });
     const written = fs.readFileSync(ini(), 'utf-8');
     expect(written).not.toContain('Custom Scenery/Alpha/');
     expect(written).toContain('Custom Scenery/Bravo/');
@@ -360,5 +360,125 @@ describe('SceneryManager — batch enable and tier overrides', () => {
       .sort(analyzed.value, { Odd: SceneryPriority.FixedHighPriority })
       .map((e) => e.folderName);
     expect(overridden.indexOf('Odd')).toBeLessThan(overridden.indexOf('Airport'));
+  });
+});
+
+describe('SceneryManager — delete of linked packs', () => {
+  const iniWith = (...names: string[]) =>
+    fs.writeFileSync(
+      path.join(customScenery, 'scenery_packs.ini'),
+      [
+        'I',
+        '1000 Version',
+        'SCENERY',
+        '',
+        ...names.map((n) => `SCENERY_PACK Custom Scenery/${n}/`),
+        '',
+      ].join('\n')
+    );
+  const packOn = (parent: string, name: string) => {
+    const pack = path.join(parent, name);
+    fs.mkdirSync(path.join(pack, 'Earth nav data'), { recursive: true });
+    fs.writeFileSync(path.join(pack, 'Earth nav data', 'apt.dat'), 'I\n1000 Version\n');
+    return pack;
+  };
+
+  it('removes a real folder and says its files went', async () => {
+    packOn(customScenery, 'Alpha');
+    iniWith('Alpha');
+    const result = await new SceneryManager(xpRoot).deleteScenery('Alpha', [externalDrive]);
+    expect(result).toEqual({ ok: true, value: { wasSymlink: false, filesRemoved: true } });
+    expect(fs.existsSync(path.join(customScenery, 'Alpha'))).toBe(false);
+  });
+
+  it('removes only the link of a pack the pilot linked from somewhere else', async () => {
+    const real = packOn(path.join(TMP_ROOT, 'E-drive'), 'Alpha');
+    fs.symlinkSync(real, path.join(customScenery, 'Alpha'), 'dir');
+    iniWith('Alpha');
+
+    const result = await new SceneryManager(xpRoot).deleteScenery('Alpha', [externalDrive]);
+
+    expect(result).toEqual({ ok: true, value: { wasSymlink: true, filesRemoved: false } });
+    expect(fs.existsSync(path.join(customScenery, 'Alpha'))).toBe(false);
+    expect(fs.existsSync(path.join(real, 'Earth nav data', 'apt.dat'))).toBe(true);
+    expect(fs.readFileSync(path.join(customScenery, 'scenery_packs.ini'), 'utf-8')).not.toContain(
+      'Alpha'
+    );
+  });
+
+  it('removes the link and the pack when the pack sits in an install location', async () => {
+    const real = packOn(externalDrive, 'Alpha');
+    const neighbour = packOn(externalDrive, 'Bravo');
+    fs.symlinkSync(real, path.join(customScenery, 'Alpha'), 'dir');
+    iniWith('Alpha');
+
+    const result = await new SceneryManager(xpRoot).deleteScenery('Alpha', [externalDrive]);
+
+    expect(result).toEqual({ ok: true, value: { wasSymlink: true, filesRemoved: true } });
+    expect(fs.existsSync(path.join(customScenery, 'Alpha'))).toBe(false);
+    expect(fs.existsSync(real)).toBe(false);
+    expect(fs.existsSync(neighbour)).toBe(true);
+    expect(fs.existsSync(externalDrive)).toBe(true);
+  });
+
+  it('keeps a pack that sits deeper inside a location than the app installs', async () => {
+    const real = packOn(path.join(externalDrive, 'My own folder'), 'Alpha');
+    fs.symlinkSync(real, path.join(customScenery, 'Alpha'), 'dir');
+    iniWith('Alpha');
+
+    const result = await new SceneryManager(xpRoot).deleteScenery('Alpha', [externalDrive]);
+
+    expect(result).toEqual({ ok: true, value: { wasSymlink: true, filesRemoved: false } });
+    expect(fs.existsSync(real)).toBe(true);
+  });
+
+  it('never removes the location itself through a link that points at it', async () => {
+    packOn(externalDrive, 'Bravo');
+    fs.symlinkSync(externalDrive, path.join(customScenery, 'Everything'), 'dir');
+    iniWith('Everything');
+
+    await new SceneryManager(xpRoot).deleteScenery('Everything', [externalDrive]);
+
+    expect(fs.existsSync(path.join(externalDrive, 'Bravo'))).toBe(true);
+  });
+
+  it('says beforehand what a delete will remove, and changes nothing', async () => {
+    packOn(customScenery, 'Real');
+    const kept = packOn(path.join(TMP_ROOT, 'E-drive'), 'Kept');
+    const managed = packOn(externalDrive, 'Managed');
+    fs.symlinkSync(kept, path.join(customScenery, 'Kept'), 'dir');
+    fs.symlinkSync(managed, path.join(customScenery, 'Managed'), 'dir');
+    iniWith('Real', 'Kept', 'Managed');
+    const manager = new SceneryManager(xpRoot);
+
+    expect(await manager.deletePlan('Real', [externalDrive])).toEqual({
+      ok: true,
+      value: { wasSymlink: false, filesRemoved: true, target: null },
+    });
+    expect(await manager.deletePlan('Kept', [externalDrive])).toEqual({
+      ok: true,
+      value: { wasSymlink: true, filesRemoved: false, target: fs.realpathSync(kept) },
+    });
+    expect(await manager.deletePlan('Managed', [externalDrive])).toEqual({
+      ok: true,
+      value: { wasSymlink: true, filesRemoved: true, target: fs.realpathSync(managed) },
+    });
+    expect((await manager.deletePlan('Nope', [externalDrive])).ok).toBe(false);
+
+    for (const name of ['Real', 'Kept', 'Managed']) {
+      expect(fs.existsSync(path.join(customScenery, name, 'Earth nav data', 'apt.dat'))).toBe(true);
+    }
+  });
+
+  it('removes a Windows shortcut and keeps the folder it points to', async () => {
+    const real = packOn(path.join(TMP_ROOT, 'E-drive'), 'Heathrow');
+    const shortcut = path.join(customScenery, 'Heathrow.lnk');
+    fs.writeFileSync(shortcut, buildMinimalLnk(real, 'ascii'));
+
+    const result = await new SceneryManager(xpRoot).deleteScenery('Heathrow', [externalDrive]);
+
+    expect(result).toEqual({ ok: true, value: { wasSymlink: true, filesRemoved: false } });
+    expect(fs.existsSync(shortcut)).toBe(false);
+    expect(fs.existsSync(path.join(real, 'Earth nav data', 'apt.dat'))).toBe(true);
   });
 });

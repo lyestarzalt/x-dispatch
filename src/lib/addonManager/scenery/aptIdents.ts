@@ -15,7 +15,20 @@ const AIRPORT_ROWS = new Set(['1', '16', '17']);
  * for an airport whose header still carries a local code.
  */
 export async function readAptIdents(aptPath: string): Promise<string[]> {
+  return (await readAptSummary(aptPath)).idents;
+}
+
+/** What one apt.dat says about its airports: their identifiers and the countries they are in. */
+export interface AptSummary {
+  idents: string[];
+  /** Countries as written (`FRA France`), the one with the most airports first. */
+  countries: string[];
+}
+
+/** Identifiers as `readAptIdents` gives them, plus each airport's `1302 country` value. */
+export async function readAptSummary(aptPath: string): Promise<AptSummary> {
   const idents: string[] = [];
+  const countryCounts = new Map<string, number>();
   let current = -1;
   const stream = fs.createReadStream(aptPath, { encoding: 'utf8' });
   const lines = readline.createInterface({ input: stream, crlfDelay: Infinity });
@@ -34,6 +47,10 @@ export async function readAptIdents(aptPath: string): Promise<string[]> {
       } else if (code === '1302' && current >= 0) {
         const parts = line.split(/\s+/);
         if (parts[1] === 'icao_code' && parts[2]) idents[current] = parts[2].toUpperCase();
+        if (parts[1] === 'country' && parts[2]) {
+          const country = parts.slice(2).join(' ');
+          countryCounts.set(country, (countryCounts.get(country) ?? 0) + 1);
+        }
       } else if (code === '99') {
         break;
       }
@@ -42,5 +59,6 @@ export async function readAptIdents(aptPath: string): Promise<string[]> {
     lines.close();
     stream.destroy();
   }
-  return [...new Set(idents)];
+  const countries = [...countryCounts.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  return { idents: [...new Set(idents)], countries };
 }

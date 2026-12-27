@@ -71,6 +71,11 @@ import type { LoadingProgress, PlaneState, XPlaneAPIResult } from '@/types/xplan
 
 type XPLogOpenResult = Awaited<ReturnType<typeof openXPlaneLogExternallyFn>>;
 
+/** What every profile and preferences-set call answers. */
+type ProfileAnswer<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: import('@/lib/addonManager/profiles/types').ProfileError };
+
 declare global {
   interface XPlaneInstallation {
     id: string;
@@ -536,10 +541,11 @@ declare global {
           | { ok: true; value: import('@/lib/addonManager/core/types').SceneryEntry }
           | { ok: false; error: import('@/lib/addonManager/core/types').SceneryError }
         >;
-        deleteScenery: (
-          folderName: string
-        ) => Promise<
-          | { ok: true; value: { wasSymlink: boolean } }
+        deleteScenery: (folderName: string) => Promise<
+          | {
+              ok: true;
+              value: import('@/lib/addonManager/scenery/SceneryManager').SceneryDeleteOutcome;
+            }
           | { ok: false; error: import('@/lib/addonManager/core/types').SceneryError }
         >;
         move: (
@@ -560,6 +566,57 @@ declare global {
           | { ok: true; value: void }
           | { ok: false; error: import('@/lib/addonManager/core/types').SceneryError }
         >;
+        brokenLinks: () => Promise<
+          | { ok: true; value: import('@/lib/addonManager/core/types').BrokenLink[] }
+          | { ok: false; error: import('@/lib/addonManager/core/types').SceneryError }
+        >;
+        removeBrokenLink: (
+          name: string
+        ) => Promise<
+          | { ok: true; value: void }
+          | { ok: false; error: import('@/lib/addonManager/core/types').SceneryError }
+        >;
+        details: (
+          folderName: string
+        ) => Promise<
+          | { ok: true; value: import('@/lib/addonManager/core/types').SceneryDetails }
+          | { ok: false; error: import('@/lib/addonManager/core/types').SceneryError }
+        >;
+        deletePlan: (folderName: string) => Promise<
+          | {
+              ok: true;
+              value: import('@/lib/addonManager/scenery/SceneryManager').SceneryDeletePlan;
+            }
+          | { ok: false; error: import('@/lib/addonManager/core/types').SceneryError }
+        >;
+      };
+      profiles: {
+        state: () => Promise<import('@/lib/addonManager/profiles/types').ProfilesState>;
+        create: (
+          input: import('@/lib/addonManager/profiles/types').ProfileCreateInput
+        ) => Promise<ProfileAnswer<import('@/lib/addonManager/profiles/types').AddonProfile>>;
+        update: (
+          id: string,
+          patch: { name?: string; preferenceSetId?: string | null }
+        ) => Promise<ProfileAnswer<import('@/lib/addonManager/profiles/types').AddonProfile>>;
+        recapture: (
+          id: string,
+          modules: import('@/lib/addonManager/profiles/types').ProfileModule[]
+        ) => Promise<ProfileAnswer<import('@/lib/addonManager/profiles/types').AddonProfile>>;
+        remove: (id: string) => Promise<ProfileAnswer<void>>;
+        apply: (
+          target: string | import('@/lib/addonManager/profiles/types').AddonSetup,
+          remember: boolean
+        ) => Promise<ProfileAnswer<import('@/lib/addonManager/profiles/types').ApplyOutcome>>;
+        restorePrevious: () => Promise<
+          ProfileAnswer<import('@/lib/addonManager/profiles/types').ApplyOutcome>
+        >;
+        forgetPrevious: () => Promise<ProfileAnswer<void>>;
+        savePreferences: (
+          name: string
+        ) => Promise<ProfileAnswer<import('@/lib/addonManager/profiles/types').PreferenceSet>>;
+        applyPreferences: (id: string) => Promise<ProfileAnswer<void>>;
+        deletePreferences: (id: string) => Promise<ProfileAnswer<void>>;
       };
       browser: {
         scanAircraft: () => Promise<
@@ -672,6 +729,23 @@ declare global {
           | { ok: true; value: import('@/lib/addonManager/installer/types').InstallResult[] }
           | { ok: false; error: import('@/lib/addonManager/installer/types').InstallerError }
         >;
+        locations: {
+          list: () => Promise<{
+            ok: true;
+            value: import('@/lib/addonManager/installer/locations').InstallLocationsState;
+          }>;
+          /** Opens a folder picker; the new location's id, or null when cancelled. */
+          add: () => Promise<
+            | { ok: true; value: string | null }
+            | { ok: false; error: import('@/lib/addonManager/installer/locations').LocationError }
+          >;
+          remove: (
+            id: string
+          ) => Promise<
+            | { ok: true; value: null }
+            | { ok: false; error: import('@/lib/addonManager/installer/locations').LocationError }
+          >;
+        };
         onProgress: (
           callback: (progress: import('@/lib/addonManager/installer/types').InstallProgress) => void
         ) => () => void;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SceneryPriority } from '@/lib/addonManager/core/types';
-import { sceneryPrefsFor, useSceneryPrefsStore } from './sceneryPrefsStore';
+import { migrateSceneryPrefs, sceneryPrefsFor, useSceneryPrefsStore } from './sceneryPrefsStore';
 
 const XP = '/sims/X-Plane 12';
 
@@ -21,7 +21,35 @@ describe('sceneryPrefsStore', () => {
     expect(sceneryPrefsFor(useSceneryPrefsStore.getState(), null)).toEqual({
       categoryOverrides: {},
       customGroups: [],
+      installLocationId: null,
     });
+  });
+
+  it('remembers where scenery was last installed, per X-Plane folder', () => {
+    useSceneryPrefsStore.getState().setInstallLocation(XP, 'drive-d');
+    expect(sceneryPrefsFor(useSceneryPrefsStore.getState(), XP).installLocationId).toBe('drive-d');
+    expect(sceneryPrefsFor(useSceneryPrefsStore.getState(), '/other').installLocationId).toBeNull();
+    useSceneryPrefsStore.getState().setInstallLocation(XP, null);
+    expect(sceneryPrefsFor(useSceneryPrefsStore.getState(), XP).installLocationId).toBeNull();
+  });
+
+  it('migrates v1 prefs: overrides and groups kept, no install location yet', () => {
+    const groups = [{ id: 'g', name: 'Mine', members: ['A'] }];
+    const v1 = {
+      byXPlanePath: {
+        [XP]: { categoryOverrides: { Odd: SceneryPriority.Library }, customGroups: groups },
+      },
+    };
+    expect(migrateSceneryPrefs(v1, 1)).toEqual({
+      byXPlanePath: {
+        [XP]: {
+          categoryOverrides: { Odd: SceneryPriority.Library },
+          customGroups: groups,
+          installLocationId: null,
+        },
+      },
+    });
+    expect(migrateSceneryPrefs(undefined, 0)).toEqual({ byXPlanePath: {} });
   });
 
   it('adds, edits and removes custom groups', () => {

@@ -1,3 +1,4 @@
+import * as path from 'path';
 import type {
   AircraftInfo,
   BrowserError,
@@ -9,6 +10,7 @@ import type {
 import { deleteAircraft, deleteLivery, deleteLuaScript, deletePlugin } from './actions/delete';
 import { applyLockState, isLocked, toggleLock } from './actions/lock';
 import { toggleAircraft, toggleLuaScript, togglePlugin } from './actions/toggle';
+import { syncUpdaterCfg } from './actions/updaterCfg';
 import { scanAircraft } from './scanners/aircraftScanner';
 import { scanLiveries } from './scanners/liveryScanner';
 import { scanLuaScripts } from './scanners/luaScriptScanner';
@@ -38,7 +40,15 @@ export class BrowserManager {
         error: { code: 'TOGGLE_FAILED', path: folderName, reason: 'Item is locked' },
       };
     }
-    return toggleAircraft(this.xplanePath, folderName);
+    const result = toggleAircraft(this.xplanePath, folderName);
+    if (result.ok) {
+      syncUpdaterCfg(
+        this.appDataPath,
+        path.join(this.xplanePath, 'Aircraft', folderName),
+        result.value
+      );
+    }
+    return result;
   }
 
   deleteAircraft(folderName: string): Result<void, BrowserError> {
@@ -69,7 +79,15 @@ export class BrowserManager {
         error: { code: 'TOGGLE_FAILED', path: folderName, reason: 'Item is locked' },
       };
     }
-    return togglePlugin(this.xplanePath, folderName);
+    const result = togglePlugin(this.xplanePath, folderName);
+    if (result.ok) {
+      syncUpdaterCfg(
+        this.appDataPath,
+        path.join(this.xplanePath, 'Resources', 'plugins', folderName),
+        result.value
+      );
+    }
+    return result;
   }
 
   deletePlugin(folderName: string): Result<void, BrowserError> {
