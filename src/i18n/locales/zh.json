@@ -2944,6 +2944,7 @@
       "settings": "设置",
       "check": "请检查：{{fields}}。",
       "fillIn": "还需填写：{{fields}}。",
+      "unknownAirport": "SimBrief 没有 {{airports}}。请在 X-Dispatch 飞行计划器中规划此航班。",
       "savedTo": "OFP 会保存到你的 SimBrief 账户。",
       "needsSignIn": "登录 Navigraph 以创建 OFP。",
       "create": "创建 OFP",

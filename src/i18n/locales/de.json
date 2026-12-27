@@ -2944,6 +2944,7 @@
       "settings": "Einstellungen",
       "check": "Bitte prüfen: {{fields}}.",
       "fillIn": "Fehlt noch: {{fields}}.",
+      "unknownAirport": "SimBrief kennt {{airports}} nicht. Plane diesen Flug im X-Dispatch-Flugplaner.",
       "savedTo": "Der OFP wird in deinem SimBrief-Konto gespeichert.",
       "needsSignIn": "Melde dich bei Navigraph an, um einen OFP zu erstellen.",
       "create": "OFP erstellen",

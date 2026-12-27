@@ -2944,6 +2944,7 @@
       "settings": "Settings",
       "check": "Check: {{fields}}.",
       "fillIn": "Still needed: {{fields}}.",
+      "unknownAirport": "SimBrief does not have {{airports}}. Plan this flight in the X-Dispatch planner.",
       "savedTo": "The OFP is saved to your SimBrief account.",
       "needsSignIn": "Sign in to Navigraph to create an OFP.",
       "create": "Create OFP",

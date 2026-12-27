@@ -1,8 +1,9 @@
+import { z } from 'zod';
 import { isRecord } from '@/lib/utils/typeGuards';
 import { FEET_PER_METER } from '@/lib/utils/units/constants';
 import { isValidICAO } from '@/lib/utils/validation';
 import type { Feet, Knots } from '@/types/units';
-import type { OfpHttpResult } from './ofp';
+import { type OfpHttpResult, apiErrorReason } from './ofp';
 
 /**
  * SimBrief's takeoff and landing calculators (`GET /v2/performance/takeoff|landing`): what is
@@ -46,33 +47,33 @@ export interface PerformanceRequest {
   options: Partial<Record<PerformanceOption, string>>;
 }
 
+const PERFORMANCE_OPTION_KEYS = Object.keys(PERFORMANCE_OPTION_PATTERNS) as PerformanceOption[];
+
+/** What main accepts from the window: an option that is not SimBrief's is refused. */
+const performanceRequestSchema = z.object({
+  kind: z.enum(['takeoff', 'landing']),
+  airport: z.string().refine(isValidICAO),
+  runway: z.string().regex(/^\d{2}[LCR]?$/),
+  aircraft: z.string().regex(/^[A-Za-z0-9_-]{2,24}$/),
+  weight: z.number().int().gt(0).max(2_000_000),
+  units: z.enum(['kgs', 'lbs']),
+  options: z
+    .strictObject(
+      Object.fromEntries(
+        PERFORMANCE_OPTION_KEYS.map((key) => [
+          key,
+          z.string().regex(PERFORMANCE_OPTION_PATTERNS[key]),
+        ])
+      ) as Record<PerformanceOption, z.ZodString>
+    )
+    .partial()
+    .default({}),
+});
+
 /** The request as main accepts it from the window, or null when any part is malformed. */
 export function validatePerformanceRequest(raw: unknown): PerformanceRequest | null {
-  if (!isRecord(raw)) return null;
-  const { kind, airport, runway, aircraft, weight, units } = raw;
-  if (kind !== 'takeoff' && kind !== 'landing') return null;
-  if (typeof airport !== 'string' || !isValidICAO(airport)) return null;
-  if (typeof runway !== 'string' || !/^\d{2}[LCR]?$/.test(runway)) return null;
-  if (typeof aircraft !== 'string' || !/^[A-Za-z0-9_-]{2,24}$/.test(aircraft)) return null;
-  if (
-    typeof weight !== 'number' ||
-    !Number.isInteger(weight) ||
-    weight <= 0 ||
-    weight > 2_000_000
-  ) {
-    return null;
-  }
-  if (units !== 'kgs' && units !== 'lbs') return null;
-  const options: PerformanceRequest['options'] = {};
-  if (raw.options !== undefined) {
-    if (!isRecord(raw.options)) return null;
-    for (const [key, value] of Object.entries(raw.options)) {
-      const pattern = (PERFORMANCE_OPTION_PATTERNS as Record<string, RegExp | undefined>)[key];
-      if (!pattern || typeof value !== 'string' || !pattern.test(value)) return null;
-      options[key as PerformanceOption] = value;
-    }
-  }
-  return { kind, airport, runway, aircraft, weight, units, options };
+  const parsed = performanceRequestSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
 }
 
 export function performanceUrl(request: PerformanceRequest): string {
@@ -90,16 +91,6 @@ export function performanceUrl(request: PerformanceRequest): string {
 export type PerformanceResult =
   | { success: true; data: Record<string, unknown> }
   | { success: false; code: 'not_signed_in' | 'failed'; error: string };
-
-/** SimBrief's reason in an error body, wherever it put it. */
-function reasonIn(raw: unknown): string {
-  if (!isRecord(raw)) return '';
-  const nested = isRecord(raw.error) ? raw.error.message : raw.error;
-  for (const value of [nested, raw.message, raw.detail, raw.status]) {
-    if (typeof value === 'string' && value.trim()) return value.trim().slice(0, 300);
-  }
-  return '';
-}
 
 export function parsePerformanceResponse(result: OfpHttpResult): PerformanceResult {
   if (result.statusCode === 401) {
@@ -120,7 +111,7 @@ export function parsePerformanceResponse(result: OfpHttpResult): PerformanceResu
     return {
       success: false,
       code: 'failed',
-      error: reasonIn(raw) || result.error || `HTTP ${result.statusCode ?? 'error'}`,
+      error: apiErrorReason(raw) || result.error || `HTTP ${result.statusCode ?? 'error'}`,
     };
   }
   return { success: true, data: raw };

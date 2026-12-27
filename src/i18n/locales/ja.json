@@ -2944,6 +2944,7 @@
       "settings": "設定",
       "check": "確認してください: {{fields}}。",
       "fillIn": "未入力: {{fields}}。",
+      "unknownAirport": "SimBriefに{{airports}}がありません。X-Dispatchのフライトプランナーで計画してください。",
       "savedTo": "OFPはSimBriefアカウントに保存されます。",
       "needsSignIn": "OFPを作成するにはNavigraphにサインインしてください。",
       "create": "OFPを作成",

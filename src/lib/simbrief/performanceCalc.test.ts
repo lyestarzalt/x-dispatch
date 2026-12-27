@@ -43,6 +43,13 @@ describe('performance calculator answer', () => {
     expect(
       parsePerformanceResponse({ statusCode: 400, data: '{"error":"Unknown runway"}', error: null })
     ).toEqual({ success: false, code: 'failed', error: 'Unknown runway' });
+    expect(
+      parsePerformanceResponse({
+        statusCode: 400,
+        data: '{"message":"Invalid param: runway","error":"INVALID_PARAM"}',
+        error: null,
+      })
+    ).toEqual({ success: false, code: 'failed', error: 'Invalid param: runway (INVALID_PARAM)' });
   });
 
   // Field names and figures as SimBrief answered for an A333 at DAAG 23 and DAAE 26, 2026-12-19.

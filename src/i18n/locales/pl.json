@@ -2944,6 +2944,7 @@
       "settings": "Ustawienia",
       "check": "Sprawdź: {{fields}}.",
       "fillIn": "Brakuje: {{fields}}.",
+      "unknownAirport": "SimBrief nie ma {{airports}}. Zaplanuj ten lot w planerze X-Dispatch.",
       "savedTo": "OFP zostanie zapisany na twoim koncie SimBrief.",
       "needsSignIn": "Zaloguj się do Navigraph, aby utworzyć OFP.",
       "create": "Utwórz OFP",

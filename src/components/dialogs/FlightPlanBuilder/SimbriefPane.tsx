@@ -17,6 +17,7 @@ import {
   requestFromDraft,
 } from '@/lib/simbrief/dispatchDraft';
 import { describeSimbriefError } from '@/lib/simbrief/fetchError';
+import { unknownAirportFields, unknownAirportIn } from '@/lib/simbrief/unknownAirport';
 import { trackEvent } from '@/queries';
 import { useNavigraphStatus } from '@/queries/useNavigraphQuery';
 import {
@@ -50,6 +51,8 @@ export function SimbriefPane() {
   const weightUnit = useSettingsStore((s) => s.map.units.weight);
   const draft = useSimbriefDispatchStore((s) => s.draft);
   const fillFromPlanner = useSimbriefDispatchStore((s) => s.fillFromPlanner);
+  const refusedAirports = useSimbriefDispatchStore((s) => s.refusedAirports);
+  const addRefusedAirport = useSimbriefDispatchStore((s) => s.addRefusedAirport);
   const plannerDraft = usePlannerDispatchDraft();
   const departureIcao = usePlanBuilderStore((s) => s.departure?.icao ?? '');
   const arrivalIcao = usePlanBuilderStore((s) => s.arrival?.icao ?? '');
@@ -111,13 +114,17 @@ export function SimbriefPane() {
   const checked = requestFromDraft(draft, { ...context, nowMs: 0 });
   const invalid: DispatchField[] = checked.ok ? [] : checked.invalid;
   const missing: DispatchField[] = checked.ok || !attempted ? [] : checked.missing;
-  const flagged = new Set<DispatchField>([...invalid, ...missing]);
+  // SimBrief's airport list is smaller than X-Plane's. One it refused stays marked, and
+  // Create OFP stays off, until the pilot picks another.
+  const unknownFields = unknownAirportFields(draft, refusedAirports);
+  const unknownAirports = [...new Set(unknownFields.map((f) => draft[f].trim().toUpperCase()))];
+  const flagged = new Set<DispatchField>([...invalid, ...missing, ...unknownFields]);
 
   // One click, one OFP: never called from anywhere but this button, never retried.
   const handleCreate = () => {
     setAttempted(true);
     const result = requestFromDraft(draft, { ...context, nowMs: clickTime() });
-    if (!result.ok || generate.isPending || resolving) return;
+    if (!result.ok || unknownAirports.length > 0 || generate.isPending || resolving) return;
     generate.mutate(result.request, {
       onSuccess: (ofp) => {
         if (visit.current) visit.current.created = true;
@@ -126,6 +133,8 @@ export function SimbriefPane() {
       },
       onError: (error) => {
         if (visit.current) visit.current.failure = error;
+        const unknown = unknownAirportIn(error.message);
+        if (unknown) addRefusedAirport(unknown);
       },
     });
   };
@@ -136,11 +145,13 @@ export function SimbriefPane() {
   const message =
     invalid.length > 0
       ? t('simbriefDialog.desk.check', { fields: named(invalid) })
-      : missing.length > 0
-        ? t('simbriefDialog.desk.fillIn', { fields: named(missing) })
-        : generate.error
-          ? describeSimbriefError(generate.error, t)
-          : null;
+      : unknownAirports.length > 0
+        ? t('simbriefDialog.desk.unknownAirport', { airports: unknownAirports.join(', ') })
+        : missing.length > 0
+          ? t('simbriefDialog.desk.fillIn', { fields: named(missing) })
+          : generate.error
+            ? describeSimbriefError(generate.error, t)
+            : null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="planner-simbrief-pane">
@@ -185,6 +196,11 @@ export function SimbriefPane() {
           </ScrollArea>
           <footer className="border-border/30 shrink-0 space-y-2 border-t px-4 py-3">
             {message && <p className="text-destructive text-xs">{message}</p>}
+            {unknownAirports.length > 0 && (
+              <Button variant="outline" size="sm" onClick={() => close(false)}>
+                {t('planBuilder.simbrief.back')}
+              </Button>
+            )}
             <div className="flex items-center justify-between gap-3">
               <p className="text-muted-foreground line-clamp-2 min-w-0 text-xs">
                 {signedIn ? t('simbriefDialog.desk.savedTo') : t('simbriefDialog.desk.needsSignIn')}
@@ -194,7 +210,7 @@ export function SimbriefPane() {
                   size="sm"
                   className="shrink-0"
                   onClick={handleCreate}
-                  disabled={generate.isPending || resolving}
+                  disabled={generate.isPending || resolving || unknownAirports.length > 0}
                 >
                   {generate.isPending && <Spinner />}
                   {generate.isPending
