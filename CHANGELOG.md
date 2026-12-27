@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.32.0] - 2026-12-27
+
 ### Added
 
 - **Search in Settings.** Type a few letters in the box above the tabs and jump straight to the setting, also by another name for it, such as "font" for Text size.
@@ -1468,7 +1470,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.31.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.32.0...HEAD
+[2.32.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.31.0...v2.32.0
 [2.31.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.30.0...v2.31.0
 [2.30.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.29.0...v2.30.0
 [2.29.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.28.0...v2.29.0
