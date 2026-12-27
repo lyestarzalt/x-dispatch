@@ -37,9 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Plugins grouped by what they do.** A filter also narrows aircraft and plugins to enabled, disabled or with an update.
 - **Log.txt and preferences kept before each launch.** The last 10 logs and 5 preference copies are in X-Plane's Output folder.
 - **Loading screen for the 3D view.** A progress bar shows while the aircraft, the scenery outside and the hangar's light are set up, and before and after a tour.
+- **Turn with the keyboard in the 3D view.** On foot or in the seat, hold Z or X to turn left or right; Shift turns faster.
+- **The 3D view's key hints show the letters of your own keyboard.** On a French keyboard you now read Z Q S D where it said W A S D.
 
 ### Changed
 
+- **The 3D view's key hints now sit on a panel at the bottom of the view, instead of plain text over the picture.** They stay readable over a bright apron and in a dark hangar.
 - **Rescan now names the add-ons that are new or gone, instead of giving a count.**
 - **Deleting scenery now tells you what will be removed, instead of always saying "from disk".** For a linked pack you see whether only the link goes or its folder too.
 - **The toolbar's search box now finds actions and settings as well as airports, instead of airports only.** Typing an airport code and pressing Enter works as before.

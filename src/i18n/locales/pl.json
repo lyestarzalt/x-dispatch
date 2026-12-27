@@ -1838,7 +1838,7 @@
       "interior": "Kokpit i kabina",
       "seat": "Kokpit",
       "seatStop": "Wyjdź z kokpitu",
-      "seatHint": "W A S D ruch, Q i E w dół i w górę, przeciągnij, by się rozejrzeć, Shift szybciej, kółko przybliża",
+      "seatHint": "{{move}} ruch, {{down}} {{up}} w dół i w górę, {{turnLeft}} {{turnRight}} obrót, Shift szybciej, przeciągnij, by się rozejrzeć, kółko przybliża",
       "parts": {
         "label": "Ruchome części",
         "reset": "Resetuj",
@@ -1873,7 +1873,7 @@
       "lightsHint": "Włączone światła nawigacyjne, antykolizyjne, lądowania i kołowania, jeśli samolot je ma.",
       "walk": "Obejdź samolot",
       "walkStop": "Zakończ spacer",
-      "walkHint": "W A S D – chodzenie, przeciągnij – rozglądanie, Shift – szybciej, C – kucnięcie, kółko – zoom, F – latarka",
+      "walkHint": "{{move}} chodzenie, {{turnLeft}} {{turnRight}} obrót, Shift szybciej, {{crouch}} kucnięcie, {{torch}} latarka, przeciągnij, by się rozejrzeć, kółko przybliża",
       "views": {
         "front": "Przód",
         "side": "Bok",

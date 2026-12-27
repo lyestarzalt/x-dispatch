@@ -1838,7 +1838,7 @@
       "interior": "驾驶舱和客舱",
       "seat": "驾驶舱",
       "seatStop": "离开驾驶舱",
-      "seatHint": "W A S D 移动，Q 和 E 下降和上升，拖动环顾，Shift 加速，滚轮缩放",
+      "seatHint": "{{move}} 移动，{{down}} {{up}} 下降和上升，{{turnLeft}} {{turnRight}} 转向，Shift 加速，拖动环顾，滚轮缩放",
       "parts": {
         "label": "活动部件",
         "reset": "重置",
@@ -1873,7 +1873,7 @@
       "lightsHint": "开启航行灯、防撞灯、着陆灯和滑行灯(如果飞机装有)。",
       "walk": "步行查看",
       "walkStop": "停止步行",
-      "walkHint": "W A S D 行走，拖动环顾，Shift 加快，C 蹲下，滚轮缩放，F 开关手电",
+      "walkHint": "{{move}} 行走，{{turnLeft}} {{turnRight}} 转向，Shift 加快，{{crouch}} 蹲下，{{torch}} 手电，拖动环顾，滚轮缩放",
       "views": {
         "front": "正面",
         "side": "侧面",

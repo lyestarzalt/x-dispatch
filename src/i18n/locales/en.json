@@ -1838,7 +1838,7 @@
       "interior": "Cockpit and cabin",
       "seat": "Cockpit",
       "seatStop": "Leave cockpit",
-      "seatHint": "W A S D to move, Q and E down and up, drag to look, Shift to hurry, scroll to zoom",
+      "seatHint": "{{move}} move, {{down}} {{up}} down and up, {{turnLeft}} {{turnRight}} turn, Shift hurry, drag to look, scroll to zoom",
       "parts": {
         "label": "Moving parts",
         "reset": "Reset",
@@ -1873,7 +1873,7 @@
       "lightsHint": "Navigation, beacon, landing and taxi lights on, where the aircraft has them.",
       "walk": "Walk around",
       "walkStop": "Stop walking",
-      "walkHint": "W A S D to walk, drag to look, Shift to hurry, C to crouch, scroll to zoom, F for the torch",
+      "walkHint": "{{move}} walk, {{turnLeft}} {{turnRight}} turn, Shift hurry, {{crouch}} crouch, {{torch}} torch, drag to look, scroll to zoom",
       "views": {
         "front": "Front",
         "side": "Side",
