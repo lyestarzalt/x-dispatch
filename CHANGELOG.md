@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Alt or F10 opens the menu on Windows and Linux.**
 - **Ctrl and the mouse wheel change the interface size on Windows and Linux.**
 - **Your system's Reduce motion and Increase contrast settings are followed.**
+- **More to reach from the quick search.** Ctrl+K (Cmd+K on Mac) now also finds the add-on tools (coverage map, profiles, order suggestions, livery finder), every map overlay, the Logbook, Explore and add-on manager tabs, a new SimBrief OFP and the vertical profile.
 
 ### Changed
 

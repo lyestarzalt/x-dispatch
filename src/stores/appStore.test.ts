@@ -85,6 +85,26 @@ describe('appStore — app action requests', () => {
     expect(useAppStore.getState().showAddonManager).toBe(false);
   });
 
+  it('openAddonAction opens the manager on the tab the action lives on', () => {
+    useAppStore.getState().openAddonAction('liverySearch');
+    expect(useAppStore.getState().showAddonManager).toBe(true);
+    expect(useAppStore.getState().pendingAddonTab).toBe('installed');
+    expect(useAppStore.getState().pendingAddonAction).toBe('liverySearch');
+    useAppStore.getState().clearPendingAddonAction();
+    expect(useAppStore.getState().pendingAddonAction).toBeNull();
+  });
+
+  it('openAddonAction leaves the tab alone for the sidebar, and closing drops the request', () => {
+    useAppStore.getState().openAddonAction('profiles');
+    expect(useAppStore.getState().pendingAddonTab).toBeNull();
+    expect(useAppStore.getState().pendingAddonAction).toBe('profiles');
+    useAppStore.getState().closeAddonManager();
+    expect(useAppStore.getState().pendingAddonAction).toBeNull();
+    useAppStore.getState().openAddonAction('flightScenery');
+    useAppStore.getState().openAddonManager();
+    expect(useAppStore.getState().pendingAddonAction).toBeNull();
+  });
+
   it('resolveConfirmation answers the pending question and clears it', () => {
     const answers: boolean[] = [];
     useAppStore.getState().requestConfirmation({

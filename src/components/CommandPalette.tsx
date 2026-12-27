@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ArrowLeft,
+  ArrowRight,
   BookOpen,
   Check,
+  CircleDot,
   CloudDownload,
   Compass,
+  FilePlus2,
   FileUp,
   FolderOpen,
   GalleryHorizontal,
@@ -13,13 +17,16 @@ import {
   Layers,
   Lock,
   type LucideIcon,
+  Map as MapIcon,
   MapPin,
   Maximize,
   MessageCircle,
+  Mountain,
   Package,
   PanelLeft,
   Plane,
   RefreshCw,
+  RotateCcw,
   Route,
   Settings,
   SunMoon,
@@ -34,6 +41,7 @@ import {
   prepareSettingsSearch,
 } from '@/components/dialogs/SettingsDialog/searchIndex';
 import { settingsTab } from '@/components/dialogs/SettingsDialog/tabs';
+import { useMapOverlays } from '@/components/layout/Toolbar/useMapOverlays';
 import { Button } from '@/components/ui/button';
 import {
   Command,
@@ -46,6 +54,7 @@ import {
 import { Dialog, DialogDescription, DialogPanel, DialogTitle } from '@/components/ui/dialog';
 import { Kbd } from '@/components/ui/kbd';
 import { useUnits } from '@/hooks/useUnits';
+import type { AddonManagerAction } from '@/lib/addonManager/managerActions';
 import {
   AIRPORT_SEARCH_MIN_LENGTH,
   buildAirportSearchIndex,
@@ -53,14 +62,17 @@ import {
 } from '@/lib/airports/airportSearch';
 import { PALETTE_PREFIXES, type PaletteScope, parsePaletteQuery } from '@/lib/commandPalette/query';
 import { positionFromText, routeFromText } from '@/lib/commandPalette/smart';
+import type { AddonManagerTab } from '@/lib/nativeShell/appUrl';
 import type { AppMenuNode } from '@/lib/nativeShell/menuSerialization';
 import { prepareDocuments, searchDocuments } from '@/lib/search/textSearch';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { trackEvent } from '@/queries';
-import { type NavLayerSwitch, useAppStore } from '@/stores/appStore';
+import { type LogbookTab, type NavLayerSwitch, useAppStore } from '@/stores/appStore';
 import { useCommandPaletteStore } from '@/stores/commandPaletteStore';
+import { useFlightPlanStore } from '@/stores/flightPlanStore';
 import { useMapStore } from '@/stores/mapStore';
-import { usePlanBuilderStore } from '@/stores/planBuilderStore';
+import { type ExploreTab, usePlanBuilderStore } from '@/stores/planBuilderStore';
+import { useSceneryCoverageStore } from '@/stores/sceneryCoverageStore';
 import { useThemeStore } from '@/stores/themeStore';
 import type { Degrees } from '@/types/units';
 
@@ -85,12 +97,34 @@ type PaletteItem =
   /** A position was typed: that place on the map. */
   | { kind: 'position'; id: string; latitude: Degrees; longitude: Degrees };
 
+/** Dialogs of the add-on manager, each under the title it has there. */
+const ADDON_ACTIONS: readonly (readonly [action: AddonManagerAction, labelKey: string])[] = [
+  ['profiles', 'addonManager.profiles.manage'],
+  ['orderSuggestions', 'addonManager.scenery.proposals.title'],
+  ['libraryNames', 'addonManager.scenery.libraryList.title'],
+  ['liverySearch', 'addonManager.liverySearch.open'],
+];
+
+/** The Logbook's other tabs; the first is the Logbook entry itself. */
+const LOGBOOK_TABS: readonly LogbookTab[] = ['landings', 'achievements', 'launches'];
+
+/** The add-on manager's other tabs; the Add-ons entry opens it where it was. */
+const ADDON_TABS: readonly AddonManagerTab[] = ['scenery', 'installer'];
+
+/** Explore's other tabs; the Explore entry opens Routes. */
+const EXPLORE_TABS: readonly ExploreTab[] = ['random', 'weather', 'online', 'logbook'];
+
+/** Switches the nav layer from wherever it is asked; the map answers the request. */
+function toggleNatTracks(): void {
+  const on = useMapStore.getState().navVisibility.natTracks;
+  useAppStore.getState().requestMapCommand({ kind: 'navLayers', layers: { natTracks: !on } });
+}
+
 /** The map layers that are plain switches, with the label each has in the Layers panel. */
 const LAYER_ACTIONS: readonly (readonly [layer: NavLayerSwitch, labelKey: string])[] = [
   ['navaids', 'layers.items.navaids'],
   ['ils', 'layers.items.ils'],
   ['airspaces', 'layers.navigation.airspaces'],
-  ['natTracks', 'toolbar.natTracks'],
 ];
 
 /** How close the map goes to a typed position: a city and its airports in view. */
@@ -105,6 +139,8 @@ const MENU_ACTIONS: readonly (readonly [id: string, icon: LucideIcon])[] = [
   ['openFlightPlan', FileUp],
   ['importSimbrief', CloudDownload],
   ['launchXPlane', Plane],
+  ['previousAirport', ArrowLeft],
+  ['nextAirport', ArrowRight],
   ['settings', Settings],
   ['toggleSidebar', PanelLeft],
   ['flightStripWindow', GalleryHorizontal],
@@ -112,6 +148,7 @@ const MENU_ACTIONS: readonly (readonly [id: string, icon: LucideIcon])[] = [
   ['toggleFullScreen', Maximize],
   ['zoomIn', ZoomIn],
   ['zoomOut', ZoomOut],
+  ['zoomReset', RotateCcw],
   ['keyboardShortcuts', Keyboard],
   ['checkForUpdates', RefreshCw],
   ['openLogs', FolderOpen],
@@ -187,6 +224,10 @@ function PaletteBody({ airports, onClose }: PaletteBodyProps) {
   const units = useUnits();
   const recent = useCommandPaletteStore((s) => s.recent);
   const navVisibility = useMapStore((s) => s.navVisibility);
+  const hasFlightPlan = useFlightPlanStore((s) => s.fmsData !== null);
+  const overlays = useMapOverlays(toggleNatTracks);
+  const rangeRingsEnabled = useMapStore((s) => s.rangeRingsEnabled);
+  const profileStripOpen = useMapStore((s) => s.profileStripOpen);
   const [raw, setRaw] = useState(() => useAppStore.getState().commandPaletteQuery);
   /** The row the arrow keys moved to, good for the text it was chosen under. */
   const [moved, setMoved] = useState<{ raw: string; value: string } | null>(null);
@@ -217,6 +258,90 @@ function PaletteBody({ airports, onClose }: PaletteBodyProps) {
         run: () => app.openAddonManager(),
       },
     ];
+    const exploreDetail = t('explore.title');
+    const logbookDetail = t('toolbar.logbook');
+    const sections: PaletteAction[] = [
+      // Made from the plan in the planner's SimBrief pane; the sign-in is on the PC.
+      ...(window.appAPI.isRemoteClient
+        ? []
+        : [
+            {
+              id: 'simbriefNew',
+              label: t('toolbar.simbriefNew'),
+              icon: FilePlus2,
+              detail: t('settings.tabs.simbrief'),
+              run: () => {
+                planner.open();
+                usePlanBuilderStore.getState().setSimbriefPane(true);
+              },
+            },
+          ]),
+      ...EXPLORE_TABS.map((tab): PaletteAction => ({
+        id: `explore:${tab}`,
+        label: t(`explore.tabs.${tab}`),
+        icon: Compass,
+        detail: exploreDetail,
+        run: () => planner.openExplore(tab),
+      })),
+      ...LOGBOOK_TABS.map((tab): PaletteAction => ({
+        id: `logbook:${tab}`,
+        label: t(`logbook.tabs.${tab}`),
+        icon: BookOpen,
+        detail: logbookDetail,
+        run: () => app.openLogbook(tab),
+      })),
+      // The strip draws the loaded plan, so there is nothing to show without one.
+      ...(hasFlightPlan
+        ? [
+            {
+              id: 'verticalProfile',
+              label: profileStripOpen ? t('profile.hide') : t('profile.show'),
+              icon: Mountain,
+              run: () => useMapStore.getState().setProfileStripOpen(!profileStripOpen),
+            },
+          ]
+        : []),
+    ];
+    const addonDetail = t('toolbar.addons');
+    const addons: PaletteAction[] = [
+      {
+        id: 'addon:coverage',
+        label: t('addonManager.coverage.open'),
+        icon: MapIcon,
+        detail: addonDetail,
+        // Drawn on the map, which the add-on manager covers.
+        run: () => {
+          app.closeAddonManager();
+          useSceneryCoverageStore.getState().show(null);
+        },
+      },
+      // Needs a plan to read the route from, like its button in the Scenery tab.
+      ...(hasFlightPlan
+        ? [
+            {
+              id: 'addon:flightScenery',
+              label: t('addonManager.flightScenery.title'),
+              icon: Package,
+              detail: addonDetail,
+              run: () => app.openAddonAction('flightScenery'),
+            },
+          ]
+        : []),
+      ...ADDON_TABS.map((tab): PaletteAction => ({
+        id: `addon:tab:${tab}`,
+        label: t(`addonManager.tabs.${tab}`),
+        icon: Package,
+        detail: addonDetail,
+        run: () => app.openAddonManager(tab),
+      })),
+      ...ADDON_ACTIONS.map(([action, labelKey]): PaletteAction => ({
+        id: `addon:${action}`,
+        label: t(labelKey),
+        icon: Package,
+        detail: addonDetail,
+        run: () => app.openAddonAction(action),
+      })),
+    ];
     const byId = new Map(flattenMenu(menu).map((node) => [node.id, node]));
     const fromMenu = MENU_ACTIONS.flatMap(([id, icon]): PaletteAction[] => {
       const node = byId.get(id);
@@ -240,10 +365,32 @@ function PaletteBody({ airports, onClose }: PaletteBodyProps) {
       run: () =>
         app.requestMapCommand({ kind: 'navLayers', layers: { [layer]: !navVisibility[layer] } }),
     }));
+    const mapLayerDetail = t('commandPalette.mapLayer');
+    const overlaySwitches: PaletteAction[] = [
+      ...overlays.map((overlay): PaletteAction => ({
+        id: `layer:${overlay.key}`,
+        label: overlay.label,
+        icon: overlay.icon,
+        detail: mapLayerDetail,
+        on: overlay.on,
+        run: overlay.toggle,
+      })),
+      {
+        id: 'layer:rangeRings',
+        label: t('toolbar.rangeRings'),
+        icon: CircleDot,
+        detail: mapLayerDetail,
+        on: rangeRingsEnabled,
+        run: () => useMapStore.getState().setRangeRingsEnabled(!rangeRingsEnabled),
+      },
+    ];
     return [
       ...inApp,
+      ...sections,
+      ...addons,
       ...fromMenu,
       ...layers,
+      ...overlaySwitches,
       {
         id: 'toggleTheme',
         label: t('commandPalette.toggleTheme'),
@@ -251,7 +398,7 @@ function PaletteBody({ airports, onClose }: PaletteBodyProps) {
         run: () => useThemeStore.getState().toggleTheme(),
       },
     ];
-  }, [menu, navVisibility, t]);
+  }, [menu, navVisibility, hasFlightPlan, overlays, rangeRingsEnabled, profileStripOpen, t]);
 
   const actionDocuments = useMemo(
     () =>

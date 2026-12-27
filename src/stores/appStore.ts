@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
+import type { AddonManagerAction } from '@/lib/addonManager/managerActions';
+import { ADDON_ACTION_TAB } from '@/lib/addonManager/managerActions';
 import type { AddonManagerTab, AirportPanelTab, SettingsTab } from '@/lib/nativeShell/appUrl';
 import type { ParsedAirport } from '@/types/apt';
 import type { NavLayerVisibility } from '@/types/layers';
@@ -48,6 +50,8 @@ interface AppState {
   showAddonManager: boolean;
   /** Tab the Addon Manager opens on; it clears it. */
   pendingAddonTab: AddonManagerTab | null;
+  /** A dialog of the add-on manager to open once it is up (asked for by the quick search). */
+  pendingAddonAction: AddonManagerAction | null;
   /** A link wants to fetch something remote; the dialog asks and resolves. */
   pendingConfirmation: AppActionConfirmation | null;
   /** Native full screen: no traffic lights, no OS controls, the title bar adapts. */
@@ -86,6 +90,9 @@ interface AppState {
   requestMapCommand: (command: MapCommand) => void;
   clearPendingMapCommand: () => void;
   openAddonManager: (tab?: AddonManagerTab | null) => void;
+  /** Opens the add-on manager on the tab `action` lives on, with that dialog up. */
+  openAddonAction: (action: AddonManagerAction) => void;
+  clearPendingAddonAction: () => void;
   closeAddonManager: () => void;
   clearPendingAddonTab: () => void;
   requestConfirmation: (confirmation: AppActionConfirmation) => void;
@@ -145,6 +152,7 @@ export const useAppStore = create<AppState>()(
     pendingMapCommand: null as MapCommand | null,
     showAddonManager: false,
     pendingAddonTab: null as AddonManagerTab | null,
+    pendingAddonAction: null as AddonManagerAction | null,
     pendingConfirmation: null as AppActionConfirmation | null,
     windowFullScreen: false,
     showShortcuts: false,
@@ -208,9 +216,17 @@ export const useAppStore = create<AppState>()(
     requestMapCommand: (command) => set({ pendingMapCommand: command }),
     clearPendingMapCommand: () => set({ pendingMapCommand: null }),
 
-    openAddonManager: (tab) => set({ showAddonManager: true, pendingAddonTab: tab ?? null }),
-    closeAddonManager: () => set({ showAddonManager: false }),
+    openAddonManager: (tab) =>
+      set({ showAddonManager: true, pendingAddonTab: tab ?? null, pendingAddonAction: null }),
+    closeAddonManager: () => set({ showAddonManager: false, pendingAddonAction: null }),
     clearPendingAddonTab: () => set({ pendingAddonTab: null }),
+    openAddonAction: (action) =>
+      set({
+        showAddonManager: true,
+        pendingAddonTab: ADDON_ACTION_TAB[action],
+        pendingAddonAction: action,
+      }),
+    clearPendingAddonAction: () => set({ pendingAddonAction: null }),
 
     requestConfirmation: (confirmation) =>
       set((state) => {
