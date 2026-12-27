@@ -51,7 +51,7 @@ const MAP_TEXTURE_PX = 1024;
 /** How bright a night texture's white is against the dim light the walls stand in after dark. */
 const LIT_WINDOW_GAIN = 1.6;
 /** How strongly a pool of lamp light adds to the ground under it; pools that overlap add up. */
-const POOL_STRENGTH = 0.3;
+const POOL_STRENGTH = 0.1;
 /** Pools lie just clear of the ground, so the two are never at one depth. */
 const POOL_HEIGHT_M = 0.15;
 /** A pool's square, corner by corner, counter-clockwise seen from above (x east, z south). */
@@ -85,17 +85,32 @@ interface Drawn {
 /** What `buildScene` makes: everything of `Drawn` the map layer does not add itself. */
 type Built = Omit<Drawn, 'icao' | 'renderer' | 'camera'>;
 
-/** A soft round dot, white at its middle, for a lamp's glow. */
-function glowTexture(): CanvasTexture {
+/** A lamp's glow: a soft round dot, white at its middle. */
+const GLOW_FADE: readonly [number, number][] = [
+  [0, 1],
+  [0.25, 0.55],
+  [1, 0],
+];
+/**
+ * A pool of light on the ground: no bright middle and a long faint edge, so the pools of one
+ * mast's lamps, which lie on top of each other, read as lit concrete and not as a white disc.
+ */
+const POOL_FADE: readonly [number, number][] = [
+  [0, 0.6],
+  [0.35, 0.34],
+  [0.7, 0.09],
+  [1, 0],
+];
+
+/** A round dot that fades from its middle out, by `[distance, opacity]` steps. */
+function fadeTexture(steps: readonly [number, number][]): CanvasTexture {
   const size = 64;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const context = canvas.getContext('2d');
   if (context) {
     const fade = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-    fade.addColorStop(0, 'rgba(255,255,255,1)');
-    fade.addColorStop(0.25, 'rgba(255,255,255,0.55)');
-    fade.addColorStop(1, 'rgba(255,255,255,0)');
+    for (const [at, opacity] of steps) fade.addColorStop(at, `rgba(255,255,255,${opacity})`);
     context.fillStyle = fade;
     context.fillRect(0, 0, size, size);
   }
@@ -249,7 +264,7 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
   }
   let lamps: Points | null = null;
   if (lampAt.length > 0) {
-    const glow = glowTexture();
+    const glow = fadeTexture(GLOW_FADE);
     textures.push(glow);
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(Float32Array.from(lampAt), 3));
@@ -274,7 +289,7 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
   // The light the lamps throw: one soft disc on the ground for each, drawn in one go.
   let pools: Mesh | null = null;
   if (poolIndex.length > 0) {
-    const glow = glowTexture();
+    const glow = fadeTexture(POOL_FADE);
     textures.push(glow);
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(Float32Array.from(poolAt), 3));

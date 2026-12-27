@@ -24,8 +24,8 @@ describe('sceneLight', () => {
     const light = sceneLight(MIDNIGHT, ...DAAG);
     expect(light.night).toBe(1);
     expect(light.sunIntensity).toBe(0);
-    expect(light.ambientIntensity).toBeLessThan(0.5);
-    expect(light.ambientColor).toBe('#8096cd');
+    expect(light.ambientIntensity).toBeLessThan(1);
+    expect(light.ambientColor).toBe('#96a5cd');
     // The direction stays above the ground though the sun is not.
     expect(light.sunDirection[1]).toBeGreaterThan(0);
   });

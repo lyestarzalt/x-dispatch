@@ -22,9 +22,9 @@ export interface SceneLight {
 const DAY_AMBIENT = 1.9;
 const DAY_SUN = 1.6;
 /** By night the buildings stay readable as shapes under their own lights. */
-const NIGHT_AMBIENT = 0.42;
+const NIGHT_AMBIENT = 0.8;
 const DAY_COLOUR = [255, 255, 255] as const;
-const NIGHT_COLOUR = [128, 150, 205] as const;
+const NIGHT_COLOUR = [150, 165, 205] as const;
 /** The sun is never drawn lower than this, so a wall at sunset is not lit edge-on only. */
 const MIN_SUN_HEIGHT: Degrees = 12;
 
