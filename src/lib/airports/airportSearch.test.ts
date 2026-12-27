@@ -32,4 +32,29 @@ describe('searchAirports', () => {
   it('honours the limit', () => {
     expect(codes('lg', 2)).toHaveLength(2);
   });
+
+  it('puts a name that starts with the text before one that only contains it', () => {
+    const names = buildAirportSearchIndex([
+      airport('BIBL', 'Blonduos'),
+      airport('EGLW', '[H] London Heliport'),
+      airport('EGLC', 'London City'),
+    ]);
+    expect(searchAirports(names, 'lond', 8).map((a) => a.icao)).toEqual(['EGLC', 'EGLW', 'BIBL']);
+  });
+
+  it('puts the larger airport first among equal matches', () => {
+    const names = buildAirportSearchIndex([
+      { icao: 'EGAE', name: 'Londonderry Eglinton', runwayCount: 1, hasProcedures: false },
+      { icao: 'EGLL', name: 'London Heathrow', runwayCount: 2, hasProcedures: true },
+    ] as Airport[]);
+    expect(searchAirports(names, 'lond', 8).map((a) => a.icao)).toEqual(['EGLL', 'EGAE']);
+  });
+
+  it('finds an airport by its IATA code', () => {
+    const names = buildAirportSearchIndex([
+      { icao: 'ELHR', name: 'Elsewhere' },
+      { icao: 'EGLL', name: 'London Heathrow', iataCode: 'LHR' },
+    ] as Airport[]);
+    expect(searchAirports(names, 'lhr', 8).map((a) => a.icao)).toEqual(['EGLL', 'ELHR']);
+  });
 });

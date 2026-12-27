@@ -28,7 +28,7 @@ function SearchButton() {
       variant="outline"
       data-testid="search-open"
       onClick={() => openCommandPalette()}
-      className="border-border/60 bg-secondary/60 text-muted-foreground h-8 min-w-0 flex-1 justify-start gap-2 rounded-md px-2 font-normal sm:max-w-72"
+      className="border-border/60 bg-secondary/60 text-muted-foreground h-8 min-w-0 flex-1 justify-start gap-2 rounded-md px-2 font-normal sm:max-w-88"
     >
       <Search className="h-4 w-4 shrink-0" />
       <span className="min-w-0 flex-1 truncate text-left">{t('commandPalette.placeholder')}</span>

@@ -3,6 +3,7 @@ import type { Airport } from '@/lib/xplaneServices/dataService';
 interface AirportSearchEntry {
   airport: Airport;
   icao: string;
+  iata: string;
   name: string;
 }
 
@@ -17,30 +18,41 @@ export function buildAirportSearchIndex(airports: readonly Airport[]): AirportSe
   return airports.map((airport) => ({
     airport,
     icao: airport.icao.toUpperCase(),
+    iata: airport.iataCode?.toUpperCase() ?? '',
     name: airport.name.toUpperCase(),
   }));
 }
 
+/** Larger airports first among equal matches: published procedures, then runways. */
+function weight(airport: Airport): number {
+  return (airport.hasProcedures ? 100 : 0) + (airport.runwayCount ?? 0);
+}
+
 /**
  * Airports whose code or name contains `query`, at most `limit`: the exact
- * code first, then codes that start with it, then codes that contain it, then
- * names. Nothing under `AIRPORT_SEARCH_MIN_LENGTH` characters.
+ * ICAO or IATA code first, then codes that start with it, then codes that
+ * contain it, then names that start with it, names with a word that starts
+ * with it, and names that contain it. Among equal matches the larger airport
+ * comes first. Nothing under `AIRPORT_SEARCH_MIN_LENGTH` characters.
  */
 export function searchAirports(index: AirportSearchIndex, query: string, limit: number): Airport[] {
   const needle = query.trim().toUpperCase();
   if (needle.length < AIRPORT_SEARCH_MIN_LENGTH) return [];
 
   const rank = (entry: AirportSearchEntry): number => {
-    if (entry.icao === needle) return 0;
+    if (entry.icao === needle || entry.iata === needle) return 0;
     if (entry.icao.startsWith(needle)) return 1;
     if (entry.icao.includes(needle)) return 2;
-    return 3;
+    const at = entry.name.indexOf(needle);
+    if (at < 0) return -1;
+    if (at === 0) return 3;
+    return /[A-Z0-9]/.test(entry.name.charAt(at - 1)) ? 5 : 4;
   };
 
   return index
-    .filter((entry) => entry.icao.includes(needle) || entry.name.includes(needle))
     .map((entry) => ({ entry, rank: rank(entry) }))
-    .sort((a, b) => a.rank - b.rank)
+    .filter(({ rank }) => rank >= 0)
+    .sort((a, b) => a.rank - b.rank || weight(b.entry.airport) - weight(a.entry.airport))
     .slice(0, limit)
     .map(({ entry }) => entry.airport);
 }
