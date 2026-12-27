@@ -58,9 +58,6 @@ const toolbarLabel = 'hidden max-w-24 truncate xl:inline';
 const toolbarSelection = 'bg-primary/10 text-primary';
 
 interface ToolbarProps {
-  onToggleVatsim: () => void;
-  onToggleIvao: () => void;
-  onToggleWeatherRadar: () => void;
   weatherRadarControls: WeatherRadarControls;
   onNavToggle: (layer: keyof NavLayerVisibility) => void;
   onPinDrop: () => void;
@@ -69,9 +66,6 @@ interface ToolbarProps {
 }
 
 function Toolbar({
-  onToggleVatsim,
-  onToggleIvao,
-  onToggleWeatherRadar,
   weatherRadarControls,
   onNavToggle,
   onPinDrop,
@@ -278,9 +272,6 @@ function Toolbar({
               <LayersPanel
                 navDataCounts={navDataCounts}
                 onNavToggle={onNavToggle}
-                onToggleWeatherRadar={onToggleWeatherRadar}
-                onToggleVatsim={onToggleVatsim}
-                onToggleIvao={onToggleIvao}
                 vatsimPilotCount={vatsimPilotCount}
                 ivaoPilotCount={ivaoPilotCount}
               />

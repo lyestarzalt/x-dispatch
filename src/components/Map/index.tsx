@@ -104,14 +104,10 @@ export default function Map({ airports }: MapProps) {
   const layerVisibility = useMapStore((s) => s.layerVisibility);
   const navVisibility = useMapStore((s) => s.navVisibility);
   const vatsimEnabled = useMapStore((s) => s.vatsimEnabled);
-  const ivaoEnabled = useMapStore((s) => s.ivaoEnabled);
   const weatherRadarEnabled = useMapStore((s) => s.weatherRadarEnabled);
-  const setWeatherRadarEnabled = useMapStore((s) => s.setWeatherRadarEnabled);
   const cloudLayerEnabled = useMapStore((s) => s.cloudLayerEnabled);
   const terrainShadingEnabled = useMapStore((s) => s.terrainShadingEnabled);
   const flightTrailEnabled = useMapStore((s) => s.flightTrailEnabled);
-  const setVatsimEnabled = useMapStore((s) => s.setVatsimEnabled);
-  const setIvaoEnabled = useMapStore((s) => s.setIvaoEnabled);
 
   const mapStyleUrl = useSettingsStore((s) => s.map.mapStyleUrl);
   const dynamicSkyEnabled = useSettingsStore((s) => s.graphics.dynamicSky);
@@ -343,19 +339,6 @@ export default function Map({ airports }: MapProps) {
     fitPlan,
   });
 
-  const handleToggleWeatherRadar = useCallback(() => {
-    setWeatherRadarEnabled(!weatherRadarEnabled);
-  }, [weatherRadarEnabled, setWeatherRadarEnabled]);
-
-  // The sync hooks take each network's layers off the map when its flag drops.
-  const handleToggleVatsim = useCallback(() => {
-    setVatsimEnabled(!vatsimEnabled);
-  }, [vatsimEnabled, setVatsimEnabled]);
-
-  const handleToggleIvao = useCallback(() => {
-    setIvaoEnabled(!ivaoEnabled);
-  }, [ivaoEnabled, setIvaoEnabled]);
-
   // Track button (bottom-left map control)
   useTrackControl({ mapRef, onToggle: handleTogglePlaneTracker, isConnected: isXPlaneConnected });
   // Vertical profile show/hide button, next to it
@@ -375,9 +358,6 @@ export default function Map({ airports }: MapProps) {
       {/* Top bar overlay - full width, above the sidebar and the planner so search results stay visible */}
       <div ref={toolbarRef} data-map-dock="top" className="absolute inset-x-0 top-0 z-40">
         <Toolbar
-          onToggleVatsim={handleToggleVatsim}
-          onToggleIvao={handleToggleIvao}
-          onToggleWeatherRadar={handleToggleWeatherRadar}
           weatherRadarControls={weatherRadarControls}
           onNavToggle={handleNavLayerToggle}
           onPinDrop={handlePinDrop}

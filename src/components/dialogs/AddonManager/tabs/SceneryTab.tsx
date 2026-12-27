@@ -120,6 +120,7 @@ import { OrderProposalsDialog } from '../components/OrderProposalsDialog';
 import { RenameDialog } from '../components/RenameDialog';
 import { SceneryDetailsDialog } from '../components/SceneryDetailsDialog';
 import { SortableSceneryEntry } from '../components/SceneryEntry';
+import { usePendingAddonAction } from '../usePendingAddonAction';
 
 function GlobalAirportsRow({
   entry,
@@ -245,6 +246,18 @@ export function SceneryTab() {
   const [moveTarget, setMoveTarget] = useState<string | null>(null);
   const [showProposals, setShowProposals] = useState(false);
   const [showLibraries, setShowLibraries] = useState(false);
+  usePendingAddonAction(
+    'orderSuggestions',
+    useCallback(() => setShowProposals(true), [])
+  );
+  usePendingAddonAction(
+    'libraryNames',
+    useCallback(() => setShowLibraries(true), [])
+  );
+  usePendingAddonAction(
+    'flightScenery',
+    useCallback(() => setShowFlightScenery(true), [])
+  );
 
   // The user's own tiers and groups for this X-Plane folder
   const { data: xplanePath = null } = useXPlanePath();
@@ -1051,7 +1064,8 @@ export function SceneryTab() {
         onClose={() => setShowLibraries(false)}
       />
       <FlightSceneryDialog
-        open={showFlightScenery}
+        // Asked for from the quick search while the packs still load, it shows once they are known.
+        open={showFlightScenery && flightScenery !== null}
         flight={flightScenery}
         routeLabel={t('addonManager.flightScenery.route', {
           from: flightDeparture ?? '',

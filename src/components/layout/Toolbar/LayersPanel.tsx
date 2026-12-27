@@ -1,20 +1,7 @@
-import { useCallback, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react';
-import {
-  Check,
-  ChevronsUpDown,
-  Cloud,
-  CloudRain,
-  Flashlight,
-  Lightbulb,
-  Plane,
-  Radar,
-  Route,
-  Sunrise,
-  Waves,
-  Wind,
-} from 'lucide-react';
+import { Check, ChevronsUpDown } from 'lucide-react';
 import { isAirportFiltersActive } from '@/components/Map/hooks/useAirportFilters';
 import { VatsimWordmark } from '@/components/icons/BrandMarks';
 import { Badge } from '@/components/ui/badge';
@@ -30,16 +17,12 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
 import { Toggle } from '@/components/ui/toggle';
-import type { AirfieldLightsMode } from '@/lib/airportLights/lightFactor';
 import { cn } from '@/lib/utils/helpers';
 import { useDistinctCountries } from '@/queries';
 import { type SurfaceTypeFilter, useMapStore } from '@/stores/mapStore';
-import { useSettingsStore } from '@/stores/settingsStore';
 import type { NavLayerVisibility } from '@/types/layers';
 import { ALL_RANGE_RING_CATEGORIES, RANGE_RING_COLORS, RANGE_RING_SPEEDS } from '@/types/layers';
-
-const AIRFIELD_LIGHTS_ON: AirfieldLightsMode = 'on';
-const AIRFIELD_LIGHTS_OFF: AirfieldLightsMode = 'off';
+import { type MapOverlayKey, useMapOverlays } from './useMapOverlays';
 
 const SURFACE_CHIPS: { type: SurfaceTypeFilter; labelKey: string }[] = [
   { type: 'paved', labelKey: 'airportFilters.paved' },
@@ -53,9 +36,6 @@ const RANGE_RING_HOURS = [1, 2, 3, 5, 8] as const;
 interface LayersPanelProps {
   navDataCounts: { navaids: number; ils: number; airspaces: number };
   onNavToggle: (layer: keyof NavLayerVisibility) => void;
-  onToggleWeatherRadar: () => void;
-  onToggleVatsim: () => void;
-  onToggleIvao: () => void;
   vatsimPilotCount?: number;
   ivaoPilotCount?: number;
 }
@@ -163,9 +143,6 @@ function OverlayTile({
 export function LayersPanel({
   navDataCounts,
   onNavToggle,
-  onToggleWeatherRadar,
-  onToggleVatsim,
-  onToggleIvao,
   vatsimPilotCount,
   ivaoPilotCount,
 }: LayersPanelProps) {
@@ -177,25 +154,12 @@ export function LayersPanel({
   const navVisibility = useMapStore((s) => s.navVisibility);
   const vatsimEnabled = useMapStore((s) => s.vatsimEnabled);
   const ivaoEnabled = useMapStore((s) => s.ivaoEnabled);
-  const weatherRadarEnabled = useMapStore((s) => s.weatherRadarEnabled);
-  const cloudLayerEnabled = useMapStore((s) => s.cloudLayerEnabled);
-  const setCloudLayerEnabled = useMapStore((s) => s.setCloudLayerEnabled);
-  const flightTrailEnabled = useMapStore((s) => s.flightTrailEnabled);
-  const setFlightTrailEnabled = useMapStore((s) => s.setFlightTrailEnabled);
-  const simTrafficEnabled = useMapStore((s) => s.simTrafficEnabled);
-  const setSimTrafficEnabled = useMapStore((s) => s.setSimTrafficEnabled);
   const rangeRingsEnabled = useMapStore((s) => s.rangeRingsEnabled);
   const setRangeRingsEnabled = useMapStore((s) => s.setRangeRingsEnabled);
   const rangeRingsDuration = useMapStore((s) => s.rangeRingsDuration);
   const setRangeRingsDuration = useMapStore((s) => s.setRangeRingsDuration);
   const rangeRingsCategories = useMapStore((s) => s.rangeRingsCategories);
   const toggleRangeRingsCategory = useMapStore((s) => s.toggleRangeRingsCategory);
-
-  const dynamicSkyEnabled = useSettingsStore((s) => s.graphics.dynamicSky);
-  const cityLightsEnabled = useSettingsStore((s) => s.graphics.cityLights);
-  const groundWeatherEnabled = useSettingsStore((s) => s.graphics.groundWeather);
-  const airfieldLightsOn = useSettingsStore((s) => s.graphics.airfieldLights !== 'off');
-  const updateGraphicsSettings = useSettingsStore((s) => s.updateGraphicsSettings);
 
   const { data: countries = [] } = useDistinctCountries();
   const [countryOpen, setCountryOpen] = useState(false);
@@ -226,88 +190,11 @@ export function LayersPanel({
     { key: 'airspaces', labelKey: 'layers.navigation.airspaces', count: navDataCounts.airspaces },
   ];
 
-  const overlays: {
-    key: string;
-    icon: LucideIcon;
-    label: string;
-    mark?: React.ReactNode;
-    on: boolean;
-    toggle: () => void;
-    badge?: React.ReactNode;
-  }[] = [
-    {
-      key: 'weather',
-      icon: CloudRain,
-      label: t('toolbar.weather'),
-      on: weatherRadarEnabled,
-      toggle: onToggleWeatherRadar,
-    },
-    {
-      key: 'clouds',
-      icon: Cloud,
-      label: t('toolbar.satelliteClouds'),
-      on: cloudLayerEnabled,
-      toggle: () => setCloudLayerEnabled(!cloudLayerEnabled),
-    },
-    {
-      key: 'sky',
-      icon: Sunrise,
-      label: t('toolbar.dynamicSky'),
-      on: dynamicSkyEnabled,
-      toggle: () => updateGraphicsSettings({ dynamicSky: !dynamicSkyEnabled }),
-    },
-    {
-      key: 'city',
-      icon: Lightbulb,
-      label: t('toolbar.cityLights'),
-      on: cityLightsEnabled,
-      toggle: () => updateGraphicsSettings({ cityLights: !cityLightsEnabled }),
-    },
-    {
-      key: 'ground',
-      icon: Wind,
-      label: t('toolbar.groundWeather'),
-      on: groundWeatherEnabled,
-      toggle: () => updateGraphicsSettings({ groundWeather: !groundWeatherEnabled }),
-    },
-    {
-      key: 'airfield',
-      icon: Flashlight,
-      label: t('toolbar.airfieldLights'),
-      on: airfieldLightsOn,
-      toggle: () =>
-        updateGraphicsSettings({
-          airfieldLights: airfieldLightsOn ? AIRFIELD_LIGHTS_OFF : AIRFIELD_LIGHTS_ON,
-        }),
-    },
-    {
-      key: 'trail',
-      icon: Route,
-      label: t('toolbar.flightTrail'),
-      on: flightTrailEnabled,
-      toggle: () => setFlightTrailEnabled(!flightTrailEnabled),
-    },
-    {
-      key: 'nat',
-      icon: Waves,
-      label: t('toolbar.natTracks'),
-      on: navVisibility.natTracks,
-      toggle: () => onNavToggle('natTracks'),
-    },
-    {
-      key: 'sim',
-      icon: Plane,
-      label: t('toolbar.simTraffic'),
-      on: simTrafficEnabled,
-      toggle: () => setSimTrafficEnabled(!simTrafficEnabled),
-    },
-    {
-      key: 'vatsim',
-      icon: Radar,
-      label: t('toolbar.vatsim'),
+  const overlays = useMapOverlays(() => onNavToggle('natTracks'));
+  /** What only the panel draws on a tile: the network's own mark and its pilots online. */
+  const overlayExtras: Partial<Record<MapOverlayKey, { mark?: ReactNode; badge?: ReactNode }>> = {
+    vatsim: {
       mark: <VatsimWordmark className="h-3.5" />,
-      on: vatsimEnabled,
-      toggle: onToggleVatsim,
       badge:
         vatsimEnabled && vatsimPilotCount !== undefined ? (
           <Badge variant="success" className="text-2xs px-1 py-0">
@@ -315,12 +202,7 @@ export function LayersPanel({
           </Badge>
         ) : undefined,
     },
-    {
-      key: 'ivao',
-      icon: Radar,
-      label: 'IVAO',
-      on: ivaoEnabled,
-      toggle: onToggleIvao,
+    ivao: {
       badge:
         ivaoEnabled && ivaoPilotCount !== undefined ? (
           <Badge variant="cat-blue" className="text-2xs px-1 py-0">
@@ -328,7 +210,7 @@ export function LayersPanel({
           </Badge>
         ) : undefined,
     },
-  ];
+  };
 
   return (
     <div className="flex max-h-[calc(100vh-7rem)] flex-col gap-4 overflow-y-auto p-4">
@@ -490,10 +372,10 @@ export function LayersPanel({
               key={o.key}
               icon={o.icon}
               label={o.label}
-              mark={o.mark}
+              mark={overlayExtras[o.key]?.mark}
               on={o.on}
               onToggle={o.toggle}
-              badge={o.badge}
+              badge={overlayExtras[o.key]?.badge}
             />
           ))}
         </div>

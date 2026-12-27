@@ -1,6 +1,6 @@
 // src/components/dialogs/AddonManager/tabs/BrowserTab.tsx
 // Shows installed addons - Aircraft and Plugins with tabs (Plugins first)
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, Check, MoreHorizontal, Plane, Plug, RefreshCw, Search } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -53,6 +53,7 @@ import { LiverySearchDialog } from '../components/LiverySearchDialog';
 import { PluginEntry } from '../components/PluginEntry';
 import { RenameDialog, type RenameTarget } from '../components/RenameDialog';
 import { ScriptsDialog } from '../components/ScriptsDialog';
+import { usePendingAddonAction } from '../usePendingAddonAction';
 
 type SubTab = 'plugins' | 'aircraft';
 
@@ -96,6 +97,10 @@ export function BrowserTab() {
   const [filter, setFilter] = useState<Filter>('all');
   const [byFunction, setByFunction] = useState(false);
   const [liverySearch, setLiverySearch] = useState(false);
+  usePendingAddonAction(
+    'liverySearch',
+    useCallback(() => setLiverySearch(true), [])
+  );
   const [noteTarget, setNoteTarget] = useState<NoteTarget | null>(null);
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
   const { data: notes } = useAddonNotes();

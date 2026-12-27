@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Save, Settings2, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -19,6 +19,7 @@ import {
   useProfileRecapture,
   useProfileRestorePrevious,
 } from '@/queries/useAddonManager';
+import { usePendingAddonAction } from '../usePendingAddonAction';
 import { ManageProfilesDialog } from './ManageProfilesDialog';
 import { ProfileNameDialog, type ProfileNameRequest } from './ProfileNameDialog';
 import { reportApplyOutcome } from './profileOutcome';
@@ -38,6 +39,10 @@ export function ProfileSwitcher() {
   const restorePrevious = useProfileRestorePrevious();
   const [naming, setNaming] = useState(false);
   const [managing, setManaging] = useState(false);
+  usePendingAddonAction(
+    'profiles',
+    useCallback(() => setManaging(true), [])
+  );
 
   const profiles = state?.profiles ?? [];
   const active = profiles.find((profile) => profile.id === state?.activeProfileId) ?? null;
