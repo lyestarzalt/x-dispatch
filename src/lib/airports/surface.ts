@@ -96,10 +96,25 @@ export function surfaceTextureName(code: number): string | null {
   return kind && SOFT_GRAIN.has(kind) ? kind : null;
 }
 
-/** Every name `surfaceTextureName` gives. */
+/**
+ * The pavements X-Plane has a second picture of for runways. Every other hard surface is the
+ * same picture on a runway and a taxiway; the grass, dirt, gravel and snow runway pictures are
+ * strips that run along the runway, which a tiled map pattern cannot follow, so those keep
+ * the taxiway one.
+ */
+const RUNWAY_TEXTURES: Readonly<Record<string, string>> = { concrete_3a: 'concrete_3a_rwy' };
+
+/** The ground texture of a surface code on a runway, its overruns and blast pads. */
+export function runwayTextureName(code: number): string | null {
+  const name = surfaceTextureName(code);
+  return name === null ? null : (RUNWAY_TEXTURES[name] ?? name);
+}
+
+/** Every name `surfaceTextureName` and `runwayTextureName` give. */
 export const SURFACE_TEXTURE_NAMES: readonly string[] = [
   ...new Set(PAVEMENT_BY_CODE.values()),
   ...SOFT_GRAIN,
+  ...Object.values(RUNWAY_TEXTURES),
 ].sort();
 
 const RANK: readonly (SurfaceKind | null)[] = [

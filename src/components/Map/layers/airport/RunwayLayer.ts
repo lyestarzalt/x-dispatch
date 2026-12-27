@@ -49,6 +49,7 @@ export class RunwayLayer extends BaseLayerRenderer {
     'airport-runway-shoulders-grain',
     'airport-runways-grain',
     'airport-runway-overruns',
+    'airport-runway-overruns-grain',
     'airport-runway-overruns-hatch',
     'airport-runway-centerlines',
     'airport-runway-labels',
@@ -86,6 +87,10 @@ export class RunwayLayer extends BaseLayerRenderer {
           'fill-opacity': 1,
         },
       });
+      this.addLayer(
+        map,
+        surfaceGrainLayer('airport-runway-overruns-grain', this.overrunSourceId, 'runway')
+      );
 
       if (ensureOverrunPattern(map)) {
         this.addLayer(map, {
@@ -137,7 +142,7 @@ export class RunwayLayer extends BaseLayerRenderer {
         'fill-opacity': 1,
       },
     });
-    this.addLayer(map, surfaceGrainLayer('airport-runways-grain', this.sourceId));
+    this.addLayer(map, surfaceGrainLayer('airport-runways-grain', this.sourceId, 'runway'));
 
     // Water lanes carry no painted centerline.
     this.addLayer(map, {

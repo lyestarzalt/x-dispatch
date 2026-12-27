@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SURFACE_TEXTURE_NAMES,
   pavementName,
+  runwayTextureName,
   surfaceKind,
   surfaceRank,
   surfaceTextureName,
@@ -58,6 +59,17 @@ describe('surfaceRank', () => {
   });
 });
 
+describe('runwayTextureName', () => {
+  it('gives a runway its own picture only where X-Plane has one', () => {
+    // rwy_concrete_3a.pol names concrete_3a_rwy_ALB; every other rwy_ file names the twy_ picture.
+    expect(runwayTextureName(55)).toBe('concrete_3a_rwy');
+    expect(runwayTextureName(35)).toBe('asphalt_5b');
+    expect(runwayTextureName(3)).toBe('grass');
+    expect(runwayTextureName(13)).toBeNull();
+    expect(SURFACE_TEXTURE_NAMES).toContain('concrete_3a_rwy');
+  });
+});
+
 describe('surfaceTextureName', () => {
   it('names a texture for hard and soft ground, none for water or the transparent surface', () => {
     expect(surfaceTextureName(35)).toBe('asphalt_5b');
@@ -70,7 +82,7 @@ describe('surfaceTextureName', () => {
 
   it('lists every texture once: 20 asphalts, 9 concretes and 5 soft surfaces', () => {
     expect(new Set(SURFACE_TEXTURE_NAMES).size).toBe(SURFACE_TEXTURE_NAMES.length);
-    expect(SURFACE_TEXTURE_NAMES).toHaveLength(34);
+    expect(SURFACE_TEXTURE_NAMES).toHaveLength(35);
     expect(SURFACE_TEXTURE_NAMES).toContain('asphalt_1d');
     expect(SURFACE_TEXTURE_NAMES).toContain('lakebed');
   });

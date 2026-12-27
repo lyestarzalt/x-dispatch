@@ -39,6 +39,11 @@ describe('surfacePavementFile', () => {
     expect(surfacePavementFile('snow')).toBe('twy_snow.pol');
   });
 
+  it('names the runway file of a runway texture', () => {
+    expect(surfacePavementFile('concrete_3a_rwy')).toBe('rwy_concrete_3a.pol');
+    expect(surfacePavementFile('asphalt_2b_rwy')).toBeNull();
+  });
+
   it('refuses anything that is not a surface texture', () => {
     expect(surfacePavementFile('../../secret')).toBeNull();
     expect(surfacePavementFile('water')).toBeNull();

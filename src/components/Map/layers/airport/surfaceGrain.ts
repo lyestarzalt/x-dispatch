@@ -8,7 +8,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import { SURFACE_TYPES } from '@/config/mapStyles/surfaceColors';
 import type { DdsPixels } from '@/lib/aircraftModel/dds';
-import { surfaceTextureName } from '@/lib/airports/surface';
+import { runwayTextureName, surfaceTextureName } from '@/lib/airports/surface';
 import { isMapRemoved } from '../types';
 
 const IMAGE_PREFIX = 'surface-grain-';
@@ -24,11 +24,15 @@ const grainImageId = (name: string): string => `${IMAGE_PREFIX}${name}`;
 /** The surface codes that have a texture. */
 const GRAINED_CODES = SURFACE_TYPES.filter((code) => surfaceTextureName(code) !== null);
 
+/** What the surfaces of a source are: X-Plane draws one concrete differently on a runway. */
+export type GrainUse = 'pavement' | 'runway';
+
 /** The pattern image of a feature from its `surface` property. */
-function grainPattern(): maplibregl.ExpressionSpecification {
+function grainPattern(use: GrainUse): maplibregl.ExpressionSpecification {
+  const textureName = use === 'runway' ? runwayTextureName : surfaceTextureName;
   const expression: unknown[] = ['match', ['get', 'surface']];
   for (const code of GRAINED_CODES) {
-    expression.push(code, grainImageId(surfaceTextureName(code) ?? ''));
+    expression.push(code, grainImageId(textureName(code) ?? ''));
   }
   expression.push('');
   return expression as maplibregl.ExpressionSpecification;
@@ -38,7 +42,11 @@ function grainPattern(): maplibregl.ExpressionSpecification {
  * The fill layer that lays the grain over the surfaces of `source`; add it straight after the
  * layer that fills them with their colour.
  */
-export function surfaceGrainLayer(id: string, source: string): maplibregl.FillLayerSpecification {
+export function surfaceGrainLayer(
+  id: string,
+  source: string,
+  use: GrainUse = 'pavement'
+): maplibregl.FillLayerSpecification {
   return {
     id,
     type: 'fill',
@@ -46,7 +54,7 @@ export function surfaceGrainLayer(id: string, source: string): maplibregl.FillLa
     minzoom: FADE_IN_ZOOM[0],
     filter: ['in', ['get', 'surface'], ['literal', GRAINED_CODES]],
     paint: {
-      'fill-pattern': grainPattern(),
+      'fill-pattern': grainPattern(use),
       'fill-opacity': ['interpolate', ['linear'], ['zoom'], FADE_IN_ZOOM[0], 0, FADE_IN_ZOOM[1], 1],
     },
   };

@@ -1,6 +1,6 @@
 import { calculateBearing } from '@/lib/utils/geomath';
 import { EARTH_RADIUS_M, destinationRad, toDegrees, toRadians } from '@/lib/utils/geomath/sphere';
-import type { Runway, WaterRunway } from '@/types/apt';
+import type { Helipad, Runway, WaterRunway } from '@/types/apt';
 import { ShoulderSurfaceType } from '@/types/apt';
 import type { LonLat } from '@/types/geo';
 import type { Degrees } from '@/types/units';
@@ -116,6 +116,38 @@ function rectangleAlong(start: LonLat, heading: number, length: number, width: n
   const c3 = offset(far[1], far[0], half, heading + 90);
   const c4 = offset(far[1], far[0], half, heading - 90);
   return [c1, c2, c3, c4, c1];
+}
+
+/** A helipad's pad: `length` along its heading and `width` across, about its centre. */
+export function getHelipadPolygon(helipad: Helipad): LonLat[] {
+  const start = offset(
+    helipad.latitude,
+    helipad.longitude,
+    helipad.length / 2,
+    helipad.heading + 180
+  );
+  return rectangleAlong(start, helipad.heading, helipad.length, helipad.width);
+}
+
+/** The share of a pad's shorter side that the painted circle spans in X-Plane's marking. */
+const HELIPAD_CIRCLE_SHARE = 0.9;
+const HELIPAD_CIRCLE_POINTS = 48;
+
+/** The circle painted on a helipad, as a closed line. */
+export function getHelipadCircle(helipad: Helipad): LonLat[] {
+  const radius = (Math.min(helipad.length, helipad.width) * HELIPAD_CIRCLE_SHARE) / 2;
+  const ring: LonLat[] = [];
+  for (let i = 0; i <= HELIPAD_CIRCLE_POINTS; i++) {
+    ring.push(
+      offset(
+        helipad.latitude,
+        helipad.longitude,
+        radius,
+        (i % HELIPAD_CIRCLE_POINTS) * (360 / HELIPAD_CIRCLE_POINTS)
+      )
+    );
+  }
+  return ring;
 }
 
 export interface RunwayOverrun {

@@ -3,6 +3,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { ensureSurfaceGrainImages, surfaceGrainLayer } from './surfaceGrain';
 
 describe('surfaceGrainLayer', () => {
+  it('gives a runway the runway picture of dark concrete', () => {
+    const picture = (use: 'pavement' | 'runway') => {
+      const pattern = surfaceGrainLayer('grain', 'source', use).paint?.[
+        'fill-pattern'
+      ] as unknown[];
+      return pattern[pattern.indexOf(55) + 1];
+    };
+    expect(picture('runway')).toBe('surface-grain-concrete_3a_rwy');
+    expect(picture('pavement')).toBe('surface-grain-concrete_3a');
+  });
+
   it('patterns each surface with its own texture and leaves water and unknown codes out', () => {
     const layer = surfaceGrainLayer('grain', 'source');
     const pattern = layer.paint?.['fill-pattern'] as unknown[];

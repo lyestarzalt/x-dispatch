@@ -6,10 +6,12 @@ import {
   ShoulderSurfaceType,
   SurfaceType,
 } from '@/types/apt';
-import type { Runway } from '@/types/apt';
+import type { Helipad, Runway } from '@/types/apt';
 import {
   getDisplacedThresholdMarkings,
   getDisplacedThresholdPoint,
+  getHelipadCircle,
+  getHelipadPolygon,
   getMarkingProfile,
   getRunwayOverrunPolygons,
   getRunwayPolygon,
@@ -298,6 +300,40 @@ describe('getDisplacedThresholdPoint', () => {
     const far = [runway.ends[1].longitude, runway.ends[1].latitude] as [number, number];
     expect(Math.abs(haversineDistance(end, point) - 300)).toBeLessThan(1);
     expect(haversineDistance(point, far)).toBeLessThan(haversineDistance(end, far));
+  });
+});
+
+describe('helipads', () => {
+  // A 30 m by 20 m pad heading east, at the latitude of New York's Downtown Manhattan heliport.
+  const pad: Helipad = {
+    name: 'H1',
+    latitude: 40.7012,
+    longitude: -74.009,
+    heading: 90,
+    length: 30,
+    width: 20,
+    surface_type: SurfaceType.CONCRETE,
+  };
+
+  it('lays the pad about its centre, length along the heading', () => {
+    const polygon = getHelipadPolygon(pad);
+    expect(polygon).toHaveLength(5);
+    expect(Math.abs(haversineDistance(polygon[0]!, polygon[1]!) - 20)).toBeLessThan(0.1);
+    expect(Math.abs(haversineDistance(polygon[1]!, polygon[2]!) - 30)).toBeLessThan(0.1);
+    // Heading east, the long sides run west to east.
+    expect(Math.abs(polygon[1]![1] - polygon[2]![1])).toBeLessThan(1e-6);
+    const lon = polygon.slice(0, 4).reduce((sum, corner) => sum + corner[0], 0) / 4;
+    const lat = polygon.slice(0, 4).reduce((sum, corner) => sum + corner[1], 0) / 4;
+    expect(haversineDistance([lon, lat], [pad.longitude, pad.latitude])).toBeLessThan(0.1);
+  });
+
+  it('paints a closed circle that stays inside the shorter side', () => {
+    const circle = getHelipadCircle(pad);
+    expect(circle[0]).toEqual(circle[circle.length - 1]);
+    for (const point of circle) {
+      const radius = haversineDistance([pad.longitude, pad.latitude], point);
+      expect(Math.abs(radius - 9)).toBeLessThan(0.05);
+    }
   });
 });
 

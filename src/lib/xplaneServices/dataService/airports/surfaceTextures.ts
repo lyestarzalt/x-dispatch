@@ -18,9 +18,15 @@ const PAVEMENT_DIR = path.join(
 /** The long side a texture is cut down to: 64 KB of pixels each. */
 export const SURFACE_TEXTURE_PX = 128;
 
-/** The taxiway file of a texture name: `asphalt_2b` has its own, grass is `twy_grass_1`. */
+const RUNWAY_SUFFIX = '_rwy';
+
+/**
+ * The pavement file of a texture name: the taxiway one (`asphalt_2b` has its own, grass is
+ * `twy_grass_1`), or the runway one for a name ending `_rwy`.
+ */
 export function surfacePavementFile(name: string): string | null {
   if (!SURFACE_TEXTURE_NAMES.includes(name)) return null;
+  if (name.endsWith(RUNWAY_SUFFIX)) return `rwy_${name.slice(0, -RUNWAY_SUFFIX.length)}.pol`;
   return name === 'grass' ? 'twy_grass_1.pol' : `twy_${name}.pol`;
 }
 

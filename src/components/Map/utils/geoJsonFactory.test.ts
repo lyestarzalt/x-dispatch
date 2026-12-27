@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { LinearFeature, Runway } from '@/types/apt';
 import { SurfaceType } from '@/types/apt';
-import { createLinearFeatureGeoJSON, createRunwayGeoJSON } from './geoJsonFactory';
+import {
+  createHelipadGeoJSON,
+  createLinearFeatureGeoJSON,
+  createRunwayGeoJSON,
+} from './geoJsonFactory';
 
 function landRunway(): Runway {
   const end = (name: string, latitude: number, longitude: number) => ({
@@ -86,5 +90,23 @@ describe('createRunwayGeoJSON', () => {
   it('marks land runways as not water', () => {
     const fc = createRunwayGeoJSON([landRunway()], []);
     expect(fc.features[0]!.properties).toMatchObject({ water: false });
+  });
+});
+
+describe('createHelipadGeoJSON', () => {
+  it('gives each helipad a pad with its surface and a circle line', () => {
+    const { features } = createHelipadGeoJSON([
+      {
+        name: 'H1',
+        latitude: 40.7012,
+        longitude: -74.009,
+        heading: 90,
+        length: 30,
+        width: 20,
+        surface_type: SurfaceType.CONCRETE,
+      },
+    ]);
+    expect(features.map((feature) => feature.geometry.type)).toEqual(['Polygon', 'LineString']);
+    expect(features[0]?.properties).toEqual({ surface: SurfaceType.CONCRETE, name: 'H1' });
   });
 });
