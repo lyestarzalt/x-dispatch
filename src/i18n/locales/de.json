@@ -2106,6 +2106,14 @@
         },
         "narrated": "Film mit Erzähler und Untertiteln",
         "silent": "Film"
+      },
+      "loading": {
+        "reading": "Flugzeug wird gelesen",
+        "building": "Flugzeug wird aufgebaut",
+        "scenery": "Szenerie draußen wird aufgestellt",
+        "light": "Hangar wird beleuchtet",
+        "tour": "Film wird vorbereitet",
+        "back": "Zurück in Ihren Hangar"
       }
     },
     "specs": {

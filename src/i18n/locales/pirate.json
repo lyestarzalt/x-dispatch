@@ -2106,6 +2106,14 @@
         },
         "narrated": "Narrated film, with subtitles",
         "silent": "Film"
+      },
+      "loading": {
+        "reading": "Readin' the vessel",
+        "building": "Buildin' the vessel",
+        "scenery": "Layin' out the scenery outside",
+        "light": "Lightin' the hangar",
+        "tour": "Riggin' the picture show",
+        "back": "Back to yer hangar"
       }
     },
     "specs": {

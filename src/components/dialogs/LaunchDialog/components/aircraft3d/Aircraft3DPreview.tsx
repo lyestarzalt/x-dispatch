@@ -30,6 +30,7 @@ import {
   Warehouse,
   X,
 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import tzlookup from 'tz-lookup';
 import { type WidgetPosition, useDragPosition } from '@/components/Map/hooks/useDragPosition';
 import { SectionErrorBoundary } from '@/components/SectionErrorBoundary';
@@ -90,8 +91,10 @@ import { PREVIEW_EXTRAS, useLaunchStore } from '@/stores/launchStore';
 import type { AircraftModel } from '@/types/aircraftModel';
 import type { Degrees, Milliseconds } from '@/types/units';
 import { getHoursInTimezone } from '../SunArc';
+import type { TourProgress } from './Aircraft3DView';
 import { BalanceCard } from './BalanceCard';
 import type { BalanceLabels } from './BalanceOverlay';
+import { PreviewLoading } from './PreviewLoading';
 import { PreviewToolButton } from './PreviewToolButton';
 import { TourSubtitle } from './TourSubtitle';
 import type { BalanceMarks } from './balanceMarks';
@@ -143,6 +146,13 @@ const INSIDE_VIEW: CameraPreset = 'quarter';
 
 // three.js and the scene are loaded only when a pilot first asks for the 3D view.
 const Aircraft3DView = lazy(() => import('./Aircraft3DView'));
+/**
+ * The parts of opening the view its bar counts: the hangar read, the aircraft read, the aircraft
+ * built, the scenery outside placed, the light settled.
+ */
+const OPENING_STEPS = 5;
+/** The picture is shown after this long from the aircraft being built, settled or not. */
+const SETTLE_WAIT_MS: Milliseconds = 15_000;
 
 interface Aircraft3DPreviewProps {
   /** The `.acf`, relative to the X-Plane folder (`Aircraft.path`). */
@@ -208,7 +218,7 @@ export function Aircraft3DPreview({
   const latitude = startPosition?.latitude ?? airport?.latitude;
   const longitude = startPosition?.longitude ?? airport?.longitude;
   // The trees outside are those of the latitude; the aircraft does not wait for the apron.
-  const { data: apron } = useApronScenery(
+  const { data: apron, isFetched: apronAnswered } = useApronScenery(
     treeBeltAt(latitude ?? 45),
     // Asked for alongside the hangar it stands round, and not once that has arrived.
     hangarPending || Boolean(hangar)
@@ -289,6 +299,9 @@ export function Aircraft3DPreview({
   const depthOfField = extras.includes('depthOfField');
   const lightsOn = extras.includes('lights');
   const [shownModel, setShownModel] = useState<unknown>(null);
+  // The aircraft whose whole picture is in place: scenery outside, light settled (or given up on).
+  const [settledModel, setSettledModel] = useState<unknown>(null);
+  const [sceneryBuilt, setSceneryBuilt] = useState(false);
 
   // One visit to the 3D view, summed up when it is left: what it showed and how fast it drew.
   const [stats] = useState(() => createPreviewStats());
@@ -368,6 +381,14 @@ export function Aircraft3DPreview({
       if (opening !== INSIDE_VIEW || view?.preset === 'outside') lookFrom(opening);
     };
   });
+  const noteSettled = useCallback(() => setSettledModel(model ?? null), [model]);
+  const noteSceneryBuilt = useCallback(() => setSceneryBuilt(true), []);
+  // A picture that never settles is shown all the same.
+  useEffect(() => {
+    if (!model || shownModel !== model || settledModel === model) return;
+    const timer = setTimeout(() => setSettledModel(model), SETTLE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [model, shownModel, settledModel]);
   const onReady = useCallback(() => {
     visit.current.loadMs ??= performance.now() - visitOpenedAt;
     setShownModel(model ?? null);
@@ -412,6 +433,13 @@ export function Aircraft3DPreview({
   const [tourVoice, setTourVoice] = useState<TourVoice | null | undefined>(null);
   const voiceAsked = useRef(0);
   const [touring, setTouring] = useState(false);
+  // What the film's black picture waits for: the warm-up before it rolls, the pilot's own hangar
+  // after it. Shown as the loading screen, so no half-set picture is seen.
+  const [tourProgress, setTourProgress] = useState<TourProgress | null>(null);
+  // The film is over and the picture black: the pilot's door, lights and ramp are set again
+  // under it, while the film's bars and button stay until the picture is back.
+  const [wrapped, setWrapped] = useState(false);
+  const wrapTour = useCallback(() => setWrapped(true), []);
   useEffect(() => onTouring?.(touring), [touring, onTouring]);
   const [letterbox, setLetterbox] = useState(0);
   // The line the narrator is speaking, shown as a subtitle in the film's bottom bar.
@@ -427,6 +455,8 @@ export function Aircraft3DPreview({
     setInsideWanted(true);
     setTourAsked(true);
     setTouring(true);
+    setWrapped(false);
+    setTourProgress({ stage: 'preparing', share: 0 });
     const asked = ++voiceAsked.current;
     setTourVoice(undefined);
     void loadTourVoice(tourScriptFor(acfPath)).then((voice) => {
@@ -454,6 +484,7 @@ export function Aircraft3DPreview({
     setLetterbox(0);
   }, [tourAsked]);
   const tourOver = useCallback(() => {
+    setTourProgress(null);
     setTour(null);
     setSpokenLine(null);
     setTouring(false);
@@ -752,18 +783,43 @@ export function Aircraft3DPreview({
     );
   }
 
-  const busy = isPending || isPlaceholderData || shownModel !== model;
+  // The scenery outside X-Plane's hangar is waited for, unless its files could not be read.
+  const sceneryDue = Boolean(hangar) && (!apronAnswered || Boolean(apron));
+  const busy = isPending || isPlaceholderData || shownModel !== model || settledModel !== model;
   // The cards and buttons, hidden while a tour runs.
   const chrome = !busy && !touring;
   // The tour sets the hangar its own way while it runs, and gives the pilot's back after.
-  const hallSet = filmSet({ doorOpen, aircraftLights: lightsOn }, touring);
+  // Until the film is over, that is: the pilot's own comes back under its last black.
+  const filming = touring && !wrapped;
+  const hallSet = filmSet({ doorOpen, aircraftLights: lightsOn }, filming);
   // The tour is filmed in the hall: it takes the aircraft back in while it runs.
-  const onRamp = rampWanted && Boolean(hangar) && !touring;
+  const onRamp = rampWanted && Boolean(hangar) && !filming;
+  // Opening the view: the bar moves on as the hangar and the aircraft are read, and the
+  // picture is shown once the aircraft is built.
+  const modelRead = !isPending && !isPlaceholderData;
+  const built = modelRead && shownModel === model;
+  const sceneryPlaced = !sceneryDue || sceneryBuilt;
   const loading = (
-    <div className="absolute inset-0 flex items-center justify-center">
-      <Spinner className="text-primary size-6" />
-    </div>
+    <PreviewLoading
+      label={
+        !modelRead
+          ? t('launcher.preview.loading.reading')
+          : !built
+            ? t('launcher.preview.loading.building')
+            : !sceneryPlaced
+              ? t('launcher.preview.loading.scenery')
+              : t('launcher.preview.loading.light')
+      }
+      share={
+        (Number(!hangarPending) +
+          Number(modelRead) +
+          Number(built) +
+          Number(built && sceneryPlaced)) /
+        OPENING_STEPS
+      }
+    />
   );
+  const tourWaits = touring ? tourProgress : null;
   return (
     <div
       ref={frame}
@@ -798,6 +854,11 @@ export function Aircraft3DPreview({
               tour={tour}
               onTourEnd={tourOver}
               onTourLine={setSpokenLine}
+              onTourProgress={setTourProgress}
+              onTourWrap={wrapTour}
+              sceneryDue={sceneryDue}
+              onSceneryBuilt={noteSceneryBuilt}
+              onSettled={noteSettled}
               walking={walking || seated}
               seated={seated}
               onReady={onReady}
@@ -816,7 +877,21 @@ export function Aircraft3DPreview({
           </Suspense>
         </SectionErrorBoundary>
       )}
-      {busy && loading}
+      <AnimatePresence>{busy && loading}</AnimatePresence>
+      {/* A tour's black, before it rolls and after it ends: what is being waited for. */}
+      <AnimatePresence>
+        {tourWaits && (
+          <PreviewLoading
+            film
+            label={
+              tourWaits.stage === 'preparing'
+                ? t('launcher.preview.loading.tour')
+                : t('launcher.preview.loading.back')
+            }
+            share={tourWaits.share}
+          />
+        )}
+      </AnimatePresence>
       {/* Another livery's paint on its way: the aircraft keeps the last one until it is here. */}
       {!busy && repainted && painting && (
         <div className="bg-popover/80 pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-lg p-1.5 backdrop-blur-sm">

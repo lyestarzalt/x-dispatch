@@ -2106,6 +2106,14 @@
         },
         "narrated": "Filme narrado, com legendas",
         "silent": "Filme"
+      },
+      "loading": {
+        "reading": "A ler a aeronave",
+        "building": "A montar a aeronave",
+        "scenery": "A colocar o cenário exterior",
+        "light": "A iluminar o hangar",
+        "tour": "A preparar o filme",
+        "back": "De volta ao seu hangar"
       }
     },
     "specs": {

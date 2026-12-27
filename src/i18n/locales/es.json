@@ -2106,6 +2106,14 @@
         },
         "narrated": "Película narrada, con subtítulos",
         "silent": "Película"
+      },
+      "loading": {
+        "reading": "Leyendo el avión",
+        "building": "Montando el avión",
+        "scenery": "Colocando el escenario exterior",
+        "light": "Iluminando el hangar",
+        "tour": "Preparando la película",
+        "back": "De vuelta a tu hangar"
       }
     },
     "specs": {

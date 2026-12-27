@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **XPPython3 scripts listed and switched like FlyWithLua's.**
 - **Plugins grouped by what they do.** A filter also narrows aircraft and plugins to enabled, disabled or with an update.
 - **Log.txt and preferences kept before each launch.** The last 10 logs and 5 preference copies are in X-Plane's Output folder.
+- **Loading screen for the 3D view.** A progress bar shows while the aircraft, the scenery outside and the hangar's light are set up, and before and after a tour.
 
 ### Changed
 
@@ -45,6 +46,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The 3D view no longer comes back in steps of different brightness after a tour.** Your door, lights and ramp are now set again before the picture returns.
+- **A tour's narration no longer goes missing on some shots.** It happened when the tour was started while the aircraft was still loading.
 - **Create OFP no longer fails with only "INVALID_PARAM".** You now read SimBrief's own reason, and an airport SimBrief does not have is marked with a button back to the planner.
 - **A SimBrief account with no flight plan no longer gets "a reply the app couldn't read".** Signed in through Navigraph, you are now told there is no plan yet.
 - **Updating scenery that Custom Scenery reaches through a Windows shortcut no longer makes a second copy.** The update now goes to the folder the shortcut points to.

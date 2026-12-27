@@ -2106,6 +2106,14 @@
         },
         "narrated": "Film z narracją i napisami",
         "silent": "Film"
+      },
+      "loading": {
+        "reading": "Wczytywanie samolotu",
+        "building": "Składanie samolotu",
+        "scenery": "Ustawianie scenerii na zewnątrz",
+        "light": "Oświetlanie hangaru",
+        "tour": "Przygotowanie filmu",
+        "back": "Powrót do hangaru"
       }
     },
     "specs": {

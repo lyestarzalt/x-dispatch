@@ -2106,6 +2106,14 @@
         },
         "narrated": "Filmato narrato, con sottotitoli",
         "silent": "Filmato"
+      },
+      "loading": {
+        "reading": "Lettura dell'aereo",
+        "building": "Assemblaggio dell'aereo",
+        "scenery": "Posa dello scenario esterno",
+        "light": "Illuminazione dell'hangar",
+        "tour": "Preparazione del film",
+        "back": "Ritorno al tuo hangar"
       }
     },
     "specs": {

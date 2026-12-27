@@ -2106,6 +2106,14 @@
         },
         "narrated": "带旁白和字幕的影片",
         "silent": "影片"
+      },
+      "loading": {
+        "reading": "正在读取飞机",
+        "building": "正在组装飞机",
+        "scenery": "正在布置室外地景",
+        "light": "正在为机库布光",
+        "tour": "正在准备影片",
+        "back": "返回您的机库"
       }
     },
     "specs": {

@@ -2106,6 +2106,14 @@
         },
         "narrated": "Narrated film, with subtitles",
         "silent": "Film"
+      },
+      "loading": {
+        "reading": "Reading the aircraft",
+        "building": "Building the aircraft",
+        "scenery": "Placing the scenery outside",
+        "light": "Lighting the hangar",
+        "tour": "Setting up the film",
+        "back": "Back to your hangar"
       }
     },
     "specs": {
