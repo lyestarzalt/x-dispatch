@@ -1,5 +1,5 @@
 import * as maplibregl from 'maplibre-gl';
-import { SURFACE_TYPES, getSurfaceColor } from '@/config/mapStyles/surfaceColors';
+import { surfaceColorExpression } from '@/config/mapStyles/surfaceColors';
 import { ZOOM_BEHAVIORS } from '@/config/mapStyles/zoomBehaviors';
 import { labelFont } from '@/lib/map/labelFonts';
 import type { ParsedAirport } from '@/types/apt';
@@ -10,6 +10,7 @@ import {
 } from '../../utils/geoJsonFactory';
 import { safeAddGeoJSONSource } from '../types';
 import { BaseLayerRenderer } from './BaseLayerRenderer';
+import { surfaceGrainLayer } from './surfaceGrain';
 
 const OVERRUN_PATTERN_ID = 'runway-overrun-hatch';
 /** Diagonal cross hatch over the surface colour marks overruns and blast pads. */
@@ -45,6 +46,8 @@ export class RunwayLayer extends BaseLayerRenderer {
   sourceId = 'airport-runways';
   additionalLayerIds = [
     'airport-runway-shoulders',
+    'airport-runway-shoulders-grain',
+    'airport-runways-grain',
     'airport-runway-overruns',
     'airport-runway-overruns-hatch',
     'airport-runway-centerlines',
@@ -79,7 +82,7 @@ export class RunwayLayer extends BaseLayerRenderer {
         source: this.overrunSourceId,
         minzoom: ZOOM_BEHAVIORS.runways.minZoom,
         paint: {
-          'fill-color': this.buildSurfaceColorExpression(),
+          'fill-color': surfaceColorExpression(),
           'fill-opacity': 1,
         },
       });
@@ -109,16 +112,20 @@ export class RunwayLayer extends BaseLayerRenderer {
         source: this.shoulderSourceId,
         minzoom: ZOOM_BEHAVIORS.runways.minZoom,
         paint: {
-          'fill-color': this.buildSurfaceColorExpression(),
+          'fill-color': surfaceColorExpression(),
           'fill-opacity': 1,
         },
       });
+      this.addLayer(
+        map,
+        surfaceGrainLayer('airport-runway-shoulders-grain', this.shoulderSourceId)
+      );
     }
 
     const geoJSON = createRunwayGeoJSON(airport.runways, airport.waterRunways ?? []);
     this.addSource(map, geoJSON);
 
-    const colorExpression = this.buildSurfaceColorExpression();
+    const colorExpression = surfaceColorExpression();
 
     this.addLayer(map, {
       id: this.layerId,
@@ -130,6 +137,7 @@ export class RunwayLayer extends BaseLayerRenderer {
         'fill-opacity': 1,
       },
     });
+    this.addLayer(map, surfaceGrainLayer('airport-runways-grain', this.sourceId));
 
     // Water lanes carry no painted centerline.
     this.addLayer(map, {
@@ -164,16 +172,5 @@ export class RunwayLayer extends BaseLayerRenderer {
         'text-halo-width': 2,
       },
     });
-  }
-
-  private buildSurfaceColorExpression(): maplibregl.ExpressionSpecification {
-    const matchExpression: unknown[] = ['match', ['get', 'surface']];
-
-    for (const type of SURFACE_TYPES) {
-      matchExpression.push(type, getSurfaceColor(type));
-    }
-
-    matchExpression.push('#787878'); // fallback (default runway color - dark asphalt)
-    return matchExpression as maplibregl.ExpressionSpecification;
   }
 }

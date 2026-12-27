@@ -30,6 +30,7 @@ import type { NauticalMiles } from '@/types/units';
 import { CONTENT_SECURITY_POLICY } from './config/csp';
 import { NAVIGRAPH_RELAY_URL, PROJECT_WEBSITE } from './config/links';
 import { registerAddonManagerIPC } from './lib/addonManager/ipc';
+import type { DdsPixels } from './lib/aircraftModel/dds';
 import {
   airportBuildingsInWorker,
   airportSceneInWorker,
@@ -217,6 +218,7 @@ import type { StartFlightFailure, StartFlightResult } from './lib/xplaneServices
 import { getXPlaneDataManager, isSetupComplete } from './lib/xplaneServices/dataService';
 import { resyncCustomScenery } from './lib/xplaneServices/dataService/airports';
 import { getAirportScenery } from './lib/xplaneServices/dataService/airports/airportCache';
+import { loadSurfaceTexture } from './lib/xplaneServices/dataService/airports/surfaceTextures';
 import {
   acknowledgeSimulationNotice,
   addInstallation,
@@ -2298,6 +2300,19 @@ function registerIpcHandlers() {
       }
     }
   );
+  // A ground texture is the same for every airport, so each is read once.
+  const surfaceTextures = new Map<string, Promise<DdsPixels | null>>();
+  handle('airport:getSurfaceTexture', (_, name: unknown) => {
+    const xplanePath = dataManager.getXPlanePath();
+    if (typeof name !== 'string' || !xplanePath) return null;
+    const key = `${xplanePath}\n${name}`;
+    let texture = surfaceTextures.get(key);
+    if (!texture) {
+      texture = loadSurfaceTexture(xplanePath, name);
+      surfaceTextures.set(key, texture);
+    }
+    return texture;
+  });
   handle(
     'airport:getBuildingScene',
     async (_, icao: unknown, latitude: unknown, longitude: unknown) => {

@@ -92,6 +92,7 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
         t.invoke('airport:getBuildings', icao, latitude, longitude),
       getBuildingScene: (icao: string, latitude: number, longitude: number) =>
         t.invoke('airport:getBuildingScene', icao, latitude, longitude),
+      getSurfaceTexture: (name: string) => t.invoke('airport:getSurfaceTexture', name),
       fetchMetar: (icao: string) => t.invoke('fetch-metar', icao),
       fetchTaf: (icao: string) => t.invoke('fetch-taf', icao),
       fetchGatewayReleases: () => t.invoke('fetch-gateway-releases'),

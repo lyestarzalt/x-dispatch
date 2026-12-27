@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ddsMeanColor, trimDdsToSize } from './dds';
+import { ddsMeanColor, ddsPixels, trimDdsToSize } from './dds';
 import { ddsFixture as dds } from './ddsFixture';
 
 const u32 = (file: Uint8Array, offset: number) =>
@@ -76,5 +76,35 @@ describe('ddsMeanColor', () => {
   it('gives null for what is not a block-compressed colour DDS', () => {
     expect(ddsMeanColor(new Uint8Array(16))).toBeNull();
     expect(ddsMeanColor(dds(64, 64, 'ATI2', 16))).toBeNull();
+  });
+});
+
+describe('ddsPixels', () => {
+  it('reads a block as opaque pixels, the first pick at the top left', () => {
+    // Red and blue ends; the first texel picks blue, the rest red.
+    const pixels = ddsPixels(oneBlock('DXT1', 0xf800, 0x001f, 1), 4);
+    expect(pixels?.width).toBe(4);
+    expect(pixels?.height).toBe(4);
+    expect([...(pixels?.rgba.subarray(0, 8) ?? [])]).toEqual([0, 0, 255, 255, 255, 0, 0, 255]);
+  });
+
+  it('reads the colour half of a DXT5 block', () => {
+    const pixels = ddsPixels(oneBlock('DXT5', 0x07e0, 0x0000, 0), 4);
+    expect([...(pixels?.rgba.subarray(0, 4) ?? [])]).toEqual([0, 255, 0, 255]);
+  });
+
+  it('takes the first level that fits', () => {
+    const pixels = ddsPixels(dds(1024, 512, 'DXT1', 8), 128);
+    expect(pixels?.width).toBe(128);
+    expect(pixels?.height).toBe(64);
+    expect(pixels?.rgba.length).toBe(128 * 64 * 4);
+  });
+
+  it('is null for what it cannot read', () => {
+    expect(ddsPixels(new Uint8Array(16), 128)).toBeNull();
+    expect(ddsPixels(dds(64, 64, 'ATI2', 16), 128)).toBeNull();
+    const single = dds(64, 64, 'DXT1', 8);
+    new DataView(single.buffer).setUint32(28, 1, true);
+    expect(ddsPixels(single, 16)).toBeNull();
   });
 });

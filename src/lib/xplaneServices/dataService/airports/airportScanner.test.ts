@@ -66,3 +66,22 @@ describe('scanAptFile stand sizes', () => {
     expect(airports.get('KBBB')?.maxStandCode).toBeUndefined();
   });
 });
+
+describe('scanAptFile primary surface', () => {
+  it('takes the best runway by what it is made of, not by its code', async () => {
+    // A grass strip (3) beside a runway in X-Plane 12's near-black asphalt (35), as at RJTT.
+    const file = writeApt([
+      '1 10 0 0 KAAA Alpha Field',
+      RUNWAY.replace(/^100 (\S+) \S+/, '100 $1 3'),
+      RUNWAY.replace(/^100 (\S+) \S+/, '100 $1 35'),
+      '1 10 0 0 KBBB Bravo Strip',
+      RUNWAY.replace(/^100 (\S+) \S+/, '100 $1 35'),
+      RUNWAY.replace(/^100 (\S+) \S+/, '100 $1 3'),
+    ]);
+
+    const { airports } = await scanAptFile(file);
+
+    expect(airports.get('KAAA')?.primarySurfaceType).toBe(35);
+    expect(airports.get('KBBB')?.primarySurfaceType).toBe(35);
+  });
+});

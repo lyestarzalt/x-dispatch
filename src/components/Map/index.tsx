@@ -74,6 +74,7 @@ import { useProfileHoverSync } from './hooks/useProfileHoverSync';
 import { useSatelliteClouds } from './hooks/useSatelliteClouds';
 import { useSceneryCoverageSync } from './hooks/useSceneryCoverageSync';
 import { useSimTraffic } from './hooks/useSimTraffic';
+import { useSurfaceGrainSync } from './hooks/useSurfaceGrainSync';
 import { useWeatherRadar } from './hooks/useWeatherRadar';
 import { bringNetworkOverlaysToTop } from './layers';
 import './map-animations.css';
@@ -238,6 +239,8 @@ export default function Map({ airports }: MapProps) {
   // Installed scenery as tile squares, asked for from the add-on manager
   useSceneryCoverageSync({ mapRef, theme: basemapTheme });
   useAirportBuildingsSync({ mapRef, theme: basemapTheme });
+  // X-Plane's ground textures for runways and pavement
+  useSurfaceGrainSync(mapRef);
 
   // Range rings sync - renders reach circles from selected airport
   useRangeRingsSync({ mapRef, navDataLocation });

@@ -1,20 +1,20 @@
 import { useUnits } from '@/hooks/useUnits';
+import { type SurfaceKind, surfaceKind } from '@/lib/airports/surface';
 import { runwayLengthFeet } from '@/lib/utils/geomath';
 import type { Runway } from '@/types/apt';
-import { SurfaceType } from '@/types/apt';
 import type { Navaid } from '@/types/navigation';
 import type { EndUse } from './ActiveRunwayLine';
 import { RunwayEndCard } from './RunwayEndCard';
 import { runwayEndKey } from './runwayEndKey';
 
-const SURFACE_NAMES: Partial<Record<SurfaceType, string>> = {
-  [SurfaceType.ASPHALT]: 'Asphalt',
-  [SurfaceType.CONCRETE]: 'Concrete',
-  [SurfaceType.TURF_OR_GRASS]: 'Grass',
-  [SurfaceType.DIRT]: 'Dirt',
-  [SurfaceType.GRAVEL]: 'Gravel',
-  [SurfaceType.WATER_RUNWAY]: 'Water',
-  [SurfaceType.SNOW_OR_ICE]: 'Snow',
+const SURFACE_NAMES: Partial<Record<SurfaceKind, string>> = {
+  asphalt: 'Asphalt',
+  concrete: 'Concrete',
+  grass: 'Grass',
+  dirt: 'Dirt',
+  gravel: 'Gravel',
+  water: 'Water',
+  snow: 'Snow',
 };
 
 /**
@@ -40,7 +40,8 @@ export function RunwayRow({
   const lengthDisplay = units.length(runwayLengthFeet(runway.ends[0], runway.ends[1]));
   // Use an em-dash for missing surface metadata so the row stays scannable
   // without drawing attention to "Unknown" data.
-  const surface = SURFACE_NAMES[runway.surface_type] ?? '—';
+  const kind = surfaceKind(runway.surface_type);
+  const surface = (kind && SURFACE_NAMES[kind]) ?? '—';
 
   // The active end reads first within its pair.
   const secondOnly =

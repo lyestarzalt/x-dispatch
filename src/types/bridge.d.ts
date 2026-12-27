@@ -2,6 +2,7 @@
  * Types of the window.*API surface. The objects are built in
  * `src/lib/bridge/apiSurface.ts`; keep both in step.
  */
+import type { DdsPixels } from '@/lib/aircraftModel/dds';
 import type { AirportScene } from '@/lib/airportBuildings/loadAirportScene';
 import type { AirportBuilding } from '@/lib/airportBuildings/types';
 import type {
@@ -240,6 +241,7 @@ declare global {
         latitude: number,
         longitude: number
       ) => Promise<AirportScene | null>;
+      getSurfaceTexture: (name: string) => Promise<DdsPixels | null>;
       fetchMetar: (icao: string) => Promise<ApiResponse>;
       fetchTaf: (icao: string) => Promise<ApiResponse>;
       fetchGatewayReleases: () => Promise<ApiResponse>;

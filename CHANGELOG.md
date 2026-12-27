@@ -24,12 +24,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Runways and pavement now have X-Plane's own shades and ground texture instead of flat greys.** Zoom in on an airport to see the grain.
 - **Scroll bars on Mac now follow your system setting instead of always showing a thin grey bar.**
 - **Cut, Copy, Paste and Undo in the Edit menu are now in your language instead of English.**
 - **The aircraft preview's hangar now grows with the aircraft instead of staying one size.** Airliners stand in a hall big enough to step back and see them whole.
 
 ### Fixed
 
+- **Asphalt no longer drawn in sand, grass or snow colours.** Airports built with X-Plane 12's newer asphalt shades, such as Tokyo Haneda, were coloured wrongly and left out of the paved filter.
 - **The aircraft preview no longer flickers when you stop moving the camera or move a part.** Light, shadows and the background blur now settle once instead of jumping for a few seconds.
 
 ## [2.32.0] - 2026-12-27
