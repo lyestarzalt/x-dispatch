@@ -2710,8 +2710,8 @@
       "unlock": "Unbolt",
       "openFolder": "Open locker",
       "deletePlugin": "Scuttle plugin",
-      "wrongSystem": "Not fer this ship",
-      "wrongSystemHint": "This plugin carries no file fer this ship's system, so X-Plane won't load it."
+      "wrongSystem": "No {{system}} file aboard",
+      "wrongSystemHint": "This plugin carries files fer {{has}} only. X-Plane won't load it on {{system}}."
     },
     "sceneryEntry": {
       "openFolder": "Open locker",

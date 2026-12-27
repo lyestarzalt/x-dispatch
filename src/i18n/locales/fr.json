@@ -2710,8 +2710,8 @@
       "unlock": "Déverrouiller",
       "openFolder": "Ouvrir le dossier",
       "deletePlugin": "Supprimer le plugin",
-      "wrongSystem": "Pas pour ce système",
-      "wrongSystemHint": "Ce plugin n'a pas de fichier pour ce système d'exploitation : X-Plane ne le chargera pas."
+      "wrongSystem": "Pas de fichier {{system}}",
+      "wrongSystemHint": "Ce plugin n'a de fichiers que pour {{has}}. X-Plane ne le chargera pas sous {{system}}."
     },
     "sceneryEntry": {
       "openFolder": "Ouvrir le dossier",

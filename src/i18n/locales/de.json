@@ -2710,8 +2710,8 @@
       "unlock": "Entsperren",
       "openFolder": "Ordner öffnen",
       "deletePlugin": "Plugin löschen",
-      "wrongSystem": "Nicht für dieses System",
-      "wrongSystemHint": "Dieses Plugin hat keine Datei für dieses Betriebssystem, X-Plane lädt es daher nicht."
+      "wrongSystem": "Keine {{system}}-Datei",
+      "wrongSystemHint": "Dieses Plugin hat nur Dateien für {{has}}. X-Plane lädt es unter {{system}} nicht."
     },
     "sceneryEntry": {
       "openFolder": "Ordner öffnen",

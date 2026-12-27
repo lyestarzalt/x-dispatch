@@ -2710,8 +2710,8 @@
       "unlock": "Разблокировать",
       "openFolder": "Открыть папку",
       "deletePlugin": "Удалить плагин",
-      "wrongSystem": "Не для этой системы",
-      "wrongSystemHint": "У этого плагина нет файла для этой операционной системы, поэтому X-Plane его не загрузит."
+      "wrongSystem": "Нет файла для {{system}}",
+      "wrongSystemHint": "У этого плагина есть файлы только для {{has}}. В {{system}} X-Plane его не загрузит."
     },
     "sceneryEntry": {
       "openFolder": "Открыть папку",

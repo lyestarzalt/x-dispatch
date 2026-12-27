@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/context-menu';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import type { PluginInfo } from '@/lib/addonManager/core/types';
+import type { PluginInfo, PluginPlatform } from '@/lib/addonManager/core/types';
 import { cn } from '@/lib/utils/helpers';
 
 const PLATFORM_LABELS: Record<PluginInfo['platform'], string> = {
@@ -21,6 +21,18 @@ const PLATFORM_LABELS: Record<PluginInfo['platform'], string> = {
   lin: 'Linux',
   multi: 'Multi',
   unknown: '?',
+};
+
+// Product names, the same in every language.
+const SYSTEM_NAMES: Record<PluginPlatform, string> = {
+  win: 'Windows',
+  mac: 'macOS',
+  lin: 'Linux',
+};
+const SYSTEM_OF: Partial<Record<string, PluginPlatform>> = {
+  win32: 'win',
+  darwin: 'mac',
+  linux: 'lin',
 };
 
 interface PluginEntryProps {
@@ -43,6 +55,7 @@ export function PluginEntry({
   disabled,
 }: PluginEntryProps) {
   const { t } = useTranslation();
+  const thisSystem = SYSTEM_NAMES[SYSTEM_OF[window.appAPI.platform] ?? 'win'];
   const isFlyWithLua = plugin.folderName.toLowerCase() === 'flywithlua';
 
   return (
@@ -75,18 +88,25 @@ export function PluginEntry({
               <TooltipTrigger asChild>
                 <Badge variant="warning" className="max-w-56 shrink-0 gap-1 text-sm">
                   <AlertTriangle className="h-3 w-3 shrink-0" />
-                  <span className="truncate">{t('addonManager.pluginEntry.wrongSystem')}</span>
+                  <span className="truncate">
+                    {t('addonManager.pluginEntry.wrongSystem', { system: thisSystem })}
+                  </span>
                 </Badge>
               </TooltipTrigger>
               <TooltipContent className="max-w-xs">
-                {t('addonManager.pluginEntry.wrongSystemHint')}
+                {t('addonManager.pluginEntry.wrongSystemHint', {
+                  system: thisSystem,
+                  has: (plugin.platforms ?? []).map((p) => SYSTEM_NAMES[p]).join(', '),
+                })}
               </TooltipContent>
             </Tooltip>
           )}
 
           {/* Platform badge */}
           <Badge variant="outline" className="text-sm">
-            {PLATFORM_LABELS[plugin.platform]}
+            {plugin.platforms?.length
+              ? plugin.platforms.map((p) => PLATFORM_LABELS[p]).join(', ')
+              : PLATFORM_LABELS[plugin.platform]}
           </Badge>
 
           {/* Version badge */}

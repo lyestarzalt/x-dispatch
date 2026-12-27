@@ -2710,8 +2710,8 @@
       "unlock": "解锁",
       "openFolder": "打开文件夹",
       "deletePlugin": "删除插件",
-      "wrongSystem": "不适用于本系统",
-      "wrongSystemHint": "此插件没有适用于本操作系统的文件，X-Plane 不会加载它。"
+      "wrongSystem": "没有 {{system}} 文件",
+      "wrongSystemHint": "此插件只有适用于 {{has}} 的文件。X-Plane 在 {{system}} 上不会加载它。"
     },
     "sceneryEntry": {
       "openFolder": "打开文件夹",

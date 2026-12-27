@@ -2710,8 +2710,8 @@
       "unlock": "Odblokuj",
       "openFolder": "Otwórz folder",
       "deletePlugin": "Usuń wtyczkę",
-      "wrongSystem": "Nie dla tego systemu",
-      "wrongSystemHint": "Ta wtyczka nie ma pliku dla tego systemu operacyjnego, więc X-Plane jej nie wczyta."
+      "wrongSystem": "Brak pliku dla {{system}}",
+      "wrongSystemHint": "Ta wtyczka ma pliki tylko dla {{has}}. X-Plane nie wczyta jej w systemie {{system}}."
     },
     "sceneryEntry": {
       "openFolder": "Otwórz folder",

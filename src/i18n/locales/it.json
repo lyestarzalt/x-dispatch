@@ -2710,8 +2710,8 @@
       "unlock": "Sblocca",
       "openFolder": "Apri cartella",
       "deletePlugin": "Elimina plugin",
-      "wrongSystem": "Non per questo sistema",
-      "wrongSystemHint": "Questo plugin non ha un file per questo sistema operativo, quindi X-Plane non lo caricherà."
+      "wrongSystem": "Nessun file per {{system}}",
+      "wrongSystemHint": "Questo plugin ha file solo per {{has}}. X-Plane non lo caricherà su {{system}}."
     },
     "sceneryEntry": {
       "openFolder": "Apri cartella",

@@ -2710,8 +2710,8 @@
       "unlock": "ロック解除",
       "openFolder": "フォルダを開く",
       "deletePlugin": "プラグインを削除",
-      "wrongSystem": "このシステム非対応",
-      "wrongSystemHint": "このプラグインにはこの OS 用のファイルがないため、X-Plane は読み込みません。"
+      "wrongSystem": "{{system}} 用ファイルなし",
+      "wrongSystemHint": "このプラグインには {{has}} 用のファイルしかありません。{{system}} では X-Plane は読み込みません。"
     },
     "sceneryEntry": {
       "openFolder": "フォルダを開く",

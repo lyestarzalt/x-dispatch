@@ -247,6 +247,8 @@ export function InstallerTab() {
   const isAnalyzing = analyzeMutation.isPending || prepareMutation.isPending;
   const isDisabled = isInstalling || isAnalyzing;
   const hasItems = tasks.length > 0;
+  // With nothing dropped yet, the drop zone takes the whole tab.
+  const fillsTab = !hasItems && !isAnalyzing;
   const analysisError = analyzeMutation.error ?? prepareMutation.error;
   const showAnalysisError = analysisError !== null && passwordPrompt === null;
   const succeeded = results?.filter((r) => r.success).length ?? 0;
@@ -265,8 +267,12 @@ export function InstallerTab() {
       <div className="flex min-h-0 flex-1 flex-col">
         {/* Drop zone - always full size, hidden during install */}
         {!isInstalling && !results && (
-          <div className="p-4">
-            <DropZone onFilesDropped={handleFilesDropped} disabled={isDisabled} />
+          <div className={cn('p-4', fillsTab && 'flex min-h-0 flex-1 flex-col')}>
+            <DropZone
+              onFilesDropped={handleFilesDropped}
+              disabled={isDisabled}
+              className={fillsTab ? 'flex-1' : undefined}
+            />
             {/* Always on show, so the folders can be set up before the first drop */}
             <div className="mt-3 rounded-lg border p-3">
               <InstallLocationPicker
