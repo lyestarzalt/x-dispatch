@@ -115,6 +115,11 @@ interface XPlaneHangarProps {
   floorReflection?: boolean;
   /** Called on every frame in which the hall's light or door changed. */
   onChanged?: () => void;
+  /**
+   * Called for each frame a turning beacon or a flashing lamp outside needs, which never lets
+   * the picture rest. Left out, `onChanged` is called.
+   */
+  onLampsMoved?: () => void;
   /** Set when the light changed, for the camera's exposure to be metered again. */
   lightChanged?: { current: boolean };
   /**
@@ -155,6 +160,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   frozen,
   held = false,
   onChanged,
+  onLampsMoved,
   lightChanged,
   settledRef,
 }: XPlaneHangarProps) {
@@ -377,12 +383,13 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   const lampsMove = Boolean(outside?.moves) && shellShown && outdoorLampsOn(sky.dark) > 0;
   useEffect(() => {
     if (!lampsMove || held) return;
+    const moved = onLampsMoved ?? onChanged;
     const timer = setInterval(() => {
-      onChanged?.();
+      moved?.();
       invalidate();
     }, MOVING_LAMP_FRAME_MS);
     return () => clearInterval(timer);
-  }, [lampsMove, held, onChanged, invalidate]);
+  }, [lampsMove, held, onChanged, onLampsMoved, invalidate]);
 
   useFrame((_, deltaS) => {
     if (!hangar) return;

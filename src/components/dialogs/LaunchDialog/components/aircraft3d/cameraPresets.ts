@@ -79,6 +79,34 @@ export function roomInHall(width: Meters, depth: Meters): Meters {
   return Math.min(width, depth) / 2 - WALL_CLEARANCE;
 }
 
+/** The roof's trusses in X-Plane's hangar hang down to about this share of the hall's height. */
+export const TRUSS_HEIGHT_SHARE = 0.55;
+/** Room left between the top of the fin and the trusses. */
+const TAIL_HEADROOM: Meters = 1;
+/**
+ * The sizes X-Plane's hangar is drawn at, as a share of its own: as read for light aircraft,
+ * then one for narrow-bodies and one for wide-bodies. Few, since each is built once and kept.
+ */
+const LARGEST_HANGAR = 2.5;
+export const HANGAR_SCALES = [1, 1.5, LARGEST_HANGAR] as const;
+
+/**
+ * The smallest of `HANGAR_SCALES` that gives the camera room to step back to where the whole
+ * aircraft is in view (`framingDistance` from the middle, clear of the walls) and keeps its fin
+ * under the trusses; the largest when none does. `reach` is the longer of span and length.
+ */
+export function hangarScaleFor(
+  reach: Meters,
+  aircraftHeight: Meters,
+  hall: { width: Meters; depth: Meters; height: Meters }
+): number {
+  const forCamera =
+    (2 * (framingDistance(reach) + WALL_CLEARANCE)) / Math.min(hall.width, hall.depth);
+  const forFin = (aircraftHeight + TAIL_HEADROOM) / (hall.height * TRUSS_HEIGHT_SHARE);
+  const needed = Math.max(forCamera, forFin);
+  return HANGAR_SCALES.find((scale) => scale >= needed) ?? LARGEST_HANGAR;
+}
+
 /**
  * The view an aircraft is first shown from: inside the hall, unless its walls keep the camera
  * so close that the lens would bend the aircraft, which is then seen from out on the apron.

@@ -55,6 +55,7 @@ import {
   type CameraPose,
   type CameraPreset,
   QUARTER_AZIMUTH,
+  TRUSS_HEIGHT_SHARE,
   framingDistance,
   lensToFrame,
   outsideRadius,
@@ -102,7 +103,7 @@ import {
   daySky,
   skyAt,
 } from './skyLook';
-import { StillFramePass, framesForBlur } from './stillFrame';
+import { REGATHER_FADE_FRAMES, STILL_FRAMES, StillFramePass, framesForBlur } from './stillFrame';
 import { KEY_OVER_HALL, createStudioRig } from './studioRig';
 import { type TourScript, VOICE_AIR_S, scriptPlans } from './tourScripts';
 import { clearViewPast, findTourSubjects } from './tourSubjects';
@@ -124,8 +125,6 @@ const APRON_EDGE_STANDOFF: Meters = 25;
 const APRON_WALK_HALF_WIDTH: Meters = 120;
 /** The steepest the camera looks down from: nearly overhead. */
 const STEEPEST_PHI: Radians = 0.25;
-/** The roof's trusses hang down to about this share of the hall's height. */
-const TRUSS_HEIGHT_SHARE = 0.55;
 /** How long the camera takes to glide to a preset. */
 const GLIDE_S: Seconds = 0.7;
 /** A tour frame never steps further than this, so a stalled frame does not skip a shot. */
@@ -183,6 +182,8 @@ interface OcclusionPass {
 const AFTER_EFFECTS = 2;
 /** How long the camera must be still before the full-quality frame is drawn. */
 const SETTLE_MS: Milliseconds = 220;
+/** A blur narrower than this, in pixels, leaves no copies to see: the picture is sharp. */
+const SHARP_BLUR_PX = 2;
 const AO_INTENSITY = 3.2;
 /** How far the soft shading reaches, as a share of the space in view. */
 const AO_REACH_SHARE = 0.035;
@@ -424,6 +425,23 @@ function Scene({
   const litLamps = useRef<BuiltLamps | null>(null);
   // Set when the light changed, for the camera's exposure to be metered again (see `AutoExposure`).
   const lightChanged = useRef(true);
+  /**
+   * Set when the camera's exposure asked for a frame. The exposure is applied after the still
+   * picture is gathered, so such a frame changes nothing in the scene and gathers nothing again.
+   */
+  const exposed = useRef(false);
+  /** Set when the scene changed under a camera standing still: the still is gathered again over the one shown. */
+  const regatherDue = useRef(false);
+  /**
+   * The scene keeps changing under the still camera (a slider dragged, the door travelling, the
+   * hall's light settling). Each frame gathered moves the lamps and draws all their shadow maps
+   * again, and through a lens measures the depth too: at a change on every frame that halved
+   * the frame rate. Meanwhile the lamps stay in their pairs and the lens shut, and the whole
+   * still is gathered once the scene has been quiet for `SETTLE_MS`.
+   */
+  const busy = useRef(false);
+  const lastRegatherMs = useRef(-Infinity);
+  const calm = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Frames in a row with the whole picture in place, since the aircraft was built (see `onSettled`). */
   const settledFrames = useRef(0);
   useEffect(() => () => still.dispose(), [still]);
@@ -466,15 +484,22 @@ function Scene({
   /** The picture is no longer the one being gathered: the still starts again once all is quiet. */
   const interruptStill = useCallback(() => {
     resting.current = false;
+    busy.current = false;
+    if (calm.current) {
+      clearTimeout(calm.current);
+      calm.current = null;
+    }
     if (still.gathering) {
-      still.stop();
       const { camera } = getState();
       if (camera instanceof ThreePerspectiveCamera) camera.clearViewOffset();
       lampSampler.current?.(null);
     }
+    // Out of the effect chain until the camera rests (see `StillFramePass.sleep`).
+    still.sleep();
     if (settle.current) clearTimeout(settle.current);
     settle.current = setTimeout(() => {
       resting.current = true;
+      still.wake();
       // Back to the full picture: the canvas grows again and the still is gathered at that size.
       moving.current = false;
       floorMirrorMoving.value = false;
@@ -505,15 +530,45 @@ function Scene({
     interruptStill();
   }, [interruptStill, onMovingChange]);
   /**
-   * A part of the aircraft moved under a camera that stands still: the picture is drawn again
-   * as full as it was, with its shading and at its size, since a slider is moved in small steps
-   * with pauses between, and dropping to plain frames at each one made the hall and the apron
-   * flicker between two lights.
+   * Something changed under a camera that stands still: a part of the aircraft moved, the
+   * hall's light settled, the door travelled. The picture stays as full as it was, with its
+   * shading and at its size, and the still is gathered again over the one on screen, which the
+   * new one fades in over (see `StillFramePass.start`). A slider is moved in small steps with
+   * pauses between and the hall's light settles over many frames: dropping to plain frames at
+   * each one made the hall and the apron flicker between two lights, the blur and the soft
+   * shadows coming and going with them.
    */
-  const partsMoved = useCallback(() => {
-    if (moving.current) sceneChanged();
-    else interruptStill();
-  }, [sceneChanged, interruptStill]);
+  const regather = useCallback(() => {
+    if (moving.current) {
+      sceneChanged();
+      return;
+    }
+    if (resting.current && still.gathering) {
+      const now = performance.now();
+      if (now - lastRegatherMs.current < SETTLE_MS && !busy.current) {
+        busy.current = true;
+        lampSampler.current?.(null);
+      }
+      lastRegatherMs.current = now;
+      if (busy.current) {
+        if (calm.current) clearTimeout(calm.current);
+        calm.current = setTimeout(() => {
+          calm.current = null;
+          busy.current = false;
+          regatherDue.current = true;
+          invalidate();
+        }, SETTLE_MS);
+      }
+      regatherDue.current = true;
+      invalidate();
+      return;
+    }
+    interruptStill();
+  }, [sceneChanged, interruptStill, still, invalidate]);
+  /** The camera's exposure asked for this frame: drawn without gathering the still again (see `exposed`). */
+  const exposureChanged = useCallback(() => {
+    exposed.current = true;
+  }, []);
   // The picture: the frame that completes the still, at the size the canvas was given for it.
   const pictureDue = useRef(false);
   // A picture has been asked for and not yet handed over, or given up.
@@ -606,6 +661,7 @@ function Scene({
   useEffect(
     () => () => {
       if (settle.current) clearTimeout(settle.current);
+      if (calm.current) clearTimeout(calm.current);
     },
     []
   );
@@ -617,7 +673,7 @@ function Scene({
   useFrame(({ camera, scene }, deltaS) => {
     const pass = occlusion.current;
     // The soft shading is the one effect that reads the scene's depth.
-    if (effects.current) trimEffectChain(effects.current, still, pass?.enabled ?? false);
+    if (effects.current) trimEffectChain(effects.current, pass?.enabled ?? false);
     const flashing = litLamps.current?.flashes ? litLamps.current : null;
     const now = flashAt(performance.now() / 1000);
     // Moving, the flashes are simply drawn; at rest they stay out of the frames gathered and
@@ -634,19 +690,31 @@ function Scene({
       invalidate();
       return;
     }
-    // A frame nobody here asked for means something in the scene changed: gather again.
-    // Focused on the aircraft; on foot the eye has no one thing to focus on, so no lens.
+    // Focused on the aircraft; on foot the eye has no one thing to focus on, so no lens. Nor
+    // while the scene keeps changing (see `busy`).
     // Nor before a traced picture: the tracer has no lens, and the many frames a blur takes
     // to gather would only be thrown away.
     const eye =
       lens.current.open &&
       !lens.current.walking &&
+      !busy.current &&
       !tracedDue.current &&
       camera instanceof ThreePerspectiveCamera
         ? camera
         : null;
     const focus = focusDistance(camera.position, lens.current.targetY, lens.current.standZ);
-    if (!still.gathering || (still.complete && !awaited.current)) {
+    // Back in the chain after the camera moved, a frame passes through first: the picture the
+    // still fades in over.
+    if (!still.gathering && !still.holdsFrame) {
+      invalidate();
+      return;
+    }
+    // A frame no one here asked for means something in the scene changed: the still is
+    // gathered again, over the picture on screen.
+    const again = regatherDue.current || (still.complete && !awaited.current && !exposed.current);
+    regatherDue.current = false;
+    exposed.current = false;
+    if (!still.gathering || again) {
       // Through the lens the picture takes as many frames as its widest blur needs: that of
       // the nearest or of the farthest thing in view, whichever is more out of focus.
       let blurPx = 0;
@@ -659,7 +727,10 @@ function Scene({
           blurWidthPx(radius, focus, farthest, eye.fov, heightPx)
         );
       }
-      still.start(framesForBlur(blurPx));
+      // Gathered again, the new still fades in over the one shown: quickly when nothing is
+      // blurred, over the usual frames when the lens's first copies would show.
+      const fadeFrames = blurPx > SHARP_BLUR_PX ? STILL_FRAMES : REGATHER_FADE_FRAMES;
+      still.start(framesForBlur(blurPx), again, fadeFrames);
     }
     awaited.current = false;
     if (still.complete) {
@@ -683,7 +754,7 @@ function Scene({
       camera.setViewOffset(widthPx, heightPx, x, y, widthPx, heightPx);
       if (eye) throughLens(eye, ...onDisc(still.frames, lensRadius(eye.fov)), focus);
     }
-    lampSampler.current?.(still.frames);
+    if (!busy.current) lampSampler.current?.(still.frames);
     // A quick picture waits on these frames, and through a lens they are many: say how far.
     if (pictureDue.current && !tracedDue.current) {
       const percent = Math.floor(still.share * 100);
@@ -765,9 +836,9 @@ function Scene({
     if (!aircraft) return;
     aircraft.pose(controls ?? CONTROLS_AT_REST);
     lamps?.carry(aircraft.carriedBy);
-    partsMoved();
+    regather();
     invalidate();
-  }, [aircraft, lamps, controls, partsMoved, invalidate]);
+  }, [aircraft, lamps, controls, regather, invalidate]);
   // Another livery: its pictures go onto the materials as they are, then a frame is drawn.
   useEffect(() => {
     if (!aircraft) return;
@@ -839,9 +910,9 @@ function Scene({
   useEffect(() => {
     if (!inside) return;
     inside.pose(controls ?? CONTROLS_AT_REST);
-    partsMoved();
+    regather();
     invalidate();
-  }, [inside, controls, partsMoved, invalidate]);
+  }, [inside, controls, regather, invalidate]);
   useEffect(() => {
     if (!inside || !interior) return;
     let live = true;
@@ -1563,7 +1634,8 @@ function Scene({
           air={air}
           frozen={resting}
           held={takingPicture}
-          onChanged={sceneChanged}
+          onChanged={regather}
+          onLampsMoved={sceneChanged}
           lightChanged={lightChanged}
           settledRef={hallSettled}
         />
@@ -1592,7 +1664,7 @@ function Scene({
         glare={lensGlare}
         subject={aircraft ? parked : null}
         around={subjectBall}
-        onChanged={sceneChanged}
+        onChanged={exposureChanged}
         holdRef={exposureHold}
         snapRef={snapExposure}
         biasRef={exposureBias}
@@ -1635,11 +1707,14 @@ function Scene({
             intensity={LENS_GLARE}
           />
         )}
+        {/* The still picture is gathered from the light as it falls, before the camera's
+            exposure, white balance and tone curve: those then move without the frames being
+            gathered again, so the picture stays put while the exposure settles. */}
+        <primitive object={still} />
         {/* The camera's white balance, then its tone curve. */}
         <primitive object={whiteBalance} />
         <ToneMapping mode={ToneMappingMode.NEUTRAL} />
         <Vignette offset={0.25} darkness={0.5} />
-        <primitive object={still} />
       </EffectComposer>
     </>
   );
