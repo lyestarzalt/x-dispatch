@@ -7,7 +7,7 @@ import floorArm from '../../../../../../assets/hangar/hangar_concrete_floor_arm.
 import floorColor from '../../../../../../assets/hangar/hangar_concrete_floor_diff.jpg';
 import floorNormal from '../../../../../../assets/hangar/hangar_concrete_floor_nor_gl.jpg';
 import { floorMarkings } from './floorMarkings';
-import { createFloorMirror } from './floorMirror';
+import { MIRROR_PARTS_MOVING, createFloorMirror, floorMirrorMoving } from './floorMirror';
 import { lightFromHall } from './hallLight';
 import { CONCRETE_GRADE, FLOOR_TILE_M, regraded, tiled } from './scanTextures';
 
@@ -77,7 +77,10 @@ export function ConcreteFloor({
   }, [width, depth, mirror]);
   const shadingKey = `floor${mirror ? '-mirror' : ''}` as const;
   useFrame(({ gl, scene, camera }) => {
-    if (mirror && floor.current) mirror.capture(gl, scene, camera, floor.current, unmirrored);
+    if (!mirror || !floor.current) return;
+    // While the camera moves, each mirrored picture is spread over a few frames.
+    const parts = floorMirrorMoving.value ? MIRROR_PARTS_MOVING : 1;
+    mirror.capture(gl, scene, camera, floor.current, unmirrored, parts);
   });
 
   return (

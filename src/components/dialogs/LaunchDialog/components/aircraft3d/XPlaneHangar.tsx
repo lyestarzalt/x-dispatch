@@ -29,7 +29,7 @@ import type { BuiltApron } from './apronScenery';
 import { type BuiltHangar, HANGAR_SKY, LOWEST_DRAWN } from './buildHangar';
 import { createCubeStrip } from './cubeStrip';
 import { entryTimeline } from './entryTiming';
-import { floorMirrorShown } from './floorMirror';
+import { floorMirrorMoving, floorMirrorShown } from './floorMirror';
 import { type LightBox, createHallLight, hideSurfaces } from './hallLight';
 import { keptApron, keptHangar } from './keptScene';
 import { meanRadiance } from './metering';
@@ -505,10 +505,12 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       stale.current = door.current !== goal;
       if (firstLight) entryTimeline.mark('hallLit', { tookMs: performance.now() - lightingFrom });
       if (lightChanged) lightChanged.current = true;
-    } else if (hallLight && hallLight.pending() > 0 && aircraft) {
+    } else if (hallLight && hallLight.pending() > 0 && aircraft && !floorMirrorMoving.value) {
       // Not while the aircraft is still on its way: its arrival lights the hall again from the
       // start, so settling the light before it would be done twice over, and it takes the
-      // graphics card from the aircraft being put together.
+      // graphics card from the aircraft being put together. Nor while the camera moves: four
+      // probes are 24 views of the hall, more than the frame itself, and the light goes on
+      // settling once the camera rests.
       // The light settles over the next frames; the reflections and the haze follow it once
       // it has.
       lookRound(PROBES_A_FRAME);

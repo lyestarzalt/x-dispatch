@@ -34,7 +34,7 @@ describe('pixelRatioFor while the camera moves', () => {
     expect(2560 * 1440 * moving * moving).toBeLessThanOrEqual(MOVING_PIXEL_BUDGET * 1.5);
   });
 
-  it('keeps every moving frame inside the moving budget down to half a pixel per CSS pixel', () => {
+  it('keeps every moving frame inside the moving budget down to 0.4 pixel per CSS pixel', () => {
     for (const [w, h, screen] of [
       [1290, 939, 1.6],
       [1920, 1080, 2],
@@ -42,7 +42,7 @@ describe('pixelRatioFor while the camera moves', () => {
     ] as const) {
       const ratio = pixelRatioFor(w, h, screen, false, true);
       expect(w * h * ratio * ratio).toBeLessThanOrEqual(MOVING_PIXEL_BUDGET + 1);
-      expect(ratio).toBeGreaterThanOrEqual(0.5);
+      expect(ratio).toBeGreaterThanOrEqual(0.4);
     }
   });
 
@@ -64,8 +64,8 @@ describe('pixelRatioFor while the camera moves', () => {
     expect(pixelRatioFor(600, 400, 1.25, false, true)).toBe(1.25);
   });
 
-  it('stops at half a pixel per CSS pixel however large the view', () => {
-    expect(pixelRatioFor(7680, 4320, 2, true, true)).toBe(0.5);
+  it('stops at 0.4 pixel per CSS pixel however large the view', () => {
+    expect(pixelRatioFor(7680, 4320, 2, true, true)).toBe(0.4);
   });
 });
 

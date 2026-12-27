@@ -213,3 +213,30 @@ export function adapt(current: number, goal: number, deltaS: Seconds): number {
   const next = goal / 2 ** (stops * Math.exp(-deltaS / ADAPTATION_S));
   return Math.abs(Math.log2(next / goal)) < 0.01 ? goal : next;
 }
+
+/** What the camera's meter knows on a frame, to decide whether to take a reading. */
+export interface MeterMoment {
+  /** The exposure is held where it is; only a snap is metered. */
+  held: boolean;
+  /** A reading is asked for at once (a cut to another view). */
+  snap: boolean;
+  /** No reading has been taken yet. */
+  first: boolean;
+  /** The light changed since the last reading. */
+  due: boolean;
+  /** The camera moved, turned or zoomed since the last reading. */
+  changed: boolean;
+  /** The camera did not move since the frame before. */
+  atRest: boolean;
+}
+
+/**
+ * Whether the camera's meter takes a reading on this frame. The first reading and a snapped one
+ * are taken at once; every other waits until the camera stops. A reading is fetched from the
+ * graphics card, which waits for every frame queued before it: taken while the camera turned,
+ * it held the window up for 70 ms five times a second.
+ */
+export function meterWanted(moment: MeterMoment): boolean {
+  if (moment.held) return moment.snap;
+  return moment.snap || moment.first || ((moment.due || moment.changed) && moment.atRest);
+}

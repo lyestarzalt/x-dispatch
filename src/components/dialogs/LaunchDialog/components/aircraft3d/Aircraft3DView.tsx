@@ -162,21 +162,15 @@ const VIEW_LAYERS = 1 | (1 << LAMP_LAYER);
 const FRAME_LOOP = 'demand';
 /** Edges are smoothed by the effect chain's own multisampled buffer. */
 const GL_OPTIONS = { antialias: false, powerPreference: 'high-performance' } as const;
-/** The soft shading's preset at rest: 64 rays a pixel under a tight blur. */
+/** The soft shading's preset: 64 rays a pixel under a tight blur. */
 const AO_QUALITY = 'High';
-/**
- * And while the camera moves in high detail: a quarter of the rays for a frame on screen a
- * sixtieth of a second, under the wider blur the library pairs with that count. Fewer rays
- * under the tight blur leave blotches that slide over plain surfaces as the view turns.
- */
-const AO_QUALITY_MOVING = 'Medium';
 /** The lamps' and the sun's shadow maps are read softly. */
 const SHADOW_KIND = 'percentage';
 /** The part of the occlusion pass this view drives (the package ships no types). */
 interface OcclusionPass {
   enabled: boolean;
   configuration: { intensity: number };
-  setQualityMode(mode: typeof AO_QUALITY | typeof AO_QUALITY_MOVING): void;
+  setQualityMode(mode: typeof AO_QUALITY): void;
 }
 /** After the effect chain has drawn the frame (it draws at priority 1). */
 const AFTER_EFFECTS = 2;
@@ -389,7 +383,7 @@ function Scene({
 
   // A frame with ambient occlusion costs about twice one without (measured on the 737: 29 ms
   // against 11 ms), so the camera moves without it and it fades back in once the camera rests.
-  // In high detail it stays on throughout.
+  // In high detail too: at a quarter of its rays it still kept an A330 from 60 frames a second.
   // All of it is done on the pass itself: a React update here redrew the whole scene, and taking
   // the pass out of the chain rebuilt its shaders, and either froze the view at every pause.
   // Once the shading is back, the still picture is gathered (see `StillFramePass`).
@@ -399,9 +393,6 @@ function Scene({
   const fade = useRef(1);
   /** The camera has been still long enough for the still picture to be gathered. */
   const resting = useRef(false);
-  // Read through a ref, so switching detail does not make `sceneChanged` new and with it
-  // everything that depends on it, the aircraft's build included.
-  const detail = useRef(highDetail);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const moving = useRef(false);
   // The mirror's flag outlives the view: the next one starts at rest.
@@ -523,10 +514,7 @@ function Scene({
       floorMirrorMoving.value = true;
       onMovingChange(true);
     }
-    if (occlusion.current) {
-      if (detail.current) occlusion.current.setQualityMode(AO_QUALITY_MOVING);
-      else occlusion.current.enabled = false;
-    }
+    if (occlusion.current) occlusion.current.enabled = false;
     interruptStill();
   }, [interruptStill, onMovingChange]);
   /**
@@ -646,15 +634,9 @@ function Scene({
       .then(handOver);
   }, AFTER_EFFECTS);
 
-  // Switching detail: the shading comes back at full strength if it was mid-fade or off.
+  // Switching detail: the view is drawn again at its new size, and the shading fades back in
+  // once it rests.
   useEffect(() => {
-    detail.current = highDetail;
-    const pass = occlusion.current;
-    if (pass && highDetail) {
-      fade.current = 1;
-      pass.configuration.intensity = AO_INTENSITY;
-      pass.enabled = true;
-    }
     sceneChanged();
     invalidate();
   }, [highDetail, sceneChanged, invalidate]);
