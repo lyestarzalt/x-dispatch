@@ -863,6 +863,8 @@
       "desktopDescription": "X-Dispatch 作为窗口在这台电脑上的行为方式。",
       "keepRunningOnClose": "关闭窗口后继续运行",
       "keepRunningOnCloseDescription": "应用保留在 Dock 中并可立即重新打开。使用 ⌘Q 退出。",
+      "closeToTray": "关闭窗口后继续在托盘运行",
+      "closeToTrayDescription": "应用留在时钟旁边。从它的图标退出。",
       "attention": "在后台提醒我",
       "attentionDescription": "X-Plane 连接或更新就绪时闪烁应用图标。",
       "recentAirportsMenu": "在应用菜单中显示最近的机场",
@@ -3846,7 +3848,17 @@
       "toggleFullScreen": "切换全屏",
       "close": "关闭窗口",
       "keyboardShortcuts": "键盘快捷键",
-      "openLogs": "打开日志文件夹"
+      "openLogs": "打开日志文件夹",
+      "redo": "重做",
+      "cut": "剪切",
+      "copy": "复制",
+      "paste": "粘贴",
+      "selectAll": "全选",
+      "flight": "飞行",
+      "map": "地图",
+      "previousAirport": "上一个机场",
+      "nextAirport": "下一个机场",
+      "showWindow": "显示 X-Dispatch"
     },
     "crash": {
       "title": "X-Dispatch 已停止工作",

@@ -2,9 +2,11 @@ import {
   BrowserWindow,
   ClipboardItem,
   Menu,
+  Tray,
   app,
   clipboard,
   dialog,
+  nativeImage,
   nativeTheme,
   net,
   screen,
@@ -16,6 +18,7 @@ import windowStateKeeper from 'electron-window-state';
 import * as Sentry from '@sentry/electron/main';
 import * as fs from 'fs';
 import { execFile } from 'node:child_process';
+import os from 'node:os';
 import type { StatementSync } from 'node:sqlite';
 import path from 'path';
 import { HttpSource, type UpdateInfo, UpdateManager, VelopackApp } from 'velopack';
@@ -72,7 +75,13 @@ import { appendCorteRoute } from './lib/flightplan/export/exportFile';
 import { resolveExportDir } from './lib/flightplan/export/exportFolders';
 import { isPlanExportFormatId, planExportFormat } from './lib/flightplan/export/formats';
 import { registerSharedPlanIpc } from './lib/flightplan/sharedPlanIpc';
-import { MENU_COMMANDS, type MenuCommand, buildAppMenuTemplate } from './lib/nativeShell/appMenu';
+import {
+  MENU_COMMANDS,
+  type MenuChecks,
+  type MenuCommand,
+  buildAppMenuTemplate,
+  parseMenuChecks,
+} from './lib/nativeShell/appMenu';
 import {
   APP_URL_SCHEME,
   type AppAction,
@@ -87,8 +96,12 @@ import {
   parseDesktopPrefs,
 } from './lib/nativeShell/desktopPrefs';
 import {
+  LINUX_DESKTOP_FILE,
+  LINUX_MIME_FILE,
   findFmsFileInArgv,
   isFmsFileArg,
+  linuxDesktopEntry,
+  linuxMimePackage,
   windowsFmsRegistryCommands,
 } from './lib/nativeShell/fileAssociations';
 import {
@@ -106,6 +119,7 @@ import {
   buildJumpListCategories,
   parseRecentAirports,
 } from './lib/nativeShell/recentAirports';
+import { buildTextContextMenu } from './lib/nativeShell/textContextMenu';
 import { NavigraphSession } from './lib/navigraph/session';
 import { initRemoteAccess, stopRemoteAccess } from './lib/remote';
 import { broadcast, handle, on } from './lib/remote/handlerRegistry';
@@ -586,6 +600,10 @@ const openableFiles = new Set<string>();
 let recentAirports: RecentAirport[] = [];
 /** From Settings; defaults until the renderer's first push. */
 let desktopPrefs: DesktopPrefs = DEFAULT_DESKTOP_PREFS;
+/** Which Map menu switches are on, as the main window last reported. */
+let menuChecks: MenuChecks = {};
+/** Windows: the icon next to the clock while the pilot keeps the app running there. */
+let tray: Tray | null = null;
 /** Idle until the main window pushes the pilot's choice; then it follows Discord coming and going. */
 const discordPresence = new DiscordPresence({
   startedAtMs: sessionStartTime,
@@ -682,6 +700,13 @@ function installAppMenu(): void {
     isPackaged: app.isPackaged,
     appName: app.getName(),
     labels: nativeLabels.menu,
+    checks: menuChecks,
+    // The dock menu's items without its heading: the submenu's own label says what they are.
+    recentAirports: buildDockMenuTemplate(
+      desktopPrefs.recentAirportsMenu ? recentAirports : [],
+      { recentAirports: nativeLabels.menu.recentAirports },
+      (icao) => dispatchAppAction({ kind: 'airport', icao })
+    ).slice(1),
     actions: {
       openSettings: () => openSettingsInMainWindow(),
       checkForUpdates: () => {
@@ -1189,19 +1214,21 @@ function createWindow(): BrowserWindow {
         window.webContents.toggleDevTools();
       }
     });
-
-    // Only while DevTools are open — the native popup would otherwise steal
-    // focus from the app's own context menus on every right-click.
-    window.webContents.on('context-menu', (_event, params) => {
-      if (!window.webContents.isDevToolsOpened()) return;
-      Menu.buildFromTemplate([
-        {
-          label: 'Inspect element',
-          click: () => window.webContents.inspectElement(params.x, params.y),
-        },
-      ]).popup({ window });
-    });
   }
+
+  // Right-click on a text field or on selected text. The app's own context menus cancel
+  // the event in the page, so this never opens over one of them.
+  window.webContents.on('context-menu', (_event, params) => {
+    const template = buildTextContextMenu(params, nativeLabels.menu);
+    if (!app.isPackaged && window.webContents.isDevToolsOpened()) {
+      if (template.length > 0) template.push({ type: 'separator' });
+      template.push({
+        label: 'Inspect element',
+        click: () => window.webContents.inspectElement(params.x, params.y),
+      });
+    }
+    if (template.length > 0) Menu.buildFromTemplate(template).popup({ window });
+  });
 
   windowState.manage(window);
   window.once('ready-to-show', () => window.show());
@@ -1213,6 +1240,12 @@ function createWindow(): BrowserWindow {
     // renderer unloads, so what it reports then (an open planner, an open Launch
     // dialog) is kept for the next launch instead of queued in a client the quit
     // is about to drop. On macOS the quit itself ends the session first.
+    // Windows, when the pilot asked for it: the window hides and the app stays in the tray.
+    if (tray && !isQuitting) {
+      event.preventDefault();
+      window.hide();
+      return;
+    }
     if (!isMac) analytics.endSession();
     if (!isMac || isQuitting || !desktopPrefs.keepRunningOnClose) return;
     event.preventDefault();
@@ -1586,13 +1619,23 @@ function registerIpcHandlers() {
     // Only the desktop window speaks for the menu's language.
     if (!isFromMainWindow(event)) return;
     nativeLabels = parseNativeLabels(labels);
-    installAppMenu();
     refreshRecentsMenus();
+    refreshTray();
+  });
+  on('app:setMenuChecks', (event, checks: unknown) => {
+    if (!isFromMainWindow(event)) return;
+    menuChecks = parseMenuChecks(checks);
+    const menu = Menu.getApplicationMenu();
+    for (const [id, checked] of Object.entries(menuChecks)) {
+      const item = menu?.getMenuItemById(id);
+      if (item) item.checked = checked;
+    }
   });
   on('app:setDesktopPrefs', (event, prefs: unknown) => {
     if (!isFromMainWindow(event)) return;
     desktopPrefs = parseDesktopPrefs(prefs);
     refreshRecentsMenus();
+    refreshTray();
   });
   on('app:setDiscordPresence', (event, request: unknown) => {
     if (!isFromMainWindow(event)) return;
@@ -3716,8 +3759,12 @@ function loadRecentAirports(): void {
   }
 }
 
-/** Dock menu on macOS, jump list on Windows: the recent airports, in the UI language. */
+/**
+ * The application menu (it lists the recent airports under Flight), the Dock menu on
+ * macOS and the jump list on Windows, all in the UI language.
+ */
 function refreshRecentsMenus(): void {
+  installAppMenu();
   const labels = { recentAirports: nativeLabels.menu.recentAirports };
   const shown = desktopPrefs.recentAirportsMenu ? recentAirports : [];
   if (process.platform === 'darwin' && app.dock) {
@@ -3759,6 +3806,66 @@ function requestAttention(): void {
 }
 
 /** Per-user "Open With" entry for .fms; the exe path moves with every Squirrel update. */
+/**
+ * Windows: the tray icon exists exactly while "keep running in the tray" is on, so a
+ * hidden window always has something to bring it back and to quit from.
+ */
+function refreshTray(): void {
+  if (process.platform !== 'win32') return;
+  if (!desktopPrefs.closeToTray) {
+    tray?.destroy();
+    tray = null;
+    return;
+  }
+  if (!tray) {
+    const iconPath = app.isPackaged
+      ? path.join(process.resourcesPath, 'assets', 'icon.png')
+      : path.join(__dirname, '..', '..', 'assets', 'icon.png');
+    tray = new Tray(nativeImage.createFromPath(iconPath).resize({ width: 32, height: 32 }));
+    tray.setToolTip(app.getName());
+    tray.on('click', () => showOrCreateMainWindow());
+  }
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: nativeLabels.menu.showWindow, click: () => showOrCreateMainWindow() },
+      { type: 'separator' },
+      { label: nativeLabels.menu.quit, click: () => app.quit() },
+    ])
+  );
+}
+
+/**
+ * Linux AppImage: tell the desktop that xdispatch:// links and .fms files open with this
+ * app. The AppImage ships no desktop entry and can be moved, so this runs on every launch.
+ * The link handler becomes the default (nothing else answers that scheme); .fms only gains
+ * an "Open With" entry.
+ */
+function registerLinuxHandlers(appImagePath: string): void {
+  const share = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
+  const applications = path.join(share, 'applications');
+  const mimePackages = path.join(share, 'mime', 'packages');
+  try {
+    fs.mkdirSync(applications, { recursive: true });
+    fs.mkdirSync(mimePackages, { recursive: true });
+    fs.writeFileSync(
+      path.join(applications, LINUX_DESKTOP_FILE),
+      linuxDesktopEntry(appImagePath, PROTOCOL)
+    );
+    fs.writeFileSync(path.join(mimePackages, LINUX_MIME_FILE), linuxMimePackage());
+  } catch (err) {
+    logger.main.warn(`Linux link and file registration not written: ${errorMessage(err)}`);
+    return;
+  }
+  // Each tool is optional on a given desktop; one missing only loses its part.
+  const run = (command: string, args: string[]) =>
+    execFile(command, args, (err) => {
+      if (err) logger.main.info(`${command} failed: ${err.message}`);
+    });
+  run('update-mime-database', [path.join(share, 'mime')]);
+  run('update-desktop-database', [applications]);
+  run('xdg-mime', ['default', LINUX_DESKTOP_FILE, `x-scheme-handler/${PROTOCOL}`]);
+}
+
 function registerWindowsFileAssociations(): void {
   for (const args of windowsFmsRegistryCommands(process.execPath)) {
     execFile('reg', ['add', ...args], { windowsHide: true }, (err) => {
@@ -3846,10 +3953,12 @@ async function bootstrap(): Promise<void> {
     applicationVersion: app.getVersion(),
     website: PROJECT_WEBSITE,
   });
-  installAppMenu();
   loadRecentAirports();
   refreshRecentsMenus();
   if (process.platform === 'win32' && app.isPackaged) registerWindowsFileAssociations();
+  if (process.platform === 'linux' && app.isPackaged && process.env.APPIMAGE) {
+    registerLinuxHandlers(process.env.APPIMAGE);
+  }
 
   try {
     await initDb();
@@ -3980,6 +4089,9 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   isQuitting = true;
+  // Windows keeps a dead icon next to the clock until the mouse passes over it otherwise.
+  tray?.destroy();
+  tray = null;
   // Synchronous: stores the session length for the next launch and never delays quitting.
   analytics.endSession();
   void stopRemoteAccess();

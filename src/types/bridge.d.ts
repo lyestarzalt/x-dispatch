@@ -200,6 +200,8 @@ declare global {
       clickMenuItem: (id: string) => Promise<void>;
       onOpenSettings: (callback: (tab: 'about' | null) => void) => () => void;
       setNativeLabels: (labels: import('@/lib/nativeShell/labels').NativeLabels) => void;
+      /** Which Map menu switches show a tick. */
+      setMenuChecks: (checks: import('@/lib/nativeShell/appMenu').MenuChecks) => void;
       /** Feeds the dock menu and jump list of recent airports. */
       noteAirportOpened: (icao: string, name: string) => void;
       /** Window behaviour from Settings; main applies it. */

@@ -6,6 +6,7 @@ describe('parseDesktopPrefs', () => {
     expect(parseDesktopPrefs({ keepRunningOnClose: false, attention: 'yes' })).toEqual({
       ...DEFAULT_DESKTOP_PREFS,
       keepRunningOnClose: false,
+      closeToTray: false,
     });
   });
 

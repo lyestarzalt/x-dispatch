@@ -209,23 +209,66 @@
   display: none; /* Chrome/Safari/Opera */
 }
 
-/* Custom scrollbar */
-.overflow-y-auto::-webkit-scrollbar {
+/* Custom scrollbar. Not on macOS (data-platform is set by useNativeShell): there the
+   system's own scrollbar follows the pilot's "Show scroll bars" setting. */
+html:not([data-platform='darwin']) .overflow-y-auto::-webkit-scrollbar {
   width: 6px;
 }
 
-.overflow-y-auto::-webkit-scrollbar-track {
+html:not([data-platform='darwin']) .overflow-y-auto::-webkit-scrollbar-track {
   background: oklch(var(--card));
   border-radius: 3px;
 }
 
-.overflow-y-auto::-webkit-scrollbar-thumb {
+html:not([data-platform='darwin']) .overflow-y-auto::-webkit-scrollbar-thumb {
   background: oklch(var(--xp-gray-200));
   border-radius: 3px;
 }
 
-.overflow-y-auto::-webkit-scrollbar-thumb:hover {
+html:not([data-platform='darwin']) .overflow-y-auto::-webkit-scrollbar-thumb:hover {
   background: oklch(var(--xp-gray-100));
+}
+
+/* The system's "Reduce motion": panels and menus appear at once. Spinners keep turning,
+   a still one reads as a hang. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The system's "Increase contrast": lines and secondary text stand out more. */
+@media (prefers-contrast: more) {
+  :root {
+    --muted-foreground: 0.74 0.02 250;
+    --border: 0.45 0.02 250;
+    --input: 0.45 0.02 250;
+  }
+}
+
+/* Windows contrast themes replace every colour and drop backgrounds, so controls that
+   were told apart by a fill get an outline in the theme's own colours. */
+@media (forced-colors: active) {
+  button,
+  [role='button'],
+  [role='tab'],
+  [role='menuitem'],
+  [role='option'] {
+    border: 1px solid ButtonText;
+  }
+  [data-state='active'],
+  [data-state='on'],
+  [data-state='checked'],
+  [aria-selected='true'],
+  [aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 /* Glowing effects for runway lights */

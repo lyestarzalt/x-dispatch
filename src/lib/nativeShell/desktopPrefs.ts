@@ -6,6 +6,8 @@
 export interface DesktopPrefs {
   /** macOS: closing the window hides it and the app stays in the Dock. */
   keepRunningOnClose: boolean;
+  /** Windows: closing the window hides it and the app stays in the tray, next to the clock. */
+  closeToTray: boolean;
   /** Bounce the Dock icon or flash the taskbar when something finishes in the background. */
   attention: boolean;
   /** Recent airports in the Dock menu and the Windows jump list. */
@@ -14,6 +16,7 @@ export interface DesktopPrefs {
 
 export const DEFAULT_DESKTOP_PREFS: DesktopPrefs = {
   keepRunningOnClose: true,
+  closeToTray: false,
   attention: true,
   recentAirportsMenu: true,
 };

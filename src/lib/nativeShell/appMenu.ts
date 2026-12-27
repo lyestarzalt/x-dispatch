@@ -21,11 +21,43 @@ export const MENU_COMMANDS = [
   'keyboardShortcuts',
   'closeWindow',
   'openLogs',
+  'planFlight',
+  'explore',
+  'logbook',
+  'addons',
+  'layerNavaids',
+  'layerIls',
+  'layerAirspaces',
+  'layerNatTracks',
+  'previousAirport',
+  'nextAirport',
 ] as const;
 export type MenuCommand = (typeof MENU_COMMANDS)[number];
 
 /** The quick search's key, also drawn on the toolbar's search box. */
 export const COMMAND_PALETTE_ACCELERATOR = 'CmdOrCtrl+K';
+
+/** The Map menu's switches; each shows a tick while its layer is on. */
+export const MENU_LAYER_COMMANDS = [
+  'layerNavaids',
+  'layerIls',
+  'layerAirspaces',
+  'layerNatTracks',
+] as const satisfies readonly MenuCommand[];
+export type MenuLayerCommand = (typeof MENU_LAYER_COMMANDS)[number];
+export type MenuChecks = Partial<Record<MenuLayerCommand, boolean>>;
+
+/** IPC input is untrusted: keep the known switches that carry a boolean. */
+export function parseMenuChecks(input: unknown): MenuChecks {
+  const source =
+    typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : {};
+  const out: MenuChecks = {};
+  for (const id of MENU_LAYER_COMMANDS) {
+    const value = source[id];
+    if (typeof value === 'boolean') out[id] = value;
+  }
+  return out;
+}
 
 export interface AppMenuActions {
   openSettings: () => void;
@@ -41,6 +73,10 @@ interface AppMenuOptions {
   appName: string;
   labels: NativeLabels['menu'];
   actions: AppMenuActions;
+  /** Which Map menu switches are on; none until the window says. */
+  checks?: MenuChecks;
+  /** One item per recent airport, most recent first; the menu is left out when empty. */
+  recentAirports?: MenuItemConstructorOptions[];
 }
 
 /**
@@ -54,6 +90,8 @@ export function buildAppMenuTemplate({
   appName,
   labels,
   actions,
+  checks = {},
+  recentAirports = [],
 }: AppMenuOptions): MenuItemConstructorOptions[] {
   const isMac = platform === 'darwin';
   const settings: MenuItemConstructorOptions = {
@@ -70,6 +108,14 @@ export function buildAppMenuTemplate({
     id,
     label,
     ...(accelerator ? { accelerator } : {}),
+    click: () => actions.command(id),
+  });
+
+  const layer = (id: MenuLayerCommand, label: string): MenuItemConstructorOptions => ({
+    id,
+    label,
+    type: 'checkbox',
+    checked: checks[id] ?? false,
     click: () => actions.command(id),
   });
 
@@ -121,15 +167,16 @@ export function buildAppMenuTemplate({
     id: 'edit',
     label: labels.edit,
     submenu: [
-      { role: 'undo' },
-      { role: 'redo' },
+      // Electron names its roles in English only, so each carries its translated label.
+      { role: 'undo', label: labels.undo },
+      { role: 'redo', label: labels.redo },
       { type: 'separator' },
-      { role: 'cut' },
-      { role: 'copy' },
-      { role: 'paste' },
+      { role: 'cut', label: labels.cut },
+      { role: 'copy', label: labels.copy },
+      { role: 'paste', label: labels.paste },
       ...(isMac ? [{ role: 'pasteAndMatchStyle' } as const] : []),
       { role: 'delete' },
-      { role: 'selectAll' },
+      { role: 'selectAll', label: labels.selectAll },
       { type: 'separator' },
       command('focusSearch', labels.findAirport, 'CmdOrCtrl+F'),
       command('commandPalette', labels.commandPalette, COMMAND_PALETTE_ACCELERATOR),
@@ -164,6 +211,39 @@ export function buildAppMenuTemplate({
         // macOS has its own Ctrl+Cmd+F; F11 is the convention elsewhere.
         ...(isMac ? {} : { accelerator: 'F11' }),
       },
+    ],
+  });
+
+  template.push({
+    id: 'flight',
+    label: labels.flight,
+    submenu: [
+      command('planFlight', labels.planFlight, 'CmdOrCtrl+1'),
+      command('explore', labels.explore, 'CmdOrCtrl+2'),
+      { type: 'separator' },
+      command('logbook', labels.logbook, 'CmdOrCtrl+3'),
+      command('addons', labels.addons, 'CmdOrCtrl+4'),
+      { type: 'separator' },
+      // The keys a browser goes back and forward with on each system.
+      command('previousAirport', labels.previousAirport, isMac ? 'Cmd+[' : 'Alt+Left'),
+      command('nextAirport', labels.nextAirport, isMac ? 'Cmd+]' : 'Alt+Right'),
+      ...(recentAirports.length > 0
+        ? [
+            { type: 'separator' } as const,
+            { id: 'recentAirports', label: labels.recentAirports, submenu: recentAirports },
+          ]
+        : []),
+    ],
+  });
+
+  template.push({
+    id: 'map',
+    label: labels.map,
+    submenu: [
+      layer('layerNavaids', labels.layerNavaids),
+      layer('layerIls', labels.layerIls),
+      layer('layerAirspaces', labels.layerAirspaces),
+      layer('layerNatTracks', labels.layerNatTracks),
     ],
   });
 

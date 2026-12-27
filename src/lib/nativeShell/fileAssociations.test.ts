@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LINUX_FMS_MIME,
   WINDOWS_FMS_PROG_ID,
   findFmsFileInArgv,
   isFmsFileArg,
+  linuxDesktopEntry,
+  linuxMimePackage,
   macDocumentTypesInfo,
   windowsFmsRegistryCommands,
 } from './fileAssociations';
@@ -69,5 +72,27 @@ describe('findFmsFileInArgv', () => {
       '/tmp/a.fms'
     );
     expect(findFmsFileInArgv(['x-dispatch', 'xdispatch://logs'])).toBeNull();
+  });
+});
+
+describe('linuxDesktopEntry', () => {
+  it('opens links and .fms files with the AppImage, and stays out of the app list', () => {
+    const entry = linuxDesktopEntry('/home/pilot/Apps/X-Dispatch.AppImage', 'xdispatch');
+    expect(entry).toContain('Exec="/home/pilot/Apps/X-Dispatch.AppImage" %U');
+    expect(entry).toContain(`MimeType=x-scheme-handler/xdispatch;${LINUX_FMS_MIME};`);
+    expect(entry).toContain('NoDisplay=true');
+  });
+
+  it('escapes what a quoted Exec path must not carry raw', () => {
+    const entry = linuxDesktopEntry('/home/pilot/My "Sim" $apps/X.AppImage', 'xdispatch');
+    expect(entry).toContain('Exec="/home/pilot/My \\"Sim\\" \\$apps/X.AppImage" %U');
+  });
+});
+
+describe('linuxMimePackage', () => {
+  it('gives .fms files the type the desktop entry asks for', () => {
+    const xml = linuxMimePackage();
+    expect(xml).toContain(`<mime-type type="${LINUX_FMS_MIME}">`);
+    expect(xml).toContain('<glob pattern="*.fms"/>');
   });
 });
