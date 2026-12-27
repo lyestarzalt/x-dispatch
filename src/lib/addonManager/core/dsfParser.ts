@@ -1,18 +1,11 @@
 // src/lib/addonManager/core/dsfParser.ts
 import { spawn } from 'child_process';
 import * as fs from 'fs';
+import { atomId } from '@/lib/parsers/dsf/atoms';
 import { get7zipPath } from '../installer/extraction/sevenZipExtractor';
 import { type DsfInfo } from './types';
 
 const DSF_MAGIC = 'XPLNEDSF';
-
-/**
- * Atom IDs as read by readUInt32LE. A DSF writes the ID's four letters in
- * reverse ("DAEH" for HEAD), so reading the name big-endian gives the same int.
- */
-function atomId(name: string): number {
-  return Buffer.from(name, 'ascii').readUInt32BE(0);
-}
 
 const ATOM_DAEH = atomId('HEAD');
 const ATOM_PORP = atomId('PROP');

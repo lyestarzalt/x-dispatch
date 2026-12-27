@@ -2,6 +2,8 @@
  * Types of the window.*API surface. The objects are built in
  * `src/lib/bridge/apiSurface.ts`; keep both in step.
  */
+import type { AirportScene } from '@/lib/airportBuildings/loadAirportScene';
+import type { AirportBuilding } from '@/lib/airportBuildings/types';
 import type {
   AnalyticsConsentState,
   AnalyticsEventName,
@@ -228,6 +230,16 @@ declare global {
       getAirports: () => Promise<Airport[]>;
       getDistinctCountries: () => Promise<string[]>;
       getAirportData: (icao: string) => Promise<{ data: string; sourceFile: string } | null>;
+      getBuildings: (
+        icao: string,
+        latitude: number,
+        longitude: number
+      ) => Promise<AirportBuilding[]>;
+      getBuildingScene: (
+        icao: string,
+        latitude: number,
+        longitude: number
+      ) => Promise<AirportScene | null>;
       fetchMetar: (icao: string) => Promise<ApiResponse>;
       fetchTaf: (icao: string) => Promise<ApiResponse>;
       fetchGatewayReleases: () => Promise<ApiResponse>;

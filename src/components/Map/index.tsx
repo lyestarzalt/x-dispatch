@@ -65,6 +65,7 @@ import {
   useTrackControl,
   useVatsimSectorSync,
 } from './hooks';
+import { useAirportBuildingsSync } from './hooks/useAirportBuildingsSync';
 import { useChartOverlaySync } from './hooks/useChartOverlaySync';
 import { useMapPadding } from './hooks/useMapPadding';
 import { useMapPanelLayout } from './hooks/useMapPanelLayout';
@@ -236,6 +237,7 @@ export default function Map({ airports }: MapProps) {
 
   // Installed scenery as tile squares, asked for from the add-on manager
   useSceneryCoverageSync({ mapRef, theme: basemapTheme });
+  useAirportBuildingsSync({ mapRef, theme: basemapTheme });
 
   // Range rings sync - renders reach circles from selected airport
   useRangeRingsSync({ mapRef, navDataLocation });

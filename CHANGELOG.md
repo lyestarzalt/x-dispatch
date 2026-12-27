@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Airport buildings on the map.** Terminals, hangars, towers, jet bridges and apron lights stand on the map as they look in the sim, for X-Plane's own airports and for add-on airports, with lit windows and lamps after dark; tilt the map to see them, or switch them off under Layers.
 - **Flight and Map menus.** Open the planner, Explore, the Logbook or the Add-on Manager with Ctrl+1 to Ctrl+4 (Cmd on Mac), reopen a recent airport, and switch map layers from the menu.
 - **Right-click to cut, copy and paste.** It works in every text field, and on any text you have selected.
 - **Undo with Ctrl+Z (Cmd+Z on Mac).** It takes back the last change to the taxi route you are drawing, or brings back a plan you just cleared.

@@ -130,6 +130,9 @@ interface MapState {
   cloudLayerEnabled: boolean;
   /** Draw the recorded track behind the aircraft. */
   flightTrailEnabled: boolean;
+  /** The open airport's buildings, drawn as blocks. */
+  airportBuildingsEnabled: boolean;
+  setAirportBuildingsEnabled: (enabled: boolean) => void;
   /** City pair previewed on the map by the planner's Explore flyout. */
   routePreview: { from: string; to: string } | null;
   airportFilters: AirportFilterState;
@@ -259,6 +262,7 @@ export const useMapStore = create<MapState>()(
       weatherRadarEnabled: false,
       cloudLayerEnabled: false,
       flightTrailEnabled: true,
+      airportBuildingsEnabled: true,
       routePreview: null as { from: string; to: string } | null,
       airportFilters: DEFAULT_AIRPORT_FILTERS,
       rangeRingsEnabled: false,
@@ -347,6 +351,7 @@ export const useMapStore = create<MapState>()(
       setWeatherRadarEnabled: (enabled) => set({ weatherRadarEnabled: enabled }),
       setCloudLayerEnabled: (enabled) => set({ cloudLayerEnabled: enabled }),
       setFlightTrailEnabled: (enabled) => set({ flightTrailEnabled: enabled }),
+      setAirportBuildingsEnabled: (enabled) => set({ airportBuildingsEnabled: enabled }),
       resetLayerVisibility: () =>
         set({
           layerVisibility: DEFAULT_LAYER_VISIBILITY,
@@ -385,13 +390,14 @@ export const useMapStore = create<MapState>()(
     }),
     {
       name: 'xplane-viz-map',
-      version: 19,
+      version: 20,
       storage: createJSONStorage(() => dedupedLocalStorage),
       partialize: (state) => ({
         landingCardPosition: state.landingCardPosition,
         profileStripOpen: state.profileStripOpen,
         profileStripPosition: state.profileStripPosition,
         flightTrailEnabled: state.flightTrailEnabled,
+        airportBuildingsEnabled: state.airportBuildingsEnabled,
         simTrafficEnabled: state.simTrafficEnabled,
         layerVisibility: state.layerVisibility,
         navVisibility: state.navVisibility,
@@ -513,6 +519,10 @@ export function migrateMapState(persisted: unknown, version: number): unknown {
     if (version < 19) {
       if (state.mapTiltEnabled === undefined) state.mapTiltEnabled = true;
       if (state.saveGpuWhileFlying === undefined) state.saveGpuWhileFlying = true;
+    }
+    // v20: the open airport's buildings, on by default
+    if (version < 20) {
+      if (state.airportBuildingsEnabled === undefined) state.airportBuildingsEnabled = true;
     }
     return state;
   }

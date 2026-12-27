@@ -62,6 +62,12 @@ const config: ForgeConfig = {
           config: 'vite.worker.config.mts',
           target: 'main',
         },
+        {
+          // Airport buildings are read on a worker thread, started from this file by path.
+          entry: 'src/lib/airportBuildings/buildingsWorker.entry.ts',
+          config: 'vite.worker.config.mts',
+          target: 'main',
+        },
       ],
       renderer: [
         {
