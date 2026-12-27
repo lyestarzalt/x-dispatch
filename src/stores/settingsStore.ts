@@ -250,6 +250,8 @@ export interface SupportSettings {
 export interface DesktopSettings {
   /** macOS: closing the window keeps the app running in the Dock. */
   keepRunningOnClose: boolean;
+  /** Windows: closing the window keeps the app running in the tray. Off unless the pilot asks. */
+  closeToTray: boolean;
   /** Bounce the Dock icon or flash the taskbar when something finishes in the background. */
   attention: boolean;
   /** Recent airports in the Dock menu and the Windows jump list. */
@@ -422,6 +424,7 @@ export const DEFAULT_DISCORD_SETTINGS: DiscordSettings = {
 
 const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = {
   keepRunningOnClose: true,
+  closeToTray: false,
   attention: true,
   recentAirportsMenu: true,
 };
@@ -676,7 +679,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'xplane-viz-settings',
-      version: 53,
+      version: 54,
       migrate: (persistedState, version) => migrateSettings(persistedState, version),
       onRehydrateStorage: () => (state) => {
         if (state) {
@@ -1046,6 +1049,10 @@ export function migrateSettings(persistedState: unknown, version: number): Setti
   if (version < 53) {
     // v53: Discord presence, on with the app name only.
     state = { ...state, discord: { ...DEFAULT_DISCORD_SETTINGS, ...state.discord } };
+  }
+  if (version < 54) {
+    // v54: Windows can keep the app in the tray when its window is closed; off until asked for.
+    state = { ...state, desktop: { ...DEFAULT_DESKTOP_SETTINGS, ...state.desktop } };
   }
   return state as SettingsState;
 }

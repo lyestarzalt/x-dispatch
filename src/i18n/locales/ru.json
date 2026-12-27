@@ -863,6 +863,8 @@
       "desktopDescription": "Как X-Dispatch ведёт себя как окно на этом компьютере.",
       "keepRunningOnClose": "Продолжать работу при закрытии окна",
       "keepRunningOnCloseDescription": "Приложение остаётся в Dock и мгновенно открывается снова. Выход — ⌘Q.",
+      "closeToTray": "Оставаться в трее при закрытии окна",
+      "closeToTrayDescription": "Приложение остаётся рядом с часами. Выход через его значок.",
       "attention": "Привлекать внимание в фоне",
       "attentionDescription": "Значок мигает при подключении X-Plane или новом обновлении.",
       "recentAirportsMenu": "Недавние аэропорты в меню приложения",
@@ -3846,7 +3848,17 @@
       "toggleFullScreen": "Полноэкранный режим",
       "close": "Закрыть окно",
       "keyboardShortcuts": "Сочетания клавиш",
-      "openLogs": "Открыть папку журналов"
+      "openLogs": "Открыть папку журналов",
+      "redo": "Повторить",
+      "cut": "Вырезать",
+      "copy": "Копировать",
+      "paste": "Вставить",
+      "selectAll": "Выбрать все",
+      "flight": "Полёт",
+      "map": "Карта",
+      "previousAirport": "Предыдущий аэропорт",
+      "nextAirport": "Следующий аэропорт",
+      "showWindow": "Показать X-Dispatch"
     },
     "crash": {
       "title": "X-Dispatch перестал работать",

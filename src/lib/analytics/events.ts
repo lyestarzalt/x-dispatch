@@ -122,6 +122,17 @@ export const ANALYTICS_SHORTCUTS = [
   'keyboard_shortcuts',
   'close_window',
   'open_logs',
+  // 2.33: the Flight and Map menus.
+  'plan_flight',
+  'explore',
+  'logbook',
+  'addons',
+  'layer_navaids',
+  'layer_ils',
+  'layer_airspaces',
+  'layer_nat_tracks',
+  'previous_airport',
+  'next_airport',
 ] as const;
 /** Where an xdispatch:// link said it came from; 'none' when it did not say. */
 export const ANALYTICS_DEEP_LINK_SOURCES = ['website', 'discord', 'manual', 'none'] as const;

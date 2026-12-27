@@ -1,6 +1,11 @@
 import type { MenuItemConstructorOptions } from 'electron';
 import { describe, expect, it, vi } from 'vitest';
-import { type AppMenuActions, assignMenuIds, buildAppMenuTemplate } from './appMenu';
+import {
+  type AppMenuActions,
+  assignMenuIds,
+  buildAppMenuTemplate,
+  parseMenuChecks,
+} from './appMenu';
 import { DEFAULT_NATIVE_LABELS } from './labels';
 
 function actions(): AppMenuActions {
@@ -50,12 +55,14 @@ describe('buildAppMenuTemplate', () => {
     expect(settings.accelerator).toBe('CmdOrCtrl+,');
   });
 
-  it('has File, Edit, View, Window and Help everywhere, Settings and Quit under File off macOS', () => {
+  it('has File, Edit, View, Flight, Map, Window and Help everywhere, Settings and Quit under File off macOS', () => {
     const template = buildAppMenuTemplate({ ...base, platform: 'win32', actions: actions() });
     expect(template.map((m) => m.label)).toEqual([
       labels.file,
       labels.edit,
       labels.view,
+      labels.flight,
+      labels.map,
       labels.window,
       labels.help,
     ]);
@@ -163,6 +170,60 @@ describe('buildAppMenuTemplate', () => {
     const ids = all.map((i) => i.id);
     expect(ids.every((id) => typeof id === 'string' && id.length > 0)).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('the Flight and Map menus', () => {
+  it('ticks the Map switches the window reported as on', () => {
+    const template = buildAppMenuTemplate({
+      ...base,
+      platform: 'darwin',
+      actions: actions(),
+      checks: { layerIls: true },
+    });
+    const map = submenuOf(template.find((m) => m.id === 'map')!);
+    expect(map.map((i) => [i.id, i.type, i.checked])).toEqual([
+      ['layerNavaids', 'checkbox', false],
+      ['layerIls', 'checkbox', true],
+      ['layerAirspaces', 'checkbox', false],
+      ['layerNatTracks', 'checkbox', false],
+    ]);
+  });
+
+  it('lists the recent airports under Flight, and leaves the submenu out when there are none', () => {
+    const recent = [{ label: 'EDDM  Munich' }];
+    const flightOf = (recentAirports?: MenuItemConstructorOptions[]) =>
+      submenuOf(
+        buildAppMenuTemplate({
+          ...base,
+          platform: 'win32',
+          actions: actions(),
+          recentAirports,
+        }).find((m) => m.id === 'flight')!
+      );
+    expect(flightOf().some((i) => i.id === 'recentAirports')).toBe(false);
+    const submenu = flightOf(recent).find((i) => i.id === 'recentAirports')!;
+    expect(submenuOf(submenu).map((i) => i.label)).toEqual(['EDDM  Munich']);
+  });
+
+  it('names the Edit commands in the UI language', () => {
+    const template = buildAppMenuTemplate({
+      ...base,
+      labels: { ...labels, paste: 'Coller' },
+      platform: 'linux',
+      actions: actions(),
+    });
+    const edit = submenuOf(template.find((m) => m.id === 'edit')!);
+    expect(edit.find((i) => i.role === 'paste')!.label).toBe('Coller');
+  });
+});
+
+describe('parseMenuChecks', () => {
+  it('keeps the known switches that carry a boolean', () => {
+    expect(parseMenuChecks({ layerIls: true, layerNavaids: 'yes', quit: true })).toEqual({
+      layerIls: true,
+    });
+    expect(parseMenuChecks(null)).toEqual({});
   });
 });
 

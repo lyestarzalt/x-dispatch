@@ -863,6 +863,8 @@
       "desktopDescription": "How X-Dispatch behaves as a window on this here vessel.",
       "keepRunningOnClose": "Keep sailin’ when the window be closed",
       "keepRunningOnCloseDescription": "The app stays in the Dock and reopens in a flash. Quit with ⌘Q.",
+      "closeToTray": "Keep sailin’ in the tray when the window be closed",
+      "closeToTrayDescription": "She stays by the clock. Scuttle her from her icon there.",
       "attention": "Hail me when I be lookin’ away",
       "attentionDescription": "Flash the ship’s flag when X-Plane connects or an update be ready.",
       "recentAirportsMenu": "Ports o’ late in the app menu",
@@ -3846,7 +3848,17 @@
       "toggleFullScreen": "Toggle Full Screen",
       "close": "Close Porthole",
       "keyboardShortcuts": "Keyboard Shortcuts",
-      "openLogs": "Open the Ship’s Log"
+      "openLogs": "Open the Ship’s Log",
+      "redo": "Do it again",
+      "cut": "Cut",
+      "copy": "Copy",
+      "paste": "Paste",
+      "selectAll": "Grab the lot",
+      "flight": "Voyage",
+      "map": "Chart",
+      "previousAirport": "Last Port",
+      "nextAirport": "Next Port",
+      "showWindow": "Show X-Dispatch"
     },
     "crash": {
       "title": "X-Dispatch be sunk",

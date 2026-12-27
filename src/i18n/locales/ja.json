@@ -863,6 +863,8 @@
       "desktopDescription": "このコンピューター上でのウィンドウとしての X-Dispatch の動作。",
       "keepRunningOnClose": "ウィンドウを閉じても実行を続ける",
       "keepRunningOnCloseDescription": "アプリは Dock に残り、すぐに再表示できます。終了は ⌘Q。",
+      "closeToTray": "ウィンドウを閉じてもトレイで実行を続ける",
+      "closeToTrayDescription": "アプリは時計の横に残ります。終了はそのアイコンから。",
       "attention": "バックグラウンドで知らせる",
       "attentionDescription": "X-Plane の接続時や更新の準備完了をアイコンで知らせます。",
       "recentAirportsMenu": "アプリメニューに最近の空港を表示",
@@ -3846,7 +3848,17 @@
       "toggleFullScreen": "フルスクリーン切り替え",
       "close": "ウインドウを閉じる",
       "keyboardShortcuts": "キーボードショートカット",
-      "openLogs": "ログフォルダを開く"
+      "openLogs": "ログフォルダを開く",
+      "redo": "やり直す",
+      "cut": "切り取り",
+      "copy": "コピー",
+      "paste": "貼り付け",
+      "selectAll": "すべて選択",
+      "flight": "フライト",
+      "map": "マップ",
+      "previousAirport": "前の空港",
+      "nextAirport": "次の空港",
+      "showWindow": "X-Dispatch を表示"
     },
     "crash": {
       "title": "X-Dispatch が応答しなくなりました",

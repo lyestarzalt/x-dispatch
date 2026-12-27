@@ -30,6 +30,27 @@ export interface NativeLabels {
     close: string;
     keyboardShortcuts: string;
     openLogs: string;
+    undo: string;
+    redo: string;
+    cut: string;
+    copy: string;
+    paste: string;
+    selectAll: string;
+    flight: string;
+    planFlight: string;
+    explore: string;
+    logbook: string;
+    addons: string;
+    map: string;
+    layerNavaids: string;
+    layerIls: string;
+    layerAirspaces: string;
+    layerNatTracks: string;
+    previousAirport: string;
+    nextAirport: string;
+    /** The tray icon's menu on Windows. */
+    showWindow: string;
+    quit: string;
   };
   crash: {
     title: string;
@@ -72,6 +93,26 @@ export const DEFAULT_NATIVE_LABELS: NativeLabels = {
     close: 'Close Window',
     keyboardShortcuts: 'Keyboard Shortcuts',
     openLogs: 'Open Logs Folder',
+    undo: 'Undo',
+    redo: 'Redo',
+    cut: 'Cut',
+    copy: 'Copy',
+    paste: 'Paste',
+    selectAll: 'Select All',
+    flight: 'Flight',
+    planFlight: 'Plan Flight',
+    explore: 'Explore',
+    logbook: 'Logbook',
+    addons: 'Add-ons',
+    map: 'Map',
+    layerNavaids: 'Navaids',
+    layerIls: 'ILS',
+    layerAirspaces: 'Airspaces',
+    layerNatTracks: 'NAT Tracks',
+    previousAirport: 'Previous Airport',
+    nextAirport: 'Next Airport',
+    showWindow: 'Show X-Dispatch',
+    quit: 'Quit',
   },
   crash: {
     title: 'X-Dispatch stopped working',

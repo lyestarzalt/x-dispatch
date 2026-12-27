@@ -63,6 +63,48 @@ export function windowsFmsRegistryCommands(exePath: string): string[][] {
   ];
 }
 
+/** The MIME type Linux knows .fms files by, declared by `linuxMimePackage`. */
+export const LINUX_FMS_MIME = 'application/x-xplane-fms';
+/** File names under ~/.local/share; stable so each launch rewrites its own files. */
+export const LINUX_DESKTOP_FILE = 'x-dispatch-handler.desktop';
+export const LINUX_MIME_FILE = 'x-dispatch-fms.xml';
+
+/**
+ * The desktop entry that tells Linux which program opens `scheme://` links and
+ * .fms files. The AppImage carries none, and its path changes when the pilot
+ * moves it, so main rewrites this on every launch. Hidden from the app list:
+ * it is there to be found by type, not to be a second launcher.
+ */
+export function linuxDesktopEntry(appImagePath: string, scheme: string): string {
+  // Desktop entry quoting: inside double quotes, escape `"`, backtick, `$` and `\`.
+  const quoted = appImagePath.replace(/(["`$\\])/g, '\\$1');
+  return [
+    '[Desktop Entry]',
+    'Type=Application',
+    'Name=X-Dispatch',
+    `Exec="${quoted}" %U`,
+    'Terminal=false',
+    'NoDisplay=true',
+    `MimeType=x-scheme-handler/${scheme};${LINUX_FMS_MIME};`,
+    '',
+  ].join('\n');
+}
+
+/** The shared-mime-info package that gives .fms files a type of their own. */
+export function linuxMimePackage(): string {
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">',
+    `  <mime-type type="${LINUX_FMS_MIME}">`,
+    `    <comment>${FMS_TYPE_NAME}</comment>`,
+    '    <sub-class-of type="text/plain"/>',
+    `    <glob pattern="*.${FMS_EXTENSION}"/>`,
+    '  </mime-type>',
+    '</mime-info>',
+    '',
+  ].join('\n');
+}
+
 /** A command line token that is an absolute path to a .fms file. */
 export function isFmsFileArg(arg: string): boolean {
   if (typeof arg !== 'string' || arg.startsWith('-') || arg.length > 4096) return false;

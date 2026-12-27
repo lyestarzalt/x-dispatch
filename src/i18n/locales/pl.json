@@ -863,6 +863,8 @@
       "desktopDescription": "Jak X-Dispatch zachowuje się jako okno na tym komputerze.",
       "keepRunningOnClose": "Działaj dalej po zamknięciu okna",
       "keepRunningOnCloseDescription": "Aplikacja zostaje w Docku i otwiera się natychmiast. Zakończ przez ⌘Q.",
+      "closeToTray": "Działaj w zasobniku po zamknięciu okna",
+      "closeToTrayDescription": "Aplikacja zostaje obok zegara. Zamknij ją z jej ikony.",
       "attention": "Zwróć moją uwagę w tle",
       "attentionDescription": "Ikona miga, gdy X-Plane się połączy lub czeka aktualizacja.",
       "recentAirportsMenu": "Ostatnie lotniska w menu aplikacji",
@@ -3846,7 +3848,17 @@
       "toggleFullScreen": "Pełny ekran",
       "close": "Zamknij okno",
       "keyboardShortcuts": "Skróty klawiszowe",
-      "openLogs": "Otwórz folder dzienników"
+      "openLogs": "Otwórz folder dzienników",
+      "redo": "Ponów",
+      "cut": "Wytnij",
+      "copy": "Kopiuj",
+      "paste": "Wklej",
+      "selectAll": "Zaznacz wszystko",
+      "flight": "Lot",
+      "map": "Mapa",
+      "previousAirport": "Poprzednie lotnisko",
+      "nextAirport": "Następne lotnisko",
+      "showWindow": "Pokaż X-Dispatch"
     },
     "crash": {
       "title": "X-Dispatch przestał działać",

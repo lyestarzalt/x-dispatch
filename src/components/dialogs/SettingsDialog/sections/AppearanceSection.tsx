@@ -36,6 +36,7 @@ const TRAFFIC_COLOR_LABEL: Record<NetworkTrafficColorChoice, string> = {
 
 const isLinux = window.appAPI?.platform === 'linux';
 const isMac = window.appAPI?.platform === 'darwin';
+const isWindows = window.appAPI?.platform === 'win32';
 
 /** The slider works in percent of the interface zoom range. */
 const ZOOM_MIN = Math.round(ZOOM_LEVEL_RANGE.min * 100);
@@ -122,6 +123,14 @@ export default function AppearanceSection({ className }: SettingsSectionProps) {
             description={t('settings.appearance.keepRunningOnCloseDescription')}
             checked={desktop.keepRunningOnClose}
             onCheckedChange={(keepRunningOnClose) => updateDesktopSettings({ keepRunningOnClose })}
+          />
+        )}
+        {isWindows && (
+          <SettingsToggleRow
+            title={t('settings.appearance.closeToTray')}
+            description={t('settings.appearance.closeToTrayDescription')}
+            checked={desktop.closeToTray}
+            onCheckedChange={(closeToTray) => updateDesktopSettings({ closeToTray })}
           />
         )}
         <SettingsToggleRow

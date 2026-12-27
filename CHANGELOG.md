@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Flight and Map menus.** Open the planner, Explore, the Logbook or the Add-on Manager with Ctrl+1 to Ctrl+4 (Cmd on Mac), reopen a recent airport, and switch map layers from the menu.
+- **Right-click to cut, copy and paste.** It works in every text field, and on any text you have selected.
+- **Undo with Ctrl+Z (Cmd+Z on Mac).** It takes back the last change to the taxi route you are drawing, or brings back a plan you just cleared.
+- **Drop a flight plan file on the window to open it.**
+- **Previous Airport and Next Airport.** Go back to the airport you looked at before, and forward again, from the Flight menu or with Alt+Left and Alt+Right (Cmd+[ and Cmd+] on Mac).
+- **Keep X-Dispatch running in the tray on Windows.** Turn it on in Settings, Appearance; closing the window then leaves the app next to the clock.
+- **Links and flight plan files open X-Dispatch on Linux.** A link from the website and "Open With" on an .fms file now find the app.
+- **Alt or F10 opens the menu on Windows and Linux.**
+- **Ctrl and the mouse wheel change the interface size on Windows and Linux.**
+- **Your system's Reduce motion and Increase contrast settings are followed.**
+
+### Changed
+
+- **Scroll bars on Mac now follow your system setting instead of always showing a thin grey bar.**
+- **Cut, Copy, Paste and Undo in the Edit menu are now in your language instead of English.**
+
 ## [2.32.0] - 2026-12-27
 
 ### Added

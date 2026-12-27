@@ -434,6 +434,7 @@ describe('migrateSettings', () => {
     const result = migrateSettings(v33Blob, 33);
     expect(result.desktop).toEqual({
       keepRunningOnClose: true,
+      closeToTray: false,
       attention: true,
       recentAirportsMenu: true,
     });
@@ -910,6 +911,11 @@ describe('planner settings at v48', () => {
     expect(migrateSettings({}, 52).discord).toEqual({ presence: true, flightDetails: false });
     const chosen = { presence: false, flightDetails: true };
     expect(migrateSettings({ discord: chosen }, 52).discord).toEqual(chosen);
+  });
+
+  it('adds the Windows tray choice at v54, off, and keeps the other window choices', () => {
+    const desktop = { keepRunningOnClose: false, attention: false, recentAirportsMenu: true };
+    expect(migrateSettings({ desktop }, 53).desktop).toEqual({ ...desktop, closeToTray: false });
   });
 
   it('drops the default aircraft class at v51', () => {

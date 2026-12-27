@@ -15,7 +15,7 @@ import type {
 } from '@/lib/flightStrip/windowOptions';
 import type { AutoRouteRequest, PlanDraft, PlanExportArgs } from '@/lib/flightplan/builder/types';
 import type { SharedPlanDoc } from '@/lib/flightplan/sharedPlan';
-import type { MenuCommand } from '@/lib/nativeShell/appMenu';
+import type { MenuChecks, MenuCommand } from '@/lib/nativeShell/appMenu';
 import type { AppAction } from '@/lib/nativeShell/appUrl';
 import type { DesktopPrefs } from '@/lib/nativeShell/desktopPrefs';
 import type { NativeLabels } from '@/lib/nativeShell/labels';
@@ -187,6 +187,7 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       onOpenSettings: (callback: (tab: 'about' | null) => void) =>
         t.on('app:openSettings', callback),
       setNativeLabels: (labels: NativeLabels) => t.send('app:setNativeLabels', labels),
+      setMenuChecks: (checks: MenuChecks) => t.send('app:setMenuChecks', checks),
       noteAirportOpened: (icao: string, name: string) => t.send('app:airportOpened', icao, name),
       setDesktopPrefs: (prefs: DesktopPrefs) => t.send('app:setDesktopPrefs', prefs),
       setDiscordPresence: (request: PresenceRequest) => t.send('app:setDiscordPresence', request),
