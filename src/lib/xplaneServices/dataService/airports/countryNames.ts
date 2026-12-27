@@ -299,6 +299,19 @@ const NAME_TO_CODE: ReadonlyMap<string, string> = new Map(
 const CODE_PREFIX = /^([A-Z]{3})(?:\s|$)/;
 
 /**
+ * The ISO 3166-1 alpha-3 code of whatever an apt.dat author wrote in the country row:
+ * a known code in front, a country's name, or one of the spellings seen in the data.
+ * Undefined when it names nothing known.
+ */
+export function countryCode(raw: string): string | undefined {
+  const text = raw.trim();
+  const prefixed = CODE_PREFIX.exec(text);
+  if (prefixed && COUNTRY_NAMES[prefixed[1]!]) return prefixed[1];
+  const key = text.toLowerCase();
+  return NAME_TO_CODE.get(key) ?? ALIASES[key];
+}
+
+/**
  * One display name for whatever an apt.dat author wrote in the country row.
  * Returns the text unchanged when it names nothing known, and undefined for
  * an empty row.
@@ -306,19 +319,6 @@ const CODE_PREFIX = /^([A-Z]{3})(?:\s|$)/;
 export function normalizeCountry(raw: string): string | undefined {
   const text = raw.trim();
   if (!text) return undefined;
-
-  const prefixed = CODE_PREFIX.exec(text);
-  if (prefixed) {
-    const name = COUNTRY_NAMES[prefixed[1]!];
-    if (name) return name;
-  }
-
-  const key = text.toLowerCase();
-  const byName = NAME_TO_CODE.get(key);
-  if (byName) return COUNTRY_NAMES[byName];
-
-  const byAlias = ALIASES[key];
-  if (byAlias) return COUNTRY_NAMES[byAlias];
-
-  return text;
+  const code = countryCode(text);
+  return code ? COUNTRY_NAMES[code] : text;
 }

@@ -7,6 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Search in Settings.** Type a few letters in the box above the tabs and jump straight to the setting, also by another name for it, such as "font" for Text size.
+- **Quick search for the whole app.** Click the search box or press Ctrl+K (Cmd+K on Mac) to find an airport, an action, a map layer or a setting.
+- **Start a plan by typing two airports.** Type "EDDM EDDH" in the search and press Enter.
+- **Jump to a position on the map.** Type coordinates such as "48.35 11.78" in the search.
+- **Add-on profiles.** Save which scenery, plugins, scripts and aircraft are enabled, and switch between profiles from the Add-on Manager's sidebar.
+- **Pick a profile in the Launch dialog.** It is applied just before X-Plane starts, and you are offered your old setup back once X-Plane closes.
+- **Only the scenery a flight needs.** With a flight plan loaded, one click keeps the packs along the route and at its airports and disables the rest.
+- **Preferences sets.** Keep copies of X-Plane's settings, for example one for VR and one for a monitor, and attach one to a profile.
+- **Scenery coverage on the map.** See which tiles your packs cover and where two mesh packs overlap, or pick tiles and keep only their scenery enabled.
+- **Scenery pack details.** Size on disk, airports, tiles, missing libraries and the pack's folders in one place.
+- **Find scenery by airport code, country or continent.** Type an ICAO code in the scenery search, or pick a region in the filter.
+- **Broken scenery links listed.** Shortcuts, links and scenery_packs.ini lines that lead to a missing folder, each with a Remove button.
+- **A reason on packs marked "???".** For example unpacked one folder too deep, or an empty folder.
+- **Warning on plugins that cannot load on your system.** For example a plugin with Windows and Linux files only, on a Mac.
+- **Departure scenery checked in the Launch dialog.** You are told when your scenery for the airport is disabled, misses a library or sits behind another pack.
+- **Install scenery on another drive.** Add a folder once in the Install tab and X-Plane loads the packs through a link in Custom Scenery; your last choice is remembered.
+- **Move installed scenery to another drive, and back.** Right-click a pack; X-Plane keeps loading it through a link.
+- **Rename scenery packs and aircraft folders.** The add-on keeps its note and its place in your profiles.
+- **Notes on add-ons.** Write a note, a link and the version you installed on any scenery pack, plugin or aircraft.
+- **Order suggestions for scenery.** Packs in the wrong place are listed with the move that fixes each, AutoOrtho and simHeaven X-World layers included.
+- **Library names list.** Every library your scenery provides, with the packs behind it.
+- **Scenery that only hides other scenery is marked "Exclusions only".**
+- **Export the scenery, plugin or aircraft list as a CSV file.**
+- **Search liveries across all aircraft.**
+- **XPPython3 scripts listed and switched like FlyWithLua's.**
+- **Plugins grouped by what they do.** A filter also narrows aircraft and plugins to enabled, disabled or with an update.
+- **Log.txt and preferences kept before each launch.** The last 10 logs and 5 preference copies are in X-Plane's Output folder.
+- **Loading screen for the 3D view.** A progress bar shows while the aircraft, the scenery outside and the hangar's light are set up, and before and after a tour.
+
+### Changed
+
+- **Rescan now names the add-ons that are new or gone, instead of giving a count.**
+- **Deleting scenery now tells you what will be removed, instead of always saying "from disk".** For a linked pack you see whether only the link goes or its folder too.
+- **The toolbar's search box now finds actions and settings as well as airports, instead of airports only.** Typing an airport code and pressing Enter works as before.
+
+### Fixed
+
+- **The 3D view no longer comes back in steps of different brightness after a tour.** Your door, lights and ramp are now set again before the picture returns.
+- **The hangar and the apron no longer flicker while you move a door or flap slider in the 3D view.**
+- **A tour's narration no longer goes missing on some shots.** It happened when the tour was started while the aircraft was still loading.
+- **Create OFP no longer fails with only "INVALID_PARAM".** You now read SimBrief's own reason, and an airport SimBrief does not have is marked with a button back to the planner.
+- **A SimBrief account with no flight plan no longer gets "a reply the app couldn't read".** Signed in through Navigraph, you are now told there is no plan yet.
+- **Updating scenery that Custom Scenery reaches through a Windows shortcut no longer makes a second copy.** The update now goes to the folder the shortcut points to.
+- **Deleting scenery listed through a Windows shortcut no longer deletes the folder on the other drive.** Only the shortcut is removed, as with any other link.
+- **A clean install over a linked add-on no longer moves it onto the X-Plane drive.** The link stays and the folder it points to is replaced.
+- **Disabled aircraft and plugins no longer switched back on by the SkunkCrafts updater.** Disabling one now also pauses its updates, and enabling it resumes them.
+
 ## [2.31.0] - 2026-12-26
 
 ### Added

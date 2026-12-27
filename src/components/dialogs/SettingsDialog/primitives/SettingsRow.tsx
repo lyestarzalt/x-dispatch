@@ -8,6 +8,14 @@ import { cn } from '@/lib/utils/helpers';
  */
 export const SETTINGS_ROW_CLASS = 'border-border/60 border-b pb-3 last:border-b-0 last:pb-0';
 
+/**
+ * The light that passes over a row the search has just opened. The search
+ * finds the row by `data-settings-title` on the element holding its title and
+ * lights the nearest `data-settings-anchor` (`revealSetting`).
+ */
+export const SETTINGS_FLASH_CLASS =
+  'rounded-sm transition-colors duration-700 data-[flash]:bg-primary/15';
+
 interface SettingsRowProps {
   title: React.ReactNode;
   /** One line, ending with a full stop. */
@@ -42,14 +50,27 @@ export function SettingsRow({
   const fallbackId = useId();
   const id = titleId ?? fallbackId;
   return (
-    <div className={cn(SETTINGS_ROW_CLASS, 'flex items-center justify-between gap-4', className)}>
+    <div
+      data-settings-anchor
+      className={cn(
+        SETTINGS_ROW_CLASS,
+        SETTINGS_FLASH_CLASS,
+        'flex items-center justify-between gap-4',
+        className
+      )}
+    >
       <div className="min-w-0 flex-1 space-y-1">
         {htmlFor ? (
-          <Label id={id} htmlFor={htmlFor} className="block text-sm font-medium">
+          <Label
+            id={id}
+            htmlFor={htmlFor}
+            data-settings-title
+            className="block text-sm font-medium"
+          >
             {title}
           </Label>
         ) : (
-          <p id={id} className="text-sm font-medium">
+          <p id={id} data-settings-title className="text-sm font-medium">
             {title}
           </p>
         )}

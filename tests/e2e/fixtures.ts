@@ -9,6 +9,7 @@
  *  - Hand both paths back to the test, which passes the userData dir via
  *    the E2E_USER_DATA_DIR env var (honoured by main.ts)
  */
+import { type Locator, type Page, expect } from '@playwright/test';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -158,4 +159,20 @@ function buildSeededUserData(userDataDir: string, xplaneRoot: string): void {
   };
 
   fs.writeFileSync(path.join(userDataDir, 'config.json'), JSON.stringify(config, null, 2), 'utf-8');
+}
+
+/**
+ * The quick search, opened from the toolbar's search box when it is not open
+ * already; the field to type in. The box being there also means the main UI
+ * is past the loading screen.
+ */
+export async function openSearch(window: Page, timeout = 30_000): Promise<Locator> {
+  const input = window.getByTestId('search-input');
+  if (!(await input.isVisible())) {
+    const opener = window.getByTestId('search-open');
+    await expect(opener).toBeVisible({ timeout });
+    await opener.click();
+  }
+  await expect(input).toBeVisible();
+  return input;
 }

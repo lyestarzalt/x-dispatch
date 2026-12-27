@@ -447,7 +447,6 @@
       "badgeSim": "SIM",
       "badgeSystem": "RT"
     },
-    "searchPlaceholder": "搜索机场…",
     "clearSearch": "清除搜索",
     "addons": "附加组件",
     "rangeRingsHours": "{{n}}小时",
@@ -599,6 +598,7 @@
   "settings": {
     "title": "设置",
     "subtitle": "调整偏好设置",
+    "searchPlaceholder": "搜索设置…",
     "launcher": {
       "description": "X-Dispatch 如何启动 X-Plane 并与之通信。",
       "connection": "连接",
@@ -2106,6 +2106,14 @@
         },
         "narrated": "带旁白和字幕的影片",
         "silent": "影片"
+      },
+      "loading": {
+        "reading": "正在读取飞机",
+        "building": "正在组装飞机",
+        "scenery": "正在布置室外地景",
+        "light": "正在为机库布光",
+        "tour": "正在准备影片",
+        "back": "返回您的机库"
       }
     },
     "specs": {
@@ -2314,6 +2322,18 @@
     "conditions": {
       "untilSunset": "距日落 {{h}} 小时 {{m}} 分",
       "untilSunrise": "距日出 {{h}} 小时 {{m}} 分"
+    },
+    "addons": {
+      "title": "附加组件",
+      "none": "保持不变",
+      "flight": "仅本次飞行所需的地景",
+      "running": "X-Plane 正在运行。附加组件在从此处启动时设置。",
+      "flightSummary": "启用 {{on}} 个，禁用 {{off}} 个",
+      "warnAllOff": "你的 {{icao}} 地景已禁用（{{pack}}）。X-Plane 将显示默认机场。",
+      "warnMissingLibraries": "{{pack}} 需要的库尚未安装（{{count}}）。部分对象不会显示。",
+      "warnOverridden": "{{icao}} 存在于多个已启用的包中。X-Plane 使用 {{winner}}。",
+      "review": "查看",
+      "applyFailed": "无法设置附加组件：{{reason}}"
     }
   },
   "addonManager": {
@@ -2356,7 +2376,8 @@
         "subtitle": "ZIP、7z 或 RAR 压缩包，或一个文件夹",
         "ariaLabel": "拖放或点击选择附加组件压缩文件",
         "addMore": "添加更多文件",
-        "browse": "或浏览文件"
+        "browse": "或浏览文件",
+        "types": "飞机、地景、插件、涂装、导航数据和 Lua 脚本"
       },
       "itemsDetected": "项目就绪",
       "analyzing": "正在分析文件",
@@ -2410,7 +2431,11 @@
         "ENOSPC": "磁盘已满。",
         "EBUSY": "有文件正在使用中。请关闭 X-Plane 后重试。",
         "ENAMETOOLONG": "文件路径对此系统来说太长。",
-        "UNKNOWN": "安装过程中出现问题。"
+        "UNKNOWN": "安装过程中出现问题。",
+        "LOCATION_UNAVAILABLE": "为地景选择的文件夹无法访问。请连接其磁盘后重新安装。",
+        "LOCATION_NAME_TAKEN": "那里已有同名文件夹：{{path}}。请重命名或移除后重新安装。",
+        "LINK_TARGET_MISSING": "Custom Scenery 将此包链接到无法访问的文件夹。请连接其磁盘，或在“失效链接”中移除该链接。",
+        "LINK_FAILED": "无法在 Custom Scenery 中创建链接，因此未在 {{path}} 安装任何内容。"
       },
       "warnings": {
         "LARGE_ADDON": "大型插件：{{gb}} GB",
@@ -2439,6 +2464,33 @@
       "variant": {
         "label": "变体",
         "asShipped": "保持原样"
+      },
+      "locations": {
+        "label": "地景安装到",
+        "free": "可用 {{size}}",
+        "notConnected": "未连接",
+        "add": "添加其他磁盘上的文件夹…",
+        "manage": "管理文件夹",
+        "hint": "包将放入 {{path}}。Custom Scenery 中的链接让 X-Plane 从那里加载它。",
+        "noRoom": "那里空间不足：需要 {{needed}}，可用 {{free}}。",
+        "dialogTitle": "地景文件夹",
+        "dialogDescription": "可安装地景的其他磁盘文件夹。X-Plane 通过 Custom Scenery 中的链接加载每个包。",
+        "empty": "尚未添加文件夹。",
+        "addButton": "添加文件夹",
+        "remove": "从列表移除",
+        "removeNote": "从列表移除文件夹不会删除任何内容。安装在那里的包会保留并继续可用。",
+        "linkedElsewhere": "Custom Scenery 中有指向此包的链接。文件将放入它指向的文件夹。",
+        "errors": {
+          "LOCATION_NOT_FOLDER": "这不是文件夹。",
+          "LOCATION_INSIDE_XPLANE": "该文件夹在 X-Plane 内。请选择外面的文件夹。",
+          "LOCATION_CONTAINS_XPLANE": "X-Plane 位于该文件夹内。请选择仅用于地景的文件夹。",
+          "LOCATION_DUPLICATE": "该文件夹已在列表中。",
+          "LOCATION_NOT_WRITABLE": "X-Dispatch 无法写入该文件夹。",
+          "LOCATION_LINK_UNSUPPORTED": "Custom Scenery 无法链接到该文件夹。网络磁盘不可用，X-Plane 所在磁盘不能是 exFAT 或 FAT32。",
+          "LOCATION_NOT_FOUND": "该文件夹已不在列表中。",
+          "LOCATION_SAVE_FAILED": "无法保存列表。"
+        },
+        "scopeNote": "只有地景可以放到其他磁盘。飞机、插件等始终安装在 X-Plane 内。"
       }
     },
     "browser": {
@@ -2451,7 +2503,10 @@
         "FILE_IN_USE": "{{fileName}} 已在其他程序中打开。请关闭后重试。",
         "PERMISSION_DENIED": "权限被拒绝。X-Plane 文件夹位于受保护的位置。请以管理员身份运行 X-Dispatch。",
         "PATH_TRAVERSAL": "已拒绝不安全的路径：{{path}}",
-        "INVALID_INPUT": "无效输入：{{field}}"
+        "INVALID_INPUT": "无效输入：{{field}}",
+        "INVALID_NAME": "“{{name}}”不能用作文件夹名称。",
+        "NAME_TAKEN": "名为“{{name}}”的文件夹已存在。",
+        "RENAME_FAILED": "无法重命名文件夹：{{reason}}"
       },
       "searchPlaceholder": "搜索…",
       "stats": {
@@ -2478,7 +2533,32 @@
       "unlock": "解锁",
       "tabStats": "{{total}} 个附加组件，{{enabled}} 开，{{disabled}} 关",
       "versionUpdate": "v{{current}} → {{latest}}",
-      "version": "v{{version}}"
+      "version": "v{{version}}",
+      "filter": {
+        "label": "显示",
+        "all": "全部",
+        "enabled": "已启用",
+        "disabled": "已禁用",
+        "update": "有可用更新",
+        "updater": "带更新器"
+      },
+      "groupByFunction": "按功能分组插件",
+      "function": {
+        "scripting": "脚本",
+        "developer": "开发工具",
+        "online": "联飞",
+        "traffic": "交通",
+        "atc": "ATC",
+        "weather": "天气",
+        "camera": "镜头与视角",
+        "ground": "地面服务",
+        "sceneryAnimation": "地景动画",
+        "hardware": "硬件",
+        "cockpit": "驾驶舱与航电",
+        "connection": "与其他应用的连接",
+        "updater": "更新器",
+        "other": "其他"
+      }
     },
     "scenery": {
       "errors": {
@@ -2490,7 +2570,14 @@
         "WRITE_FAILED": "无法写入 scenery_packs.ini：{{reason}}",
         "DELETE_FAILED": "无法删除：{{reason}}",
         "FILE_IN_USE": "{{fileName}} 已在其他程序中打开。请关闭后重试。",
-        "BACKUP_FAILED": "备份失败：{{reason}}"
+        "BACKUP_FAILED": "备份失败：{{reason}}",
+        "INVALID_NAME": "“{{name}}”不能用作文件夹名称。",
+        "NAME_TAKEN": "名为“{{name}}”的文件夹已存在。",
+        "NOT_MOVABLE": "{{folderName}} 不是 Custom Scenery 中的普通文件夹，因此 X-Dispatch 不会移动它。",
+        "LOCATION_UNAVAILABLE": "{{path}} 未连接。",
+        "LINK_UNSUPPORTED": "Custom Scenery 无法链接到 {{path}}。",
+        "NO_ROOM": "{{path}} 空间不足。",
+        "MOVE_FAILED": "无法移动该包：{{reason}}"
       },
       "loading": "正在扫描地景文件夹…",
       "loadingHint": "大型安装可能需要一些时间",
@@ -2577,7 +2664,107 @@
         "set": "设置类别",
         "reset": "恢复为检测结果",
         "byYou": "由你设置的类别；自动排序会采用"
-      }
+      },
+      "searchPlaceholder": "按包名或机场代码搜索",
+      "country": "国家",
+      "allCountries": "所有国家",
+      "unknownShort": {
+        "NESTED_FOLDER": "解压层级过深",
+        "EMPTY_FOLDER": "空文件夹",
+        "NO_SCENERY_FILES": "没有地景文件"
+      },
+      "unknown": {
+        "NESTED_FOLDER": "地景在下一层文件夹 {{folder}} 中。请把该文件夹移到 Custom Scenery。",
+        "EMPTY_FOLDER": "此文件夹中没有文件。请删除它或重新安装该包。",
+        "NO_SCENERY_FILES": "未找到 Earth nav data、library.txt 或插件，X-Plane 无法从此文件夹加载任何内容。"
+      },
+      "brokenLinks": {
+        "count": "失效链接：{{count}}",
+        "title": "失效链接",
+        "description": "这些条目指向不存在的文件夹。移除条目不会删除地景。",
+        "kind": {
+          "DEAD_SHORTCUT": "指向 {{target}} 的快捷方式，目标已不存在",
+          "DEAD_LINK": "指向 {{target}} 的链接，目标已不存在",
+          "MISSING_FOLDER": "列在 scenery_packs.ini 中，但找不到文件夹",
+          "EXTERNAL": "找不到 Custom Scenery 之外的文件夹：{{target}}"
+        }
+      },
+      "details": {
+        "title": "详情",
+        "on": "已启用",
+        "off": "已禁用",
+        "size": "占用空间",
+        "files": "文件",
+        "airports": "机场",
+        "tiles": "瓦片",
+        "atLeast": "超过 {{value}}",
+        "problems": "问题",
+        "features": "使用",
+        "featureSam": "SAM 廊桥",
+        "featurePlugin": "自带插件",
+        "libraries": "提供的库路径：{{count}}",
+        "librariesHint": "其他包可以使用此包中的对象。",
+        "contents": "文件和文件夹",
+        "measuring": "正在统计文件夹…",
+        "showOnMap": "在地图上显示",
+        "storedAt": "文件存放于",
+        "featurePluginNamed": "插件：{{name}}"
+      },
+      "linkRemoved": "已移除指向 {{name}} 的链接。文件已保留。",
+      "deleteLinkDescription": "从 Custom Scenery 移除指向 \"{{name}}\" 的链接？包的文件不会被删除。",
+      "deleteLinkedDescription": "永久删除 \"{{name}}\"？Custom Scenery 中的链接和下方的包文件夹都会被移除。此操作无法撤销。",
+      "deleteLinkConfirm": "移除链接",
+      "move": {
+        "open": "移到其他磁盘",
+        "back": "移回 Custom Scenery",
+        "description": "{{name}} 的文件将移到所选文件夹。Custom Scenery 中会留下一个链接，X-Plane 照常加载该包。",
+        "backDescription": "{{name}} 的文件将移回 Custom Scenery，链接会被删除。",
+        "location": "移到",
+        "noLocations": "尚未设置其他磁盘上的文件夹。",
+        "size": "包大小：{{size}}",
+        "slow": "复制大型包需要几分钟。完成前请保持 X-Dispatch 打开、X-Plane 关闭。",
+        "confirm": "移动",
+        "done": "已移到 {{path}}",
+        "leftover": "已移动，但旧副本无法删除：{{path}}"
+      },
+      "proposals": {
+        "open": "排序建议 ({{count}})",
+        "title": "排序建议",
+        "description": "X-Plane 会以错误顺序加载的包。可逐个接受移动，或对整个列表排序。",
+        "none": "每个包都在正确的位置。",
+        "reason": {
+          "TIER": "位于其他类型的包之间。",
+          "AUTOORTHO_OVERLAYS": "AutoOrtho 的叠加层应在其影像之上：位于 {{above}} 之上。",
+          "AUTOORTHO_BASE": "AutoOrtho 影像应位于 {{above}} 之上。",
+          "XWORLD_LAYERS": "X-World 图层按编号顺序排列：位于 {{above}} 之上。"
+        },
+        "position": "从第 {{from}} 行到第 {{to}} 行",
+        "accept": "移动",
+        "sortAll": "全部排序",
+        "staged": "保存顺序以保留这些移动。"
+      },
+      "libraryList": {
+        "title": "库名称",
+        "description": "其他地景所需的名称，以及提供它们的包。",
+        "search": "搜索名称或包",
+        "none": "没有已安装的包提供库。",
+        "allOff": "全部已禁用"
+      },
+      "continent": {
+        "africa": "非洲",
+        "antarctica": "南极洲",
+        "asia": "亚洲",
+        "europe": "欧洲",
+        "northAmerica": "北美洲",
+        "oceania": "大洋洲",
+        "southAmerica": "南美洲",
+        "other": "其他",
+        "all": "{{continent}}全部"
+      },
+      "exclusionOnly": "仅排除区",
+      "exclusionOnlyHint": "此包只隐藏列表中位于其下方的地景，本身不绘制任何内容。",
+      "more": "更多",
+      "saveFirst": "请先保存或放弃排序。"
     },
     "liveryDialog": {
       "title": "涂装",
@@ -2592,7 +2779,9 @@
       "loading": "正在加载脚本…",
       "loadFailed": "加载脚本失败",
       "notFound": "未找到脚本",
-      "confirmDelete": "删除脚本 \"{{name}}\"？此操作无法撤销。"
+      "confirmDelete": "删除脚本 \"{{name}}\"？此操作无法撤销。",
+      "titlePython": "Python 插件",
+      "subtitlePython": "XPPython3 的 PythonPlugins 文件夹"
     },
     "aircraftCard": {
       "liveries": "{{count}} 个涂装",
@@ -2614,11 +2803,13 @@
     },
     "pluginEntry": {
       "scripts": "{{count}} 个脚本",
-      "manageScripts": "管理 Lua 脚本",
+      "manageScripts": "管理脚本",
       "lock": "锁定（防止更改）",
       "unlock": "解锁",
       "openFolder": "打开文件夹",
-      "deletePlugin": "删除插件"
+      "deletePlugin": "删除插件",
+      "wrongSystem": "没有 {{system}} 文件",
+      "wrongSystemHint": "此插件只有适用于 {{has}} 的文件。X-Plane 在 {{system}} 上不会加载它。"
     },
     "sceneryEntry": {
       "openFolder": "打开文件夹",
@@ -2637,6 +2828,167 @@
       "Livery": "涂装",
       "LuaScript": "Lua 脚本",
       "Navdata": "导航数据"
+    },
+    "coverage": {
+      "open": "覆盖地图",
+      "title": "地景覆盖范围",
+      "allPacks": "全部包",
+      "hide": "隐藏覆盖范围",
+      "back": "返回附加组件",
+      "kind": {
+        "mesh": "地形网格",
+        "overlay": "叠加",
+        "airport": "机场",
+        "overlapShort": "网格重叠"
+      },
+      "overlap": "有两个已启用的网格包覆盖此瓦片。X-Plane 只绘制第一个。",
+      "allOff": "此瓦片上的包均已禁用",
+      "more": "另有 {{count}} 个",
+      "pick": {
+        "start": "选择区块",
+        "count": "已选 {{count}} 个区块",
+        "clear": "清除",
+        "hint": "点击区块可选中，再次点击可取消。",
+        "keep": "只保留这些地景",
+        "keepDescription": "所选 {{count}} 个区块上的地景保持启用，其他地方的地景将被禁用。库不受影响。"
+      }
+    },
+    "flightScenery": {
+      "open": "用于本次飞行",
+      "hint": "仅启用已加载飞行计划所需的地景",
+      "noPlan": "请先加载飞行计划",
+      "title": "本次飞行的地景",
+      "description": "{{route}}：航路沿线及其机场的包保持启用，其他地方的包将被禁用。库不受影响。",
+      "route": "{{from}} 至 {{to}}",
+      "nothing": "地景已按本次飞行设置好。",
+      "switchOn": "启用（{{count}}）",
+      "switchOff": "禁用（{{count}}）",
+      "note": "当前组合会被保留，可在侧边栏的“配置方案”中恢复。",
+      "apply": "应用",
+      "applied": "已按本次飞行设置地景。使用的包：{{count}}"
+    },
+    "profiles": {
+      "heading": "配置方案",
+      "description": "配置方案会记住启用了哪些地景、插件、脚本和飞机。飞行前应用其中一个。",
+      "empty": "还没有配置方案。",
+      "apply": "应用",
+      "more": "更多操作",
+      "rename": "重命名",
+      "updated": "{{name}} 已与当前组合一致",
+      "preferences": "偏好设置",
+      "keepPreferences": "保持偏好设置不变",
+      "previousKept": "已保留应用上一个配置方案之前的组合。",
+      "forget": "丢弃",
+      "previousName": "之前的组合",
+      "applied": "已应用 {{name}}。切换的附加组件：{{count}}",
+      "lockedLeft": "已锁定的附加组件保持不变：{{count}}",
+      "failedSome": "无法切换 {{count}} 个：{{names}}",
+      "preferencesSimRunning": "偏好设置未更改：X-Plane 正在运行，退出时会覆盖它们。",
+      "preferencesMissing": "此配置方案的偏好设置集已不在磁盘上。",
+      "simRunning": "X-Plane 正在运行。地景和插件将在下次启动时生效。",
+      "preferencesHeading": "偏好设置集",
+      "preferencesDescription": "X-Plane 设置（图形、摇杆、按键）的副本。可以为 VR 和显示器各保存一份，或保存一份干净的以便恢复。",
+      "preferencesEmpty": "还没有偏好设置集。",
+      "preferencesMeta": "保存于 {{date}}，文件：{{count}}",
+      "savePreferences": "将当前偏好设置保存为一个集",
+      "preferencesApplied": "{{name}} 现已成为 X-Plane 的偏好设置",
+      "backupsNote": "每次启动前，上一份 Log.txt 和偏好设置会复制到 Output/log_backups 和 Output/preferences_backups。",
+      "name": "名称",
+      "covers": "记住",
+      "module": {
+        "scenery": "地景",
+        "plugins": "插件",
+        "scripts": "Lua 脚本",
+        "aircraft": "飞机"
+      },
+      "off": {
+        "scenery": "已禁用地景：{{count}}",
+        "plugins": "已禁用插件：{{count}}",
+        "scripts": "已禁用脚本：{{count}}",
+        "aircraft": "已禁用飞机：{{count}}"
+      },
+      "dialog": {
+        "profile": {
+          "title": "新建配置方案",
+          "description": "保存当前启用了哪些附加组件。"
+        },
+        "rename": {
+          "title": "重命名配置方案",
+          "description": "配置方案的组合保持不变。"
+        },
+        "preferences": {
+          "title": "新建偏好设置集",
+          "description": "复制 X-Plane 当前的设置。"
+        }
+      },
+      "deleteTitle": "删除？",
+      "deleteDescription": "将删除 {{name}}。附加组件保持不变。",
+      "restorePrompt": "X-Plane 已关闭。要把附加组件恢复到飞行前的状态吗？",
+      "restored": "附加组件已恢复原状",
+      "errors": {
+        "NOT_FOUND": "此配置方案已不存在。",
+        "INVALID_INPUT": "请输入名称，并确认已设置 X-Plane 文件夹。",
+        "WRITE_FAILED": "无法保存：{{reason}}",
+        "SIM_RUNNING": "请先退出 X-Plane：它在退出时会覆盖偏好设置。",
+        "NO_PREFERENCES": "X-Plane 还没有偏好设置。请先启动一次。",
+        "NOTHING_TO_RESTORE": "没有可恢复的先前组合。",
+        "SCENERY_FAILED": "无法更改地景列表：{{reason}}"
+      },
+      "label": "配置方案",
+      "noneActive": "无配置方案",
+      "intro": "把已启用的附加组件保存为配置方案，并在此处切换。",
+      "new": "新建",
+      "newHint": "将当前启用的附加组件保存为新配置方案",
+      "saveHint": "将当前启用的附加组件保存到 {{name}}",
+      "manage": "管理配置方案",
+      "putBackPrevious": "恢复之前的组合",
+      "putBack": "恢复"
+    },
+    "notes": {
+      "title": "备注和链接",
+      "note": "备注",
+      "notePlaceholder": "来源，以及更新后需要重做的事",
+      "link": "链接",
+      "linkInvalid": "链接以 http:// 或 https:// 开头",
+      "openLink": "打开链接",
+      "version": "已安装版本"
+    },
+    "rename": {
+      "title": "重命名文件夹",
+      "description": {
+        "scenery": "该包保留在列表中的位置、备注以及在配置文件中的设置。",
+        "aircraft": "该飞机保留备注以及在配置文件中的设置。其文件不会被改动。"
+      },
+      "name": "新名称",
+      "invalid": "文件夹名称不能包含 < > : \" / \\ | ? *，也不能以句点结尾。",
+      "confirm": "重命名",
+      "done": "已重命名为 {{name}}"
+    },
+    "export": {
+      "open": "导出列表 (CSV)",
+      "done": "列表已保存到 {{path}}",
+      "position": "位置",
+      "name": "名称",
+      "folder": "文件夹",
+      "enabled": "已启用",
+      "kind": "类型",
+      "airports": "机场",
+      "version": "版本",
+      "link": "链接",
+      "note": "备注"
+    },
+    "rescanNames": {
+      "added": "新增：{{names}}",
+      "addedMore": "新增：{{names}} 等另外 {{count}} 项",
+      "removed": "已消失：{{names}}",
+      "removedMore": "已消失：{{names}} 等另外 {{count}} 项"
+    },
+    "liverySearch": {
+      "open": "查找涂装",
+      "title": "所有飞机的涂装",
+      "description": "已安装 {{count}} 个涂装。",
+      "search": "搜索涂装或飞机",
+      "more": "还有 {{count}} 个。缩小搜索范围即可查看。"
     }
   },
   "simbrief": {
@@ -2944,6 +3296,7 @@
       "settings": "设置",
       "check": "请检查：{{fields}}。",
       "fillIn": "还需填写：{{fields}}。",
+      "unknownAirport": "SimBrief 没有 {{airports}}。请在 X-Dispatch 飞行计划器中规划此航班。",
       "savedTo": "OFP 会保存到你的 SimBrief 账户。",
       "needsSignIn": "登录 Navigraph 以创建 OFP。",
       "create": "创建 OFP",
@@ -3482,6 +3835,7 @@
       "importSimbrief": "从 SimBrief 导入…",
       "launchXPlane": "启动 X-Plane…",
       "findAirport": "查找机场",
+      "commandPalette": "快速搜索",
       "view": "视图",
       "zoomIn": "放大",
       "zoomOut": "缩小",
@@ -3551,6 +3905,18 @@
       "debugPanels": "调试面板",
       "closeDialog": "关闭对话框或菜单"
     }
+  },
+  "commandPalette": {
+    "title": "快速搜索",
+    "placeholder": "搜索机场、操作和设置…",
+    "recent": "最近使用",
+    "actions": "操作",
+    "navigate": "移动",
+    "open": "打开",
+    "toggleTheme": "切换浅色和深色主题",
+    "mapLayer": "地图图层",
+    "planRoute": "规划从 {{from}} 到 {{to}} 的航班",
+    "showPosition": "在地图上显示 {{position}}"
   },
   "morse": {
     "play": "播放识别码",

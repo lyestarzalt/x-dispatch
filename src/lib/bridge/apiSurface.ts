@@ -428,6 +428,35 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
         backup: () => t.invoke('addon:scenery:backup'),
         listBackups: () => t.invoke('addon:scenery:listBackups'),
         restore: (backupPath: string) => t.invoke('addon:scenery:restore', backupPath),
+        brokenLinks: () => t.invoke('addon:scenery:brokenLinks'),
+        removeBrokenLink: (name: string) => t.invoke('addon:scenery:removeBrokenLink', name),
+        details: (folderName: string) => t.invoke('addon:scenery:details', folderName),
+        deletePlan: (folderName: string) => t.invoke('addon:scenery:deletePlan', folderName),
+        rename: (folderName: string, newName: string) =>
+          t.invoke('addon:scenery:rename', folderName, newName),
+        relocate: (folderName: string, locationId: string | null) =>
+          t.invoke('addon:scenery:relocate', folderName, locationId),
+      },
+      profiles: {
+        state: () => t.invoke('addon:profiles:state'),
+        create: (input: import('@/lib/addonManager/profiles/types').ProfileCreateInput) =>
+          t.invoke('addon:profiles:create', input),
+        update: (id: string, patch: { name?: string; preferenceSetId?: string | null }) =>
+          t.invoke('addon:profiles:update', id, patch),
+        recapture: (
+          id: string,
+          modules: import('@/lib/addonManager/profiles/types').ProfileModule[]
+        ) => t.invoke('addon:profiles:recapture', id, modules),
+        remove: (id: string) => t.invoke('addon:profiles:delete', id),
+        apply: (
+          target: string | import('@/lib/addonManager/profiles/types').AddonSetup,
+          remember: boolean
+        ) => t.invoke('addon:profiles:apply', target, remember),
+        restorePrevious: () => t.invoke('addon:profiles:restorePrevious'),
+        forgetPrevious: () => t.invoke('addon:profiles:forgetPrevious'),
+        savePreferences: (name: string) => t.invoke('addon:preferences:save', name),
+        applyPreferences: (id: string) => t.invoke('addon:preferences:apply', id),
+        deletePreferences: (id: string) => t.invoke('addon:preferences:delete', id),
       },
       browser: {
         // Aircraft
@@ -448,6 +477,9 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
         deleteLivery: (aircraftFolder: string, liveryFolder: string) =>
           t.invoke('addon:browser:deleteLivery', aircraftFolder, liveryFolder),
         // Lua Scripts
+        scanAllLiveries: () => t.invoke('addon:browser:scanAllLiveries'),
+        renameAircraft: (folderName: string, newName: string) =>
+          t.invoke('addon:browser:renameAircraft', folderName, newName),
         scanLuaScripts: () => t.invoke('addon:browser:scanLuaScripts'),
         toggleLuaScript: (fileName: string) => t.invoke('addon:browser:toggleLuaScript', fileName),
         deleteLuaScript: (fileName: string) => t.invoke('addon:browser:deleteLuaScript', fileName),
@@ -467,10 +499,27 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
           t.invoke('addon:installer:prepareInstall', items),
         install: (tasks: import('@/lib/addonManager/installer/types').InstallTask[]) =>
           t.invoke('addon:installer:install', tasks),
+        locations: {
+          list: () => t.invoke('addon:installer:locations:list'),
+          add: () => t.invoke('addon:installer:locations:add'),
+          remove: (id: string) => t.invoke('addon:installer:locations:remove', id),
+        },
         onProgress: (
           callback: (progress: import('@/lib/addonManager/installer/types').InstallProgress) => void
         ) => t.on('addon:installer:progress', callback),
       },
+      notes: {
+        list: () => t.invoke('addon:notes:list'),
+        set: (
+          module: import('@/lib/addonManager/notes/store').NoteModule,
+          folderName: string,
+          note: import('@/lib/addonManager/notes/store').AddonNote
+        ) => t.invoke('addon:notes:set', module, folderName, note),
+      },
+      exportCsv: (
+        kind: import('@/lib/addonManager/notes/store').NoteModule,
+        rows: (string | number | boolean)[][]
+      ) => t.invoke('addon:exportCsv', kind, rows),
     },
 
     debugAPI: {

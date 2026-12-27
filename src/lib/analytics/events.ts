@@ -112,6 +112,7 @@ export const ANALYTICS_SHORTCUTS = [
   'import_simbrief',
   'launch_x_plane',
   'focus_search',
+  'command_palette',
   'zoom_in',
   'zoom_out',
   'zoom_reset',
@@ -283,6 +284,13 @@ export const ANALYTICS_ERROR_ACTIONS = [
   'scenery_auto_sort',
   'scenery_delete',
   'scenery_restore',
+  // Since 2.32: dead scenery links, add-on profiles and preferences sets
+  'scenery_remove_link',
+  'profile_apply',
+  'profile_save',
+  'profile_delete',
+  'preferences_apply',
+  'preferences_save',
   'aircraft_delete',
   'plugin_delete',
   'livery_delete',
@@ -688,7 +696,11 @@ const EVENT_SCHEMA = {
   },
   /** Random destinations rolled in the planner panel; how many matched. */
   random_route_found: { results: { kind: 'count' } },
-  /** An airport search, once: a result was picked, or the field was left without one. */
+  /**
+   * An airport search, once: an airport was picked, or the search was left with nothing
+   * picked. Up to 2.31 this was the toolbar's airport box; from 2.32 it is the quick
+   * search, counted only when what was typed could be an airport (not after `>` or `#`).
+   */
   search_used: { found: { kind: 'boolean' }, picked: { kind: 'boolean' } },
   /** A .fms file opened from the Flight Plan menu, and whether it could be read. */
   flight_plan_file_loaded: { success: { kind: 'boolean' } },

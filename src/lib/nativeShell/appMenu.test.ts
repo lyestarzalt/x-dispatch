@@ -72,6 +72,7 @@ describe('buildAppMenuTemplate', () => {
       [labels.importSimbrief, 'importSimbrief', 'CmdOrCtrl+Shift+I'],
       [labels.launchXPlane, 'launchXPlane', 'CmdOrCtrl+L'],
       [labels.findAirport, 'focusSearch', 'CmdOrCtrl+F'],
+      [labels.commandPalette, 'commandPalette', 'CmdOrCtrl+K'],
       [labels.zoomIn, 'zoomIn', 'CmdOrCtrl+='],
       [labels.zoomOut, 'zoomOut', 'CmdOrCtrl+-'],
       [labels.zoomReset, 'zoomReset', 'CmdOrCtrl+0'],
@@ -175,5 +176,18 @@ describe('assignMenuIds', () => {
       'file.separator-1',
       'file.item-2',
     ]);
+  });
+
+  it('opens the quick search on a second, hidden key as well', () => {
+    const a = actions();
+    for (const platform of ['darwin', 'win32'] as const) {
+      const template = buildAppMenuTemplate({ ...base, platform, actions: a });
+      const alt = flatten(template).find((i) => i.id === 'commandPaletteAlt')!;
+      expect(alt.accelerator).toBe('CmdOrCtrl+Shift+P');
+      expect(alt.visible).toBe(false);
+      (alt.click as () => void)();
+    }
+    expect(a.command).toHaveBeenCalledTimes(2);
+    expect(a.command).toHaveBeenCalledWith('commandPalette');
   });
 });

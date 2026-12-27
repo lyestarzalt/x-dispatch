@@ -7,9 +7,10 @@ import { cn } from '@/lib/utils/helpers';
 interface DropZoneProps {
   onFilesDropped: (paths: string[]) => void;
   disabled?: boolean;
+  className?: string;
 }
 
-export function DropZone({ onFilesDropped, disabled }: DropZoneProps) {
+export function DropZone({ onFilesDropped, disabled, className }: DropZoneProps) {
   const { t } = useTranslation();
   const [isDragOver, setIsDragOver] = useState(false);
 
@@ -80,9 +81,10 @@ export function DropZone({ onFilesDropped, disabled }: DropZoneProps) {
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       className={cn(
-        'group relative flex h-44 flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-dashed transition-all duration-200',
+        'group relative flex min-h-44 flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-dashed transition-all duration-200',
         isDragOver ? 'border-primary bg-primary/5' : 'border-muted-foreground/20 bg-muted/10',
-        disabled ? 'cursor-not-allowed opacity-50' : 'hover:border-primary/40 hover:bg-muted/30'
+        disabled ? 'cursor-not-allowed opacity-50' : 'hover:border-primary/40 hover:bg-muted/30',
+        className
       )}
     >
       {/* Background pattern */}
@@ -121,6 +123,9 @@ export function DropZone({ onFilesDropped, disabled }: DropZoneProps) {
         )}
       >
         {t('addonManager.installer.dropZone.title')}
+      </p>
+      <p className="text-muted-foreground mt-1 text-sm">
+        {t('addonManager.installer.dropZone.types')}
       </p>
       <p className="text-muted-foreground mt-1 text-xs">
         {t('addonManager.installer.dropZone.subtitle')}

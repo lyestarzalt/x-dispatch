@@ -12,6 +12,7 @@ import { indicatorSpring, quickFade } from '@/lib/motionPresets';
 import { cn } from '@/lib/utils/helpers';
 import { useTrackFeatureOpened } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
+import { ProfileSwitcher } from './components/ProfileSwitcher';
 import { BrowserTab } from './tabs/BrowserTab';
 import { InstallerTab } from './tabs/InstallerTab';
 import { SceneryTab } from './tabs/SceneryTab';
@@ -147,6 +148,9 @@ export function AddonManager({ open, onClose }: AddonManagerProps) {
               );
             })}
           </div>
+
+          {/* The profile in use covers every tab */}
+          <ProfileSwitcher />
 
           {/* Sidebar Footer */}
           <div className="border-border border-t p-3">

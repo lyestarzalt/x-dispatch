@@ -2,6 +2,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { freeBytes } from '@/lib/utils/fsEntries';
 import logger from '@/lib/utils/logger';
 import type { Result } from '../core/types';
 import { err, ok } from '../core/types';
@@ -20,6 +21,8 @@ import {
   parseVersionFile,
 } from './detection/versionInfo';
 import { extractArchive, probeArchiveEntry, readArchiveEntry } from './extraction';
+import type { InstallLocation } from './locations';
+import { canLink, isInsideOrSame, linkFolder, resolvePlacement } from './locations';
 import { assertSameTree, mergeInto, moveIntoPlace } from './move';
 import {
   createInstallTask,
@@ -42,6 +45,8 @@ import { expectedFiles, verifyMarkers, verifyPlacement, withVariant } from './ve
 export interface InstallOptions {
   /** Progress callback */
   onProgress?: (progress: InstallProgress) => void;
+  /** The saved install locations a task's `locationId` is looked up in. */
+  locations?: InstallLocation[];
 }
 
 /** Passwords the user typed, keyed by the dropped path. Lives only for the request. */
@@ -57,16 +62,6 @@ function tempPath(prefix: string): string {
 /** The archive to read for a task, after opening every enclosing archive. */
 interface OpenedSource extends ArchiveSource {
   cleanup: () => Promise<void>;
-}
-
-/** Bytes free for this user on the volume holding `dir`; null when the system cannot say. */
-async function freeBytes(dir: string): Promise<number | null> {
-  try {
-    const stats = await fs.promises.statfs(dir);
-    return stats.bavail * stats.bsize;
-  } catch {
-    return null;
-  }
 }
 
 /** An option folder's path inside the pack folder, or null when it sits outside it. */
@@ -514,7 +509,7 @@ export class InstallerManager {
       // capped at the estimate so a pack never reads as more than 100%
       let taskBytes = 0;
       let lastEmit = 0;
-      const result = await this.installTask(task, (bytes, file) => {
+      const result = await this.installTask(task, options?.locations ?? [], (bytes, file) => {
         taskBytes = Math.min(taskBytes + bytes, task.estimatedSize);
         processedBytes = taskStartBytes + taskBytes;
         const now = Date.now();
@@ -601,12 +596,16 @@ export class InstallerManager {
   /**
    * Where an add-on is extracted before it moves into place: a hidden folder on the
    * same volume as the target, so the move is one rename. The X-Plane folder comes
-   * first, then the target's parent; the OS temp folder is the last resort and may
-   * sit on another drive.
+   * first, then the target's parent; for a target on another drive (an install
+   * location, a linked pack) the parent comes first, so a large pack is never
+   * extracted onto the X-Plane drive. The OS temp folder is the last resort.
    */
   private async stagingDir(targetPath: string): Promise<string> {
     const name = `.xdispatch-staging-${crypto.randomUUID()}`;
-    const bases = [this.xplanePath, path.dirname(targetPath), os.tmpdir()];
+    const parent = path.dirname(targetPath);
+    const bases = isInsideOrSame(this.xplanePath, targetPath)
+      ? [this.xplanePath, parent, os.tmpdir()]
+      : [parent, this.xplanePath, os.tmpdir()];
     for (const base of bases) {
       const dir = path.join(base, name);
       try {
@@ -625,13 +624,56 @@ export class InstallerManager {
    * Install a single task
    */
   private async installTask(
-    task: InstallTask,
+    requested: InstallTask,
+    locations: InstallLocation[],
     onProgress: (bytes: number, file: string) => void
   ): Promise<InstallResult> {
     let tempDir: string | null = null;
     let source: OpenedSource | null = null;
+    // Set once a pack sits in an install location with no link to it yet.
+    let unlinkedPack: string | null = null;
 
     try {
+      const isScenery =
+        requested.addonType === 'Scenery' || requested.addonType === 'SceneryLibrary';
+      const placement = await resolvePlacement({
+        targetPath: requested.targetPath,
+        shortcuts: isScenery,
+        location:
+          isScenery && requested.locationId
+            ? (locations.find((location) => location.id === requested.locationId) ?? null)
+            : undefined,
+      });
+      if (!placement.ok) {
+        logger.addon.warn(
+          `Cannot place ${requested.displayName}: ${placement.error.code} ${placement.error.path}`
+        );
+        return {
+          taskId: requested.id,
+          success: false,
+          error: `${placement.error.code}: ${placement.error.path}`,
+          errorCode: placement.error.code,
+          errorParams: { path: placement.error.path },
+        };
+      }
+      const placed = placement.value;
+      // Tried before the pack is extracted, so a drive that takes no links costs nothing.
+      if (
+        placed.kind === 'location' &&
+        !(await canLink(path.dirname(placed.linkPath), path.dirname(placed.installPath)))
+      ) {
+        logger.addon.warn(`Cannot link ${placed.linkPath} to ${placed.installPath}`);
+        return {
+          taskId: requested.id,
+          success: false,
+          error: `LINK_FAILED: ${placed.installPath}`,
+          errorCode: 'LINK_FAILED',
+          errorParams: { path: path.dirname(placed.installPath) },
+        };
+      }
+      // Everything below writes to the real folder, whatever leads to it.
+      const task: InstallTask = { ...requested, targetPath: placed.installPath };
+
       tempDir = await this.stagingDir(task.targetPath);
 
       // 7-Zip reports a full drive as a bare E_FAIL, so the room is checked first.
@@ -731,6 +773,12 @@ export class InstallerManager {
       }
       tempDir = null;
 
+      if (placed.kind === 'location') {
+        unlinkedPack = placed.installPath;
+        await linkFolder(placed.installPath, placed.linkPath);
+        unlinkedPack = null;
+      }
+
       if (backupPath) await this.restoreAfterClean(task, backupPath);
 
       const variant = task.variants?.find((candidate) => candidate.root === task.variant);
@@ -759,12 +807,24 @@ export class InstallerManager {
         verificationStats: verified.value,
       };
     } catch (e) {
+      if (unlinkedPack) {
+        // X-Plane would never see it there: take the pack back out and say why.
+        logger.addon.warn(`Link failed for ${requested.displayName}`, e);
+        await fs.promises.rm(unlinkedPack, { recursive: true, force: true }).catch(() => {});
+        return {
+          taskId: requested.id,
+          success: false,
+          error: String(e),
+          errorCode: 'LINK_FAILED',
+          errorParams: { path: path.dirname(unlinkedPack) },
+        };
+      }
       const code = (e as NodeJS.ErrnoException | null)?.code;
       // The caller files the failure with its code; an error here would file it twice.
-      if (code) logger.addon.warn(`Install failed for ${task.displayName}`, e);
-      else logger.addon.error(`Install failed for ${task.displayName}`, e);
+      if (code) logger.addon.warn(`Install failed for ${requested.displayName}`, e);
+      else logger.addon.error(`Install failed for ${requested.displayName}`, e);
       return {
-        taskId: task.id,
+        taskId: requested.id,
         success: false,
         error: String(e),
         errorCode: code ?? 'UNKNOWN',

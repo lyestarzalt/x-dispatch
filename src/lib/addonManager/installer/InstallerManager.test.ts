@@ -4,8 +4,10 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildMinimalLnk } from '@/lib/utils/buildLnkFixture';
 import { buildDsf } from '../core/dsfFixture';
 import { InstallerManager } from './InstallerManager';
+import type { InstallTask } from './types';
 
 vi.mock('@/lib/utils/logger', () => {
   const scope = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -736,5 +738,139 @@ describe('InstallerManager — scenery variants', () => {
       'Earth nav data/apt.dat': files['EGLL/Earth nav data/apt.dat'],
       'Earth nav data/+50-001/+51-001.dsf': 'tile without trees',
     });
+  });
+});
+
+describe('InstallerManager — install locations and links', () => {
+  const pack = { 'Earth nav data/+40-130/+47-123.dsf': 'dsf', 'Earth nav data/apt.dat': 'apt' };
+  let drive: string;
+
+  beforeEach(() => {
+    fs.mkdirSync(path.join(xplane, 'Custom Scenery'));
+    drive = path.join(dir, 'D', 'Scenery');
+    fs.mkdirSync(drive, { recursive: true });
+  });
+
+  async function installScenery(
+    files: Record<string, string>,
+    change: Partial<InstallTask> = {},
+    locations = [{ id: 'd', path: drive }]
+  ) {
+    const manager = new InstallerManager(xplane);
+    const folder = tree(path.join(dir, 'drop', 'KSEA Seattle'), files);
+    const analyzed = await manager.analyze([folder]);
+    if (!analyzed.ok) throw new Error(analyzed.error.code);
+    const [task] = manager.prepareInstallTasks(analyzed.value);
+    if (!task) throw new Error('no task');
+    const installed = await manager.install([{ ...task, ...change }], { locations });
+    if (!installed.ok) throw new Error(installed.error.code);
+    return { task, result: installed.value[0] };
+  }
+
+  const linkPath = () => path.join(xplane, 'Custom Scenery', 'KSEA Seattle');
+
+  it('installs into the chosen location and links it into Custom Scenery', async () => {
+    const { result } = await installScenery(pack, { locationId: 'd' });
+    expect(result?.errorCode).toBeUndefined();
+    expect(result?.success).toBe(true);
+    expect(fs.lstatSync(linkPath()).isSymbolicLink()).toBe(true);
+    expect(fs.realpathSync(linkPath())).toBe(fs.realpathSync(path.join(drive, 'KSEA Seattle')));
+    expect(readTree(path.join(drive, 'KSEA Seattle'))).toEqual(pack);
+    expect(readTree(linkPath())).toEqual(pack);
+    // No staging or test folders are left on either side.
+    expect(fs.readdirSync(drive)).toEqual(['KSEA Seattle']);
+    expect(fs.readdirSync(path.join(xplane, 'Custom Scenery'))).toEqual(['KSEA Seattle']);
+    expect(fs.readdirSync(xplane)).toEqual(['Custom Scenery']);
+  });
+
+  it('fails without extracting when the location is not connected', async () => {
+    const { result } = await installScenery(pack, { locationId: 'd' }, [
+      { id: 'd', path: path.join(dir, 'unplugged') },
+    ]);
+    expect(result).toMatchObject({ success: false, errorCode: 'LOCATION_UNAVAILABLE' });
+    expect(fs.existsSync(linkPath())).toBe(false);
+  });
+
+  it('fails on a location that is no longer in the list instead of installing elsewhere', async () => {
+    const { result } = await installScenery(pack, { locationId: 'removed' });
+    expect(result).toMatchObject({ success: false, errorCode: 'LOCATION_UNAVAILABLE' });
+    expect(fs.existsSync(linkPath())).toBe(false);
+  });
+
+  it('takes the pack back out of the location when the link cannot be made', async () => {
+    const symlink = fs.promises.symlink.bind(fs.promises);
+    let calls = 0;
+    // The first link is the test before extraction; the second is the real one.
+    vi.spyOn(fs.promises, 'symlink').mockImplementation(async (...args) => {
+      calls += 1;
+      if (calls > 1) throw Object.assign(new Error('EPERM'), { code: 'EPERM' });
+      return symlink(...args);
+    });
+    const { result } = await installScenery(pack, { locationId: 'd' });
+    vi.restoreAllMocks();
+    expect(result).toMatchObject({ success: false, errorCode: 'LINK_FAILED' });
+    expect(fs.readdirSync(drive)).toEqual([]);
+    expect(fs.existsSync(linkPath())).toBe(false);
+  });
+
+  it('updates a pack through the link the pilot made and leaves the link alone', async () => {
+    const real = path.join(dir, 'E', 'Seattle on E');
+    tree(real, { 'Earth nav data/apt.dat': 'old apt', 'my notes.txt': 'mine' });
+    fs.symlinkSync(real, linkPath(), 'dir');
+
+    const { task, result } = await installScenery(pack, { locationId: 'd' });
+    expect(task).toMatchObject({ conflictExists: true, linkedElsewhere: true });
+    expect(result?.success).toBe(true);
+    expect(fs.lstatSync(linkPath()).isSymbolicLink()).toBe(true);
+    expect(readTree(real)).toEqual({ ...pack, 'my notes.txt': 'mine' });
+    expect(fs.readdirSync(drive)).toEqual([]);
+  });
+
+  it('keeps the link on a clean install: the folder it points to is replaced', async () => {
+    const real = path.join(dir, 'E', 'Seattle on E');
+    tree(real, { 'Earth nav data/apt.dat': 'old apt', 'stale.obj': 'stale' });
+    fs.symlinkSync(real, linkPath(), 'dir');
+
+    const { result } = await installScenery(pack, { installMode: 'clean' });
+    expect(result?.success).toBe(true);
+    expect(fs.lstatSync(linkPath()).isSymbolicLink()).toBe(true);
+    expect(readTree(real)).toEqual(pack);
+  });
+
+  it('updates a pack through a Windows shortcut instead of making a second copy', async () => {
+    const real = path.join(dir, 'E', 'KSEA Seattle');
+    tree(real, { 'Earth nav data/apt.dat': 'old apt' });
+    fs.writeFileSync(`${linkPath()}.lnk`, buildMinimalLnk(real, 'ascii'));
+
+    const { task, result } = await installScenery(pack, { locationId: 'd' });
+    expect(task).toMatchObject({ conflictExists: true, linkedElsewhere: true });
+    expect(result?.success).toBe(true);
+    expect(readTree(real)).toEqual(pack);
+    expect(fs.existsSync(linkPath())).toBe(false);
+    expect(fs.existsSync(`${linkPath()}.lnk`)).toBe(true);
+    expect(fs.readdirSync(drive)).toEqual([]);
+  });
+
+  it('stops at a link whose drive is not connected and leaves it in place', async () => {
+    fs.symlinkSync(path.join(dir, 'unplugged', 'KSEA'), linkPath(), 'dir');
+    const { result } = await installScenery(pack);
+    expect(result).toMatchObject({ success: false, errorCode: 'LINK_TARGET_MISSING' });
+    expect(fs.lstatSync(linkPath()).isSymbolicLink()).toBe(true);
+  });
+
+  it('ignores a location for anything but scenery', async () => {
+    const manager = new InstallerManager(xplane);
+    const zip = await archive('Bird.zip', { 'Bird/bird.acf': 'acf' });
+    const analyzed = await manager.analyze([zip]);
+    if (!analyzed.ok) throw new Error(analyzed.error.code);
+    const [task] = manager.prepareInstallTasks(analyzed.value);
+    if (!task) throw new Error('no task');
+    const installed = await manager.install([{ ...task, locationId: 'd' }], {
+      locations: [{ id: 'd', path: drive }],
+    });
+    if (!installed.ok) throw new Error(installed.error.code);
+    expect(installed.value[0]?.success).toBe(true);
+    expect(fs.lstatSync(path.join(xplane, 'Aircraft', 'Bird')).isDirectory()).toBe(true);
+    expect(fs.readdirSync(drive)).toEqual([]);
   });
 });

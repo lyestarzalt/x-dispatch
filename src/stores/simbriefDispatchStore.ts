@@ -20,6 +20,9 @@ interface SimbriefDispatchState {
    * inputs stay as the pilot set them unless the planner's aircraft changed.
    */
   fillFromPlanner: (draft: DispatchDraft) => void;
+  /** Airports SimBrief refused as unknown since the app started; never sent to it again. */
+  refusedAirports: string[];
+  addRefusedAirport: (icao: string) => void;
   clear: () => void;
 }
 
@@ -57,5 +60,10 @@ export const useSimbriefDispatchStore = create<SimbriefDispatchState>((set) => (
         plannerAircraft: plan.aircraftId,
       };
     }),
+  refusedAirports: [],
+  addRefusedAirport: (icao) =>
+    set((s) =>
+      s.refusedAirports.includes(icao) ? s : { refusedAirports: [...s.refusedAirports, icao] }
+    ),
   clear: () => set({ draft: EMPTY_DISPATCH_DRAFT, fromPlanner: false, plannerAircraft: '' }),
 }));

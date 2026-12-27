@@ -40,6 +40,8 @@ export type DsfInfo =
       isOverlay: boolean;
       creationAgent: string;
       hasTerrainRefs: boolean;
+      /** The header sets exclusion zones (`sim/exclude_obj` and the like). */
+      hasExclusions?: boolean;
     };
 
 /**
@@ -59,6 +61,54 @@ export interface SceneryClassification {
   libraryExports: string[];
   /** Airports the pack's apt.dat declares, upper case, for spotting packs that overlap. */
   airportIcaos?: string[];
+  /** Countries of those airports as apt.dat names them (`FRA France`), most common first. */
+  airportCountries?: string[];
+  /** A subfolder that is a scenery pack itself: the archive was unpacked one level too deep. */
+  nestedPack?: string;
+  /** The folder holds no files at all. */
+  empty?: boolean;
+  /** A `sam.xml` at the pack's root: it animates jetways through the SAM plugin. */
+  hasSamXml?: boolean;
+  /** Plugins the pack ships in its own `plugins` folder, by folder name (AutoGate, GroundTraffic). */
+  pluginNames?: string[];
+  /** Every tile only hides what lies under it: exclusion zones and nothing drawn. */
+  exclusionOnly?: boolean;
+}
+
+/** Why a pack could not be given a type, for the pilot to act on. */
+export type UnknownReason = 'NESTED_FOLDER' | 'EMPTY_FOLDER' | 'NO_SCENERY_FILES';
+
+/** A scenery entry that leads nowhere. */
+export interface BrokenLink {
+  /**
+   * DEAD_SHORTCUT: a Windows `.lnk` whose target is gone. DEAD_LINK: a symlink or junction whose
+   * target is gone. MISSING_FOLDER: a line in scenery_packs.ini for a folder that is not there.
+   */
+  kind: 'DEAD_SHORTCUT' | 'DEAD_LINK' | 'MISSING_FOLDER';
+  /** The entry as the pilot knows it: the file or folder name in Custom Scenery. */
+  name: string;
+  /** Where it points, when that could be read. */
+  target?: string;
+  /** The line names a folder outside Custom Scenery, often a drive that is not connected. */
+  external?: boolean;
+}
+
+/** One folder or file in a pack, for the details view. */
+export interface SceneryTreeNode {
+  name: string;
+  dir: boolean;
+  sizeBytes: number;
+  children?: SceneryTreeNode[];
+}
+
+/** What a pack holds on disk; read on request, since sizing an ortho pack takes a while. */
+export interface SceneryDetails {
+  sizeBytes: number;
+  fileCount: number;
+  /** The walk stopped at its file limit, so size and count are a lower bound. */
+  truncated: boolean;
+  /** The pack's top two levels, largest first. */
+  tree: SceneryTreeNode[];
 }
 
 /**
@@ -78,6 +128,56 @@ export interface SceneryEntry {
   missingLibraries?: string[];
   /** Other packs that declare the same airports or ship the same mesh tiles. */
   conflicts?: import('../scenery/conflicts').SceneryConflicts;
+  /** Set on a pack of the Unrecognized tier: what the scan found in its place. */
+  unknownReason?: UnknownReason;
+  /** Set on a pack that is a link in Custom Scenery: where its files really are. */
+  storedAt?: SceneryStorage;
+  /** A plain folder in Custom Scenery, which can be renamed or moved to another drive. */
+  plainFolder?: boolean;
+}
+
+/** Where a linked pack's files are. */
+export interface SceneryStorage {
+  /** The folder the link leads to. */
+  target: string;
+  /** The saved install location that folder sits directly inside, or null for the pilot's own link. */
+  location: string | null;
+}
+
+/** What moving a pack between Custom Scenery and an install location did. */
+export interface SceneryRelocateOutcome {
+  /** Where the pack's files are now. */
+  path: string;
+  /** The old copy, when it could not be removed after the move; null when it is gone. */
+  leftover: string | null;
+}
+
+/** Characters no folder name may hold on Windows, which is the strictest of the three systems. */
+const FORBIDDEN_NAME_CHARS = /[<>:"/\\|?*]/;
+/** A control character (below U+0020), which Windows refuses too. */
+function hasControlChar(name: string): boolean {
+  for (let i = 0; i < name.length; i++) if (name.charCodeAt(i) < 32) return true;
+  return false;
+}
+const RESERVED_WINDOWS_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
+/**
+ * True for a name a scenery or aircraft folder can carry on every system: one path part,
+ * no reserved character or device name, no trailing dot or space, not a shortcut's name.
+ */
+export function isValidFolderName(name: string): boolean {
+  return (
+    name.length > 0 &&
+    name.length <= 200 &&
+    name === name.trim() &&
+    name !== '.' &&
+    name !== '..' &&
+    !name.endsWith('.') &&
+    !FORBIDDEN_NAME_CHARS.test(name) &&
+    !hasControlChar(name) &&
+    !RESERVED_WINDOWS_NAMES.test(name) &&
+    !name.toLowerCase().endsWith('.lnk')
+  );
 }
 
 /**
@@ -105,7 +205,20 @@ export type SceneryError =
   | { code: 'WRITE_FAILED'; path: string; reason: string }
   | { code: 'DELETE_FAILED'; path: string; reason: string }
   | FileInUseError
-  | { code: 'BACKUP_FAILED'; reason: string };
+  | { code: 'BACKUP_FAILED'; reason: string }
+  /** A new folder name X-Plane or the file system would not take. */
+  | { code: 'INVALID_NAME'; name: string }
+  /** A pack, link or shortcut of that name is already there. */
+  | { code: 'NAME_TAKEN'; name: string }
+  /** The pack is a shortcut, sits outside Custom Scenery, or is a link the app did not make. */
+  | { code: 'NOT_MOVABLE'; folderName: string }
+  /** The install location's drive is not connected. */
+  | { code: 'LOCATION_UNAVAILABLE'; path: string }
+  /** No link can be made between Custom Scenery and that drive. */
+  | { code: 'LINK_UNSUPPORTED'; path: string }
+  /** The pack does not fit on the drive it would move to. */
+  | { code: 'NO_ROOM'; path: string }
+  | { code: 'MOVE_FAILED'; path: string; reason: string };
 
 /**
  * Create default classification for a scenery folder.
@@ -148,6 +261,20 @@ export function getSceneryErrorMessage(error: SceneryError): string {
       return `${error.fileName} is open in another program: ${error.reason}`;
     case 'BACKUP_FAILED':
       return `Backup failed: ${error.reason}`;
+    case 'INVALID_NAME':
+      return `Not a usable folder name: ${error.name}`;
+    case 'NAME_TAKEN':
+      return `Name already in use: ${error.name}`;
+    case 'NOT_MOVABLE':
+      return `Not a plain folder in Custom Scenery: ${error.folderName}`;
+    case 'LOCATION_UNAVAILABLE':
+      return `Install location not available: ${error.path}`;
+    case 'LINK_UNSUPPORTED':
+      return `No link can be made to ${error.path}`;
+    case 'NO_ROOM':
+      return `Not enough room on ${error.path}`;
+    case 'MOVE_FAILED':
+      return `Move failed: ${error.reason}`;
   }
 }
 
@@ -161,7 +288,12 @@ export type BrowserError =
   | { code: 'DELETE_FAILED'; path: string; reason: string }
   | FileInUseError
   | { code: 'PATH_TRAVERSAL'; path: string }
-  | { code: 'INVALID_INPUT'; field: string };
+  | { code: 'INVALID_INPUT'; field: string }
+  /** A new folder name the file system would not take. */
+  | { code: 'INVALID_NAME'; name: string }
+  /** A folder of that name is already there. */
+  | { code: 'NAME_TAKEN'; name: string }
+  | { code: 'RENAME_FAILED'; path: string; reason: string };
 
 /** A translation key under `addonManager.<family>.errors` and the values its text quotes. */
 export interface AddonErrorText {
@@ -187,9 +319,19 @@ export function sceneryErrorText(error: SceneryError): AddonErrorText {
     case 'WRITE_FAILED':
     case 'DELETE_FAILED':
     case 'BACKUP_FAILED':
+    case 'MOVE_FAILED':
       return { key, params: { reason: error.reason } };
     case 'FILE_IN_USE':
       return { key, params: { fileName: error.fileName } };
+    case 'INVALID_NAME':
+    case 'NAME_TAKEN':
+      return { key, params: { name: error.name } };
+    case 'NOT_MOVABLE':
+      return { key, params: { folderName: error.folderName } };
+    case 'LOCATION_UNAVAILABLE':
+    case 'LINK_UNSUPPORTED':
+    case 'NO_ROOM':
+      return { key, params: { path: error.path } };
   }
 }
 
@@ -202,6 +344,13 @@ export function browserErrorText(error: BrowserError): AddonErrorText {
       return { key: `${family}.${error.code}`, params: { path: error.path } };
     case 'INVALID_INPUT':
       return { key: `${family}.INVALID_INPUT`, params: { field: error.field } };
+    case 'INVALID_NAME':
+    case 'NAME_TAKEN':
+      return { key: `${family}.${error.code}`, params: { name: error.name } };
+    case 'RENAME_FAILED':
+      if (isPermissionDenied(error.reason))
+        return { key: `${family}.PERMISSION_DENIED`, params: {} };
+      return { key: `${family}.RENAME_FAILED`, params: { reason: error.reason } };
     case 'SCAN_FAILED':
       return { key: `${family}.SCAN_FAILED`, params: { reason: error.reason } };
     case 'FILE_IN_USE':
@@ -261,6 +410,12 @@ export function getBrowserErrorMessage(error: BrowserError): string {
       return `Invalid path: ${error.path}`;
     case 'INVALID_INPUT':
       return `Invalid input: ${error.field}`;
+    case 'INVALID_NAME':
+      return `Not a usable folder name: ${error.name}`;
+    case 'NAME_TAKEN':
+      return `Name already in use: ${error.name}`;
+    case 'RENAME_FAILED':
+      return `Rename failed: ${error.reason}`;
   }
 }
 
@@ -283,6 +438,8 @@ export interface AircraftInfo {
   iconPath?: string; // Full path to icon11.png or icon10.png thumbnail
 }
 
+export type PluginPlatform = 'win' | 'mac' | 'lin';
+
 /**
  * Scanned plugin information.
  */
@@ -292,6 +449,10 @@ export interface PluginInfo {
   xplFiles: string[]; // Relative paths to .xpl/.xfmp files
   enabled: boolean; // Any .xpl exists = enabled
   platform: 'win' | 'mac' | 'lin' | 'multi' | 'unknown';
+  /** The systems the plugin ships a binary for; empty when its layout does not say. */
+  platforms: PluginPlatform[];
+  /** The plugin names its systems and this computer's is not among them. */
+  missingForSystem: boolean;
   version?: string;
   updateUrl?: string;
   latestVersion?: string;
@@ -302,13 +463,24 @@ export interface PluginInfo {
   cfgDisabled?: boolean; // From skunkcrafts_updater.cfg disabled| field
 }
 
+/** The plugin a script runs in: FlyWithLua or XPPython3. */
+export type ScriptKind = 'lua' | 'python';
+
 /**
- * Lua script in FlyWithLua/Scripts.
+ * A script in FlyWithLua/Scripts, or a Python plugin (`PI_*.py`) in PythonPlugins.
  */
 export interface LuaScriptInfo {
   fileName: string; // With extension
   displayName: string; // Without extension
-  enabled: boolean; // .lua = enabled, .xfml = disabled
+  enabled: boolean; // .lua / .py = enabled, .xfml / .xfmy = disabled
+  kind: ScriptKind;
+}
+
+/** One livery of one aircraft, for a search across every aircraft. */
+export interface AircraftLivery extends LiveryInfo {
+  /** The aircraft's folder relative to `Aircraft`. */
+  aircraftFolder: string;
+  aircraftName: string;
 }
 
 /**

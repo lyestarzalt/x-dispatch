@@ -106,7 +106,7 @@ import { StillFramePass, framesForBlur } from './stillFrame';
 import { KEY_OVER_HALL, createStudioRig } from './studioRig';
 import { type TourScript, VOICE_AIR_S, scriptPlans } from './tourScripts';
 import { clearViewPast, findTourSubjects } from './tourSubjects';
-import { type TourVoice, hushVoice, lineLengths } from './tourVoice';
+import { type TourVoice, hushVoice, lineLengths, playLine } from './tourVoice';
 import { TRACE_LONG_SIDE_PX, type TraceChoice, type TraceProgress } from './traceSupport';
 import { tracePicture } from './tracedPicture';
 import { sceneTextures, sendSome } from './warmUp';
@@ -136,6 +136,17 @@ const TOUR_STEP_LIMIT_S: Seconds = 0.1;
  */
 const SETTING_LEAST_S: Seconds = 0.3;
 const SETTING_MOST_S: Seconds = 3;
+/**
+ * The pilot's own hangar is waited for longer when a tour hands it back: the door travels, the
+ * aircraft may go back out on the ramp, and the picture comes up only once all of it is done.
+ */
+const RETURN_LEAST_S: Seconds = 0.6;
+/** Frames in a row with nothing left to arrive before a newly opened view is called settled. */
+const SETTLED_FRAMES = 4;
+const RETURN_MOST_S: Seconds = 10;
+/** The warm-up's three parts as shares of its bar: textures sent, shaders built, shots rehearsed. */
+const WARM_TEXTURES_SHARE = 0.6;
+const WARM_SHADERS_SHARE = 0.7;
 /** The longest the warm-up before a film may take (see `warming`). */
 const WARM_MOST_S: Seconds = 15;
 /** How long a frame of the warm-up may spend sending textures. */
@@ -177,6 +188,13 @@ const AO_INTENSITY = 3.2;
 const AO_REACH_SHARE = 0.035;
 /** The shading fades in over this long once the camera rests, so it does not flash on. */
 const AO_FADE_MS: Milliseconds = 250;
+
+/** What a tour's black picture is waiting for (see `onTourProgress`). */
+export interface TourProgress {
+  stage: 'preparing' | 'returning';
+  /** How far along, 0 to 1; null when it cannot be told. */
+  share: number | null;
+}
 
 interface Aircraft3DViewProps {
   model: AircraftModel;
@@ -248,6 +266,26 @@ interface Aircraft3DViewProps {
   onTourEnd?: () => void;
   /** The id of the line being spoken in a tour, for its subtitle; null between lines. */
   onTourLine?: (id: string | null) => void;
+  /**
+   * Told what the picture is waiting for while it is black around a tour: `preparing` with how
+   * far along (0 to 1) before the film rolls, `returning` while the pilot's own hangar is set
+   * again, null once there is a picture to see.
+   */
+  onTourProgress?: (progress: TourProgress | null) => void;
+  /**
+   * The scenery outside the hangar is on its way: the view is not called settled before it has
+   * joined the hall.
+   */
+  sceneryDue?: boolean;
+  /** Told once the scenery outside has joined the hall. */
+  onSceneryBuilt?: () => void;
+  /**
+   * Told once per aircraft when the whole picture is in place: the aircraft built, the scenery
+   * outside joined and the hall's light settled. Until then the view is not worth showing.
+   */
+  onSettled?: () => void;
+  /** Told when the film is over and the picture black: the pilot's own hangar is due back. */
+  onTourWrap?: () => void;
   /** Called with the controls that move something on the aircraft, once it is built. */
   onMovingControls?: (controls: MovingControl[]) => void;
   /** A new `request` takes the view as a picture, 4K on its long side, once it has settled. */
@@ -305,6 +343,11 @@ function Scene({
   tour,
   onTourEnd,
   onTourLine,
+  onTourProgress,
+  onTourWrap,
+  sceneryDue = false,
+  onSceneryBuilt,
+  onSettled,
   curtainRef,
   walking = false,
   onReady,
@@ -381,6 +424,8 @@ function Scene({
   const litLamps = useRef<BuiltLamps | null>(null);
   // Set when the light changed, for the camera's exposure to be metered again (see `AutoExposure`).
   const lightChanged = useRef(true);
+  /** Frames in a row with the whole picture in place, since the aircraft was built (see `onSettled`). */
+  const settledFrames = useRef(0);
   useEffect(() => () => still.dispose(), [still]);
   useEffect(() => () => held.dispose(), [held]);
 
@@ -418,18 +463,9 @@ function Scene({
     };
   }, [getState, stats]);
 
-  /** The camera or the scene changed: back to plain frames until it has been still a moment. */
-  const sceneChanged = useCallback(() => {
+  /** The picture is no longer the one being gathered: the still starts again once all is quiet. */
+  const interruptStill = useCallback(() => {
     resting.current = false;
-    if (!moving.current) {
-      moving.current = true;
-      floorMirrorMoving.value = true;
-      onMovingChange(true);
-    }
-    if (occlusion.current) {
-      if (detail.current) occlusion.current.setQualityMode(AO_QUALITY_MOVING);
-      else occlusion.current.enabled = false;
-    }
     if (still.gathering) {
       still.stop();
       const { camera } = getState();
@@ -455,6 +491,29 @@ function Scene({
       invalidate();
     }, SETTLE_MS);
   }, [invalidate, getState, still, onMovingChange]);
+  /** The camera or the scene changed: back to plain frames until it has been still a moment. */
+  const sceneChanged = useCallback(() => {
+    if (!moving.current) {
+      moving.current = true;
+      floorMirrorMoving.value = true;
+      onMovingChange(true);
+    }
+    if (occlusion.current) {
+      if (detail.current) occlusion.current.setQualityMode(AO_QUALITY_MOVING);
+      else occlusion.current.enabled = false;
+    }
+    interruptStill();
+  }, [interruptStill, onMovingChange]);
+  /**
+   * A part of the aircraft moved under a camera that stands still: the picture is drawn again
+   * as full as it was, with its shading and at its size, since a slider is moved in small steps
+   * with pauses between, and dropping to plain frames at each one made the hall and the apron
+   * flicker between two lights.
+   */
+  const partsMoved = useCallback(() => {
+    if (moving.current) sceneChanged();
+    else interruptStill();
+  }, [sceneChanged, interruptStill]);
   // The picture: the frame that completes the still, at the size the canvas was given for it.
   const pictureDue = useRef(false);
   // A picture has been asked for and not yet handed over, or given up.
@@ -648,6 +707,7 @@ function Scene({
         return;
       }
       built = result;
+      settledFrames.current = 0;
       setAircraft(result);
       sceneChanged();
       invalidate();
@@ -705,9 +765,9 @@ function Scene({
     if (!aircraft) return;
     aircraft.pose(controls ?? CONTROLS_AT_REST);
     lamps?.carry(aircraft.carriedBy);
-    sceneChanged();
+    partsMoved();
     invalidate();
-  }, [aircraft, lamps, controls, sceneChanged, invalidate]);
+  }, [aircraft, lamps, controls, partsMoved, invalidate]);
   // Another livery: its pictures go onto the materials as they are, then a frame is drawn.
   useEffect(() => {
     if (!aircraft) return;
@@ -779,9 +839,9 @@ function Scene({
   useEffect(() => {
     if (!inside) return;
     inside.pose(controls ?? CONTROLS_AT_REST);
-    sceneChanged();
+    partsMoved();
     invalidate();
-  }, [inside, controls, sceneChanged, invalidate]);
+  }, [inside, controls, partsMoved, invalidate]);
   useEffect(() => {
     if (!inside || !interior) return;
     let live = true;
@@ -1073,6 +1133,8 @@ function Scene({
     from: number;
     /** The act's exposure has been asked for (see `AutoExposure`'s `snapRef`). */
     metered: boolean;
+    /** When, into the phase, the exposure was asked for. */
+    meteredAtS: Seconds;
     /** The act's key, set a stop over the hall's light once its exposure is taken. */
     key: Lux;
     /** A shot has moved parts away from the pilot's controls. */
@@ -1089,6 +1151,8 @@ function Scene({
     compiled: 'no' | 'going' | 'done';
     /** The shot whose opening frame is drawn next, unseen, before the film rolls. */
     rehearsed: number;
+    /** The last progress told, so it is told once per step and not once per frame. */
+    told: string;
   } | null>(null);
   // The cockpit and cabin asked for but not yet built: the film waits for them in the dark, so
   // they never join the scene in the middle of a shot.
@@ -1106,6 +1170,20 @@ function Scene({
   const hallSettled = useRef(true);
   const rigEye = useMemo(() => new Vector3(), []);
   const rigSubject = useMemo(() => new Vector3(), []);
+  // The whole picture in place (see `onSettled`): told after a few frames in a row with nothing
+  // left to arrive, and drawn for until then, since frames are otherwise only drawn on demand.
+  const [apronBuilt, setApronBuilt] = useState(false);
+  const noteApronBuilt = useCallback(() => {
+    setApronBuilt(true);
+    onSceneryBuilt?.();
+  }, [onSceneryBuilt]);
+  useFrame(() => {
+    if (!aircraft || settledFrames.current >= SETTLED_FRAMES) return;
+    const inPlace = hallSettled.current && (!sceneryDue || apronBuilt) && !insideDue.current;
+    settledFrames.current = inPlace ? settledFrames.current + 1 : 0;
+    if (settledFrames.current >= SETTLED_FRAMES) onSettled?.();
+    else invalidate();
+  });
   const tourRequest = tour?.request;
   if (tourRequest !== undefined && !rigUsed) setRigUsed(true);
   // Called off: back to the pilot's view through black, unless already on the way.
@@ -1137,6 +1215,7 @@ function Scene({
       frames: 0,
       from: Number(curtainRef.current?.style.opacity) || 0,
       metered: false,
+      meteredAtS: 0,
       key: 0,
       posed: false,
       speaking: null,
@@ -1147,6 +1226,7 @@ function Scene({
       sent: 0,
       compiled: 'no',
       rehearsed: 0,
+      told: '',
     };
     const { controls } = getState();
     if (controls && 'enabled' in controls) controls.enabled = false;
@@ -1194,10 +1274,19 @@ function Scene({
       hushVoice(voice);
       run.speaking = id;
       const line = id === null ? undefined : voice?.get(id);
-      if (line) void line.play().catch(() => undefined);
+      if (line && id !== null) playLine(line, id);
       onTourLine?.(line ? id : null);
     };
     if (run.phase !== 'rolling') speak(null);
+    const tell = (stage: TourProgress['stage'] | null, share: number | null = null) => {
+      const percent = share === null ? null : Math.round(share * 100);
+      const told = `${stage}:${percent}`;
+      if (told === run.told) return;
+      run.told = told;
+      onTourProgress?.(
+        stage === null ? null : { stage, share: percent === null ? null : percent / 100 }
+      );
+    };
     const enter = (phase: typeof run.phase) => {
       run.phase = phase;
       run.inPhaseS = 0;
@@ -1219,10 +1308,13 @@ function Scene({
       } else {
         handBack();
         light([0, targetY, 0], reach, 0);
+        // The pilot's door, lights and ramp come back now, in the dark, never over the picture.
+        onTourWrap?.();
       }
     };
     const finish = () => {
       tourRun.current = null;
+      onTourProgress?.(null);
       onTourLine?.(null);
       darken(0);
       setTourLook(null);
@@ -1242,6 +1334,7 @@ function Scene({
     if (run.phase === 'darkening') {
       const dark = run.from + (1 - run.from) * smoothstep(run.inPhaseS / TOUR_FADE_S);
       darken(dark);
+      if (!acts) tell('preparing', 0);
       if (dark < 1) return;
       if (!acts) {
         const offset: TourPoint = [-(minX + maxX) / 2, -minY, -(minZ + maxZ) / 2];
@@ -1290,6 +1383,16 @@ function Scene({
       }
       if (insideDue.current) return;
       run.textures ??= sceneTextures(state.scene);
+      const shotCount = run.acts?.reduce((count, act) => count + act.shots.length, 0) ?? 0;
+      tell(
+        'preparing',
+        run.sent < run.textures.length
+          ? (WARM_TEXTURES_SHARE * run.sent) / run.textures.length
+          : run.compiled !== 'done'
+            ? WARM_TEXTURES_SHARE
+            : WARM_SHADERS_SHARE +
+              ((1 - WARM_SHADERS_SHARE) * run.rehearsed) / Math.max(1, shotCount)
+      );
       if (run.sent < run.textures.length) {
         run.sent = sendSome(
           run.textures,
@@ -1326,11 +1429,21 @@ function Scene({
 
     if (run.phase === 'setting') {
       darken(1);
-      const settled = run.inPhaseS >= SETTING_LEAST_S && run.frames >= 3 && hallSettled.current;
-      if (!run.metered && (settled || run.inPhaseS >= SETTING_MOST_S)) {
+      const handingBack = run.act >= (acts?.length ?? 0);
+      // Before the first act the bar is full; between acts the dark is short and says nothing.
+      if (handingBack) tell('returning');
+      else if (run.act === 0) tell('preparing', 1);
+      const least = handingBack ? RETURN_LEAST_S : SETTING_LEAST_S;
+      const most = handingBack ? RETURN_MOST_S : SETTING_MOST_S;
+      const settled = run.inPhaseS >= least && run.frames >= 3 && hallSettled.current;
+      if (!run.metered && (settled || run.inPhaseS >= most)) {
         snapExposure.current = true;
         run.metered = true;
-      } else if (run.metered && (!snapExposure.current || run.inPhaseS >= 2 * SETTING_MOST_S)) {
+        run.meteredAtS = run.inPhaseS;
+      } else if (
+        run.metered &&
+        (!snapExposure.current || run.inPhaseS - run.meteredAtS >= SETTING_MOST_S)
+      ) {
         snapExposure.current = false;
         // The key is set against the hall's light, as metered before the film's stop is taken off.
         run.key = KEY_OVER_HALL * incidentForExposure(state.gl.toneMappingExposure / TOUR_EXPOSURE);
@@ -1340,13 +1453,13 @@ function Scene({
     }
 
     if (run.phase === 'returning') {
+      tell(null);
       darken(1 - smoothstep(run.inPhaseS / TOUR_FADE_S));
       if (run.inPhaseS >= TOUR_FADE_S) finish();
       return;
     }
 
     const act = acts?.[run.act];
-    const last = run.act === (acts?.length ?? 0) - 1;
     // The voice sets the pace: from the moment a shot's line starts, its shot runs on the wall
     // clock, so a frame the window takes seconds over (textures arriving, a slow graphics card)
     // never holds the shot on after its line, whether the line is still playing or has ended.
@@ -1354,23 +1467,15 @@ function Scene({
       const sinceLineS = (performance.now() - run.lineStartedMs) / 1000;
       run.inPhaseS = inStepWithLine(run.inPhaseS, run.lineFromS, sinceLineS, run.lineToS);
     }
-    // The last act goes to black too: the pilot's view comes up out of it (see `returning`).
+    // The last act goes to black too: the pilot's own hangar is set again in the dark, as the
+    // light between two acts is, and the pilot's view comes up out of it (see `returning`).
     const moment = act ? actAt(act, run.inPhaseS, true) : null;
     if (!moment) {
-      if (last) {
-        handBack();
-        speak(null);
-        setTourLook(null);
-        exposureHold.current = false;
-        exposureBias.current = 1;
-        light([0, targetY, 0], reach, 0);
-        enter('returning');
-      } else {
-        run.act += 1;
-        setAct();
-      }
+      run.act += 1;
+      setAct();
       return;
     }
+    tell(null);
     const { frame } = moment;
     const shotId = act?.shots[moment.shot]?.id ?? null;
     if (act && shotId !== run.speaking) {
@@ -1451,6 +1556,7 @@ function Scene({
           shellShown={outside || walkedOut || rampZ !== null}
           ramp={rampZ === null ? null : { z: rampZ, length, span }}
           onStanding={setStanding}
+          onApronBuilt={noteApronBuilt}
           floorReflection={mirrorFloor && parts.floorMirror}
           sky={sky}
           wet={wetApron && !touring}

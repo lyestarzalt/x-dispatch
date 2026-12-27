@@ -17,6 +17,7 @@ import { useAppStore } from '@/stores/appStore';
 import { useLaunchStore } from '@/stores/launchStore';
 import type { StartPosition } from '../types';
 import { getWeatherSummary } from '../weatherTypes';
+import { AddonSetupSection } from './AddonSetupSection';
 import { ConditionsCard } from './ConditionsCard';
 import { WeatherDialog } from './WeatherDialog';
 import { WeightBalanceDialog } from './WeightBalanceDialog';
@@ -427,6 +428,11 @@ export function FlightConfig({ startPosition, isXPlaneRunning, onLaunch }: Fligh
               </dd>
             </div>
           </dl>
+
+          <AddonSetupSection
+            icao={startPosition?.airport ?? null}
+            isXPlaneRunning={isXPlaneRunning}
+          />
 
           {launchError && (
             <Alert variant="destructive" className="p-2">

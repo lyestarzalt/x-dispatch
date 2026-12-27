@@ -122,6 +122,13 @@ export interface InstallTask extends DetectedItem {
   existingNavdata?: NavdataInfo;
   /** The chosen variant's root, one of `variants`; unset installs the package as shipped. */
   variant?: string;
+  /**
+   * Scenery only: the install location the pack goes to, with a link left in Custom
+   * Scenery. Ignored when the pack's folder, link or shortcut is already there.
+   */
+  locationId?: string;
+  /** The pack's folder in Custom Scenery is a link or shortcut to somewhere else. */
+  linkedElsewhere?: boolean;
 }
 
 export interface BackupOptions {

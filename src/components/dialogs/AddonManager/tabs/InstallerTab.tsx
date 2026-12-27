@@ -19,18 +19,32 @@ import {
   addonSource,
   addonTypeId,
 } from '@/lib/analytics/addons';
+import { formatFileSize } from '@/lib/utils/format/fileSize';
 import { cn } from '@/lib/utils/helpers';
 import {
   InstallerRequestError,
+  useInstallLocations,
   useInstallerAnalyze,
   useInstallerInstall,
   useInstallerPrepare,
 } from '@/queries/useAddonManager';
 import { trackEvent } from '@/queries/useAnalytics';
+import { useXPlanePath } from '@/queries/useAppQuery';
+import { sceneryPrefsFor, useSceneryPrefsStore } from '@/stores/sceneryPrefsStore';
 import type { ArchivePasswordPrompt } from '../components/ArchivePasswordDialog';
 import { ArchivePasswordDialog } from '../components/ArchivePasswordDialog';
 import { DetectedItemCard } from '../components/DetectedItemCard';
 import { DropZone } from '../components/DropZone';
+import { InstallLocationPicker } from '../components/InstallLocationPicker';
+
+/** A pack that is not installed yet, so where it goes is still open. */
+function isNewScenery(task: InstallTask): boolean {
+  return (
+    (task.addonType === 'Scenery' || task.addonType === 'SceneryLibrary') &&
+    !task.conflictExists &&
+    !task.linkedElsewhere
+  );
+}
 
 /** Wrong passwords allowed before the drop is given up on. */
 const MAX_PASSWORD_ATTEMPTS = 3;
@@ -57,6 +71,20 @@ export function InstallerTab() {
   const prepareMutation = useInstallerPrepare();
   const installMutation = useInstallerInstall();
 
+  // Where new scenery goes, kept from the last install; null is Custom Scenery itself.
+  const { data: xplanePath = null } = useXPlanePath();
+  const pickedLocationId = useSceneryPrefsStore(
+    (s) => sceneryPrefsFor(s, xplanePath).installLocationId
+  );
+  const setInstallLocation = useSceneryPrefsStore((s) => s.setInstallLocation);
+  const setPickedLocationId = (id: string | null) => {
+    if (xplanePath) setInstallLocation(xplanePath, id);
+  };
+  const { data: installLocations } = useInstallLocations();
+  // A folder taken off the list since it was picked no longer counts.
+  const locationId =
+    installLocations?.locations.find((location) => location.id === pickedLocationId)?.id ?? null;
+
   // Subscribe to progress updates
   useEffect(() => {
     const unsubscribe = window.addonManagerAPI.installer.onProgress((p) => {
@@ -64,16 +92,6 @@ export function InstallerTab() {
     });
     return unsubscribe;
   }, []);
-
-  const formatSize = (bytes: number) => {
-    if (bytes >= 1024 * 1024 * 1024) {
-      return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-    }
-    if (bytes >= 1024 * 1024) {
-      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    }
-    return `${(bytes / 1024).toFixed(0)} KB`;
-  };
 
   /** The usage event names the first path's kind; the drop is one event however many files. */
   const analyze = useCallback(
@@ -156,7 +174,12 @@ export function InstallerTab() {
     );
   };
 
-  const chosenTasks = tasks.filter((task) => selected[task.id]);
+  const chosenTasks = tasks
+    .filter((task) => selected[task.id])
+    .map((task) => (locationId && isNewScenery(task) ? { ...task, locationId } : task));
+  const newSceneryBytes = chosenTasks
+    .filter(isNewScenery)
+    .reduce((sum, task) => sum + task.estimatedSize, 0);
 
   const handleInstall = async () => {
     if (chosenTasks.length === 0) return;
@@ -224,6 +247,8 @@ export function InstallerTab() {
   const isAnalyzing = analyzeMutation.isPending || prepareMutation.isPending;
   const isDisabled = isInstalling || isAnalyzing;
   const hasItems = tasks.length > 0;
+  // With nothing dropped yet, the drop zone takes the whole tab.
+  const fillsTab = !hasItems && !isAnalyzing;
   const analysisError = analyzeMutation.error ?? prepareMutation.error;
   const showAnalysisError = analysisError !== null && passwordPrompt === null;
   const succeeded = results?.filter((r) => r.success).length ?? 0;
@@ -242,8 +267,21 @@ export function InstallerTab() {
       <div className="flex min-h-0 flex-1 flex-col">
         {/* Drop zone - always full size, hidden during install */}
         {!isInstalling && !results && (
-          <div className="p-4">
-            <DropZone onFilesDropped={handleFilesDropped} disabled={isDisabled} />
+          <div className={cn('p-4', fillsTab && 'flex min-h-0 flex-1 flex-col')}>
+            <DropZone
+              onFilesDropped={handleFilesDropped}
+              disabled={isDisabled}
+              className={fillsTab ? 'flex-1' : undefined}
+            />
+            {/* Always on show, so the folders can be set up before the first drop */}
+            <div className="mt-3 rounded-lg border p-3">
+              <InstallLocationPicker
+                value={locationId}
+                onChange={setPickedLocationId}
+                requiredBytes={newSceneryBytes}
+                disabled={isDisabled}
+              />
+            </div>
           </div>
         )}
 
@@ -294,7 +332,7 @@ export function InstallerTab() {
                     ? t('addonManager.installer.detectedOne')
                     : t('addonManager.installer.detectedMany', { count: tasks.length })}
                   {' · '}
-                  {formatSize(tasks.reduce((sum, task) => sum + task.estimatedSize, 0))}
+                  {formatFileSize(tasks.reduce((sum, task) => sum + task.estimatedSize, 0))}
                 </span>
               </div>
               <Button

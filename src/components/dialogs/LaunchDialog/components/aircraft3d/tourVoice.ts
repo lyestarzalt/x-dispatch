@@ -1,11 +1,11 @@
 import logger from '@/lib/utils/loggerRenderer';
 import type { Milliseconds, Seconds } from '@/types/units';
-import { type TourScript, voiceUrl } from './tourScripts';
+import { type TourScript, linePlayable, voiceUrl } from './tourScripts';
 
 /** A film's lines, ready to play, by shot id (`finale` for the closing orbit). */
 export type TourVoice = ReadonlyMap<string, HTMLAudioElement>;
 
-/** A line that has not loaded by then is left out: its shot plays silent. */
+/** A line not readable by then is left out: its shot plays silent. */
 const LINE_WAIT_MS: Milliseconds = 5000;
 
 /** One line, once the window knows how long it is; null when it cannot be read. */
@@ -13,16 +13,25 @@ function loadLine(url: string): Promise<HTMLAudioElement | null> {
   return new Promise((resolve) => {
     const line = new Audio();
     line.preload = 'auto';
-    const done = (ready: boolean) => {
+    const done = () => {
       clearTimeout(timer);
       line.oncanplaythrough = null;
       line.onerror = null;
-      resolve(ready && Number.isFinite(line.duration) ? line : null);
+      resolve(linePlayable(line) ? line : null);
     };
-    const timer = setTimeout(() => done(false), LINE_WAIT_MS);
-    line.oncanplaythrough = () => done(true);
-    line.onerror = () => done(false);
+    const timer = setTimeout(done, LINE_WAIT_MS);
+    line.oncanplaythrough = done;
+    line.onerror = done;
     line.src = url;
+  });
+}
+
+/** Starts a line; one the window refuses to play is logged, and its shot plays silent. */
+export function playLine(line: HTMLAudioElement, id: string): void {
+  void line.play().catch((error: unknown) => {
+    // A line stopped by the next cut or by the tour ending is not a fault.
+    if (error instanceof DOMException && error.name === 'AbortError') return;
+    logger.renderer.warn(`Tour narration: line ${id} did not play`, error);
   });
 }
 

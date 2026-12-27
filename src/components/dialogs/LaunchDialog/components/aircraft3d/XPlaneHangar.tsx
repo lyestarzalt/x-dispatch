@@ -107,6 +107,8 @@ interface XPlaneHangarProps {
   ramp?: { z: Meters; length: Meters; span: Meters } | null;
   /** Told what stands in and around the hall and where its door is, once built; null when gone. */
   onStanding?: (standing: HangarStanding | null) => void;
+  /** Told once what stands outside on the apron has joined the hall. */
+  onApronBuilt?: () => void;
   /** The aircraft's landing and taxi lights while they are lit: they reach the apron too. */
   aircraftBeams?: SpotLight[] | null;
   /** The floor mirrors the aircraft (see `ConcreteFloor`). */
@@ -144,6 +146,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   shellShown = false,
   ramp = null,
   onStanding,
+  onApronBuilt,
   aircraftBeams = null,
   floorReflection = false,
   sky,
@@ -200,6 +203,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       hangar.object.add(result.object);
       hangar.setOutdoorTextures(result);
       setOutside(result);
+      onApronBuilt?.();
     });
     return () => {
       cancelled = true;
@@ -210,6 +214,8 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       }
       setOutside(null);
     };
+    // Told once per apron built, whatever function is passed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hangar, apron]);
 
   // Out on the ramp, whatever stands where the aircraft is parked is set aside.

@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 /**
  * The optional inputs of a SimBrief generation beyond the route and the load: flight
  * identity, fuel policy, profiles, and what goes into the briefing package. Each key is the
@@ -55,17 +57,20 @@ export function isDispatchOption(key: string): key is DispatchOption {
   return Object.prototype.hasOwnProperty.call(DISPATCH_OPTION_PATTERNS, key);
 }
 
+/** Every option is optional text matching its pattern; a key that is not an option is refused. */
+export const dispatchOptionsSchema = z
+  .strictObject(
+    Object.fromEntries(
+      DISPATCH_OPTION_KEYS.map((key) => [key, z.string().regex(DISPATCH_OPTION_PATTERNS[key])])
+    ) as Record<DispatchOption, z.ZodString>
+  )
+  .partial();
+
 /** The options as main accepts them from the window; null when one is unknown or malformed. */
 export function validateDispatchOptions(raw: unknown): DispatchOptions | null {
   if (raw === undefined) return {};
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
-  const options: DispatchOptions = {};
-  for (const [key, value] of Object.entries(raw)) {
-    if (!isDispatchOption(key) || typeof value !== 'string') return null;
-    if (!DISPATCH_OPTION_PATTERNS[key].test(value)) return null;
-    options[key] = value;
-  }
-  return options;
+  const parsed = dispatchOptionsSchema.safeParse(raw);
+  return parsed.success ? parsed.data : null;
 }
 
 /** The options as form fields. Fuel amounts are weights in the plan's units, never minutes. */

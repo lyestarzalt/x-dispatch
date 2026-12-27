@@ -119,7 +119,7 @@ function ReadoutRow({
         {position}
       </span>
       <div className="min-w-0 flex-1 space-y-0.5 pl-1">
-        <p id={titleId} className="text-sm font-medium">
+        <p id={titleId} data-settings-title className="text-sm font-medium">
           {t(`settings.flightStrip.${fieldKey(readout)}`)}
         </p>
         <p className="text-muted-foreground text-sm">

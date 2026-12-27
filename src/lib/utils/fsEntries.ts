@@ -64,3 +64,13 @@ export function getFileMtime(filePath: string): number | null {
     return null;
   }
 }
+
+/** Bytes free for this user on the volume holding `dir`; null when the system cannot say. */
+export async function freeBytes(dir: string): Promise<number | null> {
+  try {
+    const stats = await fs.promises.statfs(dir);
+    return stats.bavail * stats.bsize;
+  } catch {
+    return null;
+  }
+}

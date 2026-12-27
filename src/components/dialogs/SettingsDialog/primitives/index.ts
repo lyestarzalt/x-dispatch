@@ -11,7 +11,7 @@
  * The sidebar tab is the container — nesting Cards doubles the chrome.
  */
 export { SettingsHeader } from './SettingsHeader';
-export { SETTINGS_ROW_CLASS, SettingsRow } from './SettingsRow';
+export { SETTINGS_FLASH_CLASS, SETTINGS_ROW_CLASS, SettingsRow } from './SettingsRow';
 export { SettingsNote } from './SettingsNote';
 export { SettingsSectionBlock } from './SettingsSectionBlock';
 export { SettingsToggleRow } from './SettingsToggleRow';

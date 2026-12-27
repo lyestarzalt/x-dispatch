@@ -146,6 +146,23 @@ export function autoUnlockOnEnable(
   // If manually locked, stay locked
 }
 
+/** Carry a lock over when its add-on's folder is renamed. */
+export function renameLocked(
+  appDataPath: string,
+  type: 'aircraft' | 'plugins',
+  folderName: string,
+  newFolderName: string
+): void {
+  const items = loadLockedItems(appDataPath);
+  const lower = folderName.toLowerCase();
+  const index = items[type].findIndex((name) => name.toLowerCase() === lower);
+  if (index < 0) return;
+  items[type][index] = newFolderName;
+  const autoIndex = items.autoLocked.indexOf(`${type}:${lower}`);
+  if (autoIndex >= 0) items.autoLocked[autoIndex] = `${type}:${newFolderName.toLowerCase()}`;
+  saveLockedItems(appDataPath, items);
+}
+
 /**
  * Apply lock state to scanned items.
  */

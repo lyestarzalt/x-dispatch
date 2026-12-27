@@ -1,6 +1,12 @@
 import log from 'electron-log/renderer';
 import * as Sentry from '@sentry/electron/renderer';
 
+// Renderer lines reach the log file through the window's console, which main mirrors
+// (`console-message` in main.ts). electron-log's own channel to main is never set up, and
+// left on it wrote "logger isn't initialized in the main process" as an error beside every
+// line: 486 of them reached Sentry in two weeks (seen 2026-12-27).
+log.transports.ipc.level = false;
+
 /**
  * When a `.error` call's args include an `Error`, forward it to Sentry tagged
  * with the logger scope, as the main-process logger does. Strings and plain

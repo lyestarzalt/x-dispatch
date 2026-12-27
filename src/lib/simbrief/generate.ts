@@ -1,6 +1,6 @@
+import { z } from 'zod';
 import { normalizeRunwayName } from '@/lib/flightplan/builder/runways';
 import { routeString } from '@/lib/flightplan/export/routeString';
-import { isRecord } from '@/lib/utils/typeGuards';
 import { isValidICAO } from '@/lib/utils/validation';
 import type { FMSFlightPlan } from '@/types/fms';
 import type { SimBriefFetchResult } from '@/types/simbrief';
@@ -8,9 +8,9 @@ import type { Feet, Milliseconds } from '@/types/units';
 import {
   type DispatchOptions,
   dispatchOptionFields,
-  validateDispatchOptions,
+  dispatchOptionsSchema,
 } from './dispatchOptions';
-import { type OfpHttpResult, parseOfpResponse, text } from './ofp';
+import { type OfpHttpResult, apiError, apiErrorReason, parseOfpResponse } from './ofp';
 
 /**
  * Generating an OFP on the pilot's SimBrief account from a plan built in the planner
@@ -60,73 +60,35 @@ const ROUTE_RE = /^[A-Z0-9/ .-]{0,3000}$/;
 const AIRCRAFT_RE = /^[A-Z0-9_-]{2,24}$/;
 const CRUISE_PROFILE_RE = /^[A-Z0-9/. -]{1,24}$/;
 
+const icao = z.string().refine(isValidICAO);
+const runway = z.string().regex(RUNWAY_RE);
+const whole = (max: number) => z.number().int().min(0).max(max);
+
+/** What main accepts from the window. Anything not listed is dropped. */
+const generateRequestSchema = z.object({
+  origin: icao,
+  destination: icao,
+  aircraftType: z.string().regex(AIRCRAFT_RE),
+  route: z.string().regex(ROUTE_RE),
+  cruiseAltitudeFt: z.number().gt(0).max(60_000).nullable(),
+  originRunway: runway.optional(),
+  destinationRunway: runway.optional(),
+  alternate: icao.optional(),
+  takeoffTimeMs: z.number().gt(0).nullable(),
+  units: z.enum(['kgs', 'lbs']),
+  cruiseProfile: z.string().regex(CRUISE_PROFILE_RE).optional(),
+  costIndex: whole(9999).optional(),
+  passengers: whole(1000).optional(),
+  cargo: whole(1_000_000).optional(),
+  options: dispatchOptionsSchema.optional(),
+});
+
 /** The request as main accepts it from the window, or null when any part is malformed. */
 export function validateGenerateRequest(raw: unknown): GenerateOfpRequest | null {
-  if (!isRecord(raw)) return null;
-  const { origin, destination, aircraftType, route, cruiseAltitudeFt, takeoffTimeMs, units } = raw;
-  if (typeof origin !== 'string' || !isValidICAO(origin)) return null;
-  if (typeof destination !== 'string' || !isValidICAO(destination)) return null;
-  if (typeof aircraftType !== 'string' || !AIRCRAFT_RE.test(aircraftType)) return null;
-  if (typeof route !== 'string' || !ROUTE_RE.test(route)) return null;
-  if (units !== 'kgs' && units !== 'lbs') return null;
-  if (
-    cruiseAltitudeFt !== null &&
-    (typeof cruiseAltitudeFt !== 'number' || !(cruiseAltitudeFt > 0 && cruiseAltitudeFt <= 60_000))
-  ) {
-    return null;
-  }
-  if (takeoffTimeMs !== null && (typeof takeoffTimeMs !== 'number' || !(takeoffTimeMs > 0))) {
-    return null;
-  }
-  const runway = (value: unknown): string | undefined | null =>
-    value === undefined
-      ? undefined
-      : typeof value === 'string' && RUNWAY_RE.test(value)
-        ? value
-        : null;
-  const originRunway = runway(raw.originRunway);
-  const destinationRunway = runway(raw.destinationRunway);
-  if (originRunway === null || destinationRunway === null) return null;
-  const { alternate } = raw;
-  if (alternate !== undefined && (typeof alternate !== 'string' || !isValidICAO(alternate))) {
-    return null;
-  }
-  const { cruiseProfile } = raw;
-  if (
-    cruiseProfile !== undefined &&
-    (typeof cruiseProfile !== 'string' || !CRUISE_PROFILE_RE.test(cruiseProfile))
-  ) {
-    return null;
-  }
-  const whole = (value: unknown, max: number): number | undefined | null =>
-    value === undefined
-      ? undefined
-      : typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max
-        ? value
-        : null;
-  const costIndex = whole(raw.costIndex, 9999);
-  const passengers = whole(raw.passengers, 1000);
-  const cargo = whole(raw.cargo, 1_000_000);
-  if (costIndex === null || passengers === null || cargo === null) return null;
-  const options = validateDispatchOptions(raw.options);
-  if (options === null) return null;
-  return {
-    origin,
-    destination,
-    aircraftType,
-    route,
-    cruiseAltitudeFt,
-    originRunway,
-    destinationRunway,
-    alternate,
-    takeoffTimeMs,
-    units,
-    ...(cruiseProfile !== undefined && { cruiseProfile }),
-    ...(costIndex !== undefined && { costIndex }),
-    ...(passengers !== undefined && { passengers }),
-    ...(cargo !== undefined && { cargo }),
-    ...(Object.keys(options).length > 0 && { options }),
-  };
+  const parsed = generateRequestSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const { options, ...request } = parsed.data;
+  return options && Object.keys(options).length > 0 ? { ...request, options } : request;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -160,13 +122,14 @@ export function buildGenerateForm(request: GenerateOfpRequest): Record<string, s
   return { ...dispatchOptionFields(request.options ?? {}), ...form };
 }
 
-/** The reason SimBrief gives in an error body, wherever it put it. */
-function apiErrorText(raw: unknown): string {
-  if (!isRecord(raw)) return '';
-  const fetchStatus = isRecord(raw.fetch) ? text(raw.fetch.status) : '';
-  const nested = isRecord(raw.error) ? text(raw.error.message) : text(raw.error);
-  const found = fetchStatus || nested || text(raw.message) || text(raw.detail) || text(raw.status);
-  return found.replace(/^error:\s*/i, '').slice(0, 300);
+/** Fields that say who the pilot is: the log, which pilots post when asking for help, gets no value. */
+const IDENTITY_FIELDS = new Set(['cpt', 'callsign', 'reg', 'airline', 'fltnum', 'manualrmk']);
+
+/** The form as one log line, so a refusal can be traced to the field SimBrief would not take. */
+export function describeGenerateForm(form: Record<string, string>): string {
+  return Object.entries(form)
+    .map(([key, value]) => `${key}=${IDENTITY_FIELDS.has(key) ? '(set)' : value}`)
+    .join(' ');
 }
 
 /**
@@ -186,7 +149,7 @@ export function parseGenerateResponse(result: OfpHttpResult): SimBriefFetchResul
   } catch {
     // Not JSON: the HTTP status is all there is.
   }
-  const reason = apiErrorText(raw) || result.error || parsed.error;
+  const reason = apiErrorReason(raw) || result.error || parsed.error;
   return { success: false, code: 'generate_failed', error: reason };
 }
 
@@ -230,8 +193,15 @@ export function parseSignedInResponse(result: OfpHttpResult): SimBriefFetchResul
     return { success: false, code: 'not_signed_in', error: 'SimBrief refused the sign-in' };
   }
   const parsed = parseOfpResponse(result);
-  // A pilot who has never generated a plan gets a 404 or 400 with no OFP in it.
-  if (!parsed.success && parsed.code === 'bad_response' && result.statusCode === 404) {
+  if (parsed.success || parsed.code !== 'bad_response') return parsed;
+  // No plan on file is HTTP 400 with `NO_OFP_FOUND` (seen 2026-12-27), or a bare 404.
+  let raw: unknown = null;
+  try {
+    raw = JSON.parse(result.data ?? '');
+  } catch {
+    // Not JSON: the status decides.
+  }
+  if (apiError(raw)?.code === 'NO_OFP_FOUND' || result.statusCode === 404) {
     return { success: false, code: 'no_plan', error: parsed.error };
   }
   return parsed;

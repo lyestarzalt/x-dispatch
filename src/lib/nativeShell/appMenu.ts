@@ -11,6 +11,7 @@ export const MENU_COMMANDS = [
   'importSimbrief',
   'launchXPlane',
   'focusSearch',
+  'commandPalette',
   'zoomIn',
   'zoomOut',
   'zoomReset',
@@ -22,6 +23,9 @@ export const MENU_COMMANDS = [
   'openLogs',
 ] as const;
 export type MenuCommand = (typeof MENU_COMMANDS)[number];
+
+/** The quick search's key, also drawn on the toolbar's search box. */
+export const COMMAND_PALETTE_ACCELERATOR = 'CmdOrCtrl+K';
 
 export interface AppMenuActions {
   openSettings: () => void;
@@ -128,6 +132,16 @@ export function buildAppMenuTemplate({
       { role: 'selectAll' },
       { type: 'separator' },
       command('focusSearch', labels.findAirport, 'CmdOrCtrl+F'),
+      command('commandPalette', labels.commandPalette, COMMAND_PALETTE_ACCELERATOR),
+      // The key other editors use for the same thing; hidden, so the menu lists it once.
+      {
+        id: 'commandPaletteAlt',
+        label: labels.commandPalette,
+        accelerator: 'CmdOrCtrl+Shift+P',
+        visible: false,
+        acceleratorWorksWhenHidden: true,
+        click: () => actions.command('commandPalette'),
+      },
     ],
   });
 

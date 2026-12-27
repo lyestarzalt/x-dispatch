@@ -1,6 +1,16 @@
 // src/components/dialogs/AddonManager/components/PluginEntry.tsx
 import { useTranslation } from 'react-i18next';
-import { Code, FolderOpen, Lock, Plug, Power, Trash2, Unlock } from 'lucide-react';
+import {
+  AlertTriangle,
+  Code,
+  FolderOpen,
+  Lock,
+  Plug,
+  Power,
+  StickyNote,
+  Trash2,
+  Unlock,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,7 +22,8 @@ import {
 } from '@/components/ui/context-menu';
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import type { PluginInfo } from '@/lib/addonManager/core/types';
+import type { PluginInfo, PluginPlatform } from '@/lib/addonManager/core/types';
+import type { AddonNote } from '@/lib/addonManager/notes/note';
 import { cn } from '@/lib/utils/helpers';
 
 const PLATFORM_LABELS: Record<PluginInfo['platform'], string> = {
@@ -23,6 +34,18 @@ const PLATFORM_LABELS: Record<PluginInfo['platform'], string> = {
   unknown: '?',
 };
 
+// Product names, the same in every language.
+const SYSTEM_NAMES: Record<PluginPlatform, string> = {
+  win: 'Windows',
+  mac: 'macOS',
+  lin: 'Linux',
+};
+const SYSTEM_OF: Partial<Record<string, PluginPlatform>> = {
+  win32: 'win',
+  darwin: 'mac',
+  linux: 'lin',
+};
+
 interface PluginEntryProps {
   plugin: PluginInfo;
   onToggle: (folderName: string) => void;
@@ -30,6 +53,8 @@ interface PluginEntryProps {
   onLock: (folderName: string) => void;
   onOpenFolder: (folderName: string) => void;
   onOpenScripts?: () => void;
+  note?: AddonNote;
+  onNote: (folderName: string) => void;
   disabled: boolean;
 }
 
@@ -40,10 +65,12 @@ export function PluginEntry({
   onLock,
   onOpenFolder,
   onOpenScripts,
+  note,
+  onNote,
   disabled,
 }: PluginEntryProps) {
   const { t } = useTranslation();
-  const isFlyWithLua = plugin.folderName.toLowerCase() === 'flywithlua';
+  const thisSystem = SYSTEM_NAMES[SYSTEM_OF[window.appAPI.platform] ?? 'win'];
 
   return (
     <ContextMenu>
@@ -69,9 +96,49 @@ export function PluginEntry({
           {/* Plugin name */}
           <span className="min-w-0 flex-1 truncate font-mono text-sm">{plugin.displayName}</span>
 
+          {note && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="text-muted-foreground hover:text-foreground shrink-0"
+                  onClick={() => onNote(plugin.folderName)}
+                  aria-label={t('addonManager.notes.title')}
+                >
+                  <StickyNote className="h-3.5 w-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs whitespace-pre-wrap">
+                {note.note || note.link}
+              </TooltipContent>
+            </Tooltip>
+          )}
+
+          {/* No file for this computer: X-Plane will not load it */}
+          {plugin.missingForSystem && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="warning" className="max-w-56 shrink-0 gap-1 text-sm">
+                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  <span className="truncate">
+                    {t('addonManager.pluginEntry.wrongSystem', { system: thisSystem })}
+                  </span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">
+                {t('addonManager.pluginEntry.wrongSystemHint', {
+                  system: thisSystem,
+                  has: (plugin.platforms ?? []).map((p) => SYSTEM_NAMES[p]).join(', '),
+                })}
+              </TooltipContent>
+            </Tooltip>
+          )}
+
           {/* Platform badge */}
           <Badge variant="outline" className="text-sm">
-            {PLATFORM_LABELS[plugin.platform]}
+            {plugin.platforms?.length
+              ? plugin.platforms.map((p) => PLATFORM_LABELS[p]).join(', ')
+              : PLATFORM_LABELS[plugin.platform]}
           </Badge>
 
           {/* Version badge */}
@@ -86,8 +153,8 @@ export function PluginEntry({
             </Badge>
           )}
 
-          {/* Scripts button (FlyWithLua only) */}
-          {isFlyWithLua && plugin.hasScripts && onOpenScripts && (
+          {/* Scripts button (FlyWithLua and XPPython3) */}
+          {plugin.hasScripts && onOpenScripts && (
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -178,12 +245,16 @@ export function PluginEntry({
             ? t('addonManager.pluginEntry.unlock')
             : t('addonManager.pluginEntry.lock')}
         </ContextMenuItem>
-        {isFlyWithLua && plugin.hasScripts && onOpenScripts && (
+        {plugin.hasScripts && onOpenScripts && (
           <ContextMenuItem onSelect={onOpenScripts}>
             <Code className="mr-2 h-3.5 w-3.5" />
             {t('addonManager.pluginEntry.manageScripts')}
           </ContextMenuItem>
         )}
+        <ContextMenuItem onSelect={() => onNote(plugin.folderName)}>
+          <StickyNote className="mr-2 h-3.5 w-3.5" />
+          {t('addonManager.notes.title')}
+        </ContextMenuItem>
         <ContextMenuItem onSelect={() => onOpenFolder(plugin.folderName)}>
           <FolderOpen className="mr-2 h-3.5 w-3.5" />
           {t('addonManager.pluginEntry.openFolder')}

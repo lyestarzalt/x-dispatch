@@ -9,7 +9,12 @@
 import { type ElectronApplication, _electron as electron, expect, test } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
-import { CUSTOM_SCENERY_AIRPORT, type E2EFixture, setupTestEnvironment } from './fixtures';
+import {
+  CUSTOM_SCENERY_AIRPORT,
+  type E2EFixture,
+  openSearch,
+  setupTestEnvironment,
+} from './fixtures';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 /** Enough empty packs that the startup check takes a noticeable time. */
@@ -49,8 +54,7 @@ async function start(): Promise<Run> {
 
 async function expectAirport(app: ElectronApplication, icao: string, name: string): Promise<void> {
   const window = await app.firstWindow();
-  const search = window.getByPlaceholder('Search airports...');
-  await expect(search).toBeVisible({ timeout: 60_000 });
+  const search = await openSearch(window, 60_000);
   await search.fill(icao);
   await expect(window.getByText(name).first()).toBeVisible({ timeout: 10_000 });
 }

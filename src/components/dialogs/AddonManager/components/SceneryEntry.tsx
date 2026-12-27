@@ -3,7 +3,19 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertTriangle, FolderOpen, GripVertical, Layers, Power, Tag, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  FolderOpen,
+  GripVertical,
+  HardDrive,
+  Info,
+  Layers,
+  Pencil,
+  Power,
+  StickyNote,
+  Tag,
+  Trash2,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -23,6 +35,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { type SceneryEntry, SceneryPriority } from '@/lib/addonManager/core/types';
+import type { AddonNote } from '@/lib/addonManager/notes/note';
 import { cn } from '@/lib/utils/helpers';
 import { MissingLibraryLinks } from './MissingLibraryLinks';
 import { PriorityBadge } from './PriorityBadge';
@@ -35,6 +48,7 @@ interface SortableSceneryEntryProps {
   onToggle: (folderName: string) => void;
   onOpenFolder: (fullPath: string) => void;
   onDelete: (folderName: string) => void;
+  onDetails: (folderName: string) => void;
   disabled: boolean;
   /** The tier the row shows and sorts by: the user's choice when set. */
   priority: SceneryPriority;
@@ -45,6 +59,11 @@ interface SortableSceneryEntryProps {
   /** Any row is selected, so every row shows its checkbox. */
   selecting: boolean;
   onSelect: (folderName: string, selected: boolean) => void;
+  /** What the pilot wrote down about the pack, when anything. */
+  note?: AddonNote;
+  onNote: (folderName: string) => void;
+  onRename: (folderName: string) => void;
+  onMove: (folderName: string) => void;
 }
 
 /** Tiers a user may file a pack under, with their badge text; Global Airports has its own row. */
@@ -67,6 +86,7 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
   onToggle,
   onOpenFolder,
   onDelete,
+  onDetails,
   disabled,
   priority,
   overridden,
@@ -74,6 +94,10 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
   selected,
   selecting,
   onSelect,
+  note,
+  onNote,
+  onRename,
+  onMove,
 }: SortableSceneryEntryProps) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -171,6 +195,76 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
             </span>
           </div>
 
+          {/* The version the pilot noted, and their note */}
+          {note?.version && (
+            <Badge variant="secondary" className="max-w-24 shrink-0 text-xs">
+              <span className="truncate font-mono">{note.version}</span>
+            </Badge>
+          )}
+          {note && (note.note || note.link) && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className="text-muted-foreground hover:text-foreground shrink-0"
+                  onClick={() => onNote(entry.folderName)}
+                  aria-label={t('addonManager.notes.title')}
+                >
+                  <StickyNote className="h-3.5 w-3.5" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="left" className="max-w-xs whitespace-pre-wrap">
+                {note.note || note.link}
+              </TooltipContent>
+            </Tooltip>
+          )}
+
+          {/* The files are on another drive, behind a link */}
+          {entry.storedAt && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <HardDrive className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+              </TooltipTrigger>
+              <TooltipContent side="left" className="max-w-sm">
+                <span className="block">{t('addonManager.scenery.details.storedAt')}</span>
+                <span className="block font-mono text-xs break-all">{entry.storedAt.target}</span>
+              </TooltipContent>
+            </Tooltip>
+          )}
+
+          {/* The pack only removes default scenery */}
+          {entry.classification.exclusionOnly && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="outline" className="max-w-40 shrink-0 text-xs">
+                  <span className="truncate">{t('addonManager.scenery.exclusionOnly')}</span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent side="left" className="max-w-xs">
+                {t('addonManager.scenery.exclusionOnlyHint')}
+              </TooltipContent>
+            </Tooltip>
+          )}
+
+          {/* Why the scan could not tell what the pack is */}
+          {entry.unknownReason && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="warning" className="max-w-56 shrink-0 gap-1 text-xs">
+                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  <span className="truncate">
+                    {t(`addonManager.scenery.unknownShort.${entry.unknownReason}`)}
+                  </span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent side="left" className="max-w-xs">
+                {t(`addonManager.scenery.unknown.${entry.unknownReason}`, {
+                  folder: entry.classification.nestedPack ?? '',
+                })}
+              </TooltipContent>
+            </Tooltip>
+          )}
+
           {/* Libraries the pack needs that are not installed */}
           {entry.missingLibraries && entry.missingLibraries.length > 0 && (
             <Popover>
@@ -220,6 +314,21 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
             </Popover>
           )}
 
+          {/* Details button */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="opacity-0 transition-opacity group-hover:opacity-100"
+                onClick={() => onDetails(entry.folderName)}
+              >
+                <Info className="text-muted-foreground h-3.5 w-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="left">{t('addonManager.scenery.details.title')}</TooltipContent>
+          </Tooltip>
+
           {/* Open folder button */}
           <Tooltip>
             <TooltipTrigger asChild>
@@ -257,10 +366,34 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
           <Power className="mr-2 h-3.5 w-3.5" />
           {entry.enabled ? t('common.disable') : t('common.enable')}
         </ContextMenuItem>
+        <ContextMenuItem onSelect={() => onDetails(entry.folderName)}>
+          <Info className="mr-2 h-3.5 w-3.5" />
+          {t('addonManager.scenery.details.title')}
+        </ContextMenuItem>
         <ContextMenuItem onSelect={() => onOpenFolder(entry.fullPath)}>
           <FolderOpen className="mr-2 h-3.5 w-3.5" />
           {t('addonManager.sceneryEntry.openFolder')}
         </ContextMenuItem>
+        <ContextMenuItem onSelect={() => onNote(entry.folderName)}>
+          <StickyNote className="mr-2 h-3.5 w-3.5" />
+          {t('addonManager.notes.title')}
+        </ContextMenuItem>
+        {entry.plainFolder && (
+          <ContextMenuItem onSelect={() => onRename(entry.folderName)} disabled={disabled}>
+            <Pencil className="mr-2 h-3.5 w-3.5" />
+            {t('addonManager.rename.title')}
+          </ContextMenuItem>
+        )}
+        {(entry.plainFolder || entry.storedAt?.location) && (
+          <ContextMenuItem onSelect={() => onMove(entry.folderName)} disabled={disabled}>
+            <HardDrive className="mr-2 h-3.5 w-3.5" />
+            {t(
+              entry.storedAt?.location
+                ? 'addonManager.scenery.move.back'
+                : 'addonManager.scenery.move.open'
+            )}
+          </ContextMenuItem>
+        )}
         <ContextMenuSub>
           <ContextMenuSubTrigger>
             <Tag className="mr-2 h-3.5 w-3.5" />

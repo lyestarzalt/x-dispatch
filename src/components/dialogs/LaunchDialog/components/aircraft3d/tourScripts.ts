@@ -31,6 +31,20 @@ export function voiceUrl(voice: string, id: string): string {
   return `./tour-voice/${voice}/${id}.ogg`;
 }
 
+/** `HTMLMediaElement.HAVE_METADATA`: the window knows how long the file runs. */
+const HAVE_METADATA = 1;
+
+/**
+ * Whether a line can be played: its file was read and the window knows how long it runs. Asked
+ * when the wait runs out too: the window is busy building the aircraft while the lines load, so
+ * the wait can end before a line that has long arrived is told it may play.
+ */
+export function linePlayable(
+  line: Pick<HTMLMediaElement, 'readyState' | 'duration' | 'error'>
+): boolean {
+  return line.error === null && line.readyState >= HAVE_METADATA && Number.isFinite(line.duration);
+}
+
 /** How long a shot or the closing orbit lasts with its line spoken over it. */
 export function spokenLength(planned: Seconds, line: Seconds | undefined): Seconds {
   return line === undefined ? planned : Math.max(planned, line + VOICE_AIR_S);

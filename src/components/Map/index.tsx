@@ -71,6 +71,7 @@ import { useMapPanelLayout } from './hooks/useMapPanelLayout';
 import { useProfileControl } from './hooks/useProfileControl';
 import { useProfileHoverSync } from './hooks/useProfileHoverSync';
 import { useSatelliteClouds } from './hooks/useSatelliteClouds';
+import { useSceneryCoverageSync } from './hooks/useSceneryCoverageSync';
 import { useSimTraffic } from './hooks/useSimTraffic';
 import { useWeatherRadar } from './hooks/useWeatherRadar';
 import { bringNetworkOverlaysToTop } from './layers';
@@ -84,6 +85,7 @@ import MeasureLabel from './widgets/MeasureLabel';
 import NavInfoPopup from './widgets/NavInfoPopup';
 import NetworkPopup from './widgets/NetworkPopup';
 import ReplayWidget from './widgets/ReplayWidget';
+import SceneryCoverageCard from './widgets/SceneryCoverageCard';
 import StandHoverCard from './widgets/StandHoverCard';
 
 interface MapProps {
@@ -146,7 +148,7 @@ export default function Map({ airports }: MapProps) {
     flightPlan: fmsData,
   });
 
-  const { handleAirportClick, selectAirport, framePendingAirport } = useAirportSelection({
+  const { handleAirportClick, framePendingAirport } = useAirportSelection({
     mapRef,
     airports,
     layerVisibility,
@@ -235,6 +237,9 @@ export default function Map({ airports }: MapProps) {
 
   // The FAA approach chart the pilot laid over the map
   useChartOverlaySync({ mapRef, theme: basemapTheme });
+
+  // Installed scenery as tile squares, asked for from the add-on manager
+  useSceneryCoverageSync({ mapRef, theme: basemapTheme });
 
   // Range rings sync - renders reach circles from selected airport
   useRangeRingsSync({ mapRef, navDataLocation });
@@ -370,8 +375,6 @@ export default function Map({ airports }: MapProps) {
       {/* Top bar overlay - full width, above the sidebar and the planner so search results stay visible */}
       <div ref={toolbarRef} data-map-dock="top" className="absolute inset-x-0 top-0 z-40">
         <Toolbar
-          airports={airports}
-          onSelectAirport={selectAirport}
           onToggleVatsim={handleToggleVatsim}
           onToggleIvao={handleToggleIvao}
           onToggleWeatherRadar={handleToggleWeatherRadar}
@@ -405,6 +408,7 @@ export default function Map({ airports }: MapProps) {
       {landingReportEnabled && <LandingReportCard onShowOnMap={handleShowLanding} />}
       <StandHoverCard />
       <ChartOverlayCard />
+      <SceneryCoverageCard />
       <NavInfoPopup mapRef={mapRef} airports={airports} />
       {activeNetwork && <NetworkPopup mapRef={mapRef} airports={airports} pilots={networkPilots} />}
       <MapContextMenu mapRef={mapRef} onStartHere={handleStartHere} />

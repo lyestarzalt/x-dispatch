@@ -4,6 +4,7 @@ import { errorMessage } from '@/lib/utils/errors';
 import { fileInUseError } from '../../core/fileErrors';
 import type { BrowserError, Result } from '../../core/types';
 import { err, ok } from '../../core/types';
+import { describeScript } from '../scanners/luaScriptScanner';
 import { validatePathWithin } from './pathGuard';
 
 /**
@@ -168,8 +169,8 @@ export function togglePlugin(
 }
 
 /**
- * Toggle lua script enabled state.
- * Renames .lua <-> .xfml (single file).
+ * Toggle a script's enabled state: `.lua` <-> `.xfml` in FlyWithLua/Scripts,
+ * `PI_*.py` <-> `PI_*.xfmy` in PythonPlugins (single file).
  */
 export function toggleLuaScript(
   xplanePath: string,
@@ -179,11 +180,12 @@ export function toggleLuaScript(
     return err({ code: 'PATH_TRAVERSAL', path: fileName });
   }
 
-  const scriptsDir = path.join(xplanePath, 'Resources', 'plugins', 'FlyWithLua', 'Scripts');
-  const filePath = path.join(scriptsDir, fileName);
+  const script = describeScript(xplanePath, fileName);
+  if (!script) return err({ code: 'INVALID_INPUT', field: 'fileName' });
+  const filePath = path.join(script.dir, fileName);
 
   // Defense-in-depth: validate resolved path
-  if (!validatePathWithin(scriptsDir, filePath)) {
+  if (!validatePathWithin(script.dir, filePath)) {
     return err({ code: 'PATH_TRAVERSAL', path: fileName });
   }
 
@@ -191,23 +193,12 @@ export function toggleLuaScript(
     return err({ code: 'NOT_FOUND', path: filePath });
   }
 
-  const ext = path.extname(fileName).toLowerCase();
-
   try {
-    if (ext === '.lua') {
-      const newPath = filePath.replace(/\.lua$/i, '.xfml');
-      fs.renameSync(filePath, newPath);
-      return ok(false); // Now disabled
-    } else if (ext === '.xfml') {
-      const newPath = filePath.replace(/\.xfml$/i, '.lua');
-      fs.renameSync(filePath, newPath);
-      return ok(true); // Now enabled
-    }
+    fs.renameSync(filePath, path.join(script.dir, script.toggledName));
+    return ok(!script.enabled);
   } catch (e) {
     return err(
       fileInUseError(e) ?? { code: 'TOGGLE_FAILED', path: filePath, reason: errorMessage(e) }
     );
   }
-
-  return err({ code: 'INVALID_INPUT', field: 'fileName' });
 }

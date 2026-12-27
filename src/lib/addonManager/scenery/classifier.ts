@@ -1,5 +1,5 @@
 // src/lib/addonManager/scenery/classifier.ts
-import { type SceneryClassification, SceneryPriority } from '../core/types';
+import { type SceneryClassification, SceneryPriority, type UnknownReason } from '../core/types';
 
 // Prefixes that, combined with "sam", indicate a SAM-related library
 const SAM_PREFIXES = ['open', 'my', 'custom', 'new'];
@@ -59,6 +59,16 @@ export function classifyScenery(folderName: string, scan: SceneryClassification)
 
   // 8. Nothing recognized → Unrecognized
   return SceneryPriority.Unrecognized;
+}
+
+/**
+ * What stands in place of a pack the classifier could not name: the real pack one folder
+ * down, nothing at all, or files that are not scenery (a manual, a WorldEditor project).
+ */
+export function unknownReason(scan: SceneryClassification): UnknownReason {
+  if (scan.nestedPack) return 'NESTED_FOLDER';
+  if (scan.empty) return 'EMPTY_FOLDER';
+  return 'NO_SCENERY_FILES';
 }
 
 /**

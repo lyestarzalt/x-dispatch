@@ -12,6 +12,12 @@ describe('launch store migration', () => {
     expect(state.favorites).toEqual(['/a.acf']);
   });
 
+  it('v16 → v17 starts with no add-on setup chosen and keeps the rest', () => {
+    const state = migrate({ previewHiddenParts: { '/a.acf': { x: true } } }, 16);
+    expect(state.addonSetup).toBe('none');
+    expect(state.previewHiddenParts).toEqual({ '/a.acf': { x: true } });
+  });
+
   it('keeps each part the pilot switched, per aircraft, and only those', () => {
     const { setPreviewPartHidden } = useLaunchStore.getState();
     setPreviewPartHidden('/Zibo/b738.acf', 'laminar/B738/airstairs_hide', false);

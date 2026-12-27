@@ -27,6 +27,10 @@ import {
   GripVertical,
   History,
   Layers,
+  Link2Off,
+  Map as MapIcon,
+  MoreHorizontal,
+  Plane,
   Plus,
   RefreshCw,
   Save,
@@ -44,24 +48,58 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
-import type { SceneryEntry, SceneryPriority } from '@/lib/addonManager/core/types';
+import { useFlightScenery } from '@/hooks/useFlightScenery';
+import { type SceneryEntry, SceneryPriority } from '@/lib/addonManager/core/types';
+import { noteKey } from '@/lib/addonManager/notes/note';
+import { scanDiff, scanDiffLines } from '@/lib/addonManager/scanDiff';
+import {
+  CONTINENTS,
+  type Continent,
+  countryOptions,
+  packContinents,
+  packCountryKeys,
+} from '@/lib/addonManager/scenery/continents';
 import {
   buildSmartGroups,
   customGroupMembers,
   effectivePriority,
 } from '@/lib/addonManager/scenery/groups';
+import {
+  type OrderProposal,
+  applyProposal,
+  orderProposals,
+} from '@/lib/addonManager/scenery/proposals';
 import { errorMessage } from '@/lib/utils/errors';
 import { cn } from '@/lib/utils/helpers';
 import { toastError } from '@/lib/utils/toastError';
 import {
+  useAddonListExport,
+  useAddonNotes,
   useScenarySaveOrder,
   useSceneryBackups,
+  useSceneryBrokenLinks,
   useSceneryDelete,
+  useSceneryDeletePlan,
   useSceneryList,
   useSceneryRestore,
   useScenerySetEnabled,
@@ -69,7 +107,18 @@ import {
   useSceneryToggle,
 } from '@/queries/useAddonManager';
 import { useXPlanePath } from '@/queries/useAppQuery';
+import { useAppStore } from '@/stores/appStore';
+import { useFlightPlanStore } from '@/stores/flightPlanStore';
+import { useSceneryCoverageStore } from '@/stores/sceneryCoverageStore';
 import { sceneryPrefsFor, useSceneryPrefsStore } from '@/stores/sceneryPrefsStore';
+import { AddonNoteDialog } from '../components/AddonNoteDialog';
+import { BrokenLinksDialog } from '../components/BrokenLinksDialog';
+import { FlightSceneryDialog } from '../components/FlightSceneryDialog';
+import { LibraryListDialog } from '../components/LibraryListDialog';
+import { MoveSceneryDialog } from '../components/MoveSceneryDialog';
+import { OrderProposalsDialog } from '../components/OrderProposalsDialog';
+import { RenameDialog } from '../components/RenameDialog';
+import { SceneryDetailsDialog } from '../components/SceneryDetailsDialog';
 import { SortableSceneryEntry } from '../components/SceneryEntry';
 
 function GlobalAirportsRow({
@@ -147,6 +196,12 @@ function GlobalAirportsRow({
   );
 }
 
+/** The country filter's value for "every country"; the others are `continent:` or `country:`. */
+const ALL_COUNTRIES = 'all';
+const CONTINENT_PREFIX = 'continent:';
+const COUNTRY_PREFIX = 'country:';
+const SCENERY_NOTES = 'scenery';
+
 export function SceneryTab() {
   const { t } = useTranslation();
   const { data: entries = [], isLoading, error, refetch: refetchScenery } = useSceneryList();
@@ -162,6 +217,8 @@ export function SceneryTab() {
   const [showBackups, setShowBackups] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  // What the delete will remove, so the confirmation says it before anything goes.
+  const deletePlan = useSceneryDeletePlan(deleteTarget);
   const [isScanning, setIsScanning] = useState(false);
   const [freeReorder, setFreeReorder] = useState(false);
   const [conflictsOnly, setConflictsOnly] = useState(false);
@@ -171,6 +228,23 @@ export function SceneryTab() {
   const [newGroupName, setNewGroupName] = useState('');
   const [newGroupPrefix, setNewGroupPrefix] = useState('');
   const setEnabledMutation = useScenerySetEnabled();
+  const { data: brokenLinks = [] } = useSceneryBrokenLinks();
+  const [showBrokenLinks, setShowBrokenLinks] = useState(false);
+  const [detailsTarget, setDetailsTarget] = useState<string | null>(null);
+  const [country, setCountry] = useState(ALL_COUNTRIES);
+  const [showFlightScenery, setShowFlightScenery] = useState(false);
+  const flightScenery = useFlightScenery(entries);
+  const flightDeparture = useFlightPlanStore((s) => s.fmsData?.departure.icao ?? null);
+  const flightArrival = useFlightPlanStore((s) => s.fmsData?.arrival.icao ?? null);
+  const showCoverage = useSceneryCoverageStore((s) => s.show);
+  const closeAddonManager = useAppStore((s) => s.closeAddonManager);
+  const { data: notes } = useAddonNotes();
+  const exportList = useAddonListExport();
+  const [noteTarget, setNoteTarget] = useState<string | null>(null);
+  const [renameTarget, setRenameTarget] = useState<string | null>(null);
+  const [moveTarget, setMoveTarget] = useState<string | null>(null);
+  const [showProposals, setShowProposals] = useState(false);
+  const [showLibraries, setShowLibraries] = useState(false);
 
   // The user's own tiers and groups for this X-Plane folder
   const { data: xplanePath = null } = useXPlanePath();
@@ -178,6 +252,7 @@ export function SceneryTab() {
   const setCategoryOverride = useSceneryPrefsStore((s) => s.setCategoryOverride);
   const addCustomGroup = useSceneryPrefsStore((s) => s.addCustomGroup);
   const removeCustomGroup = useSceneryPrefsStore((s) => s.removeCustomGroup);
+  const renamePackPrefs = useSceneryPrefsStore((s) => s.renamePack);
   const overrides = prefs.categoryOverrides;
 
   // Sync local state when remote data changes. We need a local fork so the
@@ -218,19 +293,53 @@ export function SceneryTab() {
     [groups, activeGroup]
   );
 
-  // Filter by search query, the conflicts switch and the chosen group (show all if empty)
+  // Countries of the airports the packs hold, one per country whatever its spelling in
+  // apt.dat, filed under their continent
+  const countries = useMemo(() => {
+    const names: string[] = [];
+    for (const entry of localEntries) names.push(...(entry.classification.airportCountries ?? []));
+    return countryOptions(names);
+  }, [localEntries]);
+  const continents = useMemo(
+    () => CONTINENTS.filter((continent) => countries.some((c) => c.continent === continent)),
+    [countries]
+  );
+  const elsewhere = useMemo(() => countries.filter((c) => c.continent === null), [countries]);
+  const countryFilter =
+    countries.some((c) => `${COUNTRY_PREFIX}${c.key}` === country) ||
+    continents.some((continent) => `${CONTINENT_PREFIX}${continent}` === country)
+      ? country
+      : ALL_COUNTRIES;
+
+  // Packs that sit in the wrong place, judged by the tier each is filed under
+  const proposals = useMemo(
+    () => orderProposals(localEntries, (entry) => effectivePriority(entry, overrides)),
+    [localEntries, overrides]
+  );
+
+  // Filter by search text (a pack name or an airport code it holds), country, the conflicts
+  // switch and the chosen group (show all if empty)
   const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const code = q.toUpperCase();
     const group = activeGroup && groups.some((g) => g.key === activeGroup);
-    if (!q && !conflictsOnly && !group) return localEntries;
+    const byCountry = countryFilter !== ALL_COUNTRIES;
+    const inRegion = (e: SceneryEntry) =>
+      countryFilter.startsWith(CONTINENT_PREFIX)
+        ? packContinents(e).includes(countryFilter.slice(CONTINENT_PREFIX.length) as Continent)
+        : packCountryKeys(e).includes(countryFilter.slice(COUNTRY_PREFIX.length));
+    if (!q && !conflictsOnly && !group && !byCountry) return localEntries;
     return localEntries.filter(
       (e) =>
         e.isGlobalAirports ||
-        ((!q || e.folderName.toLowerCase().includes(q)) &&
+        ((!q ||
+          e.folderName.toLowerCase().includes(q) ||
+          (e.classification.airportIcaos ?? []).some((icao) => icao.startsWith(code))) &&
+          (!byCountry || inRegion(e)) &&
           (!conflictsOnly || e.conflicts) &&
           (!group || groupMembers.has(e.folderName)))
     );
-  }, [localEntries, searchQuery, conflictsOnly, activeGroup, groups, groupMembers]);
+  }, [localEntries, searchQuery, conflictsOnly, activeGroup, groups, groupMembers, countryFilter]);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -247,6 +356,82 @@ export function SceneryTab() {
   const handleOpenFolder = useCallback((fullPath: string) => {
     window.appAPI.openPath(fullPath);
   }, []);
+  const handleDetails = useCallback((name: string) => setDetailsTarget(name), []);
+  /** The coverage is drawn on the map, which this dialog covers: step out of it. */
+  const handleShowCoverage = (pack: string | null) => {
+    setDetailsTarget(null);
+    showCoverage(pack);
+    closeAddonManager();
+  };
+  const detailsEntry = localEntries.find((e) => e.folderName === detailsTarget) ?? null;
+  const handleNote = useCallback((name: string) => setNoteTarget(name), []);
+  // A rename or a move rewrites the list on disk, which would drop an order not yet saved.
+  const handleRenameRequest = useCallback(
+    (name: string) => {
+      if (hasUnsavedChanges) toast(t('addonManager.scenery.saveFirst'));
+      else setRenameTarget(name);
+    },
+    [hasUnsavedChanges, t]
+  );
+  const handleMoveRequest = useCallback(
+    (name: string) => {
+      if (hasUnsavedChanges) toast(t('addonManager.scenery.saveFirst'));
+      else setMoveTarget(name);
+    },
+    [hasUnsavedChanges, t]
+  );
+  const moveEntry = localEntries.find((e) => e.folderName === moveTarget) ?? null;
+  /** The pilot's tier, groups and selection follow the pack to its new name. */
+  const handleRenamed = (from: string, to: string) => {
+    if (xplanePath) renamePackPrefs(xplanePath, from, to);
+    setSelected((prev) => {
+      if (!prev.has(from)) return prev;
+      const next = new Set(prev);
+      next.delete(from);
+      next.add(to);
+      return next;
+    });
+    if (detailsTarget === from) setDetailsTarget(to);
+  };
+  const handleAcceptProposal = (proposal: OrderProposal) => {
+    const next = applyProposal(localEntries, proposal);
+    if (next === localEntries) return;
+    setLocalEntries(next);
+    setHasUnsavedChanges(true);
+  };
+  const handleExport = async () => {
+    const rows: (string | number | boolean)[][] = [
+      [
+        t('addonManager.export.position'),
+        t('addonManager.export.name'),
+        t('addonManager.export.enabled'),
+        t('addonManager.export.kind'),
+        t('addonManager.export.airports'),
+        t('addonManager.export.version'),
+        t('addonManager.export.link'),
+        t('addonManager.export.note'),
+      ],
+      ...localEntries.map((entry, index) => {
+        const note = notes?.[noteKey(SCENERY_NOTES, entry.folderName)];
+        return [
+          index + 1,
+          entry.folderName,
+          entry.enabled,
+          SceneryPriority[effectivePriority(entry, overrides)] ?? '',
+          (entry.classification.airportIcaos ?? []).join(' '),
+          note?.version ?? '',
+          note?.link ?? '',
+          note?.note ?? '',
+        ];
+      }),
+    ];
+    try {
+      const path = await exportList.mutateAsync({ kind: SCENERY_NOTES, rows });
+      if (path) toast.success(t('addonManager.export.done', { path }));
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  };
   const handleSelect = useCallback((name: string, isSelected: boolean) => {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -338,8 +523,15 @@ export function SceneryTab() {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await deleteMutation.mutateAsync(deleteTarget);
-      toast.success(t('addonManager.scenery.deleted', { name: deleteTarget }));
+      const outcome = await deleteMutation.mutateAsync(deleteTarget);
+      toast.success(
+        t(
+          outcome.wasSymlink && !outcome.filesRemoved
+            ? 'addonManager.scenery.linkRemoved'
+            : 'addonManager.scenery.deleted',
+          { name: deleteTarget }
+        )
+      );
     } catch (err) {
       toastError(
         'addon_manager',
@@ -429,6 +621,17 @@ export function SceneryTab() {
               {t('addonManager.scenery.conflicts.filter', { count: stats.conflicts })}
             </Button>
           )}
+          {brokenLinks.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowBrokenLinks(true)}
+              className="text-warning gap-1.5"
+            >
+              <Link2Off className="h-3.5 w-3.5" />
+              {t('addonManager.scenery.brokenLinks.count', { count: brokenLinks.length })}
+            </Button>
+          )}
           <label className="text-muted-foreground flex items-center gap-2 text-xs">
             <Switch
               checked={freeReorder}
@@ -487,19 +690,22 @@ export function SceneryTab() {
             onClick={async () => {
               setIsScanning(true);
               try {
-                const before = entries.length;
+                const before = entries.map((e) => e.folderName);
                 const { data } = await refetchScenery();
-                const after = data?.length ?? before;
-                const sceneryDiff = after - before;
+                const diff = scanDiff(before, data?.map((e) => e.folderName) ?? before);
 
                 // Also resync custom scenery airports (fast — no global re-parse)
                 const airportResult = await window.appAPI.resyncCustomAirports();
 
                 const parts: string[] = [];
-                if (sceneryDiff > 0)
-                  parts.push(t('addonManager.rescanFound', { count: sceneryDiff }));
-                else if (sceneryDiff < 0)
-                  parts.push(t('addonManager.rescanRemoved', { count: Math.abs(sceneryDiff) }));
+                for (const line of scanDiffLines(diff)) {
+                  parts.push(
+                    t(`addonManager.rescanNames.${line.key}`, {
+                      names: line.names,
+                      count: line.count,
+                    })
+                  );
+                }
 
                 if (airportResult.diff > 0)
                   parts.push(t('addonManager.rescanAirportsAdded', { count: airportResult.diff }));
@@ -537,18 +743,110 @@ export function SceneryTab() {
           >
             <History className="h-4 w-4" />
           </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground h-8 w-8"
+                aria-label={t('addonManager.scenery.more')}
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setShowProposals(true)}>
+                {t('addonManager.scenery.proposals.open', { count: proposals.length })}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setShowLibraries(true)}>
+                {t('addonManager.scenery.libraryList.title')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void handleExport()}>
+                {t('addonManager.export.open')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
       {/* Search bar */}
-      <div className="border-border border-b px-4 py-2">
-        <Input
-          placeholder={t('common.search')}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="h-8 text-sm"
-          startIcon={<Search />}
-        />
+      <div className="border-border flex items-center gap-2 border-b px-4 py-2">
+        <div className="min-w-0 flex-1">
+          <Input
+            placeholder={t('addonManager.scenery.searchPlaceholder')}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="h-8 text-sm"
+            startIcon={<Search />}
+          />
+        </div>
+        {countries.length > 1 && (
+          <Select value={countryFilter} onValueChange={setCountry}>
+            <SelectTrigger
+              className="h-8 w-44 shrink-0 text-sm"
+              aria-label={t('addonManager.scenery.country')}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_COUNTRIES}>
+                {t('addonManager.scenery.allCountries')}
+              </SelectItem>
+              {continents.map((continent) => (
+                <SelectGroup key={continent}>
+                  <SelectLabel>{t(`addonManager.scenery.continent.${continent}`)}</SelectLabel>
+                  <SelectItem value={`${CONTINENT_PREFIX}${continent}`}>
+                    {t('addonManager.scenery.continent.all', {
+                      continent: t(`addonManager.scenery.continent.${continent}`),
+                    })}
+                  </SelectItem>
+                  {countries
+                    .filter((c) => c.continent === continent)
+                    .map((c) => (
+                      <SelectItem key={c.key} value={`${COUNTRY_PREFIX}${c.key}`}>
+                        {c.name}
+                      </SelectItem>
+                    ))}
+                </SelectGroup>
+              ))}
+              {elsewhere.length > 0 && (
+                <SelectGroup>
+                  <SelectLabel>{t('addonManager.scenery.continent.other')}</SelectLabel>
+                  {elsewhere.map((c) => (
+                    <SelectItem key={c.key} value={`${COUNTRY_PREFIX}${c.key}`}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              )}
+            </SelectContent>
+          </Select>
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 shrink-0 gap-1.5"
+          onClick={() => handleShowCoverage(null)}
+        >
+          <MapIcon className="h-3.5 w-3.5" />
+          {t('addonManager.coverage.open')}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 shrink-0 gap-1.5"
+          disabled={!flightScenery || hasUnsavedChanges}
+          onClick={() => setShowFlightScenery(true)}
+          tooltip={
+            flightScenery
+              ? t('addonManager.flightScenery.hint')
+              : t('addonManager.flightScenery.noPlan')
+          }
+        >
+          <Plane className="h-3.5 w-3.5" />
+          {t('addonManager.flightScenery.open')}
+        </Button>
       </div>
 
       {/* Groups: families of packs that switch together */}
@@ -687,6 +985,7 @@ export function SceneryTab() {
                     onToggle={handleToggle}
                     onOpenFolder={handleOpenFolder}
                     onDelete={handleDeleteRequest}
+                    onDetails={handleDetails}
                     disabled={isPending}
                     priority={effectivePriority(entry, overrides)}
                     overridden={entry.folderName in overrides}
@@ -694,6 +993,10 @@ export function SceneryTab() {
                     selected={selected.has(entry.folderName)}
                     selecting={selected.size > 0}
                     onSelect={handleSelect}
+                    note={notes?.[noteKey(SCENERY_NOTES, entry.folderName)]}
+                    onNote={handleNote}
+                    onRename={handleRenameRequest}
+                    onMove={handleMoveRequest}
                   />
                 )
               )}
@@ -701,6 +1004,61 @@ export function SceneryTab() {
           </SortableContext>
         </DndContext>
       </ScrollArea>
+
+      <BrokenLinksDialog
+        open={showBrokenLinks && brokenLinks.length > 0}
+        links={brokenLinks}
+        onClose={() => setShowBrokenLinks(false)}
+      />
+      <SceneryDetailsDialog
+        entry={detailsEntry}
+        priority={detailsEntry ? effectivePriority(detailsEntry, overrides) : null}
+        onClose={() => setDetailsTarget(null)}
+        onOpenFolder={handleOpenFolder}
+        onShowOnMap={handleShowCoverage}
+        onEditNote={handleNote}
+      />
+      <AddonNoteDialog
+        target={
+          noteTarget ? { module: SCENERY_NOTES, folderName: noteTarget, label: noteTarget } : null
+        }
+        onClose={() => setNoteTarget(null)}
+      />
+      <RenameDialog
+        target={
+          renameTarget
+            ? { kind: SCENERY_NOTES, folderName: renameTarget, name: renameTarget }
+            : null
+        }
+        onClose={() => setRenameTarget(null)}
+        onRenamed={handleRenamed}
+      />
+      <MoveSceneryDialog entry={moveEntry} onClose={() => setMoveTarget(null)} />
+      <OrderProposalsDialog
+        open={showProposals}
+        proposals={proposals}
+        staged={hasUnsavedChanges}
+        onAccept={handleAcceptProposal}
+        onSortAll={() => {
+          setShowProposals(false);
+          void handleAutoSort();
+        }}
+        onClose={() => setShowProposals(false)}
+      />
+      <LibraryListDialog
+        open={showLibraries}
+        entries={localEntries}
+        onClose={() => setShowLibraries(false)}
+      />
+      <FlightSceneryDialog
+        open={showFlightScenery}
+        flight={flightScenery}
+        routeLabel={t('addonManager.flightScenery.route', {
+          from: flightDeparture ?? '',
+          to: flightArrival ?? '',
+        })}
+        onClose={() => setShowFlightScenery(false)}
+      />
 
       {/* New custom group */}
       <Dialog open={newGroupOpen} onOpenChange={setNewGroupOpen}>
@@ -794,9 +1152,24 @@ export function SceneryTab() {
           <DialogHeader>
             <DialogTitle>{t('addonManager.scenery.deleteTitle')}</DialogTitle>
             <DialogDescription>
-              {t('addonManager.scenery.deleteDescription', { name: deleteTarget })}
+              {deletePlan.data?.wasSymlink
+                ? t(
+                    deletePlan.data.filesRemoved
+                      ? 'addonManager.scenery.deleteLinkedDescription'
+                      : 'addonManager.scenery.deleteLinkDescription',
+                    { name: deleteTarget }
+                  )
+                : t('addonManager.scenery.deleteDescription', { name: deleteTarget })}
             </DialogDescription>
           </DialogHeader>
+          {deletePlan.data?.target && (
+            <p
+              className="text-muted-foreground truncate font-mono text-xs"
+              title={deletePlan.data.target}
+            >
+              {deletePlan.data.target}
+            </p>
+          )}
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)}>
               {t('common.cancel')}
@@ -805,9 +1178,15 @@ export function SceneryTab() {
               variant="destructive"
               size="sm"
               onClick={handleDelete}
-              disabled={deleteMutation.isPending}
+              disabled={deleteMutation.isPending || deletePlan.isPending}
             >
-              {deleteMutation.isPending ? <Spinner /> : t('addonManager.scenery.deleteConfirm')}
+              {deleteMutation.isPending || deletePlan.isPending ? (
+                <Spinner />
+              ) : deletePlan.data?.wasSymlink && !deletePlan.data.filesRemoved ? (
+                t('addonManager.scenery.deleteLinkConfirm')
+              ) : (
+                t('addonManager.scenery.deleteConfirm')
+              )}
             </Button>
           </div>
         </DialogContent>

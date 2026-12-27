@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
+import { CommandPalette } from './components/CommandPalette';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import Map from './components/Map';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -18,10 +19,12 @@ import SetupScreen from './components/screens/SetupScreen';
 import { Toaster } from './components/ui/sonner';
 import { FullScreenSpinner } from './components/ui/spinner';
 import { TooltipProvider } from './components/ui/tooltip';
+import { useAddonRestorePrompt } from './hooks/useAddonRestorePrompt';
 import { useAppActions } from './hooks/useAppActions';
 import { useAssistantCommands } from './hooks/useAssistantCommands';
 import { useDiscordPresenceSync } from './hooks/useDiscordPresenceSync';
 import { useFlightStripWindowSync } from './hooks/useFlightStripWindowSync';
+import { useIsRemoteClient } from './hooks/useIsRemoteClient';
 import { useNativeShell } from './hooks/useNativeShell';
 import { useSettingsStorageSync } from './hooks/useSettingsStorageSync';
 import { useSharedPlanSync } from './hooks/useSharedPlanSync';
@@ -56,6 +59,8 @@ function AppContent() {
   const [appState, setAppState] = useState<AppState>('checking');
   useAppActions(appState === 'ready');
   useAssistantCommands(appState === 'ready');
+  const isRemoteClient = useIsRemoteClient();
+  useAddonRestorePrompt(appState === 'ready' && !isRemoteClient);
   const [airports, setAirports] = useState<Airport[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -167,6 +172,7 @@ function AppContent() {
         <Map airports={airports} />
         <FirstLaunchNotices />
         <AppActionConfirmDialog />
+        <CommandPalette airports={airports} />
       </SectionErrorBoundary>
     );
   }

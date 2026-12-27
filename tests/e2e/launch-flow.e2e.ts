@@ -22,7 +22,7 @@ import {
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { type E2EFixture, setupTestEnvironment } from './fixtures';
+import { type E2EFixture, openSearch, setupTestEnvironment } from './fixtures';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const FLIGHT_JSON_PATH = path.join(os.tmpdir(), 'x-dispatch-flight.json');
@@ -80,8 +80,7 @@ test('full launch flow writes the FlightInit JSON to disk', async () => {
   test.setTimeout(90_000);
 
   // 1. Search and select KJFK
-  const search = mainWindow.getByPlaceholder('Search airports...');
-  await expect(search).toBeVisible({ timeout: 30_000 });
+  const search = await openSearch(mainWindow, 30_000);
   await search.fill('KJFK');
   await mainWindow.locator('[data-testid="search-result"]').first().click();
 

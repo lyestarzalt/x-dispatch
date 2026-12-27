@@ -51,6 +51,17 @@ const USER_SIDE_CODES = new Set([
   'FILE_IN_USE',
   // The same, met while copying an install over a plugin X-Plane has loaded.
   'EBUSY',
+  // An install location's drive is not connected, takes no links, or already holds that name.
+  'LOCATION_UNAVAILABLE',
+  'LOCATION_NAME_TAKEN',
+  'LINK_TARGET_MISSING',
+  'LINK_FAILED',
+  // A rename or a move the pilot can put right: another name, another folder, more room.
+  'INVALID_NAME',
+  'NAME_TAKEN',
+  'NOT_MOVABLE',
+  'LINK_UNSUPPORTED',
+  'NO_ROOM',
 ]);
 
 /**

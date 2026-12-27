@@ -6,6 +6,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { liveryAcfMatcher } from './detection/liveryPatterns';
 import { readInstalledNavdata, readInstalledVersion } from './detection/versionInfo';
+import { sceneryShortcutTargetSync } from './locations';
 import type { DetectedItem, InstallTask } from './types';
 import { INSTALLER_CONSTANTS } from './types';
 
@@ -32,11 +33,22 @@ function sanitizeFolderName(name: string): string {
 export function resolveTargetPath(
   item: DetectedItem,
   xplanePath: string
-): { targetPath: string; conflictExists: boolean } {
+): { targetPath: string; conflictExists: boolean; linkedElsewhere: boolean } {
   const targetPath = getTargetDirectory(item, xplanePath);
-  const conflictExists = fs.existsSync(targetPath);
+  const isScenery = item.addonType === 'Scenery' || item.addonType === 'SceneryLibrary';
+  // A Windows shortcut named after the pack is the pack: X-Plane reads it as one.
+  const viaShortcut = isScenery && sceneryShortcutTargetSync(targetPath) !== null;
+  const conflictExists = viaShortcut || fs.existsSync(targetPath);
 
-  return { targetPath, conflictExists };
+  return { targetPath, conflictExists, linkedElsewhere: viaShortcut || isLink(targetPath) };
+}
+
+function isLink(targetPath: string): boolean {
+  try {
+    return fs.lstatSync(targetPath).isSymbolicLink();
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -153,7 +165,7 @@ function resolveNavdataTarget(item: DetectedItem, xplanePath: string): string {
  * Convert a DetectedItem to an InstallTask
  */
 export function createInstallTask(item: DetectedItem, xplanePath: string): InstallTask {
-  const { targetPath, conflictExists } = resolveTargetPath(item, xplanePath);
+  const { targetPath, conflictExists, linkedElsewhere } = resolveTargetPath(item, xplanePath);
 
   const existing: Pick<InstallTask, 'existingVersion' | 'existingNavdata'> = {};
   if (conflictExists && (item.addonType === 'Aircraft' || item.addonType === 'Plugin')) {
@@ -168,6 +180,7 @@ export function createInstallTask(item: DetectedItem, xplanePath: string): Insta
     ...existing,
     targetPath,
     conflictExists,
+    ...(linkedElsewhere ? { linkedElsewhere } : {}),
     installMode: conflictExists ? 'overwrite' : 'fresh',
     backupOptions: {
       liveries: item.addonType === 'Aircraft',

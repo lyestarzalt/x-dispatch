@@ -3,8 +3,10 @@ import type { FMSFlightPlan } from '@/types/fms';
 import {
   type GenerateOfpRequest,
   buildGenerateForm,
+  describeGenerateForm,
   generateRequestForPlan,
   parseGenerateResponse,
+  parseSignedInResponse,
   simbriefDate,
   validateGenerateRequest,
 } from './generate';
@@ -135,6 +137,21 @@ describe('parseGenerateResponse', () => {
     });
   });
 
+  // The body's shape is what api.simbrief.com/v2 answered on 2026-12-27; a pilot's 1CD2 to 7CO0
+  // flight was refused the day before and the app showed only the code.
+  it("shows SimBrief's sentence with its code, never the code alone", () => {
+    const result = parseGenerateResponse({
+      data: '{"message":"Error: Unknown departure airport (1CD2)","error":"INVALID_PARAM","error_id":"0eafc903"}',
+      error: 'HTTP 400',
+      statusCode: 400,
+    });
+    expect(result).toEqual({
+      success: false,
+      code: 'generate_failed',
+      error: 'Unknown departure airport (1CD2) (INVALID_PARAM)',
+    });
+  });
+
   it('keeps a network failure as one', () => {
     expect(parseGenerateResponse({ data: null, error: 'Timeout after 120000ms' })).toMatchObject({
       success: false,
@@ -201,5 +218,87 @@ describe('generateRequestForPlan', () => {
     const request = generateRequestForPlan(direct, { ...options, alternate: undefined });
     expect(request.route).toBe('');
     expect(request.originRunway).toBeUndefined();
+  });
+});
+
+describe('what main refuses from the window', () => {
+  const bad = (change: Record<string, unknown>) =>
+    validateGenerateRequest({ ...REQUEST, ...change });
+
+  it('accepts the request as built and drops what it does not know', () => {
+    expect(validateGenerateRequest(REQUEST)).toEqual(REQUEST);
+    expect(validateGenerateRequest({ ...REQUEST, callback: 'x' })).toEqual(REQUEST);
+    expect(validateGenerateRequest({ ...REQUEST, options: {} })).toEqual(REQUEST);
+  });
+
+  it('refuses a malformed field, whichever it is', () => {
+    expect(validateGenerateRequest(null)).toBeNull();
+    expect(validateGenerateRequest([REQUEST])).toBeNull();
+    expect(bad({ origin: 'EH' })).toBeNull();
+    expect(bad({ destination: 'EG&x=1' })).toBeNull();
+    expect(bad({ aircraftType: 'A320&type=B738' })).toBeNull();
+    expect(bad({ route: 'SUGOL\nUL980' })).toBeNull();
+    expect(bad({ cruiseAltitudeFt: Number.NaN })).toBeNull();
+    expect(bad({ cruiseAltitudeFt: 0 })).toBeNull();
+    expect(bad({ cruiseAltitudeFt: undefined })).toBeNull();
+    expect(bad({ takeoffTimeMs: -1 })).toBeNull();
+    expect(bad({ units: 'KGS' })).toBeNull();
+    expect(bad({ originRunway: '24X' })).toBeNull();
+    expect(bad({ alternate: 'EGKK ' })).toBeNull();
+    expect(bad({ passengers: 12.5 })).toBeNull();
+    expect(bad({ cargo: -1 })).toBeNull();
+    expect(bad({ options: ['cpt'] })).toBeNull();
+    expect(bad({ options: { callback: 'x' } })).toBeNull();
+    expect(bad({ options: { constructor: 'x' } })).toBeNull();
+    expect(bad({ options: { flightrules: 'q' } })).toBeNull();
+    expect(bad({ options: { taxiout: 15 } })).toBeNull();
+  });
+});
+
+describe('a refused fetch as the signed-in pilot', () => {
+  // SimBrief's own answer to `GET /v2/flightplans/1` on 2026-12-27, HTTP 400. The log said only
+  // "bad_response (HTTP 400)" nine times in a week, and the pilot was told the reply was unreadable.
+  const NO_PLAN =
+    '{"message":"No flight plan found for Request ID: 1","error":"NO_OFP_FOUND","error_id":"x"}';
+
+  it('reads "no flight plan" as that, with a 400 as with a 404', () => {
+    expect(parseSignedInResponse({ data: NO_PLAN, error: 'HTTP 400', statusCode: 400 })).toEqual({
+      success: false,
+      code: 'no_plan',
+      error: 'No flight plan found for Request ID: 1 (NO_OFP_FOUND)',
+    });
+    expect(
+      parseSignedInResponse({ data: NO_PLAN, error: 'HTTP 404', statusCode: 404 })
+    ).toMatchObject({ code: 'no_plan' });
+  });
+
+  it("keeps SimBrief's reason beside any other refusal", () => {
+    expect(
+      parseSignedInResponse({
+        data: '{"message":"The client is not authorized to use this endpoint","error":"FORBIDDEN_ENDPOINT","error_id":"x"}',
+        error: 'HTTP 403',
+        statusCode: 403,
+      })
+    ).toEqual({
+      success: false,
+      code: 'bad_response',
+      error: 'The client is not authorized to use this endpoint (FORBIDDEN_ENDPOINT)',
+    });
+  });
+});
+
+describe('the form as it is written to the log', () => {
+  it('names every field sent and leaves out who the pilot is', () => {
+    const line = describeGenerateForm(
+      buildGenerateForm({
+        ...REQUEST,
+        options: { cpt: 'JANE DOE', callsign: 'KLM123', reg: 'PH-ABC', flightrules: 'i' },
+      })
+    );
+    expect(line).toContain('orig=EHAM');
+    expect(line).toContain('altn_1_id=EGKK');
+    expect(line).toContain('flightrules=i');
+    expect(line).toContain('cpt=(set)');
+    expect(line).not.toMatch(/JANE|KLM123|PH-ABC/);
   });
 });

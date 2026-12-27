@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { isRecord } from '@/lib/utils/typeGuards';
 import type {
   SimBriefAlternate,
@@ -67,7 +68,8 @@ export function parseOfpResponse(result: OfpHttpResult): SimBriefFetchResult {
     const message = status.replace(/^error:\s*/i, '');
     return failure(errorCodeFor(message), message);
   }
-  if (result.error) return failure('bad_response', result.error);
+  // A refusal from API v2 says why in its body; the HTTP status alone says nothing.
+  if (result.error) return failure('bad_response', apiErrorReason(raw) || result.error);
   if (!isRecord(raw.navlog) && !Array.isArray(raw.navlog)) {
     return failure('bad_response', 'Response has no navlog');
   }
@@ -166,6 +168,52 @@ export function text(value: unknown): string {
   if (typeof value === 'string') return value;
   if (typeof value === 'number') return String(value);
   return '';
+}
+
+/**
+ * An error from API v2, as it answers every refusal (seen 2026-12-27 on generate, flight
+ * plans, airports and the calculators): the sentence names what is wrong, the code is fixed.
+ */
+const apiErrorSchema = z.object({
+  message: z.string().trim().min(1),
+  error: z.string().trim().min(1),
+  error_id: z.string().optional(),
+});
+
+export interface SimbriefApiError {
+  /** `INVALID_PARAM`, `NO_OFP_FOUND`, `FORBIDDEN_ENDPOINT`, `INVALID_TOKEN`. */
+  code: string;
+  message: string;
+}
+
+/** The v2 error in a body, or null when the body is anything else. */
+export function apiError(raw: unknown): SimbriefApiError | null {
+  const parsed = apiErrorSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  // Generate words its refusals "Error: Unknown departure airport (1CD2)"; the calculators do not.
+  const message = parsed.data.message.replace(/^error:\s*/i, '') || parsed.data.message;
+  return { code: parsed.data.error, message };
+}
+
+/**
+ * The reason SimBrief gives in an error body, for the pilot and the log: the sentence with
+ * its code, since the code alone tells the pilot nothing. Bodies that are not a v2 error
+ * (`fetch.status: "Error: ..."` from the fetcher, `error: {message}`, a bare `error` string)
+ * are read too.
+ */
+export function apiErrorReason(raw: unknown): string {
+  const v2 = apiError(raw);
+  if (v2) {
+    return (v2.message === v2.code ? v2.message : `${v2.message} (${v2.code})`).slice(0, 300);
+  }
+  if (!isRecord(raw)) return '';
+  const fetchStatus = isRecord(raw.fetch) ? text(raw.fetch.status).trim() : '';
+  const nested = isRecord(raw.error) ? text(raw.error.message) : text(raw.error);
+  const found = fetchStatus || nested || text(raw.message) || text(raw.detail) || text(raw.status);
+  return found
+    .trim()
+    .replace(/^error:\s*/i, '')
+    .slice(0, 300);
 }
 
 /** The alternate the plan is dispatched with; SimBrief lists extra alternates after it. */

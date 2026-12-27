@@ -134,6 +134,7 @@ import {
   SIMBRIEF_GENERATE_URL,
   SIMBRIEF_LATEST_URL,
   buildGenerateForm,
+  describeGenerateForm,
   parseGenerateResponse,
   parseSignedInResponse,
   validateGenerateRequest,
@@ -2904,12 +2905,19 @@ function registerIpcHandlers() {
         logger.main.warn('SimBrief generate rejected: malformed request');
         return { success: false, code: 'generate_failed', error: 'Invalid request' };
       }
+      const form = buildGenerateForm(request);
       return simbriefAsPilot(
         'generate',
         SIMBRIEF_GENERATE_URL,
         parseGenerateResponse,
-        new URLSearchParams(buildGenerateForm(request)).toString()
-      );
+        new URLSearchParams(form).toString()
+      ).then((result) => {
+        // What was sent, beside SimBrief's reason logged just above.
+        if (!result.success && result.code === 'generate_failed') {
+          logger.main.warn(`SimBrief generate was sent: ${describeGenerateForm(form)}`);
+        }
+        return result;
+      });
     }
   );
 
@@ -3137,6 +3145,13 @@ function registerIpcHandlers() {
       });
 
       try {
+        // X-Plane overwrites its log and may rewrite its settings at start: keep the last ones.
+        const [{ backupXPlaneLog }, { backupPreferences }] = await Promise.all([
+          import('./lib/addonManager/profiles/logBackup'),
+          import('./lib/addonManager/profiles/preferences'),
+        ]);
+        backupXPlaneLog(xplanePath);
+        await backupPreferences(xplanePath, Date.now());
         const { getLauncher } = await getLauncherModule();
         const result = await getLauncher(xplanePath).launch(
           flightPayload,

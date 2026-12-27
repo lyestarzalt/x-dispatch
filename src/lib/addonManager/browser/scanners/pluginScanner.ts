@@ -1,8 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { isDirEntry, isFileEntry } from '@/lib/utils/fsEntries';
-import type { PluginInfo } from '../../core/types';
+import type { PluginInfo, PluginPlatform } from '../../core/types';
 import { detectVersion, findUpdaterCfg, findVersionFiles } from '../version/detector';
+import { scanLuaScripts } from './luaScriptScanner';
 
 const MAX_XPL_SEARCH_DEPTH = 3;
 
@@ -10,7 +11,10 @@ const MAX_XPL_SEARCH_DEPTH = 3;
  * Scan Resources/plugins/ for installed plugins.
  * Async so a rescan never blocks the main process.
  */
-export async function scanPlugins(xplanePath: string): Promise<PluginInfo[]> {
+export async function scanPlugins(
+  xplanePath: string,
+  system: NodeJS.Platform = process.platform
+): Promise<PluginInfo[]> {
   const pluginsDir = path.join(xplanePath, 'Resources', 'plugins');
   if (!fs.existsSync(pluginsDir)) return [];
 
@@ -27,7 +31,7 @@ export async function scanPlugins(xplanePath: string): Promise<PluginInfo[]> {
     if (!(await isDirEntry(entry, pluginsDir)) || entry.name.startsWith('.')) continue;
 
     const pluginPath = path.join(pluginsDir, entry.name);
-    const info = await scanSinglePluginFolder(pluginPath, entry.name);
+    const info = await scanSinglePluginFolder(pluginPath, entry.name, system);
     if (info) results.push(info);
   }
 
@@ -42,7 +46,8 @@ export async function scanPlugins(xplanePath: string): Promise<PluginInfo[]> {
  */
 async function scanSinglePluginFolder(
   pluginPath: string,
-  folderName: string
+  folderName: string,
+  system: NodeJS.Platform
 ): Promise<PluginInfo | undefined> {
   const { xplFiles, xfmpFiles } = await findXplFiles(pluginPath, MAX_XPL_SEARCH_DEPTH);
 
@@ -50,35 +55,25 @@ async function scanSinglePluginFolder(
 
   const enabled = xplFiles.length > 0;
   const allFiles = enabled ? xplFiles : xfmpFiles;
-  const platform = detectPlatform(allFiles);
+  const platforms = pluginPlatforms(allFiles);
+  const platform = platformLabel(platforms);
 
   // Version detection
   const updaterCfg = await findUpdaterCfg(pluginPath);
   const versionFiles = await findVersionFiles(pluginPath);
   const versionData = await detectVersion(updaterCfg, versionFiles);
 
-  // FlyWithLua special case
-  let hasScripts = false;
-  let scriptCount = 0;
-  if (folderName.toLowerCase() === 'flywithlua') {
-    const scriptsDir = path.join(pluginPath, 'Scripts');
-    try {
-      const scriptEntries = await fs.promises.readdir(scriptsDir, { withFileTypes: true });
-      let count = 0;
-      for (const e of scriptEntries) {
-        if (
-          (await isFileEntry(e, scriptsDir)) &&
-          ['.lua', '.xfml'].includes(path.extname(e.name).toLowerCase())
-        ) {
-          count++;
-        }
-      }
-      hasScripts = count > 0;
-      scriptCount = count;
-    } catch {
-      // Ignore (or no Scripts folder)
-    }
-  }
+  // The two script hosts: FlyWithLua keeps its scripts in its own folder, XPPython3 in
+  // PythonPlugins beside it.
+  const lowerName = folderName.toLowerCase();
+  const scriptKind =
+    lowerName === 'flywithlua' ? 'lua' : lowerName === 'xppython3' ? 'python' : null;
+  // `<X-Plane>/Resources/plugins/<folder>`
+  const xplanePath = path.dirname(path.dirname(path.dirname(pluginPath)));
+  const scriptCount = scriptKind
+    ? scanLuaScripts(xplanePath).filter((script) => script.kind === scriptKind).length
+    : 0;
+  const hasScripts = scriptCount > 0;
 
   return {
     folderName,
@@ -86,6 +81,8 @@ async function scanSinglePluginFolder(
     xplFiles: allFiles,
     enabled,
     platform,
+    platforms,
+    missingForSystem: isMissingForSystem(platforms, system),
     version: versionData?.version,
     updateUrl: versionData?.updateUrl,
     latestVersion: undefined,
@@ -136,30 +133,50 @@ async function findXplFiles(
   return { xplFiles, xfmpFiles };
 }
 
+const PLATFORM_OF: Record<string, PluginPlatform> = {
+  win: 'win',
+  win_x64: 'win',
+  mac: 'mac',
+  mac_x64: 'mac',
+  lin: 'lin',
+  lin_x64: 'lin',
+};
+
 /**
- * Detect platform from xpl file paths.
+ * The systems a plugin ships a binary for, read off X-Plane's two layouts: a folder per
+ * system (`win_x64/Name.xpl`) or a file per system (`64/mac.xpl`, `lin.xpl`). Empty when
+ * neither layout is used, which says nothing about what the plugin runs on.
  */
-function detectPlatform(xplFiles: string[]): 'win' | 'mac' | 'lin' | 'multi' | 'unknown' {
-  const platforms = new Set<string>();
-
+export function pluginPlatforms(xplFiles: string[]): PluginPlatform[] {
+  const found = new Set<PluginPlatform>();
   for (const file of xplFiles) {
-    const lower = file.toLowerCase();
-    const parts = lower.split(/[/\\]/);
-
+    const parts = file.toLowerCase().split(/[/\\]/);
+    const fileName = parts.pop() ?? '';
+    const stem = fileName.replace(/\.(xpl|xfmp)$/, '');
+    const fromFile = PLATFORM_OF[stem];
+    if (fromFile) found.add(fromFile);
     for (const part of parts) {
-      if (part === 'win' || part === 'win_x64' || part.includes('win')) {
-        platforms.add('win');
-      }
-      if (part === 'mac' || part === 'mac_x64' || part.includes('mac')) {
-        platforms.add('mac');
-      }
-      if (part === 'lin' || part === 'lin_x64' || part.includes('lin')) {
-        platforms.add('lin');
-      }
+      const fromFolder = PLATFORM_OF[part];
+      if (fromFolder) found.add(fromFolder);
     }
   }
+  return (['win', 'mac', 'lin'] as const).filter((platform) => found.has(platform));
+}
 
-  if (platforms.size >= 2) return 'multi';
-  if (platforms.size === 1) return [...platforms][0] as 'win' | 'mac' | 'lin';
-  return 'unknown';
+/** The badge a plugin row shows for its systems. */
+function platformLabel(platforms: PluginPlatform[]): PluginInfo['platform'] {
+  if (platforms.length >= 2) return 'multi';
+  return platforms[0] ?? 'unknown';
+}
+
+const SYSTEM_PLATFORM: Partial<Record<NodeJS.Platform, PluginPlatform>> = {
+  win32: 'win',
+  darwin: 'mac',
+  linux: 'lin',
+};
+
+/** The plugin names its systems and the one X-Plane runs on here is not among them. */
+export function isMissingForSystem(platforms: PluginPlatform[], system: NodeJS.Platform): boolean {
+  const own = SYSTEM_PLATFORM[system];
+  return own !== undefined && platforms.length > 0 && !platforms.includes(own);
 }

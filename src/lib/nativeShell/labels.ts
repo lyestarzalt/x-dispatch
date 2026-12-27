@@ -18,6 +18,7 @@ export interface NativeLabels {
     importSimbrief: string;
     launchXPlane: string;
     findAirport: string;
+    commandPalette: string;
     view: string;
     zoomIn: string;
     zoomOut: string;
@@ -59,6 +60,7 @@ export const DEFAULT_NATIVE_LABELS: NativeLabels = {
     importSimbrief: 'Import from SimBrief…',
     launchXPlane: 'Launch X-Plane…',
     findAirport: 'Find Airport',
+    commandPalette: 'Quick Search',
     view: 'View',
     zoomIn: 'Zoom In',
     zoomOut: 'Zoom Out',

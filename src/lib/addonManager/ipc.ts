@@ -4,7 +4,10 @@ import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 import { broadcast, handle } from '@/lib/remote/handlerRegistry';
+import { toCsv } from '@/lib/utils/format/csv';
+import { freeBytes } from '@/lib/utils/fsEntries';
 import logger from '@/lib/utils/logger';
+import { uuid } from '@/lib/utils/uuid';
 import { BrowserManager } from './browser';
 import type { BrowserError } from './core/types';
 import { err } from './core/types';
@@ -12,7 +15,18 @@ import { SceneryPriority } from './core/types';
 import { type AddonFailureSubject, reportAddonFailure } from './failureReport';
 import { installGatewayScenery, readGatewayMarker, removeGatewayScenery } from './gateway';
 import { InstallerManager } from './installer';
+import type { InstallLocation } from './installer/locations';
+import { LocationStore, describeLocations, validateLocation } from './installer/locations';
 import type { InstallResult, InstallTask } from './installer/types';
+import { AddonNotesStore, NOTE_MODULES, type NoteModule, cleanNote, noteKey } from './notes/store';
+import { ProfileManager } from './profiles/ProfileManager';
+import { ProfileStore, parseSetup, renameInProfiles } from './profiles/store';
+import {
+  PROFILE_MODULES,
+  PROFILE_NAME_MAX,
+  type ProfileError,
+  type ProfileModule,
+} from './profiles/types';
 import { SceneryManager } from './scenery/SceneryManager';
 
 // TODO: Refactor main.ts - move other IPC handlers to separate files based on module:
@@ -30,6 +44,36 @@ import { SceneryManager } from './scenery/SceneryManager';
 export interface AddonManagerIpcDeps {
   /** A remote JSON document, fetched with the main process's timeout and size cap. */
   fetchJson: (url: string) => Promise<{ data: string | null; error: string | null }>;
+}
+
+/** A pack, link or shortcut name inside Custom Scenery: one path component, nothing above it. */
+function isPackName(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= 500 &&
+    !value.includes('..') &&
+    !value.includes('/') &&
+    !value.includes('\\')
+  );
+}
+
+/** An id this app made (a UUID): letters, digits and dashes only, so never a path. */
+function isId(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(value);
+}
+
+function isName(value: unknown): value is string {
+  return (
+    typeof value === 'string' && value.trim().length > 0 && value.length <= PROFILE_NAME_MAX * 4
+  );
+}
+
+/** The kinds of add-on a profile covers, from window input; null when none is valid. */
+function parseModules(value: unknown): ProfileModule[] | null {
+  if (!Array.isArray(value)) return null;
+  const modules = PROFILE_MODULES.filter((module) => value.includes(module));
+  return modules.length > 0 ? modules : null;
 }
 
 export function registerAddonManagerIPC(
@@ -141,7 +185,8 @@ export function registerAddonManagerIPC(
     }
 
     const manager = new SceneryManager(xplanePath);
-    return manager.analyze();
+    const locations = new LocationStore(app.getPath('userData'), xplanePath).read();
+    return manager.analyze({ locationPaths: locations.map((location) => location.path) });
   });
 
   handleAddon('addon:scenery:sort', async (_event, overrides: unknown) => {
@@ -287,7 +332,11 @@ export function registerAddonManagerIPC(
     }
 
     const manager = new SceneryManager(xplanePath);
-    return manager.deleteScenery(folderName);
+    const locations = new LocationStore(app.getPath('userData'), xplanePath).read();
+    return manager.deleteScenery(
+      folderName,
+      locations.map((location) => location.path)
+    );
   });
 
   handleAddon('addon:scenery:move', async (_event, folderName: unknown, direction: unknown) => {
@@ -354,6 +403,309 @@ export function registerAddonManagerIPC(
 
     const manager = new SceneryManager(xplanePath);
     return manager.restore(backupPath);
+  });
+
+  handleAddon('addon:scenery:brokenLinks', async () => {
+    const xplanePath = getXPlanePath();
+    if (!xplanePath) return { ok: true, value: [] };
+    return new SceneryManager(xplanePath).brokenLinks();
+  });
+
+  handleAddon('addon:scenery:removeBrokenLink', async (_event, name: unknown) => {
+    const xplanePath = getXPlanePath();
+    if (!xplanePath) {
+      return { ok: false, error: { code: 'INI_NOT_FOUND', path: 'X-Plane path not configured' } };
+    }
+    if (!isPackName(name)) {
+      return { ok: false, error: { code: 'FOLDER_NOT_FOUND', folderName: String(name) } };
+    }
+    return new SceneryManager(xplanePath).removeBrokenLink(name);
+  });
+
+  handleAddon('addon:scenery:deletePlan', async (_event, folderName: unknown) => {
+    const xplanePath = getXPlanePath();
+    if (!xplanePath) {
+      return { ok: false, error: { code: 'INI_NOT_FOUND', path: 'X-Plane path not configured' } };
+    }
+    if (!isPackName(folderName)) {
+      return { ok: false, error: { code: 'FOLDER_NOT_FOUND', folderName: String(folderName) } };
+    }
+    const locations = new LocationStore(app.getPath('userData'), xplanePath).read();
+    return new SceneryManager(xplanePath).deletePlan(
+      folderName,
+      locations.map((location) => location.path)
+    );
+  });
+
+  handleAddon('addon:scenery:details', async (_event, folderName: unknown) => {
+    const xplanePath = getXPlanePath();
+    if (!xplanePath) {
+      return { ok: false, error: { code: 'INI_NOT_FOUND', path: 'X-Plane path not configured' } };
+    }
+    if (!isPackName(folderName)) {
+      return { ok: false, error: { code: 'FOLDER_NOT_FOUND', folderName: String(folderName) } };
+    }
+    return new SceneryManager(xplanePath).details(folderName);
+  });
+
+  // A renamed folder keeps what the app knows it by: its state in every profile and its note.
+  const followRename = (
+    xplanePath: string,
+    module: 'scenery' | 'aircraft',
+    from: string,
+    to: string
+  ) => {
+    const appData = app.getPath('userData');
+    try {
+      new ProfileStore(appData, xplanePath).update((current) =>
+        renameInProfiles(current, module, from, to)
+      );
+      new AddonNotesStore(appData, xplanePath).rename(noteKey(module, from), noteKey(module, to));
+    } catch (e) {
+      logger.addon.warn(`Renamed ${from}, but its profiles or note could not be updated`, e);
+    }
+  };
+
+  handleAddon('addon:scenery:rename', async (_event, folderName: unknown, newName: unknown) => {
+    const xplanePath = getXPlanePath();
+    if (!xplanePath) {
+      return { ok: false, error: { code: 'INI_NOT_FOUND', path: 'X-Plane path not configured' } };
+    }
+    if (!isPackName(folderName)) {
+      return { ok: false, error: { code: 'FOLDER_NOT_FOUND', folderName: String(folderName) } };
+    }
+    if (typeof newName !== 'string') {
+      return { ok: false, error: { code: 'INVALID_NAME', name: String(newName) } };
+    }
+    const result = await new SceneryManager(xplanePath).rename(folderName, newName);
+    if (result.ok) {
+      logger.addon.info(`Scenery pack renamed: ${folderName} to ${newName}`);
+      followRename(xplanePath, 'scenery', folderName, newName);
+    }
+    return result;
+  });
+
+  // `locationId` names a saved install location; null brings the pack back.
+  handleAddon(
+    'addon:scenery:relocate',
+    async (_event, folderName: unknown, locationId: unknown) => {
+      const xplanePath = getXPlanePath();
+      if (!xplanePath) {
+        return { ok: false, error: { code: 'INI_NOT_FOUND', path: 'X-Plane path not configured' } };
+      }
+      if (!isPackName(folderName)) {
+        return { ok: false, error: { code: 'FOLDER_NOT_FOUND', folderName: String(folderName) } };
+      }
+      const locations = new LocationStore(app.getPath('userData'), xplanePath).read();
+      let destination: string | null = null;
+      if (locationId !== null) {
+        const location = locations.find((candidate) => candidate.id === locationId);
+        if (!location) {
+          return { ok: false, error: { code: 'LOCATION_UNAVAILABLE', path: String(locationId) } };
+        }
+        destination = location.path;
+      }
+      logger.addon.info(
+        `Moving scenery pack ${folderName} ${destination ? `to ${destination}` : 'back into Custom Scenery'}`
+      );
+      const started = Date.now();
+      const result = await new SceneryManager(xplanePath).relocate(
+        folderName,
+        destination,
+        locations.map((location) => location.path)
+      );
+      const seconds = Math.round((Date.now() - started) / 1000);
+      if (result.ok) logger.addon.info(`Moved ${folderName} in ${seconds} s`);
+      else
+        logger.addon.warn(`Move of ${folderName} failed after ${seconds} s: ${result.error.code}`);
+      return result;
+    }
+  );
+
+  // ===== NOTES =====
+
+  const isNoteModule = (value: unknown): value is NoteModule =>
+    NOTE_MODULES.includes(value as NoteModule);
+
+  handleAddon('addon:notes:list', async () => {
+    const xplanePath = getXPlanePath();
+    if (!xplanePath) return { ok: true, value: {} };
+    return { ok: true, value: new AddonNotesStore(app.getPath('userData'), xplanePath).read() };
+  });
+
+  handleAddon(
+    'addon:notes:set',
+    async (_event, module: unknown, folderName: unknown, input: unknown) => {
+      const xplanePath = getXPlanePath();
+      const note = cleanNote(input);
+      if (
+        !xplanePath ||
+        !isNoteModule(module) ||
+        typeof folderName !== 'string' ||
+        folderName.length === 0 ||
+        folderName.length > 500 ||
+        !note
+      ) {
+        return err({ code: 'INVALID_INPUT', field: 'note' } as BrowserError);
+      }
+      try {
+        const store = new AddonNotesStore(app.getPath('userData'), xplanePath);
+        return { ok: true, value: store.set(noteKey(module, folderName), note) };
+      } catch (e) {
+        logger.addon.warn('Could not save the add-on notes', e);
+        return err({ code: 'INVALID_INPUT', field: 'note' } as BrowserError);
+      }
+    }
+  );
+
+  // ===== LIST EXPORT =====
+
+  // The window sends the rows it shows; the file goes where the pilot says in this process.
+  handleAddon('addon:exportCsv', async (_event, kind: unknown, rows: unknown) => {
+    const isCell = (cell: unknown) =>
+      typeof cell === 'number' ||
+      typeof cell === 'boolean' ||
+      (typeof cell === 'string' && cell.length <= 4000);
+    if (
+      !isNoteModule(kind) ||
+      !Array.isArray(rows) ||
+      rows.length > 50_000 ||
+      !rows.every((row) => Array.isArray(row) && row.length <= 40 && row.every(isCell))
+    ) {
+      return err({ code: 'INVALID_INPUT', field: 'rows' } as BrowserError);
+    }
+    const { dialog, BrowserWindow } = await import('electron');
+    const options: Electron.SaveDialogOptions = {
+      defaultPath: `x-plane-${kind}-${new Date().toISOString().slice(0, 10)}.csv`,
+      filters: [{ name: 'CSV', extensions: ['csv'] }],
+    };
+    const win = BrowserWindow.getFocusedWindow();
+    const picked = win
+      ? await dialog.showSaveDialog(win, options)
+      : await dialog.showSaveDialog(options);
+    if (picked.canceled || !picked.filePath) return { ok: true, value: null };
+    try {
+      // The byte-order mark makes Excel read the file as UTF-8.
+      await fs.promises.writeFile(
+        picked.filePath,
+        `\uFEFF${toCsv(rows as (string | number | boolean)[][])}`,
+        'utf-8'
+      );
+    } catch (e) {
+      logger.addon.warn('Could not write the exported list', e);
+      return err({ code: 'INVALID_INPUT', field: 'file' } as BrowserError);
+    }
+    return { ok: true, value: picked.filePath };
+  });
+
+  // ===== PROFILES =====
+
+  const profileManager = (): ProfileManager | null => {
+    const xplanePath = getXPlanePath();
+    return xplanePath ? new ProfileManager(xplanePath, app.getPath('userData')) : null;
+  };
+  const noInstall = err({ code: 'INVALID_INPUT', field: 'xplanePath' } as ProfileError);
+  const badInput = (field: string) => err({ code: 'INVALID_INPUT', field } as ProfileError);
+
+  handleAddon('addon:profiles:state', async () => {
+    const manager = profileManager();
+    return manager
+      ? manager.state()
+      : { profiles: [], preferenceSets: [], hasPrevious: false, activeProfileId: null };
+  });
+
+  handleAddon('addon:profiles:create', async (_event, input: unknown) => {
+    const manager = profileManager();
+    if (!manager) return noInstall;
+    const request = input as { name?: unknown; modules?: unknown; preferenceSetId?: unknown };
+    const modules = parseModules(request?.modules);
+    if (!isName(request?.name)) return badInput('name');
+    if (!modules) return badInput('modules');
+    return manager.create({
+      name: request.name,
+      modules,
+      preferenceSetId: isId(request.preferenceSetId) ? request.preferenceSetId : null,
+    });
+  });
+
+  handleAddon('addon:profiles:update', async (_event, id: unknown, patch: unknown) => {
+    const manager = profileManager();
+    if (!manager) return noInstall;
+    if (!isId(id)) return badInput('id');
+    const request = (patch ?? {}) as { name?: unknown; preferenceSetId?: unknown };
+    if (request.name !== undefined && !isName(request.name)) return badInput('name');
+    return manager.update(id, {
+      ...(typeof request.name === 'string' ? { name: request.name } : {}),
+      ...(request.preferenceSetId === null || isId(request.preferenceSetId)
+        ? { preferenceSetId: request.preferenceSetId }
+        : {}),
+    });
+  });
+
+  handleAddon('addon:profiles:recapture', async (_event, id: unknown, modules: unknown) => {
+    const manager = profileManager();
+    if (!manager) return noInstall;
+    const parsed = parseModules(modules);
+    if (!isId(id)) return badInput('id');
+    if (!parsed) return badInput('modules');
+    return manager.recapture(id, parsed);
+  });
+
+  handleAddon('addon:profiles:delete', async (_event, id: unknown) => {
+    const manager = profileManager();
+    if (!manager) return noInstall;
+    if (!isId(id)) return badInput('id');
+    return manager.remove(id);
+  });
+
+  handleAddon('addon:profiles:apply', async (_event, target: unknown, remember: unknown) => {
+    const manager = profileManager();
+    if (!manager) return noInstall;
+    const setup = typeof target === 'string' ? null : parseSetup(target);
+    if (typeof target === 'string' ? !isId(target) : !setup) return badInput('target');
+    const outcome = await manager.apply(typeof target === 'string' ? target : setup!, {
+      remember: remember === true,
+    });
+    if (outcome.ok) {
+      const { changed, locked, failed } = outcome.value;
+      logger.addon.info(
+        `Profile applied: ${changed.scenery} scenery, ${changed.plugins} plugins, ${changed.scripts} scripts, ${changed.aircraft} aircraft switched; ${locked.length} locked, ${failed.length} failed`
+      );
+    }
+    return outcome;
+  });
+
+  handleAddon('addon:profiles:restorePrevious', async () => {
+    const manager = profileManager();
+    if (!manager) return noInstall;
+    return manager.restorePrevious();
+  });
+
+  handleAddon('addon:profiles:forgetPrevious', async () => {
+    const manager = profileManager();
+    if (!manager) return noInstall;
+    return manager.forgetPrevious();
+  });
+
+  handleAddon('addon:preferences:save', async (_event, name: unknown) => {
+    const manager = profileManager();
+    if (!manager) return noInstall;
+    if (!isName(name)) return badInput('name');
+    return manager.savePreferences(name);
+  });
+
+  handleAddon('addon:preferences:apply', async (_event, id: unknown) => {
+    const manager = profileManager();
+    if (!manager) return noInstall;
+    if (!isId(id)) return badInput('id');
+    return manager.applyPreferences(id);
+  });
+
+  handleAddon('addon:preferences:delete', async (_event, id: unknown) => {
+    const manager = profileManager();
+    if (!manager) return noInstall;
+    if (!isId(id)) return badInput('id');
+    return manager.deletePreferences(id);
   });
 
   // ===== BROWSER: AIRCRAFT =====
@@ -528,6 +880,36 @@ export function registerAddonManagerIPC(
       const result = manager.deleteLivery(aircraftFolder, liveryFolder);
       if (!result.ok) {
         logger.addon.warn(`Failed to delete livery: ${result.error.code}`);
+      }
+      return result;
+    }
+  );
+
+  handleAddon('addon:browser:scanAllLiveries', async () => {
+    const xplanePath = getXPlanePath();
+    if (!xplanePath) return { ok: true, value: [] };
+    const manager = new BrowserManager(xplanePath, app.getPath('userData'));
+    return { ok: true, value: await manager.scanAllLiveries() };
+  });
+
+  handleAddon(
+    'addon:browser:renameAircraft',
+    async (_event, folderName: unknown, newName: unknown) => {
+      const xplanePath = getXPlanePath();
+      if (!xplanePath) {
+        return err({ code: 'NOT_FOUND', path: 'X-Plane path not configured' } as BrowserError);
+      }
+      if (typeof folderName !== 'string' || folderName.length === 0 || folderName.length > 500) {
+        return err({ code: 'INVALID_INPUT', field: 'folderName' } as BrowserError);
+      }
+      if (typeof newName !== 'string') {
+        return err({ code: 'INVALID_NAME', name: String(newName) } as BrowserError);
+      }
+      const manager = new BrowserManager(xplanePath, app.getPath('userData'));
+      const result = manager.renameAircraft(folderName, newName);
+      if (result.ok) {
+        logger.addon.info(`Aircraft renamed: ${folderName} to ${result.value}`);
+        followRename(xplanePath, 'aircraft', folderName, result.value);
       }
       return result;
     }
@@ -711,6 +1093,68 @@ export function registerAddonManagerIPC(
     }
   );
 
+  handleAddon('addon:installer:locations:list', async () => {
+    const xplanePath = getXPlanePath();
+    if (!xplanePath) return { ok: true, value: { locations: [], customSceneryFreeBytes: null } };
+    const store = new LocationStore(app.getPath('userData'), xplanePath);
+    return {
+      ok: true,
+      value: {
+        locations: await describeLocations(store.read()),
+        customSceneryFreeBytes: await freeBytes(path.join(xplanePath, 'Custom Scenery')),
+      },
+    };
+  });
+
+  // The folder comes from a picker in this process, never from the window.
+  handleAddon('addon:installer:locations:add', async () => {
+    const xplanePath = getXPlanePath();
+    if (!xplanePath) return { ok: false, error: 'LOCATION_NOT_FOUND' };
+    const { dialog, BrowserWindow } = await import('electron');
+    const mainWindow = BrowserWindow.getFocusedWindow();
+    const dialogOptions: Electron.OpenDialogOptions = {
+      properties: ['openDirectory', 'createDirectory'],
+    };
+    const picked = mainWindow
+      ? await dialog.showOpenDialog(mainWindow, dialogOptions)
+      : await dialog.showOpenDialog(dialogOptions);
+    const dir = picked.filePaths[0];
+    if (picked.canceled || !dir) return { ok: true, value: null };
+
+    const store = new LocationStore(app.getPath('userData'), xplanePath);
+    const valid = await validateLocation(xplanePath, dir, store.read());
+    if (!valid.ok) {
+      logger.addon.info(`Install location refused (${valid.error}): ${dir}`);
+      return valid;
+    }
+    const location: InstallLocation = { id: uuid(), path: valid.value };
+    try {
+      store.update((current) => [...current, location]);
+    } catch (e) {
+      logger.addon.warn('Could not save the install locations', e);
+      return { ok: false, error: 'LOCATION_SAVE_FAILED' };
+    }
+    logger.addon.info(`Install location added: ${location.path}`);
+    return { ok: true, value: location.id };
+  });
+
+  // Forgets the folder; packs already installed there and their links stay.
+  handleAddon('addon:installer:locations:remove', async (_event, id: unknown) => {
+    const xplanePath = getXPlanePath();
+    if (!xplanePath || typeof id !== 'string') return { ok: false, error: 'LOCATION_NOT_FOUND' };
+    const store = new LocationStore(app.getPath('userData'), xplanePath);
+    if (!store.read().some((location) => location.id === id)) {
+      return { ok: false, error: 'LOCATION_NOT_FOUND' };
+    }
+    try {
+      store.update((current) => current.filter((location) => location.id !== id));
+    } catch (e) {
+      logger.addon.warn('Could not save the install locations', e);
+      return { ok: false, error: 'LOCATION_SAVE_FAILED' };
+    }
+    return { ok: true, value: null };
+  });
+
   handleAddon('addon:installer:prepareInstall', async (_event, items: unknown) => {
     const xplanePath = getXPlanePath();
     if (!xplanePath) {
@@ -766,6 +1210,7 @@ export function registerAddonManagerIPC(
 
       try {
         const result = await manager.install(tasks as never[], {
+          locations: new LocationStore(app.getPath('userData'), xplanePath).read(),
           onProgress: (progress) => {
             // Send progress to all windows, mirrored on the taskbar icon
             broadcast('addon:installer:progress', progress);
