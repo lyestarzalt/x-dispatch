@@ -221,6 +221,71 @@ const ROW_ENTRIES: readonly SettingsSearchEntry[] = [
   description('about', 'settings.about.dataStorage'),
 ];
 
+/**
+ * Other words a pilot may type for a setting, by its title key: the same
+ * thing under another name ("font" for Text size). English only, as these are
+ * the words of forum posts and other programs; they count less than any
+ * word on screen. `searchIndex.test.ts` checks every key is a listed title.
+ */
+export const SETTINGS_SEARCH_KEYWORDS: Readonly<Record<string, string>> = {
+  'settings.xplane.installations': 'folder path location install directory steam',
+  'settings.launcher.webApiPort': '8086 rest websocket connect',
+  'settings.xplane.closeOnLaunch': 'quit exit',
+  'settings.xplane.launchArgs': 'command line flags options parameters',
+  'settings.navigation.navDataSource': 'airac cycle navigraph',
+  'settings.navigation.cacheManagement': 'rescan reload rebuild clear reset',
+  'settings.appearance.language': 'locale translation',
+  'settings.appearance.fontSize': 'font letters bigger smaller',
+  'settings.appearance.zoomLevel': 'scale dpi bigger smaller magnify',
+  'settings.appearance.ownship': 'plane icon marker',
+  'settings.appearance.networkTraffic': 'vatsim ivao',
+  'settings.appearance.keepRunningOnClose': 'tray background minimize quit',
+  'settings.appearance.attention': 'notification taskbar dock flash bounce',
+  'settings.flightStrip.alwaysOnTop': 'overlay pin float',
+  'settings.flightStrip.scale': 'bigger smaller zoom',
+  'settings.flightStrip.fieldQnh': 'altimeter pressure baro',
+  'settings.flightStrip.fieldCom1': 'frequency',
+  'settings.units.measurements': 'metric imperial',
+  'settings.units.distance': 'nm km miles kilometres kilometers',
+  'settings.units.altitude': 'feet metres meters',
+  'settings.units.length': 'feet metres meters',
+  'settings.units.speed': 'knots kts kmh mph',
+  'settings.units.verticalSpeed': 'fpm climb descent',
+  'settings.units.weight': 'kg lbs pounds kilograms fuel',
+  'settings.units.coordinates': 'latitude longitude lat lon dms decimal',
+  'settings.units.course': 'magnetic true heading bearing',
+  'settings.graphics.mapStyle': 'basemap satellite dark light theme',
+  'settings.graphics.labelSize': 'text names',
+  'settings.graphics.terrain3d': 'elevation mountains relief',
+  'settings.graphics.saveGpuWhileFlying': 'vram performance fps gpu',
+  'settings.graphics.mapTilt': 'pitch 3d perspective',
+  'settings.graphics.terrainShading': 'hillshade relief',
+  'settings.graphics.dynamicSky': 'day night sun atmosphere',
+  'settings.graphics.groundWeather': 'rain snow wet',
+  'settings.flights.recording': 'logbook track history',
+  'settings.flights.trail': 'track path line',
+  'settings.flights.landingReport': 'touchdown rate score',
+  'settings.planner.reserve': 'fuel holding',
+  'settings.planner.contingency': 'fuel extra',
+  'settings.planner.format': 'fms export file',
+  'settings.planner.profiles.heading': 'lnmperf profile climb cruise descent',
+  'settings.airports.autoNav.label': 'base start launch',
+  'settings.airports.favorites.title': 'starred bookmarks saved',
+  'settings.simbrief.pilotId': 'user id login',
+  'settings.tablet.enable': 'ipad phone browser remote second screen',
+  'settings.tablet.pairSection': 'qr code ipad phone',
+  'settings.assistant.enable': 'mcp claude chatgpt llm',
+  'settings.assistant.key': 'token password secret',
+  'settings.logs.session.title': 'log.txt errors crash',
+  'settings.support.reportProblem': 'bug issue feedback help',
+  'settings.support.discordPresence': 'rich presence status playing',
+  'settings.support.usageData': 'analytics telemetry tracking',
+  'settings.about.crashReports': 'telemetry errors',
+  'settings.about.updates': 'version upgrade new release',
+  'settings.about.betaUpdates': 'preview release candidate rc early',
+  'settings.about.dataStorage': 'reset folder config backup',
+};
+
 /** Pages first, so a page's own name finds the page before any of its rows. */
 export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
   ...SETTINGS_TABS.map((tab) => entry(tab.id, tab.labelKey, PAGE_DESCRIPTIONS[tab.id])),
@@ -234,7 +299,8 @@ export function isPageEntry(item: SettingsSearchEntry): boolean {
 
 /**
  * The entries in the language of `t`, ready for `searchDocuments`. The title
- * counts most, then the page's name ("units altitude"), then the description.
+ * counts most, then the page's name ("units altitude"), then the description,
+ * then the other words for it.
  * With `english`, the English title is searched too, so a pilot who knows the
  * setting by its English name finds it in any language.
  */
@@ -250,6 +316,7 @@ export function prepareSettingsSearch(
         { text: t(settingsTab(item.tab).labelKey), weight: 0.4 },
         { text: english ? english(item.title) : '', weight: 0.3 },
         { text: item.description ? t(item.description) : '', weight: 0.2 },
+        { text: SETTINGS_SEARCH_KEYWORDS[item.title] ?? '', weight: 0.15 },
       ],
     }))
   );

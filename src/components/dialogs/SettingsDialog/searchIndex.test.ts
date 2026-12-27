@@ -4,17 +4,20 @@
  * list, sits under the wrong page, or names a key that no longer exists.
  */
 import fs from 'fs';
+import type { TFunction } from 'i18next';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en.json';
-import { prepareDocuments, searchDocuments } from '@/lib/search/textSearch';
+import { searchDocuments } from '@/lib/search/textSearch';
 import {
   SEARCH_EXCLUDED_TITLES,
   SETTINGS_SEARCH_ENTRIES,
+  SETTINGS_SEARCH_KEYWORDS,
   type SettingsSearchEntry,
   isPageEntry,
+  prepareSettingsSearch,
 } from './searchIndex';
-import { SETTINGS_TABS, settingsTab } from './tabs';
+import { SETTINGS_TABS } from './tabs';
 
 const SECTIONS = path.resolve(__dirname, 'sections');
 
@@ -104,16 +107,7 @@ describe('settings search index', () => {
 });
 
 describe('searching the settings in English', () => {
-  const documents = prepareDocuments(
-    SETTINGS_SEARCH_ENTRIES.map((item) => ({
-      item,
-      fields: [
-        { text: lookup(item.title) ?? '', weight: 1 },
-        { text: lookup(settingsTab(item.tab).labelKey) ?? '', weight: 0.4 },
-        { text: item.description ? (lookup(item.description) ?? '') : '', weight: 0.2 },
-      ],
-    }))
-  );
+  const documents = prepareSettingsSearch(((key: string) => lookup(key) ?? '') as TFunction);
   const first = (query: string): SettingsSearchEntry | undefined =>
     searchDocuments(documents, query, 5)[0];
 
@@ -134,5 +128,20 @@ describe('searching the settings in English', () => {
     expect(searchDocuments(documents, 'port', 20).map((e) => e.title)).toContain(
       'settings.launcher.webApiPort'
     );
+  });
+
+  it('finds a row by another word for it', () => {
+    expect(first('font')?.title).toBe('settings.appearance.fontSize');
+    expect(first('telemetry')?.tab).toBe('support');
+    expect(first('ipad')?.tab).toBe('tablet');
+  });
+
+  it('puts a word on screen before another word for something else', () => {
+    expect(first('fuel')?.title).toBe('settings.planner.fuel');
+  });
+
+  it('keeps other words only for titles that are listed', () => {
+    const titles = new Set(SETTINGS_SEARCH_ENTRIES.map((entry) => entry.title));
+    expect(Object.keys(SETTINGS_SEARCH_KEYWORDS).filter((key) => !titles.has(key))).toEqual([]);
   });
 });

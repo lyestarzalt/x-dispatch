@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Search in Settings.** Type a few letters in the box above the tabs and jump straight to the setting.
+- **Search in Settings.** Type a few letters in the box above the tabs and jump straight to the setting, also by another name for it, such as "font" for Text size.
 - **Quick search for the whole app.** Click the search box or press Ctrl+K (Cmd+K on Mac) to find an airport, an action, a map layer or a setting.
 - **Start a plan by typing two airports.** Type "EDDM EDDH" in the search and press Enter.
 - **Jump to a position on the map.** Type coordinates such as "48.35 11.78" in the search.
