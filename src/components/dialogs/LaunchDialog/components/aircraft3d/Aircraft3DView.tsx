@@ -463,18 +463,9 @@ function Scene({
     };
   }, [getState, stats]);
 
-  /** The camera or the scene changed: back to plain frames until it has been still a moment. */
-  const sceneChanged = useCallback(() => {
+  /** The picture is no longer the one being gathered: the still starts again once all is quiet. */
+  const interruptStill = useCallback(() => {
     resting.current = false;
-    if (!moving.current) {
-      moving.current = true;
-      floorMirrorMoving.value = true;
-      onMovingChange(true);
-    }
-    if (occlusion.current) {
-      if (detail.current) occlusion.current.setQualityMode(AO_QUALITY_MOVING);
-      else occlusion.current.enabled = false;
-    }
     if (still.gathering) {
       still.stop();
       const { camera } = getState();
@@ -500,6 +491,29 @@ function Scene({
       invalidate();
     }, SETTLE_MS);
   }, [invalidate, getState, still, onMovingChange]);
+  /** The camera or the scene changed: back to plain frames until it has been still a moment. */
+  const sceneChanged = useCallback(() => {
+    if (!moving.current) {
+      moving.current = true;
+      floorMirrorMoving.value = true;
+      onMovingChange(true);
+    }
+    if (occlusion.current) {
+      if (detail.current) occlusion.current.setQualityMode(AO_QUALITY_MOVING);
+      else occlusion.current.enabled = false;
+    }
+    interruptStill();
+  }, [interruptStill, onMovingChange]);
+  /**
+   * A part of the aircraft moved under a camera that stands still: the picture is drawn again
+   * as full as it was, with its shading and at its size, since a slider is moved in small steps
+   * with pauses between, and dropping to plain frames at each one made the hall and the apron
+   * flicker between two lights.
+   */
+  const partsMoved = useCallback(() => {
+    if (moving.current) sceneChanged();
+    else interruptStill();
+  }, [sceneChanged, interruptStill]);
   // The picture: the frame that completes the still, at the size the canvas was given for it.
   const pictureDue = useRef(false);
   // A picture has been asked for and not yet handed over, or given up.
@@ -751,9 +765,9 @@ function Scene({
     if (!aircraft) return;
     aircraft.pose(controls ?? CONTROLS_AT_REST);
     lamps?.carry(aircraft.carriedBy);
-    sceneChanged();
+    partsMoved();
     invalidate();
-  }, [aircraft, lamps, controls, sceneChanged, invalidate]);
+  }, [aircraft, lamps, controls, partsMoved, invalidate]);
   // Another livery: its pictures go onto the materials as they are, then a frame is drawn.
   useEffect(() => {
     if (!aircraft) return;
@@ -825,9 +839,9 @@ function Scene({
   useEffect(() => {
     if (!inside) return;
     inside.pose(controls ?? CONTROLS_AT_REST);
-    sceneChanged();
+    partsMoved();
     invalidate();
-  }, [inside, controls, sceneChanged, invalidate]);
+  }, [inside, controls, partsMoved, invalidate]);
   useEffect(() => {
     if (!inside || !interior) return;
     let live = true;

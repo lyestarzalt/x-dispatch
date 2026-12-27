@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **The 3D view no longer comes back in steps of different brightness after a tour.** Your door, lights and ramp are now set again before the picture returns.
+- **The hangar and the apron no longer flicker while you move a door or flap slider in the 3D view.**
 - **A tour's narration no longer goes missing on some shots.** It happened when the tour was started while the aircraft was still loading.
 - **Create OFP no longer fails with only "INVALID_PARAM".** You now read SimBrief's own reason, and an airport SimBrief does not have is marked with a button back to the planner.
 - **A SimBrief account with no flight plan no longer gets "a reply the app couldn't read".** Signed in through Navigraph, you are now told there is no plan yet.
