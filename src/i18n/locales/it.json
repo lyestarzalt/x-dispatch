@@ -447,7 +447,6 @@
       "badgeSim": "SIM",
       "badgeSystem": "RT"
     },
-    "searchPlaceholder": "Cerca aeroporti…",
     "clearSearch": "Cancella ricerca",
     "addons": "Add-on",
     "rangeRingsHours": "{{n}}h",
@@ -599,6 +598,7 @@
   "settings": {
     "title": "Impostazioni",
     "subtitle": "Regola le preferenze",
+    "searchPlaceholder": "Cerca nelle impostazioni…",
     "launcher": {
       "description": "Come X-Dispatch avvia X-Plane e comunica con esso.",
       "connection": "Connessione",
@@ -3483,6 +3483,7 @@
       "importSimbrief": "Importa da SimBrief…",
       "launchXPlane": "Avvia X-Plane…",
       "findAirport": "Trova aeroporto",
+      "commandPalette": "Ricerca rapida",
       "view": "Vista",
       "zoomIn": "Ingrandisci",
       "zoomOut": "Riduci",
@@ -3552,6 +3553,18 @@
       "debugPanels": "Pannelli di debug",
       "closeDialog": "Chiudi finestra di dialogo o menu"
     }
+  },
+  "commandPalette": {
+    "title": "Ricerca rapida",
+    "placeholder": "Cerca aeroporti, azioni e impostazioni…",
+    "recent": "Recenti",
+    "actions": "Azioni",
+    "navigate": "Sposta",
+    "open": "Apri",
+    "toggleTheme": "Passa dal tema chiaro a quello scuro",
+    "mapLayer": "Livello mappa",
+    "planRoute": "Pianifica un volo da {{from}} a {{to}}",
+    "showPosition": "Mostra {{position}} sulla mappa"
   },
   "morse": {
     "play": "Riproduci identificativo",

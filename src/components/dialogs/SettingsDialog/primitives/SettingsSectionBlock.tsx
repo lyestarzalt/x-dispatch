@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils/helpers';
+import { SETTINGS_FLASH_CLASS } from './SettingsRow';
 
 interface SettingsSectionBlockProps {
   title?: React.ReactNode;
@@ -34,9 +35,17 @@ export function SettingsSectionBlock({
       {hasHeading ? (
         <div>
           {title ? (
-            <div className="xp-section-heading flex min-h-6 items-center justify-between gap-2">
+            <div
+              data-settings-anchor
+              className={cn(
+                'xp-section-heading flex min-h-6 items-center justify-between gap-2',
+                SETTINGS_FLASH_CLASS
+              )}
+            >
               <h4 className="flex min-w-0 items-center gap-2">
-                <span className="truncate">{title}</span>
+                <span data-settings-title className="truncate">
+                  {title}
+                </span>
                 {count !== undefined ? (
                   <Badge variant="outline" className="font-mono text-xs tracking-normal">
                     {count}

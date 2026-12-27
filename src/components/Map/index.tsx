@@ -146,7 +146,7 @@ export default function Map({ airports }: MapProps) {
     flightPlan: fmsData,
   });
 
-  const { handleAirportClick, selectAirport, framePendingAirport } = useAirportSelection({
+  const { handleAirportClick, framePendingAirport } = useAirportSelection({
     mapRef,
     airports,
     layerVisibility,
@@ -370,8 +370,6 @@ export default function Map({ airports }: MapProps) {
       {/* Top bar overlay - full width, above the sidebar and the planner so search results stay visible */}
       <div ref={toolbarRef} data-map-dock="top" className="absolute inset-x-0 top-0 z-40">
         <Toolbar
-          airports={airports}
-          onSelectAirport={selectAirport}
           onToggleVatsim={handleToggleVatsim}
           onToggleIvao={handleToggleIvao}
           onToggleWeatherRadar={handleToggleWeatherRadar}

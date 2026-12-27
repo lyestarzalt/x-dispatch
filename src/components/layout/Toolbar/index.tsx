@@ -33,7 +33,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsRemoteClient } from '@/hooks/useIsRemoteClient';
 import { cn } from '@/lib/utils/helpers';
-import type { Airport } from '@/lib/xplaneServices/dataService';
 import { useNavDataCounts } from '@/queries';
 import { useIvaoQuery } from '@/queries/useIvaoQuery';
 import { useVatsimQuery } from '@/queries/useVatsimQuery';
@@ -42,10 +41,10 @@ import { useFlightPlanStore } from '@/stores/flightPlanStore';
 import { useMapStore } from '@/stores/mapStore';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
 import type { NavLayerVisibility } from '@/types/layers';
-import AirportSearch from './AirportSearch';
 import { ClockWidget } from './ClockWidget';
 import { LayersPanel } from './LayersPanel';
 import { PinOptionsPopover } from './PinOptionsPopover';
+import SearchButton from './SearchButton';
 import { WeatherRadarPlayback } from './WeatherRadarPlayback';
 
 // Read after the toolbar is on screen; mounted closed as before, once read.
@@ -59,8 +58,6 @@ const toolbarLabel = 'hidden max-w-24 truncate xl:inline';
 const toolbarSelection = 'bg-primary/10 text-primary';
 
 interface ToolbarProps {
-  airports: Airport[];
-  onSelectAirport: (airport: Airport) => void;
   onToggleVatsim: () => void;
   onToggleIvao: () => void;
   onToggleWeatherRadar: () => void;
@@ -72,8 +69,6 @@ interface ToolbarProps {
 }
 
 function Toolbar({
-  airports,
-  onSelectAirport,
   onToggleVatsim,
   onToggleIvao,
   onToggleWeatherRadar,
@@ -150,7 +145,7 @@ function Toolbar({
     <div className="border-border/70 bg-background relative flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-2 py-2 select-none sm:flex-nowrap sm:px-4">
       <ClockWidget />
 
-      <AirportSearch airports={airports} onSelectAirport={onSelectAirport} />
+      <SearchButton />
 
       {weatherRadarEnabled && <WeatherRadarPlayback controls={weatherRadarControls} />}
 

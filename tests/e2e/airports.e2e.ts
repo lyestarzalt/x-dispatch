@@ -20,7 +20,12 @@ import {
 } from '@playwright/test';
 import * as fs from 'fs';
 import * as path from 'path';
-import { CUSTOM_SCENERY_AIRPORT, type E2EFixture, setupTestEnvironment } from './fixtures';
+import {
+  CUSTOM_SCENERY_AIRPORT,
+  type E2EFixture,
+  openSearch,
+  setupTestEnvironment,
+} from './fixtures';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 
@@ -70,8 +75,7 @@ test.describe('airports loaded from fixture apt.dat', () => {
     // The search lives in the toolbar. Wait for it to mount; that implies
     // the main UI is past the loading screen and React Query has the
     // airport list cached.
-    const search = mainWindow.getByPlaceholder('Search airports...');
-    await expect(search).toBeVisible({ timeout: 30_000 });
+    const search = await openSearch(mainWindow, 30_000);
 
     await search.fill('KJFK');
 
@@ -82,8 +86,7 @@ test.describe('airports loaded from fixture apt.dat', () => {
   });
 
   test('search ignores surrounding whitespace', async () => {
-    const search = mainWindow.getByPlaceholder('Search airports...');
-    await expect(search).toBeVisible({ timeout: 30_000 });
+    const search = await openSearch(mainWindow, 30_000);
 
     await search.fill(' KJFK ');
 
@@ -96,8 +99,7 @@ test.describe('airports loaded from fixture apt.dat', () => {
   });
 
   test('search finds EGLL (London Heathrow) — proves multiple airports loaded, not just one', async () => {
-    const search = mainWindow.getByPlaceholder('Search airports...');
-    await expect(search).toBeVisible({ timeout: 30_000 });
+    const search = await openSearch(mainWindow, 30_000);
 
     await search.fill('EGLL');
 
@@ -106,8 +108,7 @@ test.describe('airports loaded from fixture apt.dat', () => {
   });
 
   test('search finds an airport that only a Custom Scenery pack has', async () => {
-    const search = mainWindow.getByPlaceholder('Search airports...');
-    await expect(search).toBeVisible({ timeout: 30_000 });
+    const search = await openSearch(mainWindow, 30_000);
 
     await search.fill(CUSTOM_SCENERY_AIRPORT.icao);
 
@@ -119,8 +120,7 @@ test.describe('airports loaded from fixture apt.dat', () => {
   test('search returns no results for an ICAO that is not in the fixture', async () => {
     // Negative case: confirms we're actually filtering against our fixture's
     // contents, not just always returning something. ZZZZ isn't in apt-sample.
-    const search = mainWindow.getByPlaceholder('Search airports...');
-    await expect(search).toBeVisible({ timeout: 30_000 });
+    const search = await openSearch(mainWindow, 30_000);
 
     await search.fill('ZZZZ');
 

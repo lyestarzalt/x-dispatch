@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/helpers';
-import { SETTINGS_ROW_CLASS, SettingsRow } from './SettingsRow';
+import { SETTINGS_FLASH_CLASS, SETTINGS_ROW_CLASS, SettingsRow } from './SettingsRow';
 
 interface SettingsChoiceRowProps<TValue extends string> {
   title: React.ReactNode;
@@ -70,9 +70,12 @@ export function SettingsChoiceRow<TValue extends string>({
     );
   }
   return (
-    <div className={cn(SETTINGS_ROW_CLASS, 'space-y-3', className)}>
+    <div
+      data-settings-anchor
+      className={cn(SETTINGS_ROW_CLASS, SETTINGS_FLASH_CLASS, 'space-y-3', className)}
+    >
       <div className="min-w-0 space-y-1">
-        <p id={titleId} className="text-sm font-medium">
+        <p id={titleId} data-settings-title className="text-sm font-medium">
           {title}
         </p>
         {description ? <p className="text-muted-foreground text-sm">{description}</p> : null}

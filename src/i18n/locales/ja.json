@@ -447,7 +447,6 @@
       "badgeSim": "SIM",
       "badgeSystem": "RT"
     },
-    "searchPlaceholder": "空港を検索…",
     "clearSearch": "検索をクリア",
     "addons": "アドオン",
     "rangeRingsHours": "{{n}} 時間",
@@ -599,6 +598,7 @@
   "settings": {
     "title": "設定",
     "subtitle": "設定をカスタマイズ",
+    "searchPlaceholder": "設定を検索…",
     "launcher": {
       "description": "X-Dispatch が X-Plane を起動し、通信する方法。",
       "connection": "接続",
@@ -3483,6 +3483,7 @@
       "importSimbrief": "SimBrief から読み込む…",
       "launchXPlane": "X-Plane を起動…",
       "findAirport": "空港を検索",
+      "commandPalette": "クイック検索",
       "view": "表示",
       "zoomIn": "拡大",
       "zoomOut": "縮小",
@@ -3552,6 +3553,18 @@
       "debugPanels": "デバッグパネル",
       "closeDialog": "ダイアログまたはメニューを閉じる"
     }
+  },
+  "commandPalette": {
+    "title": "クイック検索",
+    "placeholder": "空港、操作、設定を検索…",
+    "recent": "最近の項目",
+    "actions": "操作",
+    "navigate": "移動",
+    "open": "開く",
+    "toggleTheme": "ライトテーマとダークテーマを切り替え",
+    "mapLayer": "マップレイヤー",
+    "planRoute": "{{from}} から {{to}} へのフライトを計画",
+    "showPosition": "{{position}} をマップに表示"
   },
   "morse": {
     "play": "識別符号を再生",

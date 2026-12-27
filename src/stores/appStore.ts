@@ -15,6 +15,12 @@ interface AppState {
   showSettings: boolean;
   /** Request for the Settings dialog to open on a tab (the menu's Check for Updates); it clears it. */
   pendingSettingsTab: SettingsTabRequest | null;
+  /** With `pendingSettingsTab`: the row to bring into view, by its title's translation key. */
+  pendingSettingsTitle: string | null;
+  /** The search over airports, actions and settings (Cmd/Ctrl+K). */
+  showCommandPalette: boolean;
+  /** What the quick search opens with: empty, or a prefix that narrows it (`@` for airports). */
+  commandPaletteQuery: string;
   showLaunchDialog: boolean;
   selectedProcedure: SelectedProcedure | null;
   startPosition: StartPosition | null;
@@ -53,7 +59,10 @@ interface AppState {
   clearAirport: () => void;
   setShowSidebar: (show: boolean) => void;
   setShowSettings: (show: boolean) => void;
-  openSettings: (tab?: SettingsTabRequest | null) => void;
+  /** `title`: a row of that tab to bring into view, by its title's translation key. */
+  openSettings: (tab?: SettingsTabRequest | null, title?: string | null) => void;
+  openCommandPalette: (query?: string) => void;
+  closeCommandPalette: () => void;
   clearPendingSettingsTab: () => void;
   setShowLaunchDialog: (show: boolean) => void;
   selectProcedure: (procedure: SelectedProcedure | null) => void;
@@ -121,6 +130,9 @@ export const useAppStore = create<AppState>()(
     showSidebar: true,
     showSettings: false,
     pendingSettingsTab: null as SettingsTabRequest | null,
+    pendingSettingsTitle: null as string | null,
+    showCommandPalette: false,
+    commandPaletteQuery: '',
     showLaunchDialog: false,
     selectedProcedure: null as SelectedProcedure | null,
     startPosition: null as StartPosition | null,
@@ -160,8 +172,16 @@ export const useAppStore = create<AppState>()(
 
     setShowSidebar: (show) => set({ showSidebar: show }),
     setShowSettings: (show) => set({ showSettings: show }),
-    openSettings: (tab) => set({ showSettings: true, pendingSettingsTab: tab ?? null }),
-    clearPendingSettingsTab: () => set({ pendingSettingsTab: null }),
+    openSettings: (tab, title) =>
+      set({
+        showSettings: true,
+        pendingSettingsTab: tab ?? null,
+        pendingSettingsTitle: (tab && title) || null,
+      }),
+    clearPendingSettingsTab: () => set({ pendingSettingsTab: null, pendingSettingsTitle: null }),
+    openCommandPalette: (query) =>
+      set({ showCommandPalette: true, commandPaletteQuery: query ?? '' }),
+    closeCommandPalette: () => set({ showCommandPalette: false }),
     setShowLaunchDialog: (show) => set({ showLaunchDialog: show }),
 
     selectProcedure: (procedure) => set({ selectedProcedure: procedure }),

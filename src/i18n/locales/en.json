@@ -447,7 +447,6 @@
       "badgeSim": "SIM",
       "badgeSystem": "RT"
     },
-    "searchPlaceholder": "Search airports…",
     "clearSearch": "Clear search",
     "addons": "Add-ons",
     "rangeRingsHours": "{{n}}h",
@@ -599,6 +598,7 @@
   "settings": {
     "title": "Settings",
     "subtitle": "Configure your preferences",
+    "searchPlaceholder": "Search settings…",
     "launcher": {
       "description": "How X-Dispatch starts X-Plane and talks to it.",
       "connection": "Connection",
@@ -3483,6 +3483,7 @@
       "importSimbrief": "Import from SimBrief…",
       "launchXPlane": "Launch X-Plane…",
       "findAirport": "Find Airport",
+      "commandPalette": "Quick Search",
       "view": "View",
       "zoomIn": "Zoom In",
       "zoomOut": "Zoom Out",
@@ -3552,6 +3553,18 @@
       "debugPanels": "Debug panels",
       "closeDialog": "Close dialog or menu"
     }
+  },
+  "commandPalette": {
+    "title": "Quick search",
+    "placeholder": "Search airports, actions and settings…",
+    "recent": "Recent",
+    "actions": "Actions",
+    "navigate": "Move",
+    "open": "Open",
+    "toggleTheme": "Switch between light and dark theme",
+    "mapLayer": "Map layer",
+    "planRoute": "Plan a flight from {{from}} to {{to}}",
+    "showPosition": "Show {{position}} on the map"
   },
   "morse": {
     "play": "Play ident",

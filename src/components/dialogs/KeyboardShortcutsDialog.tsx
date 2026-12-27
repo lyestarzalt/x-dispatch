@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AcceleratorKeys } from '@/components/AcceleratorKeys';
 import {
   Dialog,
   DialogContent,
@@ -7,12 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Kbd, KbdGroup } from '@/components/ui/kbd';
-import {
-  type AppMenuNode,
-  formatAccelerator,
-  listShortcuts,
-} from '@/lib/nativeShell/menuSerialization';
+import { type AppMenuNode, listShortcuts } from '@/lib/nativeShell/menuSerialization';
 import { useAppStore } from '@/stores/appStore';
 
 /** Shortcuts handled in the page rather than by a menu item. */
@@ -20,17 +16,6 @@ const IN_APP_SHORTCUTS = [
   { labelKey: 'shortcuts.inApp.debugPanels', accelerator: 'CmdOrCtrl+Shift+D' },
   { labelKey: 'shortcuts.inApp.closeDialog', accelerator: 'Escape' },
 ] as const;
-
-function Keys({ accelerator }: { accelerator: string }) {
-  const parts = formatAccelerator(accelerator, window.appAPI.platform);
-  return (
-    <KbdGroup>
-      {parts.map((part, i) => (
-        <Kbd key={`${part}-${i}`}>{part}</Kbd>
-      ))}
-    </KbdGroup>
-  );
-}
 
 /**
  * Every shortcut, read from the native menu so the list can never drift from
@@ -67,7 +52,7 @@ export function KeyboardShortcutsDialog() {
                     className="flex items-center justify-between gap-3 text-sm"
                   >
                     <span className="min-w-0 truncate">{item.label}</span>
-                    <Keys accelerator={item.accelerator} />
+                    <AcceleratorKeys accelerator={item.accelerator} />
                   </li>
                 ))}
               </ul>
@@ -79,7 +64,7 @@ export function KeyboardShortcutsDialog() {
               {IN_APP_SHORTCUTS.map((item) => (
                 <li key={item.labelKey} className="flex items-center justify-between gap-3 text-sm">
                   <span className="min-w-0 truncate">{t(item.labelKey)}</span>
-                  <Keys accelerator={item.accelerator} />
+                  <AcceleratorKeys accelerator={item.accelerator} />
                 </li>
               ))}
             </ul>

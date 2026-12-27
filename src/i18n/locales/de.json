@@ -447,7 +447,6 @@
       "badgeSim": "SIM",
       "badgeSystem": "RT"
     },
-    "searchPlaceholder": "Flughäfen suchen…",
     "clearSearch": "Suche löschen",
     "addons": "Add-ons",
     "rangeRingsHours": "{{n}}h",
@@ -599,6 +598,7 @@
   "settings": {
     "title": "Einstellungen",
     "subtitle": "Passen Sie Ihre Einstellungen an",
+    "searchPlaceholder": "Einstellungen durchsuchen…",
     "launcher": {
       "description": "Wie X-Dispatch X-Plane startet und mit ihm kommuniziert.",
       "connection": "Verbindung",
@@ -3483,6 +3483,7 @@
       "importSimbrief": "Aus SimBrief importieren…",
       "launchXPlane": "X-Plane starten…",
       "findAirport": "Flughafen suchen",
+      "commandPalette": "Schnellsuche",
       "view": "Darstellung",
       "zoomIn": "Vergrößern",
       "zoomOut": "Verkleinern",
@@ -3552,6 +3553,18 @@
       "debugPanels": "Debug-Panels",
       "closeDialog": "Dialog oder Menü schließen"
     }
+  },
+  "commandPalette": {
+    "title": "Schnellsuche",
+    "placeholder": "Flughäfen, Aktionen und Einstellungen suchen…",
+    "recent": "Zuletzt verwendet",
+    "actions": "Aktionen",
+    "navigate": "Bewegen",
+    "open": "Öffnen",
+    "toggleTheme": "Zwischen hellem und dunklem Design wechseln",
+    "mapLayer": "Kartenebene",
+    "planRoute": "Flug von {{from}} nach {{to}} planen",
+    "showPosition": "{{position}} auf der Karte zeigen"
   },
   "morse": {
     "play": "Kennung abspielen",

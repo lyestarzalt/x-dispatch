@@ -19,6 +19,7 @@ export type AirportPanelTab = (typeof AIRPORT_PANEL_TABS)[number];
 
 export const SETTINGS_TABS = [
   'xplane',
+  'launcher',
   'data',
   'appearance',
   'flight-strip',

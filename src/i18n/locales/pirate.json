@@ -447,7 +447,6 @@
       "badgeSim": "SIM",
       "badgeSystem": "RT"
     },
-    "searchPlaceholder": "Search fer airports...",
     "clearSearch": "Clear the hunt",
     "addons": "Extra Gear",
     "rangeRingsHours": "{{n}}h",
@@ -599,6 +598,7 @@
   "settings": {
     "title": "Ship's Settings",
     "subtitle": "Set yer preferences",
+    "searchPlaceholder": "Search th' settings...",
     "launcher": {
       "description": "How X-Dispatch sets X-Plane a-sail an’ parleys with her.",
       "connection": "Hailin’ line",
@@ -3483,6 +3483,7 @@
       "importSimbrief": "Haul in from SimBrief…",
       "launchXPlane": "Set Sail in X-Plane…",
       "findAirport": "Find a Port",
+      "commandPalette": "Quick Spyglass",
       "view": "Spyglass",
       "zoomIn": "Closer",
       "zoomOut": "Farther",
@@ -3552,6 +3553,18 @@
       "debugPanels": "Debug panels",
       "closeDialog": "Close dialog or menu"
     }
+  },
+  "commandPalette": {
+    "title": "Quick spyglass",
+    "placeholder": "Search fer ports, deeds an settings...",
+    "recent": "Lately used",
+    "actions": "Deeds",
+    "navigate": "Move",
+    "open": "Open",
+    "toggleTheme": "Swap betwixt day an night colours",
+    "mapLayer": "Chart layer",
+    "planRoute": "Chart a voyage from {{from}} to {{to}}",
+    "showPosition": "Show {{position}} on th' chart"
   },
   "morse": {
     "play": "Sound the ident",

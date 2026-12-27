@@ -16,7 +16,7 @@ import {
 import * as fs from 'fs';
 import * as path from 'path';
 import { airacCycleAt } from '../../src/lib/xplaneServices/dataService/cycleInfo';
-import { type E2EFixture, setupTestEnvironment } from './fixtures';
+import { type E2EFixture, openSearch, setupTestEnvironment } from './fixtures';
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 /** The cycle in force today, so the app sees a current list and asks the FAA for nothing. */
@@ -92,8 +92,7 @@ test.afterEach(async () => {
 });
 
 test('an approach chart from the airport card is drawn and laid on the map', async () => {
-  const search = mainWindow.getByPlaceholder('Search airports...');
-  await expect(search).toBeVisible({ timeout: 30_000 });
+  const search = await openSearch(mainWindow, 30_000);
   await search.fill('KJFK');
   await expect(mainWindow.getByText(/John F Kennedy/i).first()).toBeVisible({ timeout: 5_000 });
   await search.press('Enter');
@@ -119,7 +118,7 @@ test('an approach chart from the airport card is drawn and laid on the map', asy
 });
 
 test('the detached strip adjusts its own opacity without dimming the taxi map', async () => {
-  await expect(mainWindow.getByPlaceholder('Search airports...')).toBeVisible({ timeout: 30000 });
+  await expect(mainWindow.getByTestId('search-open')).toBeVisible({ timeout: 30000 });
   const opening = app.waitForEvent('window');
   await mainWindow.evaluate(() => window.appAPI.showFlightStripWindow());
   const strip = await opening;
@@ -142,7 +141,7 @@ test('the detached strip adjusts its own opacity without dimming the taxi map', 
 // GitHub #471: the strip's settings open under it, in its own window. That window then saves
 // settings too, so the main window has to take them in and not write its older copy back.
 test('the strip window changes its settings from its own panel and the main window follows', async () => {
-  await expect(mainWindow.getByPlaceholder('Search airports...')).toBeVisible({ timeout: 30000 });
+  await expect(mainWindow.getByTestId('search-open')).toBeVisible({ timeout: 30000 });
   const opening = app.waitForEvent('window');
   await mainWindow.evaluate(() => window.appAPI.showFlightStripWindow());
   const strip = await opening;
@@ -170,8 +169,7 @@ test('the strip window changes its settings from its own panel and the main wind
 });
 
 test('the open taxi map follows takeoff and landing with independent opacity', async () => {
-  const search = mainWindow.getByPlaceholder('Search airports...');
-  await expect(search).toBeVisible({ timeout: 30000 });
+  await expect(mainWindow.getByTestId('search-open')).toBeVisible({ timeout: 30000 });
   // A fresh profile stores no settings until one changes, so the pilot's switch turns it on.
   await mainWindow.getByRole('button', { name: 'Open settings' }).click();
   await mainWindow.getByRole('tab', { name: 'Flight Strip' }).click();

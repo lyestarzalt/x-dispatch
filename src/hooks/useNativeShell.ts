@@ -30,6 +30,7 @@ function translatedLabels(): NativeLabels {
       importSimbrief: t('nativeShell.menu.importSimbrief'),
       launchXPlane: t('nativeShell.menu.launchXPlane'),
       findAirport: t('nativeShell.menu.findAirport'),
+      commandPalette: t('nativeShell.menu.commandPalette'),
       view: t('nativeShell.menu.view'),
       zoomIn: t('nativeShell.menu.zoomIn'),
       zoomOut: t('nativeShell.menu.zoomOut'),
@@ -111,6 +112,10 @@ async function runMenuCommand(command: MenuCommand, queryClient: QueryClient): P
       return;
     case 'keyboardShortcuts':
       app.setShowShortcuts(true);
+      return;
+    case 'commandPalette':
+      if (app.showCommandPalette) app.closeCommandPalette();
+      else app.openCommandPalette();
       return;
     case 'closeWindow':
       if (!closeTopmostOverlay()) await window.appAPI.closeWindow();

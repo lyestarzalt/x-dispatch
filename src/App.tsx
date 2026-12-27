@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { MotionConfig } from 'motion/react';
+import { CommandPalette } from './components/CommandPalette';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import Map from './components/Map';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -167,6 +168,7 @@ function AppContent() {
         <Map airports={airports} />
         <FirstLaunchNotices />
         <AppActionConfirmDialog />
+        <CommandPalette airports={airports} />
       </SectionErrorBoundary>
     );
   }

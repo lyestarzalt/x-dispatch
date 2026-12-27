@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Search in Settings.** Type a few letters in the box above the tabs and jump straight to the setting.
+- **Quick search for the whole app.** Click the search box or press Ctrl+K (Cmd+K on Mac) to find an airport, an action, a map layer or a setting.
+- **Start a plan by typing two airports.** Type "EDDM EDDH" in the search and press Enter.
+- **Jump to a position on the map.** Type coordinates such as "48.35 11.78" in the search.
+
+### Changed
+
+- **The toolbar's search box now finds actions and settings as well as airports, instead of airports only.** Typing an airport code and pressing Enter works as before.
+
 ### Fixed
 
 - **Create OFP no longer fails with only "INVALID_PARAM".** You now read SimBrief's own reason, and an airport SimBrief does not have is marked with a button back to the planner.

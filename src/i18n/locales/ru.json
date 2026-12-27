@@ -447,7 +447,6 @@
       "badgeSim": "SIM",
       "badgeSystem": "RT"
     },
-    "searchPlaceholder": "Поиск аэропортов…",
     "clearSearch": "Очистить поиск",
     "addons": "Дополнения",
     "rangeRingsHours": "{{n}}ч",
@@ -599,6 +598,7 @@
   "settings": {
     "title": "Настройки",
     "subtitle": "Настройте параметры приложения",
+    "searchPlaceholder": "Поиск по настройкам…",
     "launcher": {
       "description": "Как X-Dispatch запускает X-Plane и взаимодействует с ним.",
       "connection": "Подключение",
@@ -3483,6 +3483,7 @@
       "importSimbrief": "Импорт из SimBrief…",
       "launchXPlane": "Запустить X-Plane…",
       "findAirport": "Найти аэропорт",
+      "commandPalette": "Быстрый поиск",
       "view": "Вид",
       "zoomIn": "Увеличить",
       "zoomOut": "Уменьшить",
@@ -3552,6 +3553,18 @@
       "debugPanels": "Панели отладки",
       "closeDialog": "Закрыть диалог или меню"
     }
+  },
+  "commandPalette": {
+    "title": "Быстрый поиск",
+    "placeholder": "Поиск аэропортов, действий и настроек…",
+    "recent": "Недавние",
+    "actions": "Действия",
+    "navigate": "Перейти",
+    "open": "Открыть",
+    "toggleTheme": "Переключить светлую и тёмную тему",
+    "mapLayer": "Слой карты",
+    "planRoute": "Спланировать полёт из {{from}} в {{to}}",
+    "showPosition": "Показать {{position}} на карте"
   },
   "morse": {
     "play": "Воспроизвести позывной",
