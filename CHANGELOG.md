@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.33.0] - 2026-12-28
+
 ### Added
 
 - **Aprons, taxi lines and painted signs drawn from an airport's scenery.** Airports that lay their ground in the scenery instead of the airport file showed little or none of it on the map; add-on airports and X-Plane's own now show it.
@@ -1506,7 +1508,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.32.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.33.0...HEAD
+[2.33.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.32.0...v2.33.0
 [2.32.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.31.0...v2.32.0
 [2.31.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.30.0...v2.31.0
 [2.30.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.29.0...v2.30.0
