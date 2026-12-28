@@ -4,9 +4,10 @@ const MAX_PIXEL_RATIO = 1.5;
 /**
  * Pixels per frame while the camera moves. A turning view is drawn coarser, and the full picture
  * comes back once it rests (see `SETTLE_MS`): a 5K screen in high detail draws 14 million at rest.
- * Measured with an A330 on an M4 MacBook Pro: half a million holds 60 fps, 700,000 gives 54.
+ * Measured with an A330 on an M4 MacBook Pro, moving frames drawn without edge smoothing: a
+ * million pixels gives about 50 fps.
  */
-export const MOVING_PIXEL_BUDGET = 500_000;
+export const MOVING_PIXEL_BUDGET = 1_000_000;
 /** Moving, a frame is never coarser than this, however large the view. */
 const MIN_MOVING_PIXEL_RATIO = 0.4;
 /** Beyond two pixels per CSS pixel the eye gains nothing. */

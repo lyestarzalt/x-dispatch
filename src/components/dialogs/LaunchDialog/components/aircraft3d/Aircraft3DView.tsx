@@ -85,6 +85,7 @@ import { takeAircraft } from './keptScene';
 import { flashAt } from './lampGlow';
 import { blurWidthPx, focusDistance, lensRadius, throughLens } from './lens';
 import { LENS_GLARE, incidentForExposure } from './metering';
+import { orbitStepPx, stepIsSeen } from './orbitGlide';
 import { APRON_REACH, type OutsideAir, SCENERY_REACH } from './outdoors';
 import {
   DEFAULT_PICTURE_SIZE,
@@ -176,6 +177,11 @@ interface OcclusionPass {
 const AFTER_EFFECTS = 2;
 /** How long the camera must be still before the full-quality frame is drawn. */
 const SETTLE_MS: Milliseconds = 220;
+/**
+ * Samples per pixel that smooth edges at rest. A moving frame goes without: the same frame time
+ * then draws twice the pixels, which sharpens a turning view more than smoothing a coarse one.
+ */
+const EDGE_SAMPLES = 4;
 /** A blur narrower than this, in pixels, leaves no copies to see: the picture is sharp. */
 const SHARP_BLUR_PX = 2;
 const AO_INTENSITY = 3.2;
@@ -494,6 +500,7 @@ function Scene({
       // Back to the full picture: the canvas grows again and the still is gathered at that size.
       moving.current = false;
       floorMirrorMoving.value = false;
+      if (effects.current) effects.current.multisampling = EDGE_SAMPLES;
       onMovingChange(false);
       const pass = occlusion.current;
       if (pass) {
@@ -512,11 +519,40 @@ function Scene({
     if (!moving.current) {
       moving.current = true;
       floorMirrorMoving.value = true;
+      // The buffers are rebuilt for the coarser frame anyway (see `MOVING_PIXEL_BUDGET`).
+      if (effects.current) effects.current.multisampling = 0;
       onMovingChange(true);
     }
     if (occlusion.current) occlusion.current.enabled = false;
     interruptStill();
   }, [interruptStill, onMovingChange]);
+  /** Where the camera stood in the last frame drawn: the orbit's steps are measured from it. */
+  const drawnFrom = useRef<Vector3 | null>(null);
+  /** How far the picture slid since the last frame drawn (see `orbitGlide.ts`). */
+  const stepSinceDrawnPx = useCallback((): number => {
+    const { camera, controls, size } = getState();
+    const from = drawnFrom.current;
+    if (!from || !(camera instanceof ThreePerspectiveCamera)) return Infinity;
+    const target = (controls as { target?: Vector3 } | null)?.target;
+    if (!target) return Infinity;
+    return orbitStepPx(
+      from,
+      camera.position,
+      target,
+      camera.fov,
+      size.height * window.devicePixelRatio
+    );
+  }, [getState]);
+  /** The orbit moved: a move only when it can be seen, so the glide's tail never stirs a settled picture. */
+  const orbitMoved = useCallback(() => {
+    if (stepIsSeen(stepSinceDrawnPx())) sceneChanged();
+  }, [stepSinceDrawnPx, sceneChanged]);
+  // The glide after a turn is drawn to its end, until it no longer slides the picture.
+  useFrame(({ camera }) => {
+    const seen = !walking && stepIsSeen(stepSinceDrawnPx());
+    (drawnFrom.current ??= new Vector3()).copy(camera.position);
+    if (seen) invalidate();
+  });
   /**
    * Something changed under a camera that stands still: a part of the aircraft moved, the
    * hall's light settled, the door travelled. The picture stays as full as it was, with its
@@ -1578,7 +1614,7 @@ function Scene({
       {!walking && (
         <OrbitControls
           makeDefault
-          onChange={sceneChanged}
+          onChange={orbitMoved}
           enablePan={false}
           target={[0, targetY, standZ]}
           minDistance={
@@ -1664,7 +1700,7 @@ function Scene({
           length={model.boundsMax[2] - model.boundsMin[2]}
         />
       )}
-      <EffectComposer ref={effects} multisampling={4} enableNormalPass={false}>
+      <EffectComposer ref={effects} multisampling={EDGE_SAMPLES} enableNormalPass={false}>
         {/* First, so that no effect reads a pixel that is not a number (see `HeldLightPass`). */}
         <primitive object={held} />
         {/* Soft shading in the gear bays and wing roots: the costliest effect, so only at rest. */}
