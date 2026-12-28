@@ -88,6 +88,14 @@ Layouts pulled straight from your X-Plane install: runways, taxiways, gates, pai
 
 ![Airport Detail](screenshots/airport-detail.png)
 
+### Airport buildings in 3D
+
+Terminals, hangars, towers, jet bridges and apron lights stand on the map as they look in the sim, on X-Plane's own airports and on add-on scenery. After dark the windows and lamps are lit. Tilt the map to see them.
+
+![Heathrow Terminal 5 in 3D](screenshots/airport-buildings.png)
+![Heathrow at night](screenshots/airport-buildings-night.png)
+![Nice from add-on scenery](screenshots/airport-addon-scenery.png)
+
 ### Configure the flight at the gate
 
 Aircraft, livery, fuel, payload, weather, time of day. Set up the whole flight before the sim opens, launch X-Plane directly or relocate mid-flight.
