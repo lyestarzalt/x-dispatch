@@ -1450,6 +1450,13 @@
       "lda": "LDA {{length}}",
       "tooltip": "Schwelle um {{displaced}} versetzt, verfügbare Landestrecke {{lda}}"
     },
+    "runwayCourse": "Kurs",
+    "runwaySlope": {
+      "label": "Neigung",
+      "value": "{{value}} %",
+      "published": "Veröffentlichte Neigung von diesem Ende, bergauf positiv",
+      "computed": "Neigung von diesem Ende, aus den Schwellenhöhen, bergauf positiv"
+    },
     "charts": {
       "title": "Karten",
       "cycle": "FAA {{cycle}}",

@@ -1450,6 +1450,13 @@
       "lda": "LDA {{length}}",
       "tooltip": "跑道入口内移 {{displaced}}，可用着陆距离 {{lda}}"
     },
+    "runwayCourse": "航向",
+    "runwaySlope": {
+      "label": "坡度",
+      "value": "{{value}}%",
+      "published": "从本端看的公布坡度，上坡为正",
+      "computed": "从本端看的坡度，按跑道入口标高计算，上坡为正"
+    },
     "charts": {
       "title": "航图",
       "cycle": "FAA {{cycle}}",

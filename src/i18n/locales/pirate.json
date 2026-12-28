@@ -1450,6 +1450,13 @@
       "lda": "LDA {{length}}",
       "tooltip": "Threshold shoved back {{displaced}}, {{lda}} o' deck left to land"
     },
+    "runwayCourse": "Course",
+    "runwaySlope": {
+      "label": "Slope",
+      "value": "{{value}}%",
+      "published": "Charted slope from this end, uphill be positive",
+      "computed": "Slope from this end, reckoned from the threshold heights, uphill be positive"
+    },
     "charts": {
       "title": "Charts",
       "cycle": "FAA {{cycle}}",

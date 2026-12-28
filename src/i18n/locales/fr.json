@@ -1450,6 +1450,13 @@
       "lda": "LDA {{length}}",
       "tooltip": "Seuil décalé de {{displaced}}, distance d'atterrissage utilisable {{lda}}"
     },
+    "runwayCourse": "Cap",
+    "runwaySlope": {
+      "label": "Pente",
+      "value": "{{value}} %",
+      "published": "Pente publiée depuis ce seuil, positive en montée",
+      "computed": "Pente depuis ce seuil, d'après les altitudes des seuils, positive en montée"
+    },
     "charts": {
       "title": "Cartes",
       "cycle": "FAA {{cycle}}",

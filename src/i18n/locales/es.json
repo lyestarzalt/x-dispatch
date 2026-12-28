@@ -1450,6 +1450,13 @@
       "lda": "LDA {{length}}",
       "tooltip": "Umbral desplazado {{displaced}}, distancia de aterrizaje disponible {{lda}}"
     },
+    "runwayCourse": "Rumbo",
+    "runwaySlope": {
+      "label": "Pendiente",
+      "value": "{{value}} %",
+      "published": "Pendiente publicada desde este extremo, positiva en subida",
+      "computed": "Pendiente desde este extremo, según las elevaciones de los umbrales, positiva en subida"
+    },
     "charts": {
       "title": "Cartas",
       "cycle": "FAA {{cycle}}",

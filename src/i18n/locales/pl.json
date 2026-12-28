@@ -1450,6 +1450,13 @@
       "lda": "LDA {{length}}",
       "tooltip": "Próg przesunięty o {{displaced}}, dostępna długość lądowania {{lda}}"
     },
+    "runwayCourse": "Kurs",
+    "runwaySlope": {
+      "label": "Nachylenie",
+      "value": "{{value}}%",
+      "published": "Opublikowane nachylenie od tego końca, dodatnie pod górę",
+      "computed": "Nachylenie od tego końca, z wysokości progów, dodatnie pod górę"
+    },
     "charts": {
       "title": "Mapy",
       "cycle": "FAA {{cycle}}",

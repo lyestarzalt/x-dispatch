@@ -1450,6 +1450,13 @@
       "lda": "LDA {{length}}",
       "tooltip": "Threshold displaced {{displaced}}, landing distance available {{lda}}"
     },
+    "runwayCourse": "Course",
+    "runwaySlope": {
+      "label": "Slope",
+      "value": "{{value}}%",
+      "published": "Published slope from this end, uphill positive",
+      "computed": "Slope from this end, from the threshold elevations, uphill positive"
+    },
     "charts": {
       "title": "Charts",
       "cycle": "FAA {{cycle}}",

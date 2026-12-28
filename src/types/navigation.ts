@@ -405,6 +405,16 @@ export interface ResolvedProcedure extends Omit<Procedure, 'waypoints'> {
   waypoints: ResolvedProcedureWaypoint[];
 }
 
+/** One runway end as the airport's CIFP file records it (its `RWY` line). */
+export interface CifpRunwayEnd extends Coordinates {
+  /** Two digits and an optional side: `08L`. */
+  name: string;
+  /** Elevation of the landing threshold. */
+  thresholdElevationFt: Feet;
+  /** Published slope seen from this end, in percent, uphill positive; null when not given. */
+  gradientPercent: number | null;
+}
+
 /**
  * All procedures for an airport
  */
@@ -413,6 +423,8 @@ export interface AirportProcedures {
   sids: Procedure[];
   stars: Procedure[];
   approaches: Procedure[];
+  /** The runway ends the CIFP file lists. */
+  runways?: CifpRunwayEnd[];
 }
 
 /**
@@ -423,6 +435,8 @@ export interface ResolvedAirportProcedures {
   sids: ResolvedProcedure[];
   stars: ResolvedProcedure[];
   approaches: ResolvedProcedure[];
+  /** The runway ends the CIFP file lists. */
+  runways?: CifpRunwayEnd[];
 }
 
 // ============================================================================

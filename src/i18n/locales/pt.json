@@ -1450,6 +1450,13 @@
       "lda": "LDA {{length}}",
       "tooltip": "Cabeceira deslocada {{displaced}}, distância de pouso disponível {{lda}}"
     },
+    "runwayCourse": "Rumo",
+    "runwaySlope": {
+      "label": "Inclinação",
+      "value": "{{value}}%",
+      "published": "Inclinação publicada a partir desta cabeceira, positiva em subida",
+      "computed": "Inclinação a partir desta cabeceira, pelas elevações das cabeceiras, positiva em subida"
+    },
     "charts": {
       "title": "Cartas",
       "cycle": "FAA {{cycle}}",

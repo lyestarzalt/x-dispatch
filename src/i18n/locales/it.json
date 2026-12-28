@@ -1450,6 +1450,13 @@
       "lda": "LDA {{length}}",
       "tooltip": "Soglia spostata di {{displaced}}, distanza di atterraggio disponibile {{lda}}"
     },
+    "runwayCourse": "Rotta",
+    "runwaySlope": {
+      "label": "Pendenza",
+      "value": "{{value}}%",
+      "published": "Pendenza pubblicata da questa testata, positiva in salita",
+      "computed": "Pendenza da questa testata, dalle elevazioni delle soglie, positiva in salita"
+    },
     "charts": {
       "title": "Carte",
       "cycle": "FAA {{cycle}}",

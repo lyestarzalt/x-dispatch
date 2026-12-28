@@ -1450,6 +1450,13 @@
       "lda": "LDA {{length}}",
       "tooltip": "スレッショルド {{displaced}} 移設、着陸可能距離 {{lda}}"
     },
+    "runwayCourse": "コース",
+    "runwaySlope": {
+      "label": "勾配",
+      "value": "{{value}}%",
+      "published": "この端から見た公示勾配、上りが正",
+      "computed": "この端から見た勾配、滑走路端の標高から算出、上りが正"
+    },
     "charts": {
       "title": "チャート",
       "cycle": "FAA {{cycle}}",
