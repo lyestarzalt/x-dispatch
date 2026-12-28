@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getBasemapTheme } from '@/lib/map/basemapTheme';
+import { withImageryFallback } from '@/lib/map/imageryFallback';
 import { resolveMapStyleArg } from '@/lib/map/tileUrlToStyle';
 import { applyNetworkAtcTheme } from '../layers/dynamic/NetworkAtcLayer';
 import { applyNavLayerTheme } from '../layers/navigation/navTheme';
@@ -30,7 +31,7 @@ export function useBasemapStyleSwitch(mapRef: MapRef, mapStyleUrl: string): void
 
     previousStyleUrlRef.current = mapStyleUrl;
 
-    map.setStyle(resolveMapStyleArg(mapStyleUrl), {
+    map.setStyle(withImageryFallback(resolveMapStyleArg(mapStyleUrl)), {
       transformStyle: makePreserveCustomStyle(map),
     });
 

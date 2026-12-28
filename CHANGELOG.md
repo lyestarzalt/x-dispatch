@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Satellite map no longer fills with "Map data not yet available" tiles.** Zoomed in past what the imagery has, over sea or a remote place, the map now shows the last sharp level stretched.
 - **Asphalt no longer drawn in sand, grass or snow colours.** Airports built with X-Plane 12's newer asphalt shades, such as Tokyo Haneda, were coloured wrongly and left out of the paved filter.
 - **The aircraft preview no longer flickers when you stop moving the camera or move a part.** Light, shadows and the background blur now settle once instead of jumping for a few seconds.
 - **The aircraft preview no longer stutters while you turn around a large airliner.** The view now keeps up with the mouse.
