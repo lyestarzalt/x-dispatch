@@ -10,6 +10,7 @@
  */
 import * as path from 'path';
 import { Worker } from 'worker_threads';
+import { type AirportGround, NO_GROUND } from '@/lib/airportGround/loadAirportGround';
 import type { BuildingsWorkerReply, BuildingsWorkerRequest } from './buildingsWorkerProtocol';
 import type { AirportBuildingsRequest } from './loadAirportBuildings';
 import type { AirportScene } from './loadAirportScene';
@@ -80,6 +81,14 @@ export async function airportSceneInWorker(
 ): Promise<AirportScene | null> {
   const reply = await ask({ kind: 'scene', airport });
   return reply.kind === 'scene' ? reply.scene : null;
+}
+
+/** The ground the airport's tiles paint, read on the worker. Rejects when the worker fails. */
+export async function airportGroundInWorker(
+  airport: AirportBuildingsRequest
+): Promise<AirportGround> {
+  const reply = await ask({ kind: 'ground', airport });
+  return reply.kind === 'ground' ? reply.ground : NO_GROUND;
 }
 
 export async function stopBuildingsWorker(): Promise<void> {

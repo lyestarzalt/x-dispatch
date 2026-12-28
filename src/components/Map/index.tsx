@@ -67,6 +67,7 @@ import {
   useVatsimSectorSync,
 } from './hooks';
 import { useAirportBuildingsSync } from './hooks/useAirportBuildingsSync';
+import { useAirportGroundSync } from './hooks/useAirportGroundSync';
 import { useChartOverlaySync } from './hooks/useChartOverlaySync';
 import { useMapPadding } from './hooks/useMapPadding';
 import { useMapPanelLayout } from './hooks/useMapPanelLayout';
@@ -246,6 +247,7 @@ export default function Map({ airports }: MapProps) {
   // Installed scenery as tile squares, asked for from the add-on manager
   useSceneryCoverageSync({ mapRef, theme: basemapTheme });
   useAirportBuildingsSync({ mapRef, theme: basemapTheme });
+  useAirportGroundSync({ mapRef, theme: basemapTheme });
   // X-Plane's ground textures for runways and pavement
   useSurfaceGrainSync(mapRef);
 

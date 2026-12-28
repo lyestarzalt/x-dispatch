@@ -33,6 +33,7 @@ import { registerAddonManagerIPC } from './lib/addonManager/ipc';
 import type { DdsPixels } from './lib/aircraftModel/dds';
 import {
   airportBuildingsInWorker,
+  airportGroundInWorker,
   airportSceneInWorker,
   stopBuildingsWorker,
 } from './lib/airportBuildings/buildingsWorker';
@@ -41,6 +42,7 @@ import {
   loadAirportBuildings,
 } from './lib/airportBuildings/loadAirportBuildings';
 import { loadAirportScene } from './lib/airportBuildings/loadAirportScene';
+import { loadAirportGround } from './lib/airportGround/loadAirportGround';
 import { scaleBucket, widthBucket } from './lib/analytics/buckets';
 import { ANALYTICS_SHORTCUTS, type AnalyticsConsentState } from './lib/analytics/events';
 import { initMainAnalytics, setAnalyticsUpdateContext } from './lib/analytics/mainAnalytics';
@@ -2303,6 +2305,25 @@ function registerIpcHandlers() {
       }
     }
   );
+  // The ground a scenery tile paints over the terrain, which apt.dat does not list.
+  handle('airport:getGround', async (_, icao: unknown, latitude: unknown, longitude: unknown) => {
+    const airport = ownBuildingsRequest(icao, latitude, longitude, true);
+    if (!airport) return null;
+    const startedAt = Date.now();
+    try {
+      const ground = await airportGroundInWorker(airport).catch((err: unknown) => {
+        logger.main.warn(`Airport ground worker failed: ${errorMessage(err)}`);
+        return loadAirportGround(airport);
+      });
+      logger.main.debug(
+        `Airport ground ${airport.icao}: ${ground.polygons.length} polygons, ${ground.lines.length} lines, ${ground.signs.length} sign sheets in ${Date.now() - startedAt}ms`
+      );
+      return sendLarge(ground);
+    } catch (err) {
+      logger.main.warn(`Airport ground ${airport.icao} failed: ${errorMessage(err)}`);
+      return null;
+    }
+  });
   // A ground texture is the same for every airport, so each is read once.
   const surfaceTextures = new Map<string, Promise<DdsPixels | null>>();
   handle('airport:getSurfaceTexture', (_, name: unknown) => {

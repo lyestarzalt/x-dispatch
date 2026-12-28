@@ -241,6 +241,11 @@ declare global {
         latitude: number,
         longitude: number
       ) => Promise<AirportScene | null>;
+      getGround: (
+        icao: string,
+        latitude: number,
+        longitude: number
+      ) => Promise<import('@/lib/airportGround/loadAirportGround').AirportGround | null>;
       getSurfaceTexture: (name: string) => Promise<DdsPixels | null>;
       matchTrafficModels: (
         wanted: readonly import('@/lib/trafficModels/types').WantedModel[]

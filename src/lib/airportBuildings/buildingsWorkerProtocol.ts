@@ -2,17 +2,20 @@
  * Messages between the main process (`buildingsWorker.ts`) and the airport buildings worker
  * thread (`buildingsWorker.entry.ts`). Electron-free: the worker bundle includes it.
  */
+import { type AirportGround, loadAirportGround } from '@/lib/airportGround/loadAirportGround';
 import { type AirportBuildingsRequest, loadAirportBuildings } from './loadAirportBuildings';
 import { type AirportScene, loadAirportScene } from './loadAirportScene';
 import type { AirportBuilding } from './types';
 
 export type BuildingsWorkerRequest =
   | { id: number; kind: 'outlines'; airport: AirportBuildingsRequest }
-  | { id: number; kind: 'scene'; airport: AirportBuildingsRequest };
+  | { id: number; kind: 'scene'; airport: AirportBuildingsRequest }
+  | { id: number; kind: 'ground'; airport: AirportBuildingsRequest };
 
 export type BuildingsWorkerReply =
   | { id: number; ok: true; kind: 'outlines'; buildings: AirportBuilding[] }
   | { id: number; ok: true; kind: 'scene'; scene: AirportScene | null }
+  | { id: number; ok: true; kind: 'ground'; ground: AirportGround }
   | { id: number; ok: false; message: string };
 
 export async function answerBuildings(
@@ -25,6 +28,14 @@ export async function answerBuildings(
         ok: true,
         kind: 'scene',
         scene: await loadAirportScene(request.airport),
+      };
+    }
+    if (request.kind === 'ground') {
+      return {
+        id: request.id,
+        ok: true,
+        kind: 'ground',
+        ground: await loadAirportGround(request.airport),
       };
     }
     return {

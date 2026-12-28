@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { AirportScene } from '@/lib/airportBuildings/loadAirportScene';
 import type { AirportBuilding } from '@/lib/airportBuildings/types';
+import type { AirportGround } from '@/lib/airportGround/loadAirportGround';
 import { receiveLarge } from '@/lib/bridge/largeReply';
 import type { Degrees } from '@/types/units';
 
@@ -40,6 +41,25 @@ export function useAirportBuildingScene(airport: BuildingsAirport | null, enable
       airport
         ? window.airportAPI
             .getBuildingScene(airport.icao, airport.latitude, airport.longitude)
+            .then(receiveLarge)
+        : Promise.resolve(null),
+  });
+}
+
+/**
+ * What an airport's scenery tile paints on the ground (aprons, taxiways, lines and signs
+ * apt.dat does not list), for X-Plane's own airports and add-on ones. It changes only when scenery
+ * does, so one read lasts the session.
+ */
+export function useAirportGround(airport: BuildingsAirport | null) {
+  return useQuery({
+    queryKey: ['airport-ground', airport?.icao ?? null],
+    enabled: airport !== null,
+    staleTime: Infinity,
+    queryFn: (): Promise<AirportGround | null> =>
+      airport
+        ? window.airportAPI
+            .getGround(airport.icao, airport.latitude, airport.longitude)
             .then(receiveLarge)
         : Promise.resolve(null),
   });

@@ -56,6 +56,7 @@ export const REMOTE_ALLOWED_CHANNELS: readonly string[] = [
   'flights:setPlanCruiseAltitude',
   'airport:getBuildings',
   'airport:getBuildingScene',
+  'airport:getGround',
   'airport:getSurfaceTexture',
   'traffic:getModel',
   'traffic:matchModels',
