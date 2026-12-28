@@ -346,7 +346,17 @@ export const useMapStore = create<MapState>()(
       setDebugEnabled: (enabled) => set({ debugEnabled: enabled }),
       setSelectedFeature: (feature) => set({ selectedFeature: feature }),
       setNavInfo: (info) => set({ navInfo: info }),
-      setNetworkSelection: (selection) => set({ networkSelection: selection }),
+      // The close view belongs to the selected pilot: its card holds the way to end it.
+      setNetworkSelection: (selection) =>
+        set((state) => {
+          const view = state.networkPilotView;
+          const kept =
+            view !== null &&
+            selection?.kind === 'pilot' &&
+            selection.network === view.network &&
+            selection.id === view.id;
+          return { networkSelection: selection, ...(kept ? {} : { networkPilotView: null }) };
+        }),
       viewNetworkPilot: (pilot) =>
         set({ networkPilotView: pilot ? { ...pilot, askedAtMs: Date.now() } : null }),
       setAtcStaffing: (staffing) => set({ atcStaffing: staffing }),

@@ -3703,6 +3703,8 @@
     "remaining": "{{distance}} restantes",
     "useAsPlan": "Usar como mi plan de vuelo",
     "viewUpClose": "Ver de cerca",
+    "stopView": "Dejar de ver",
+    "viewHint": "Arrastra para mirar alrededor, desplaza para acercarte. Esc termina la vista.",
     "airportsUnknown": "Aeropuertos no presentes en la base de datos de X-Plane",
     "phase": {
       "departing": "Saliendo",

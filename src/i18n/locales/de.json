@@ -3703,6 +3703,8 @@
     "remaining": "{{distance}} verbleibend",
     "useAsPlan": "Als meinen Flugplan übernehmen",
     "viewUpClose": "Aus der Nähe ansehen",
+    "stopView": "Ansicht beenden",
+    "viewHint": "Ziehen zum Umsehen, Scrollen zum Annähern. Esc beendet die Ansicht.",
     "airportsUnknown": "Flugplätze nicht in der X-Plane-Datenbank",
     "phase": {
       "departing": "Abflug",

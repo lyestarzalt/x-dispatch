@@ -3703,6 +3703,8 @@
     "remaining": "Pozostało {{distance}}",
     "useAsPlan": "Użyj jako mój plan lotu",
     "viewUpClose": "Zobacz z bliska",
+    "stopView": "Zakończ widok",
+    "viewHint": "Przeciągnij, aby się rozejrzeć, przewiń, aby się zbliżyć. Esc kończy widok.",
     "airportsUnknown": "Lotnisk nie ma w bazie danych X-Plane",
     "phase": {
       "departing": "Przed odlotem",

@@ -3703,6 +3703,8 @@
     "remaining": "{{distance}} to go",
     "useAsPlan": "Make it me own sailin' plan",
     "viewUpClose": "Spy her up close",
+    "stopView": "Stop spyin'",
+    "viewHint": "Drag to look about, scroll to come closer. Esc ends the spyin'.",
     "airportsUnknown": "Ports not on X-Plane's charts",
     "phase": {
       "departing": "Castin' off",

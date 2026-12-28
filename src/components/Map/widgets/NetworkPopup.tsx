@@ -1,7 +1,7 @@
-import { type RefObject, useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Orbit, Route, X } from 'lucide-react';
+import { CircleStop, Orbit, Route, X } from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,11 +11,13 @@ import { useUnits } from '@/hooks/useUnits';
 import { canPlanFromPilot, openPlannerForPilot } from '@/lib/networkTraffic/planFromPilot';
 import { flightProgress } from '@/lib/networkTraffic/progress';
 import type { Degrees, Feet, NauticalMiles } from '@/lib/utils/geomath';
+import { cn } from '@/lib/utils/helpers';
 import type { Knots } from '@/lib/utils/units';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { trackEvent } from '@/queries';
 import { useMapStore } from '@/stores/mapStore';
 import type { NetworkPilot } from '@/types/networkTraffic';
+import { type WidgetPosition, useDragPosition } from '../hooks/useDragPosition';
 
 const PILOT_OFFSET_PX = 14;
 
@@ -28,6 +30,21 @@ interface NetworkPopupProps {
 /** Card anchored to a clicked network pilot, refreshed with every poll. */
 export default function NetworkPopup({ mapRef, airports, pilots }: NetworkPopupProps) {
   const selection = useMapStore((s) => s.networkSelection);
+  // While the map circles this pilot the card is a panel at the side that can be dragged: on
+  // the aircraft it would cover what the view is for.
+  const viewed = useMapStore(
+    (s) =>
+      s.networkPilotView !== null &&
+      s.networkPilotView.network === s.networkSelection?.network &&
+      s.networkPilotView.id === s.networkSelection.id
+  );
+  // Once viewed up close the card stays that panel until it is closed: back on the aircraft
+  // it would land far from where the pilot is looking, and could not be moved.
+  const selected = selection ? `${selection.network}:${selection.id}` : null;
+  const [dockedFor, setDockedFor] = useState<string | null>(null);
+  if (viewed && selected !== dockedFor) setDockedFor(selected);
+  if (!selected && dockedFor) setDockedFor(null);
+  const pinned = viewed || (selected !== null && dockedFor === selected);
   const setSelection = useMapStore((s) => s.setNetworkSelection);
   const container = useMemo(() => document.createElement('div'), []);
   const popupRef = useRef<maplibregl.Popup | null>(null);
@@ -60,7 +77,7 @@ export default function NetworkPopup({ mapRef, airports, pilots }: NetworkPopupP
   useEffect(() => {
     const map = mapRef.current;
     const initial = positionRef.current;
-    if (!map || !selection || !isOpen || !initial) return;
+    if (!map || !selection || !isOpen || !initial || pinned) return;
     const popup = new maplibregl.Popup({
       closeButton: false,
       closeOnClick: true,
@@ -73,14 +90,18 @@ export default function NetworkPopup({ mapRef, airports, pilots }: NetworkPopupP
       .addTo(map);
     popupRef.current = popup;
     // A click on another pilot or airport replaces the selection before this popup closes.
+    let movingCard = false;
     popup.on('close', () => {
+      // Taken down by this effect (the card becomes the side panel), not by the pilot.
+      if (movingCard) return;
       if (useMapStore.getState().networkSelection === selection) setSelection(null);
     });
     return () => {
       popupRef.current = null;
+      movingCard = true;
       popup.remove();
     };
-  }, [selection, isOpen, mapRef, container, setSelection]);
+  }, [selection, isOpen, mapRef, container, setSelection, pinned]);
 
   const lng = position?.[0];
   const lat = position?.[1];
@@ -88,11 +109,52 @@ export default function NetworkPopup({ mapRef, airports, pilots }: NetworkPopupP
     if (lng !== undefined && lat !== undefined) popupRef.current?.setLngLat([lng, lat]);
   }, [lng, lat]);
 
+  // Where the pilot dragged the side panel, kept from one close view to the next.
+  const [panelPosition, setPanelPosition] = useState<WidgetPosition>(null);
+
   if (!resolved) return null;
   const onClose = () => setSelection(null);
+  if (pinned) {
+    return (
+      <ViewPanel position={panelPosition} setPosition={setPanelPosition}>
+        <PilotCard pilot={resolved} airports={airports} onClose={onClose} viewing={viewed} />
+      </ViewPanel>
+    );
+  }
   return createPortal(
-    <PilotCard pilot={resolved} airports={airports} onClose={onClose} />,
+    <PilotCard pilot={resolved} airports={airports} onClose={onClose} viewing={false} />,
     container
+  );
+}
+
+/** The card as a panel beside the aircraft being viewed; drag it anywhere on the map. */
+function ViewPanel({
+  position: saved,
+  setPosition,
+  children,
+}: {
+  position: WidgetPosition;
+  setPosition: (p: WidgetPosition) => void;
+  children: ReactNode;
+}) {
+  const { stripRef, position, handleMouseDown, handleDoubleClick } = useDragPosition(
+    saved,
+    setPosition
+  );
+  return (
+    <div
+      ref={stripRef}
+      onMouseDown={handleMouseDown}
+      onDoubleClick={handleDoubleClick}
+      className={cn(
+        'z-20 cursor-grab select-none active:cursor-grabbing',
+        // By default down the left of the map, the side the airport panel leaves free.
+        position ? 'fixed' : 'absolute top-[var(--map-panel-top,4rem)] left-16'
+      )}
+      style={position ? { left: position.x, top: position.y } : undefined}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -100,10 +162,13 @@ function PilotCard({
   pilot,
   airports,
   onClose,
+  viewing,
 }: {
   pilot: NetworkPilot;
   airports: Airport[];
   onClose: () => void;
+  /** Whether the map is circling this pilot now. */
+  viewing: boolean;
 }) {
   const { t } = useTranslation();
   const units = useUnits();
@@ -116,10 +181,10 @@ function PilotCard({
   const canPlan = canPlanFromPilot(airports, pilot);
   const subtitle = [plan?.aircraft, pilot.name].filter(Boolean).join(', ');
 
-  // The card sits on the aircraft, so it goes; the map keeps the aircraft in 3D by this request.
-  const viewUpClose = () => {
-    useMapStore.getState().viewNetworkPilot({ network: pilot.network, id: pilot.id });
-    onClose();
+  const toggleView = () => {
+    useMapStore
+      .getState()
+      .viewNetworkPilot(viewing ? null : { network: pilot.network, id: pilot.id });
   };
 
   const usePlan = () => {
@@ -199,10 +264,15 @@ function PilotCard({
       )}
 
       <div className="border-border/40 mt-2 border-t pt-2">
-        <Button variant="secondary" size="xs" className="w-full" onClick={viewUpClose}>
-          <Orbit className="h-3.5 w-3.5" />
-          <span className="truncate">{t('networkPopup.viewUpClose')}</span>
+        <Button variant="secondary" size="xs" className="w-full" onClick={toggleView}>
+          {viewing ? <CircleStop className="h-3.5 w-3.5" /> : <Orbit className="h-3.5 w-3.5" />}
+          <span className="truncate">
+            {t(viewing ? 'networkPopup.stopView' : 'networkPopup.viewUpClose')}
+          </span>
         </Button>
+        {viewing && (
+          <p className="text-muted-foreground mt-1.5 line-clamp-2">{t('networkPopup.viewHint')}</p>
+        )}
       </div>
 
       {plan?.departure && plan.arrival && (

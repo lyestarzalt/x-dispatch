@@ -66,6 +66,8 @@ export function networkTrafficLayerIds(network: NetworkId): string[] {
 
 /** The pilots drawn as 3D models, by network (`markNetworkPilotsModelled`). */
 const modelled = new Map<NetworkId, readonly number[]>();
+/** The pilot the camera is held on, by network (`setNetworkPilotViewed`). */
+const viewed = new Map<NetworkId, number>();
 
 /**
  * Keeps the pilots drawn as 3D models out of the flat layers once the map is zoomed in, where
@@ -73,12 +75,42 @@ const modelled = new Map<NetworkId, readonly number[]>();
  */
 function withoutModelled(network: NetworkId): maplibregl.FilterSpecification | null {
   const pilotIds = modelled.get(network) ?? [];
-  if (pilotIds.length === 0) return null;
-  return [
-    'any',
-    ['<', ['zoom'], TRAFFIC_3D_MIN_ZOOM],
-    ['!', ['in', ['get', 'id'], ['literal', [...pilotIds]]]],
-  ];
+  const viewedId = viewed.get(network);
+  const zoomedIn: maplibregl.FilterSpecification | null =
+    pilotIds.length === 0
+      ? null
+      : [
+          'any',
+          ['<', ['zoom'], TRAFFIC_3D_MIN_ZOOM],
+          ['!', ['in', ['get', 'id'], ['literal', [...pilotIds]]]],
+        ];
+  if (viewedId === undefined) return zoomedIn;
+  const notViewed: maplibregl.FilterSpecification = ['!=', ['get', 'id'], viewedId];
+  return zoomedIn ? ['all', zoomedIn, notViewed] : notViewed;
+}
+
+function applyModelledFilter(map: maplibregl.Map, network: NetworkId): void {
+  if (!map.getStyle()) return;
+  const { icons, labels } = ids(network);
+  for (const id of [icons, labels]) {
+    if (map.getLayer(id)) map.setFilter(id, withoutModelled(network));
+  }
+}
+
+/**
+ * The pilot the camera is held on, null for none: its flat icon and label go at any zoom.
+ * They stand where it was last reported, which an airliner leaves by 3 km before the next
+ * report, and beside the model that reads as a second aircraft.
+ */
+export function setNetworkPilotViewed(
+  map: maplibregl.Map,
+  network: NetworkId,
+  pilotId: number | null
+): void {
+  if ((viewed.get(network) ?? null) === pilotId) return;
+  if (pilotId === null) viewed.delete(network);
+  else viewed.set(network, pilotId);
+  applyModelledFilter(map, network);
 }
 
 function iconsOf(pilots: NetworkPilot[]): string[] {
@@ -266,6 +298,8 @@ function listenForPilotClicks(map: maplibregl.Map, network: NetworkId, icons: st
     const id = Number(e.features?.[0]?.properties.id);
     if (!Number.isFinite(id)) return;
     e.preventDefault();
+    // Selected too, so its card is there with the way to end the view.
+    useMapStore.getState().setNetworkSelection({ kind: 'pilot', network, id });
     useMapStore.getState().viewNetworkPilot({ network, id });
   });
   map.on('mouseenter', icons, () => {
@@ -286,11 +320,7 @@ export function markNetworkPilotsModelled(
   pilotIds: readonly number[]
 ): void {
   modelled.set(network, pilotIds);
-  if (!map.getStyle()) return;
-  const { icons, labels } = ids(network);
-  for (const id of [icons, labels]) {
-    if (map.getLayer(id)) map.setFilter(id, withoutModelled(network));
-  }
+  applyModelledFilter(map, network);
 }
 
 /**

@@ -73,6 +73,7 @@ export {
   addNetworkTrafficLayer,
   markNetworkPilotsModelled,
   setNetworkPilotsGliding,
+  setNetworkPilotViewed,
   bringNetworkTrafficLayersToTop,
   networkTrafficLayerIds,
   networkTrafficColor,

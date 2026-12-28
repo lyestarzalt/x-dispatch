@@ -114,6 +114,18 @@ interface Drawn {
 }
 
 let drawn: Drawn | null = null;
+/**
+ * Whether the camera is on one aircraft. Beside one at altitude the map's zoom is low (the
+ * camera is far from the ground it looks at), and the zoom alone would hide the models.
+ */
+let closeView = false;
+
+/** Says whether the camera is held on one aircraft, so models are drawn at any zoom. */
+export function setTraffic3DCloseView(map: maplibregl.Map, on: boolean): void {
+  if (closeView === on) return;
+  closeView = on;
+  map.triggerRepaint();
+}
 /** The models being decoded, so one asked for twice is built once. */
 const building = new Map<string, Promise<void>>();
 
@@ -171,7 +183,7 @@ function ensureLayer(map: maplibregl.Map, beforeId: string | undefined): Drawn {
     render(_gl, args) {
       const renderer = held.renderer;
       if (!renderer || held.aircraft.children.length === 0) return;
-      if (map.getZoom() < TRAFFIC_3D_MIN_ZOOM) return;
+      if (map.getZoom() < TRAFFIC_3D_MIN_ZOOM && !closeView) return;
       const origin = maplibregl.MercatorCoordinate.fromLngLat(
         [held.origin.longitude, held.origin.latitude],
         0
@@ -346,6 +358,23 @@ export function setTraffic3DAircraft(
   held.sun.intensity = light.sunIntensity;
   held.sun.position.set(...light.sunDirection);
   map.triggerRepaint();
+}
+
+/**
+ * Where an aircraft is drawn at a moment, in the map's world units (`MercatorCoordinate`), so
+ * a camera can stay on what is on screen and not on the bare report. Null for one not drawn.
+ */
+export function traffic3DPlace(
+  id: number,
+  atMs: Milliseconds
+): { x: number; y: number; z: number } | null {
+  const flying = drawn?.flying.get(id);
+  if (!drawn || !flying) return null;
+  const { latitude, longitude } = drawn.origin;
+  const origin = maplibregl.MercatorCoordinate.fromLngLat([longitude, latitude], 0);
+  const metre = origin.meterInMercatorCoordinateUnits();
+  const at = placeAt(flying, atMs, new Vector3());
+  return { x: origin.x + at.x * metre, y: origin.y + at.z * metre, z: origin.z + at.y * metre };
 }
 
 /** Takes the aircraft and their models off the map. */

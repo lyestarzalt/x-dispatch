@@ -3703,6 +3703,8 @@
     "remaining": "剩余 {{distance}}",
     "useAsPlan": "设为我的飞行计划",
     "viewUpClose": "近距离查看",
+    "stopView": "停止查看",
+    "viewHint": "拖动环顾四周，滚动拉近。按 Esc 结束查看。",
     "airportsUnknown": "机场不在 X-Plane 数据库中",
     "phase": {
       "departing": "准备出发",

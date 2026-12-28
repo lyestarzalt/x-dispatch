@@ -27,6 +27,7 @@ import type { Meters, Milliseconds } from '@/types/units';
 import {
   markNetworkPilotsModelled,
   networkTrafficLayerIds,
+  setNetworkPilotViewed,
   setNetworkPilotsGliding,
 } from '../layers';
 import { normalizeIcao } from '../layers/dynamic/aircraftIcons';
@@ -107,6 +108,10 @@ export function useNetworkTraffic3DSync({
     if (!map || !network) return;
     let cancelled = false;
     let run = 0;
+    // Ended from the card: the camera stops too. The flat icon of the one viewed goes.
+    if (!view) stopAircraftView(map);
+    layerRef.current?.setTraffic3DCloseView(map, view !== null);
+    setNetworkPilotViewed(map, network, view?.id ?? null);
     /** The pilots drawn as models now, for the labels that follow them. */
     let gliding: NetworkPilot[] = [];
 
@@ -144,14 +149,24 @@ export function useNetworkTraffic3DSync({
 
     /** Starts the close view once for each request, then keeps it on the pilot's reports. */
     const aimView = (shown: readonly NetworkPilot[]) => {
+      layerRef.current?.setTraffic3DCloseView(map, view !== null);
       if (!view) return;
       const pilot = shown.find((p) => p.id === view.id);
       const at = tracked.current.get(view.id);
       if (!pilot || !at) return;
-      const target = { ...at, altitudeM: altitudeOf(pilot) };
+      const target = {
+        ...at,
+        altitudeM: altitudeOf(pilot),
+        drawnAt: (atMs: number) => layerRef.current?.traffic3DPlace(view.id, atMs) ?? null,
+      };
       if (viewStarted.current !== view.askedAtMs) {
         viewStarted.current = view.askedAtMs;
-        viewAircraft(map, target);
+        const asked = view.askedAtMs;
+        // The pilot took the map back: the card goes back onto the aircraft.
+        viewAircraft(map, target, () => {
+          const store = useMapStore.getState();
+          if (store.networkPilotView?.askedAtMs === asked) store.viewNetworkPilot(null);
+        });
       } else {
         updateAircraftView(map, target);
       }
@@ -186,6 +201,7 @@ export function useNetworkTraffic3DSync({
 
       const layer = (layerRef.current ??= await import('../layers/dynamic/NetworkTraffic3DLayer'));
       if (stale()) return;
+      layer.setTraffic3DCloseView(map, view !== null);
       const draw = () => {
         const modelled = shown.flatMap((pilot, i) => {
           const key = keys[i];
@@ -280,6 +296,7 @@ export function useNetworkTraffic3DSync({
       useMapStore.getState().viewNetworkPilot(null);
       if (isMapRemoved(map)) return;
       stopAircraftView(map);
+      layerRef.current?.setTraffic3DCloseView(map, false);
       layerRef.current?.removeNetworkTraffic3D(map);
     };
   }, [mapRef, network]);
