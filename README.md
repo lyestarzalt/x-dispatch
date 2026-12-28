@@ -87,6 +87,8 @@ Hillshade and real elevation under the map, so mountain airports like Innsbruck 
 Layouts pulled straight from your X-Plane install: runways, taxiways, gates, painted lines, lighting, custom scenery. Click any frequency in the info panel and it tunes COM1 or COM2 in the sim.
 
 ![Airport Detail](screenshots/airport-detail.png)
+![Gate search at Heathrow Terminal 5](screenshots/gate-search.png)
+![Taxi route from the gate to the runway](screenshots/taxi-route.png)
 
 ### Airport buildings in 3D
 
@@ -100,6 +102,7 @@ Terminals, hangars, towers, jet bridges and apron lights stand on the map as the
 
 Aircraft, livery, fuel, payload, weather, time of day. Set up the whole flight before the sim opens, launch X-Plane directly or relocate mid-flight.
 
+![Pick a gate](screenshots/starting-point-select.png)
 ![Flight Setup](screenshots/flight-setup.png)
 
 ### See your aircraft in 3D before you fly
@@ -121,6 +124,10 @@ Create an OFP from the planner with your Navigraph account, or fetch the latest 
 Every flight recorded automatically with trail, landing detection, replay and landing statistics.
 
 ![Logbook](screenshots/log-book.png)
+![A flight open in the logbook](screenshots/logbook.png)
+![Landings](screenshots/logbook-landings.png)
+![Landing report on the map](screenshots/landing-report-map.png)
+![Achievements](screenshots/logbook-achievements.png)
 
 ### Companion apps and add-ons in one place
 
@@ -128,6 +135,7 @@ Register companion apps (XPME, ATC clients, hardware drivers) and X-Dispatch lau
 
 ![Companion Apps](screenshots/companion-app.png)
 ![Add-on Manager](screenshots/addon-manager-1.png)
+![Scenery order](screenshots/scenery-manager.png)
 
 Full feature list and walkthroughs in the [manual](https://x-dispatch.app/manual/).
 
