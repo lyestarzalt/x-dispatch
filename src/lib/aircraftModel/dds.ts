@@ -176,3 +176,79 @@ export function ddsMeanColor(file: Uint8Array): [number, number, number] | null 
   const texels = blocks * 16;
   return [sum[0]! / texels, sum[1]! / texels, sum[2]! / texels];
 }
+
+/** A picture as plain pixels: four bytes a pixel, red, green, blue and alpha, rows from the top. */
+export interface DdsPixels {
+  width: number;
+  height: number;
+  rgba: Uint8Array;
+}
+
+const from565Bytes = (c: number): [number, number, number] => [
+  Math.round((((c >> 11) & 31) * 255) / 31),
+  Math.round((((c >> 5) & 63) * 255) / 63),
+  Math.round(((c & 31) * 255) / 31),
+];
+
+/**
+ * The colours of a DXT1, DXT3 or DXT5 texture as pixels, from its first level no larger than
+ * `maxSize` on its long side, every pixel opaque: enough to hand a small ground texture to a
+ * renderer that takes no compressed ones. Null for anything else, or a file cut short.
+ */
+export function ddsPixels(file: Uint8Array, maxSize: number): DdsPixels | null {
+  if (file.byteLength < HEADER_BYTES) return null;
+  const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  if (view.getUint32(0, true) !== MAGIC) return null;
+  const code = view.getUint32(OFF_FOURCC, true);
+  const isDx10 = code === fourCC('DX10');
+  if (isDx10 && file.byteLength < HEADER_BYTES + DX10_HEADER_BYTES) return null;
+  const dxgi = isDx10 ? view.getUint32(OFF_DXGI_FORMAT, true) : 0;
+  const colourAt = isDx10 ? COLOUR_AT_BY_DXGI.get(dxgi) : COLOUR_AT_BY_FOURCC.get(code);
+  const blockBytes = isDx10 ? BLOCK_BYTES_BY_DXGI.get(dxgi) : BLOCK_BYTES_BY_FOURCC.get(code);
+  if (colourAt === undefined || !blockBytes) return null;
+
+  let width = view.getUint32(OFF_WIDTH, true);
+  let height = view.getUint32(OFF_HEIGHT, true);
+  let levels = Math.max(1, view.getUint32(OFF_MIP_COUNT, true));
+  let at = HEADER_BYTES + (isDx10 ? DX10_HEADER_BYTES : 0);
+  const across = (size: number) => Math.max(1, Math.ceil(size / 4));
+  while (levels > 1 && Math.max(width, height) > maxSize) {
+    at += across(width) * across(height) * blockBytes;
+    width = Math.max(1, width >> 1);
+    height = Math.max(1, height >> 1);
+    levels--;
+  }
+  if (Math.max(width, height) > maxSize) return null;
+  if (at + across(width) * across(height) * blockBytes > file.byteLength) return null;
+
+  const rgba = new Uint8Array(width * height * 4).fill(255);
+  for (let blockY = 0; blockY < across(height); blockY++) {
+    for (let blockX = 0; blockX < across(width); blockX++) {
+      const offset = at + (blockY * across(width) + blockX) * blockBytes + colourAt;
+      const c0 = view.getUint16(offset, true);
+      const c1 = view.getUint16(offset + 2, true);
+      const picks = view.getUint32(offset + 4, true);
+      const a = from565Bytes(c0);
+      const b = from565Bytes(c1);
+      // Only DXT1 has the three-colour mode; its fourth pick, clear black, is drawn as black.
+      const four = c0 > c1 || colourAt === 8;
+      const palette = [
+        a,
+        b,
+        four ? a.map((v, i) => (2 * v + b[i]!) / 3) : a.map((v, i) => (v + b[i]!) / 2),
+        four ? a.map((v, i) => (v + 2 * b[i]!) / 3) : [0, 0, 0],
+      ];
+      for (let texel = 0; texel < 16; texel++) {
+        const x = blockX * 4 + (texel & 3);
+        const y = blockY * 4 + (texel >> 2);
+        if (x >= width || y >= height) continue;
+        const colour = palette[(picks >>> (2 * texel)) & 3]!;
+        const to = (y * width + x) * 4;
+        rgba[to] = Math.round(colour[0]!);
+        rgba[to + 1] = Math.round(colour[1]!);
+        rgba[to + 2] = Math.round(colour[2]!);
+      }
+    }
+  }
+  return { width, height, rgba };
+}

@@ -5,7 +5,7 @@ import { useAircraftModel, useApronScenery, useHangarScene } from '@/queries';
 import { useAppStore } from '@/stores/appStore';
 import { useLaunchStore } from '@/stores/launchStore';
 import type { Milliseconds } from '@/types/units';
-import { buildAircraftAhead, dropAircraftAhead, keptApron, keptHangar } from './keptScene';
+import { buildAircraftAhead, dropAircraftAhead, hallFor, keptApron, keptHangar } from './keptScene';
 
 /**
  * How long a selection must stand before its files are read: stepping down the aircraft list
@@ -43,16 +43,18 @@ export function usePreview3DPreload(
   const latitude = useAppStore((s) => s.startPosition?.latitude ?? s.selectedAirportData?.latitude);
   const { data: apron } = useApronScenery(treeBeltAt(latitude ?? 45), enabled);
 
+  // At the size the selected aircraft needs (see `hallFor`), once it has been read.
+  const hall = hangar && model && !isPlaceholderData ? hallFor(hangar, model) : hangar;
   useEffect(() => {
-    if (!hangar) return;
+    if (!hall) return;
     let stale = false;
-    void keptHangar(hangar)
+    void keptHangar(hall)
       .then((built) => (apron && !stale ? keptApron(apron, built) : null))
       .catch(() => undefined);
     return () => {
       stale = true;
     };
-  }, [hangar, apron]);
+  }, [hall, apron]);
 
   // Built while the picture shows. Opening the view does not free it: the view mounts a moment
   // after this hears of it, and takes the build then.

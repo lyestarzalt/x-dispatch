@@ -115,6 +115,7 @@ import {
   outsideAir,
   visibility,
 } from './flightConditions';
+import { hallFor } from './keptScene';
 import { PICTURE_LONG_SIDE_PX, PICTURE_SIZES, type PictureSize } from './pixelBudget';
 import { createPreviewStats, medianFrameMs } from './previewStats';
 import { type TourScript, tourScriptFor } from './tourScripts';
@@ -202,6 +203,11 @@ export function Aircraft3DPreview({
   // X-Plane's own hangar is fetched alongside the aircraft; the view waits for the answer so it
   // never builds the stand-in hangar first and swaps.
   const { data: hangar, isPending: hangarPending } = useHangarScene(true);
+  // The hangar at the size this aircraft needs to be seen whole in (see `hallFor`).
+  const hall = useMemo(
+    () => (hangar && model ? hallFor(hangar, model) : (hangar ?? null)),
+    [hangar, model]
+  );
   const [doorOpen, setDoorOpen] = useState(false);
   // The aircraft put out on the ramp in front of the hangar, or kept in the hall.
   const [rampWanted, setRampWanted] = useState(false);
@@ -253,16 +259,13 @@ export function Aircraft3DPreview({
   // The view this aircraft is first shown from, and the one the reset button goes back to: an
   // airliner too big for the hall to be seen whole in is shown from out on the apron.
   const opening = useMemo(() => {
-    if (!model || !hangar) return INSIDE_VIEW;
+    if (!model || !hall) return INSIDE_VIEW;
     const [minX, , minZ] = model.boundsMin;
     const [maxX, , maxZ] = model.boundsMax;
-    const hall = hangar.structure;
-    const room = roomInHall(
-      hall.boundsMax[0] - hall.boundsMin[0],
-      hall.boundsMax[2] - hall.boundsMin[2]
-    );
+    const { boundsMin, boundsMax } = hall.structure;
+    const room = roomInHall(boundsMax[0] - boundsMin[0], boundsMax[2] - boundsMin[2]);
     return openingView(Math.max(maxX - minX, maxZ - minZ), room);
-  }, [model, hangar]);
+  }, [model, hall]);
   // The lens set by hand; none, and the view picks the one that keeps the aircraft whole.
   const [lens, setLens] = useState<Degrees>();
   // On foot the camera is the pilot's own; leaving puts it back where the preview opens.
@@ -847,7 +850,7 @@ export function Aircraft3DPreview({
           <Suspense fallback={loading}>
             <Aircraft3DView
               model={model}
-              hangar={hangar}
+              hangar={hall}
               chosenLens={lens}
               apron={apron}
               doorOpen={hallSet.doorOpen || onRamp}

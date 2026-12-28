@@ -51,6 +51,7 @@ import {
   useNavLayerToggle,
   useNetworkAtcSync,
   useNetworkRouteSync,
+  useNetworkTraffic3DSync,
   useNetworkTrafficSync,
   usePinDrop,
   usePlaneTracker,
@@ -65,6 +66,8 @@ import {
   useTrackControl,
   useVatsimSectorSync,
 } from './hooks';
+import { useAirportBuildingsSync } from './hooks/useAirportBuildingsSync';
+import { useAirportGroundSync } from './hooks/useAirportGroundSync';
 import { useChartOverlaySync } from './hooks/useChartOverlaySync';
 import { useMapPadding } from './hooks/useMapPadding';
 import { useMapPanelLayout } from './hooks/useMapPanelLayout';
@@ -73,6 +76,7 @@ import { useProfileHoverSync } from './hooks/useProfileHoverSync';
 import { useSatelliteClouds } from './hooks/useSatelliteClouds';
 import { useSceneryCoverageSync } from './hooks/useSceneryCoverageSync';
 import { useSimTraffic } from './hooks/useSimTraffic';
+import { useSurfaceGrainSync } from './hooks/useSurfaceGrainSync';
 import { useWeatherRadar } from './hooks/useWeatherRadar';
 import { bringNetworkOverlaysToTop } from './layers';
 import './map-animations.css';
@@ -196,6 +200,12 @@ export default function Map({ airports }: MapProps) {
 
   // Online network traffic, and the selected pilot's route
   useNetworkTrafficSync({ mapRef, network: activeNetwork, pilots: networkPilots });
+  useNetworkTraffic3DSync({
+    mapRef,
+    network: activeNetwork,
+    pilots: networkPilots,
+    theme: basemapTheme,
+  });
   useNetworkRouteSync({ mapRef, airports, pilots: networkPilots });
 
   useVatsimSectorSync({
@@ -236,6 +246,10 @@ export default function Map({ airports }: MapProps) {
 
   // Installed scenery as tile squares, asked for from the add-on manager
   useSceneryCoverageSync({ mapRef, theme: basemapTheme });
+  useAirportBuildingsSync({ mapRef, theme: basemapTheme });
+  useAirportGroundSync({ mapRef, theme: basemapTheme });
+  // X-Plane's ground textures for runways and pavement
+  useSurfaceGrainSync(mapRef);
 
   // Range rings sync - renders reach circles from selected airport
   useRangeRingsSync({ mapRef, navDataLocation });

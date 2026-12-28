@@ -319,8 +319,6 @@ function layout(): { paint: PaintedLine[]; standing: AgpPlacement[] } {
     // Along the hangar's own front.
     at('Common_Elements/Lighting/flood_1_led_16m_dir.obj', -52, -12, 180),
     at('Common_Elements/Lighting/flood_1_led_16m_dir.obj', 52, -12, 180),
-    at('Common_Elements/Hangars/hangar_40x26_1.agp', -112, 6, 0),
-    at('Common_Elements/Hangars/hangar_40x26_3.agp', 118, 2, 0),
     // Across the taxiway, one straight row facing this way, the tower at the end of it.
     at('Common_Elements/Hangars/hangar_40x26_2.agp', -98, -178, 180),
     at('Common_Elements/Hangars/hangar_40x26_4.agp', -54, -178, 180),

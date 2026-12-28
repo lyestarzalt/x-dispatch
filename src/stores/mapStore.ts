@@ -62,6 +62,16 @@ export interface NavInfoSelection {
 /** The network pilot the user clicked on the map. */
 export type NetworkSelection = { kind: 'pilot'; network: NetworkId; id: number };
 
+/**
+ * The network pilot the map flies to and circles. `askedAtMs` tells one request from the next
+ * for the same pilot.
+ */
+export interface NetworkPilotView {
+  network: NetworkId;
+  id: number;
+  askedAtMs: number;
+}
+
 export interface CursorElevation {
   /**
    * True when the map has terrain set (mercator + user toggle on). Callers
@@ -116,6 +126,7 @@ interface MapState {
   selectedFeature: FeatureDebugInfo | null;
   navInfo: NavInfoSelection | null;
   networkSelection: NetworkSelection | null;
+  networkPilotView: NetworkPilotView | null;
   /** Positions online per airport ICAO on the active network; the tooltip and panel read it. */
   atcStaffing: Record<string, AirportStaffing>;
   contextMenuPoint: MapContextPoint | null;
@@ -130,6 +141,9 @@ interface MapState {
   cloudLayerEnabled: boolean;
   /** Draw the recorded track behind the aircraft. */
   flightTrailEnabled: boolean;
+  /** The open airport's buildings, drawn as blocks. */
+  airportBuildingsEnabled: boolean;
+  setAirportBuildingsEnabled: (enabled: boolean) => void;
   /** City pair previewed on the map by the planner's Explore flyout. */
   routePreview: { from: string; to: string } | null;
   airportFilters: AirportFilterState;
@@ -175,6 +189,8 @@ interface MapState {
   setSelectedFeature: (feature: FeatureDebugInfo | null) => void;
   setNavInfo: (info: NavInfoSelection | null) => void;
   setNetworkSelection: (selection: NetworkSelection | null) => void;
+  /** Flies the map to a pilot and circles it; null ends it. */
+  viewNetworkPilot: (pilot: { network: NetworkId; id: number } | null) => void;
   setAtcStaffing: (staffing: Record<string, AirportStaffing>) => void;
   setContextMenuPoint: (point: MapContextPoint | null) => void;
   setVatsimEnabled: (enabled: boolean) => void;
@@ -249,6 +265,7 @@ export const useMapStore = create<MapState>()(
       selectedFeature: null as FeatureDebugInfo | null,
       navInfo: null as NavInfoSelection | null,
       networkSelection: null as NetworkSelection | null,
+      networkPilotView: null as NetworkPilotView | null,
       atcStaffing: {} as Record<string, AirportStaffing>,
       contextMenuPoint: null as MapContextPoint | null,
       vatsimEnabled: false,
@@ -259,6 +276,7 @@ export const useMapStore = create<MapState>()(
       weatherRadarEnabled: false,
       cloudLayerEnabled: false,
       flightTrailEnabled: true,
+      airportBuildingsEnabled: true,
       routePreview: null as { from: string; to: string } | null,
       airportFilters: DEFAULT_AIRPORT_FILTERS,
       rangeRingsEnabled: false,
@@ -328,7 +346,19 @@ export const useMapStore = create<MapState>()(
       setDebugEnabled: (enabled) => set({ debugEnabled: enabled }),
       setSelectedFeature: (feature) => set({ selectedFeature: feature }),
       setNavInfo: (info) => set({ navInfo: info }),
-      setNetworkSelection: (selection) => set({ networkSelection: selection }),
+      // The close view belongs to the selected pilot: its card holds the way to end it.
+      setNetworkSelection: (selection) =>
+        set((state) => {
+          const view = state.networkPilotView;
+          const kept =
+            view !== null &&
+            selection?.kind === 'pilot' &&
+            selection.network === view.network &&
+            selection.id === view.id;
+          return { networkSelection: selection, ...(kept ? {} : { networkPilotView: null }) };
+        }),
+      viewNetworkPilot: (pilot) =>
+        set({ networkPilotView: pilot ? { ...pilot, askedAtMs: Date.now() } : null }),
       setAtcStaffing: (staffing) => set({ atcStaffing: staffing }),
       setContextMenuPoint: (point) => set({ contextMenuPoint: point }),
       setVatsimEnabled: (enabled) =>
@@ -347,6 +377,7 @@ export const useMapStore = create<MapState>()(
       setWeatherRadarEnabled: (enabled) => set({ weatherRadarEnabled: enabled }),
       setCloudLayerEnabled: (enabled) => set({ cloudLayerEnabled: enabled }),
       setFlightTrailEnabled: (enabled) => set({ flightTrailEnabled: enabled }),
+      setAirportBuildingsEnabled: (enabled) => set({ airportBuildingsEnabled: enabled }),
       resetLayerVisibility: () =>
         set({
           layerVisibility: DEFAULT_LAYER_VISIBILITY,
@@ -385,13 +416,14 @@ export const useMapStore = create<MapState>()(
     }),
     {
       name: 'xplane-viz-map',
-      version: 19,
+      version: 20,
       storage: createJSONStorage(() => dedupedLocalStorage),
       partialize: (state) => ({
         landingCardPosition: state.landingCardPosition,
         profileStripOpen: state.profileStripOpen,
         profileStripPosition: state.profileStripPosition,
         flightTrailEnabled: state.flightTrailEnabled,
+        airportBuildingsEnabled: state.airportBuildingsEnabled,
         simTrafficEnabled: state.simTrafficEnabled,
         layerVisibility: state.layerVisibility,
         navVisibility: state.navVisibility,
@@ -513,6 +545,10 @@ export function migrateMapState(persisted: unknown, version: number): unknown {
     if (version < 19) {
       if (state.mapTiltEnabled === undefined) state.mapTiltEnabled = true;
       if (state.saveGpuWhileFlying === undefined) state.saveGpuWhileFlying = true;
+    }
+    // v20: the open airport's buildings, on by default
+    if (version < 20) {
+      if (state.airportBuildingsEnabled === undefined) state.airportBuildingsEnabled = true;
     }
     return state;
   }

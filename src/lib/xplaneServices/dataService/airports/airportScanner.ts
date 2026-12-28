@@ -14,6 +14,7 @@
  * - Row code 99: End of file
  */
 import { z } from 'zod';
+import { surfaceRank } from '@/lib/airports/surface';
 import { latitude, longitude } from '@/lib/parsers/schemas';
 import type { ParsedAirportEntry } from '../types';
 import { FastFileReader } from '../utils';
@@ -382,10 +383,10 @@ export async function scanAptFile(
       if (parts.length >= 3 && surfaceStr) {
         const surfaceCode = parseInt(surfaceStr, 10);
         if (!isNaN(surfaceCode)) {
-          // Lower surface code = better surface (1=asphalt, 2=concrete, etc.)
+          // The airport's surface is that of its best runway.
           if (
             currentAirport.primarySurfaceType === 0 ||
-            surfaceCode < currentAirport.primarySurfaceType
+            surfaceRank(surfaceCode) < surfaceRank(currentAirport.primarySurfaceType)
           ) {
             currentAirport.primarySurfaceType = surfaceCode;
           }

@@ -22,6 +22,7 @@ import {
   distanceToSeeWhole,
   drawnLuminances,
   meanOf,
+  meterWanted,
   pixelLuminances,
   settledExposure,
 } from './metering';
@@ -80,10 +81,6 @@ const METER_FIELD_OF_VIEW: Degrees = 30;
  * every frame, towards the last reading.
  */
 const METER_EVERY_MS: Milliseconds = 200;
-/** The camera is metered again once it has moved this share of its distance from the aircraft. */
-const MOVED_SHARE = 0.25;
-/** Or once it has turned this far, in radians. */
-const TURNED_RAD = 0.15;
 /** Below this the camera has not moved. */
 const AT_REST_M = 0.01;
 const AT_REST_RAD = 0.001;
@@ -135,7 +132,12 @@ interface AutoExposureProps {
    * meter reads its last picture along with the scene (see `meteredLuminance`).
    */
   glare: RefObject<BloomEffect | null>;
-  /** Called on every frame in which the exposure changed. */
+  /**
+   * Called on every frame the exposure changes or asks for, before the frame is drawn. The
+   * exposure changes nothing in the scene, so the view need not gather its still picture again
+   * for it (see `exposed` in the view). Runs before the view's own frame work, as a child's
+   * frame callback is subscribed before its parent's.
+   */
   onChanged?: () => void;
   /**
    * True while a film is shot (see `cinematicTour`): the exposure is held, as a film camera's
@@ -233,14 +235,16 @@ export function AutoExposure({
     const changed = moved > AT_REST_M || turned > AT_REST_RAD || camera.fov !== last.fov;
     const held = holdRef?.current === true;
     const snap = snapRef?.current === true;
-    const wanted = held
-      ? snap
-      : snap ||
-        dueRef.current ||
-        moved > MOVED_SHARE * Math.max(1, at.length()) ||
-        turned > TURNED_RAD ||
-        (atRest && changed);
+    const wanted = meterWanted({
+      held,
+      snap,
+      first: goal.current === null,
+      due: dueRef.current,
+      changed,
+      atRest,
+    });
     if (wanted && (reading.current || frame - last.frame < METER_EVERY_MS)) {
+      onChanged?.();
       invalidate();
     } else if (wanted) {
       const width = Math.max(1, Math.round((METER_PX * size.width) / Math.max(1, size.height)));
@@ -321,7 +325,9 @@ export function AutoExposure({
           .catch(() => undefined)
           .finally(() => {
             reading.current = false;
-            if (!gone.current) invalidate();
+            if (gone.current) return;
+            onChanged?.();
+            invalidate();
           });
       }
       dueRef.current = first;
@@ -335,7 +341,10 @@ export function AutoExposure({
     if (goal.current === null || renderer.toneMappingExposure === goal.current) return;
     renderer.toneMappingExposure = adapt(renderer.toneMappingExposure, goal.current, deltaS);
     onChanged?.();
-    invalidate();
+    // This frame is drawn at the new exposure: another is asked for only while it has further
+    // to go, since a frame asked for and left over would read to the view as a change in the
+    // scene and start its still picture again.
+    if (renderer.toneMappingExposure !== goal.current) invalidate();
   });
   return null;
 }

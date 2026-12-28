@@ -316,5 +316,6 @@ export function mergeAirportProcedures(
     sids: join(own.sids, copter.sids),
     stars: join(own.stars, copter.stars),
     approaches: join(own.approaches, copter.approaches),
+    ...(own.runways && { runways: own.runways }),
   };
 }

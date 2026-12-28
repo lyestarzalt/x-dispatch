@@ -3,6 +3,7 @@ export { useMapSetup, setupAirportPopup, type MapRef, type PopupRef } from './us
 export { setupAirportsLayer, applyAirportTheme } from '../layers/world/AirportsLayer';
 export { useNavLayerSync, applyNavVisibilityChange } from './useNavLayerSync';
 export { useNetworkTrafficSync } from './useNetworkTrafficSync';
+export { useNetworkTraffic3DSync } from './useNetworkTraffic3DSync';
 export { useNetworkRouteSync } from './useNetworkRouteSync';
 export { useVatsimSectorSync } from './useVatsimSectorSync';
 export { useNetworkAtcSync } from './useNetworkAtcSync';

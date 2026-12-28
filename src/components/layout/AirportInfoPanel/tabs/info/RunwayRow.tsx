@@ -1,20 +1,23 @@
 import { useUnits } from '@/hooks/useUnits';
+import { runwaySlope } from '@/lib/airports/runwaySlope';
+import { type SurfaceKind, surfaceKind } from '@/lib/airports/surface';
+import { getRunwayTrueHeading } from '@/lib/parsers/apt/runwayHelper';
 import { runwayLengthFeet } from '@/lib/utils/geomath';
+import { normalize360 } from '@/lib/utils/math';
 import type { Runway } from '@/types/apt';
-import { SurfaceType } from '@/types/apt';
-import type { Navaid } from '@/types/navigation';
+import type { CifpRunwayEnd, Navaid } from '@/types/navigation';
 import type { EndUse } from './ActiveRunwayLine';
 import { RunwayEndCard } from './RunwayEndCard';
 import { runwayEndKey } from './runwayEndKey';
 
-const SURFACE_NAMES: Partial<Record<SurfaceType, string>> = {
-  [SurfaceType.ASPHALT]: 'Asphalt',
-  [SurfaceType.CONCRETE]: 'Concrete',
-  [SurfaceType.TURF_OR_GRASS]: 'Grass',
-  [SurfaceType.DIRT]: 'Dirt',
-  [SurfaceType.GRAVEL]: 'Gravel',
-  [SurfaceType.WATER_RUNWAY]: 'Water',
-  [SurfaceType.SNOW_OR_ICE]: 'Snow',
+const SURFACE_NAMES: Partial<Record<SurfaceKind, string>> = {
+  asphalt: 'Asphalt',
+  concrete: 'Concrete',
+  grass: 'Grass',
+  dirt: 'Dirt',
+  gravel: 'Gravel',
+  water: 'Water',
+  snow: 'Snow',
 };
 
 /**
@@ -26,12 +29,15 @@ export function RunwayRow({
   runway,
   ilsByEnd,
   gsByEnd,
+  cifpEnds,
   endUse,
   activeEndsOnly = false,
 }: {
   runway: Runway;
   ilsByEnd: Map<string, Navaid>;
   gsByEnd: Map<string, Navaid>;
+  /** The runway ends of the airport's CIFP file by end key: where the slope comes from. */
+  cifpEnds: Map<string, CifpRunwayEnd>;
   endUse: Map<string, EndUse>;
   /** The compact list: only the ends in use, not the other end of their runway. */
   activeEndsOnly?: boolean;
@@ -40,7 +46,10 @@ export function RunwayRow({
   const lengthDisplay = units.length(runwayLengthFeet(runway.ends[0], runway.ends[1]));
   // Use an em-dash for missing surface metadata so the row stays scannable
   // without drawing attention to "Unknown" data.
-  const surface = SURFACE_NAMES[runway.surface_type] ?? '—';
+  const kind = surfaceKind(runway.surface_type);
+  const surface = (kind && SURFACE_NAMES[kind]) ?? '—';
+
+  const headingFromFirstEnd = getRunwayTrueHeading(runway);
 
   // The active end reads first within its pair.
   const secondOnly =
@@ -53,7 +62,10 @@ export function RunwayRow({
   return (
     <li className="space-y-1">
       {endOrder.map((endIndex) => {
-        const key = runwayEndKey(runway.ends[endIndex].name);
+        const end = runway.ends[endIndex];
+        const key = runwayEndKey(end.name);
+        const otherKey = runwayEndKey(runway.ends[endIndex === 0 ? 1 : 0].name);
+        const heading = normalize360(headingFromFirstEnd + (endIndex === 0 ? 0 : 180));
         return (
           <RunwayEndCard
             key={endIndex}
@@ -61,6 +73,8 @@ export function RunwayRow({
             endIndex={endIndex}
             lengthDisplay={lengthDisplay}
             surface={surface}
+            courseDisplay={units.course(heading, end.latitude, end.longitude)}
+            slope={runwaySlope(cifpEnds.get(key), cifpEnds.get(otherKey))}
             ils={ilsByEnd.get(key)}
             gs={gsByEnd.get(key)}
             use={endUse.get(key) ?? null}

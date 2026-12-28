@@ -489,6 +489,7 @@
     "simTraffic": "Tráfego do simulador",
     "planFlight": "Planejar um voo",
     "airfieldLights": "Luzes do aeródromo",
+    "airportBuildings": "Edifícios do aeroporto",
     "dynamicSky": "Céu solar",
     "terrainShading": "Sombreamento do terreno",
     "launch": "Iniciar",
@@ -1448,6 +1449,13 @@
     "displacedThreshold": {
       "lda": "LDA {{length}}",
       "tooltip": "Cabeceira deslocada {{displaced}}, distância de pouso disponível {{lda}}"
+    },
+    "runwayCourse": "Rumo",
+    "runwaySlope": {
+      "label": "Inclinação",
+      "value": "{{value}}%",
+      "published": "Inclinação publicada a partir desta cabeceira, positiva em subida",
+      "computed": "Inclinação a partir desta cabeceira, pelas elevações das cabeceiras, positiva em subida"
     },
     "charts": {
       "title": "Cartas",
@@ -3694,6 +3702,9 @@
     "flown": "{{distance}} percorridas",
     "remaining": "{{distance}} restantes",
     "useAsPlan": "Usar como meu plano de voo",
+    "viewUpClose": "Ver de perto",
+    "stopView": "Parar de ver",
+    "viewHint": "Arraste para olhar em volta, role para se aproximar. Esc termina a vista.",
     "airportsUnknown": "Aeroportos ausentes da base de dados do X-Plane",
     "phase": {
       "departing": "Partindo",

@@ -10,6 +10,7 @@ import {
   incidentForExposure,
   luminance,
   meanRadiance,
+  meterWanted,
   meteredLuminance,
   pixelLuminances,
   settledExposure,
@@ -151,5 +152,40 @@ describe('incidentForExposure', () => {
 
   it('reads twice the light for a stop less exposure', () => {
     expect(incidentForExposure(1) / incidentForExposure(2)).toBeCloseTo(2, 6);
+  });
+});
+
+describe('meterWanted', () => {
+  const still = {
+    held: false,
+    snap: false,
+    first: false,
+    due: false,
+    changed: false,
+    atRest: true,
+  };
+
+  it('takes no reading while the camera turns, however far it has gone', () => {
+    expect(meterWanted({ ...still, changed: true, atRest: false })).toBe(false);
+    expect(meterWanted({ ...still, due: true, atRest: false })).toBe(false);
+  });
+
+  it('takes the reading once the camera stops', () => {
+    expect(meterWanted({ ...still, changed: true })).toBe(true);
+    expect(meterWanted({ ...still, due: true })).toBe(true);
+  });
+
+  it('takes none at rest when nothing changed', () => {
+    expect(meterWanted(still)).toBe(false);
+  });
+
+  it('takes the first reading and a snapped one at once, moving or not', () => {
+    expect(meterWanted({ ...still, first: true, atRest: false })).toBe(true);
+    expect(meterWanted({ ...still, snap: true, atRest: false })).toBe(true);
+  });
+
+  it('holds the exposure but for a snap', () => {
+    expect(meterWanted({ ...still, held: true, changed: true })).toBe(false);
+    expect(meterWanted({ ...still, held: true, snap: true })).toBe(true);
   });
 });

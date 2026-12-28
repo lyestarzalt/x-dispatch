@@ -52,6 +52,20 @@ const SECTOR_STYLE = {
   traconOutline: ATC_ROLE_COLORS.APP,
 } as const;
 
+/**
+ * A coverage tint at its full strength out wide, gone once the map is at an airport: there it
+ * only colours the whole view, and the outline and label already say who covers it.
+ */
+const fillFadingByZoom = (opacity: number): maplibregl.ExpressionSpecification => [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  9,
+  opacity,
+  11.5,
+  0,
+];
+
 type Coordinate = [number, number];
 
 function sanitizeImageFragment(value: string): string {
@@ -315,7 +329,7 @@ export function updateVatsimSectorLayer(
         source: ACTIVE_SOURCE_ID,
         paint: {
           'fill-color': SECTOR_STYLE.activeLine,
-          'fill-opacity': SECTOR_STYLE.activeFillOpacity,
+          'fill-opacity': fillFadingByZoom(SECTOR_STYLE.activeFillOpacity),
         },
       },
       // Under the outline, also on a map that already has it.
@@ -343,7 +357,7 @@ export function updateVatsimSectorLayer(
       source: TRACON_SOURCE_ID,
       paint: {
         'fill-color': SECTOR_STYLE.traconFill,
-        'fill-opacity': 1,
+        'fill-opacity': fillFadingByZoom(1),
       },
     });
   }

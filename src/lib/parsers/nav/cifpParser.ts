@@ -14,6 +14,7 @@ import type {
   SpeedDescriptor,
   TurnDirection,
 } from '@/types/navigation';
+import { parseCifpRunways } from './cifpRunways';
 
 // Re-export types for backward compatibility
 export type {
@@ -387,6 +388,7 @@ export function parseCIFP(content: string, icao: string): AirportProcedures {
     sids: [],
     stars: [],
     approaches: [],
+    runways: parseCifpRunways(content),
   };
 
   // Separate storage for approach components

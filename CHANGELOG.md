@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Aprons, taxi lines and painted signs drawn from an airport's scenery.** Airports that lay their ground in the scenery instead of the airport file showed little or none of it on the map; add-on airports and X-Plane's own now show it.
+- **VATSIM and IVAO traffic as 3D aircraft.** With an airport open, every pilot at it and close by shows as its type in its airline's colours, gear down on the ground and moving smoothly between position updates, using the aircraft models your pilot client installed in X-Plane.
+- **View a VATSIM or IVAO pilot up close.** The button on a pilot's card, or a double-click on the aircraft, flies the map to it and circles it; drag to look around, scroll to move closer.
+- **Airport buildings on the map.** Terminals, hangars, towers, jet bridges and apron lights stand on the map as they look in the sim, for X-Plane's own airports and for add-on airports, with lit windows and lamps after dark; tilt the map to see them, or switch them off under Layers.
+- **Runway course and slope in the airport panel.** Each runway end shows its course, and its slope where X-Plane's navigation data has the runway.
+- **Helipads drawn on the map.** Each pad shows at its real size with its surface and painted circle; before, only the start marker was there.
 - **Flight and Map menus.** Open the planner, Explore, the Logbook or the Add-on Manager with Ctrl+1 to Ctrl+4 (Cmd on Mac), reopen a recent airport, and switch map layers from the menu.
 - **Right-click to cut, copy and paste.** It works in every text field, and on any text you have selected.
 - **Undo with Ctrl+Z (Cmd+Z on Mac).** It takes back the last change to the taxi route you are drawing, or brings back a plan you just cleared.
@@ -23,8 +29,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **ATC coverage tint now fades out when you zoom in to an airport instead of colouring the whole view.** The outline and the label stay.
+- **Runways and pavement now have X-Plane's own shades and ground texture instead of flat greys.** Zoom in on an airport to see the grain.
 - **Scroll bars on Mac now follow your system setting instead of always showing a thin grey bar.**
 - **Cut, Copy, Paste and Undo in the Edit menu are now in your language instead of English.**
+- **The aircraft preview's hangar now grows with the aircraft instead of staying one size.** Airliners stand in a hall big enough to step back and see them whole.
+
+### Fixed
+
+- **Satellite map no longer fills with "Map data not yet available" tiles.** Zoomed in past what the imagery has, over sea or a remote place, the map now shows the last sharp level stretched.
+- **Asphalt no longer drawn in sand, grass or snow colours.** Airports built with X-Plane 12's newer asphalt shades, such as Tokyo Haneda, were coloured wrongly and left out of the paved filter.
+- **The aircraft preview no longer flickers when you stop moving the camera or move a part.** Light, shadows and the background blur now settle once instead of jumping for a few seconds.
+- **The aircraft preview no longer stutters while you turn around a large airliner.** The view now keeps up with the mouse.
+- **The aircraft preview no longer flickers between blurry and sharp after you stop turning it.** It also stays sharper while you turn.
 
 ## [2.32.0] - 2026-12-27
 

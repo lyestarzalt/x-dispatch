@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { getBasemapTheme } from '@/lib/map/basemapTheme';
+import { withImageryFallback } from '@/lib/map/imageryFallback';
 import '@/lib/map/maplibreWorker';
 import { terrainShadingAllowed } from '@/lib/map/terrainShading';
 import { resolveMapStyleArg } from '@/lib/map/tileUrlToStyle';
@@ -22,6 +23,7 @@ import {
 } from '../layers/world/AirportsLayer';
 import { setupNavInfoClicks } from '../navInfo';
 import { captureBasemapSnapshot, setup3DTerrain, setupGlobeProjection } from '../utils/globeUtils';
+import { registerImageryProtocol } from '../utils/imageryProtocol';
 import { runWhenStyleIsReady } from './styleReadiness';
 
 // ============================================================================
@@ -211,9 +213,10 @@ export function useMapSetup({
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
+    registerImageryProtocol();
     const rawMap = new maplibregl.Map({
       container: mapContainerRef.current,
-      style: resolveMapStyleArg(mapStyleUrl),
+      style: withImageryFallback(resolveMapStyleArg(mapStyleUrl)),
       center: [0, 30],
       zoom: 2,
       pitch: 0,

@@ -42,7 +42,11 @@ import { leafTravel, splitDoor } from './splitDoor';
 
 // The lookup tables three.js needs to shade rectangular lights.
 
-/** The lit face of a lamp: about the size of the fitting in X-Plane's model of the hangar. */
+/**
+ * The lit face of a lamp: about the size of the fitting in X-Plane's model of the hangar. In a
+ * hall drawn larger (see `HangarScene.scale`) it grows with the lamp's light, so it looks as
+ * bright.
+ */
 const LAMP_FACE = { radius: 0.4 };
 /** The same face switched off: dull glass. */
 const UNLIT_FACE = 0x0b0b0c;
@@ -151,7 +155,7 @@ function aim(spot: SpotLight, light: HangarLight, across = 0, along = 0): void {
 }
 
 /** A hall lamp at the candela X-Plane gives it, on the preview's one scale (see `photometry`). */
-function lamp(light: HangarLight): SpotLight {
+function lamp(light: HangarLight, faceRadius: Meters): SpotLight {
   const { angle } = spotCone(light.coneCos);
   const spot = new SpotLight(
     new Color(...light.color),
@@ -161,7 +165,7 @@ function lamp(light: HangarLight): SpotLight {
     BEAM_EDGE_SOFTNESS
   );
   aim(spot, light);
-  spot.userData[LIT_FACE] = LAMP_FACE.radius;
+  spot.userData[LIT_FACE] = faceRadius;
   return spot;
 }
 
@@ -169,8 +173,8 @@ function lamp(light: HangarLight): SpotLight {
  * The lamp's face as it looks: its candela spread over the face, so that a lamp seen in the paint
  * or straight on is as bright as the light it gives says.
  */
-function faceLuminance(light: HangarLight): Color {
-  const area = Math.PI * LAMP_FACE.radius ** 2;
+function faceLuminance(light: HangarLight, faceRadius: Meters): Color {
+  const area = Math.PI * faceRadius ** 2;
   return new Color(...light.color).multiplyScalar(nitsInScene(light.intensity / area));
 }
 
@@ -250,6 +254,9 @@ function floodlights(scene: HangarScene, hall: AircraftModel, local: Object3D): 
  */
 export async function buildHangar(scene: HangarScene, anisotropy: number): Promise<BuiltHangar> {
   const hall = scene.structure;
+  // A hall drawn larger has its lamps higher up: their faces and shadows reach as much further.
+  const scale = scene.scale ?? 1;
+  const faceRadius = LAMP_FACE.radius * scale;
   const [minX, , minZ] = hall.boundsMin;
   const [maxX, maxY, maxZ] = hall.boundsMax;
   const local = new Group();
@@ -285,13 +292,13 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
   // The lamps light the scene in pairs (see `pairLamps`); every lamp shows its own lit face.
   const lamps = scene.lights.filter((l) => indoors(l, hall) && shinesDown(l));
   const pairs: { spot: SpotLight; pair: PairedLamp }[] = pairLamps(lamps).map((pair) => ({
-    spot: lamp(pair),
+    spot: lamp(pair, faceRadius),
     pair,
   }));
   for (const { spot } of pairs) {
     spot.shadow.mapSize.set(LAMP_SHADOW.mapPx, LAMP_SHADOW.mapPx);
-    spot.shadow.camera.near = LAMP_SHADOW.near;
-    spot.shadow.camera.far = LAMP_SHADOW.far;
+    spot.shadow.camera.near = LAMP_SHADOW.near * scale;
+    spot.shadow.camera.far = LAMP_SHADOW.far * scale;
     spot.shadow.bias = LAMP_SHADOW.bias;
     spot.shadow.normalBias = LAMP_SHADOW.normalBias;
     spot.shadow.autoUpdate = false;
@@ -301,10 +308,10 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
   const lampFaces = new Group();
   local.add(lampFaces);
   const glows: { glow: MeshBasicMaterial; lit: Color }[] = [];
-  const face = new CircleGeometry(LAMP_FACE.radius, 24);
+  const face = new CircleGeometry(faceRadius, 24);
   disposables.push(face);
   for (const light of lamps) {
-    const glow = new MeshBasicMaterial({ color: faceLuminance(light), fog: false });
+    const glow = new MeshBasicMaterial({ color: faceLuminance(light, faceRadius), fog: false });
     const disc = new Mesh(face, glow);
     disc.position.set(...light.position);
     disc.rotation.x = Math.PI / 2;
@@ -576,7 +583,7 @@ export async function buildHangar(scene: HangarScene, anisotropy: number): Promi
     for (const { spot, pair } of pairs) {
       const source = sample === null ? undefined : pair.lamps[sample % pair.lamps.length];
       if (sample === null || !source) aim(spot, pair);
-      else aim(spot, source, ...onDisc(Math.floor(sample / pair.lamps.length), LAMP_FACE.radius));
+      else aim(spot, source, ...onDisc(Math.floor(sample / pair.lamps.length), faceRadius));
     }
   };
 

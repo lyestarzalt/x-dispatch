@@ -292,6 +292,40 @@ describe('parseObj8', () => {
     expect(model.lights).toHaveLength(1);
   });
 
+  it('reads the detail level meant for the distance it is seen from, keeping the lamps', () => {
+    // The shape of X-Plane's jet bridge: fine to 400 m, coarse beyond, lamps on the fine one.
+    const jetBridge = obj([
+      'ATTR_LOD 0 400',
+      'TRIS 0 3',
+      'TRIS 0 3',
+      'LIGHT_NAMED obs_red_night 0 5 0',
+      'ATTR_LOD 400 2500',
+      'TRIS 0 3',
+    ]);
+    const triangles = (seenFromM: number) =>
+      parseObj8(jetBridge, { seenFromM }).meshes.reduce(
+        (sum, mesh) => sum + mesh.positions.length / 9,
+        0
+      );
+    expect(triangles(100)).toBe(2);
+    expect(triangles(1000)).toBe(1);
+    // Beyond every range it is still drawn, as coarsely as it goes.
+    expect(triangles(9000)).toBe(1);
+    expect(parseObj8(jetBridge, { seenFromM: 1000 }).lights).toHaveLength(1);
+  });
+
+  it('reads every level that holds the distance when they overlap', () => {
+    // A floodlight's shape: details to 200 m, the mast itself to 1500 m.
+    const mast = obj(['ATTR_LOD 0 200', 'TRIS 0 3', 'ATTR_LOD 0 1500', 'TRIS 0 3']);
+    const triangles = (seenFromM: number) =>
+      parseObj8(mast, { seenFromM }).meshes.reduce(
+        (sum, mesh) => sum + mesh.positions.length / 9,
+        0
+      );
+    expect(triangles(100)).toBe(2);
+    expect(triangles(1000)).toBe(1);
+  });
+
   it("marks the lights on an airport beacon's turning head with the axis they turn about", () => {
     const model = parseObj8(
       obj([

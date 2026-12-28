@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   type CameraFrame,
+  HANGAR_SCALES,
   NATURAL_LENS,
   WIDEST_LENS,
   framingDistance,
+  hangarScaleFor,
   lensToFrame,
   openingView,
   outsideRadius,
@@ -117,5 +119,45 @@ describe('steepestUnder', () => {
 
   it('lets a camera that cannot reach the ceiling look from straight above', () => {
     expect(steepestUnder(12, 5, 4)).toBe(0);
+  });
+});
+
+describe('hangarScaleFor', () => {
+  // X-Plane's hall: 88.8 m across, 86.9 m deep, 24.2 m to the ridge.
+  const hall = { width: 88.8, depth: 86.9, height: 24.2 };
+
+  it('keeps X-Plane hangar as it is for a light aircraft', () => {
+    // A Cessna 172: 11 m span, 2.7 m high.
+    expect(hangarScaleFor(11, 2.7, hall)).toBe(1);
+  });
+
+  it('enlarges it for a narrow-body, so the camera can step back far enough', () => {
+    // A 737-800 is 39.5 m long, an A321 44.5 m.
+    expect(hangarScaleFor(39.5, 12.5, hall)).toBe(1.5);
+    expect(hangarScaleFor(44.5, 11.8, hall)).toBe(1.5);
+  });
+
+  it('enlarges it most for a wide-body', () => {
+    // A 777-300ER is 73.9 m long, an A380 spans 79.8 m.
+    expect(hangarScaleFor(73.9, 18.5, hall)).toBe(2.5);
+    expect(hangarScaleFor(79.8, 24.1, hall)).toBe(2.5);
+  });
+
+  it('gives the camera its whole framing distance in the hall it picks', () => {
+    for (const reach of [20, 30, 39.5, 44.5, 60, 79.8]) {
+      const scale = hangarScaleFor(reach, 10, hall);
+      expect(roomInHall(hall.width * scale, hall.depth * scale)).toBeGreaterThanOrEqual(
+        framingDistance(reach)
+      );
+    }
+  });
+
+  it('enlarges it for a tail the trusses would cut, whatever the length', () => {
+    // A short aircraft with a tall fin: under the trusses at 13.3 m only in a larger hall.
+    expect(hangarScaleFor(20, 15, hall)).toBeGreaterThan(1);
+  });
+
+  it('stops at the largest hall', () => {
+    expect(hangarScaleFor(120, 30, hall)).toBe(HANGAR_SCALES.at(-1));
   });
 });

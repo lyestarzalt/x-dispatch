@@ -109,6 +109,12 @@ export interface Obj8Pose {
    * all the same, and listed as a part with the chain that moves it (`Obj8Model.parts`).
    */
   moving?: (dataref: string) => boolean;
+  /**
+   * How far off the object is seen from. An object may hold itself several times over, each
+   * for a range of distance (`ATTR_LOD`); left out, the nearest is read. Given, the ranges that
+   * hold this distance are read, or the farthest-reaching ones when it lies beyond them all.
+   */
+  seenFromM?: Meters;
 }
 
 /**
@@ -366,6 +372,25 @@ interface Draw {
   part: number | null;
 }
 
+/**
+ * Which of an object's distance ranges are read: those starting at 0 when no distance is
+ * given; else those holding the distance, or, beyond them all, those that reach farthest.
+ */
+function lodChoice(
+  text: string,
+  seenFromM: Meters | undefined
+): (near: number, far: number) => boolean {
+  if (seenFromM === undefined) return (near) => near === 0;
+  const ranges = [...text.matchAll(/^[ \t]*ATTR_LOD[ \t]+(\S+)[ \t]+(\S+)/gm)].map(
+    (found) => [Number(found[1]), Number(found[2])] as const
+  );
+  if (ranges.some(([near, far]) => near <= seenFromM && seenFromM < far)) {
+    return (near, far) => near <= seenFromM && seenFromM < far;
+  }
+  const farthest = Math.max(...ranges.map(([, far]) => far));
+  return (_near, far) => far === farthest;
+}
+
 /** The value a dataref has in the pose this reader reads by itself: gear down, all else at 0. */
 export function restValue(dataref: string): number {
   return GEAR_DOWN.test(dataref) ? 1 : 0;
@@ -507,8 +532,12 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
     return top.part;
   };
   // An object may hold the same thing several times over, each for a range of distance
-  // (`ATTR_LOD`). Only the nearest is read, which X-Plane has start at 0.
+  // (`ATTR_LOD`). Only the nearest is read, which X-Plane has start at 0, unless the pose
+  // says how far off the object is seen from.
+  const readRange = lodChoice(text, pose.seenFromM);
   let nearest = true;
+  /** Lamps are kept from the nearest version too: a far one often leaves them out. */
+  let lampsHere = true;
   /** The value a dataref has in this pose; an animation on a strut marks what it moves. */
   const datarefValue = (name: string | undefined, most = 0): number => {
     const given = name === undefined ? undefined : pose.values?.[name];
@@ -782,7 +811,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         break;
       case 'LIGHT_PARAM':
       case 'LIGHT_NAMED':
-        if (t[1] && top.lit && nearest) {
+        if (t[1] && top.lit && (nearest || lampsHere)) {
           const at = new Vector3(n(2), n(3), n(4)).applyMatrix4(top.m);
           lights.push({
             name: t[1],
@@ -795,7 +824,8 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         }
         break;
       case 'ATTR_LOD':
-        nearest = n(1) === 0;
+        nearest = readRange(n(1), n(2));
+        lampsHere = n(1) === 0;
         // "State is fully independent for LODs": each starts from the defaults.
         noCull = false;
         drawEnabled = true;

@@ -489,6 +489,7 @@
     "simTraffic": "Sim-Verkehr",
     "planFlight": "Flug planen",
     "airfieldLights": "Flugplatzbefeuerung",
+    "airportBuildings": "Flughafengebäude",
     "dynamicSky": "Sonnenhimmel",
     "terrainShading": "Geländeschattierung",
     "launch": "Starten",
@@ -1448,6 +1449,13 @@
     "displacedThreshold": {
       "lda": "LDA {{length}}",
       "tooltip": "Schwelle um {{displaced}} versetzt, verfügbare Landestrecke {{lda}}"
+    },
+    "runwayCourse": "Kurs",
+    "runwaySlope": {
+      "label": "Neigung",
+      "value": "{{value}} %",
+      "published": "Veröffentlichte Neigung von diesem Ende, bergauf positiv",
+      "computed": "Neigung von diesem Ende, aus den Schwellenhöhen, bergauf positiv"
     },
     "charts": {
       "title": "Karten",
@@ -3694,6 +3702,9 @@
     "flown": "{{distance}} geflogen",
     "remaining": "{{distance}} verbleibend",
     "useAsPlan": "Als meinen Flugplan übernehmen",
+    "viewUpClose": "Aus der Nähe ansehen",
+    "stopView": "Ansicht beenden",
+    "viewHint": "Ziehen zum Umsehen, Scrollen zum Annähern. Esc beendet die Ansicht.",
     "airportsUnknown": "Flugplätze nicht in der X-Plane-Datenbank",
     "phase": {
       "departing": "Abflug",

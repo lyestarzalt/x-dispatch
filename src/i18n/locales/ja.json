@@ -489,6 +489,7 @@
     "simTraffic": "シム内トラフィック",
     "planFlight": "フライトを計画",
     "airfieldLights": "飛行場灯火",
+    "airportBuildings": "空港の建物",
     "dynamicSky": "太陽光の空",
     "terrainShading": "地形シェーディング",
     "launch": "起動",
@@ -1448,6 +1449,13 @@
     "displacedThreshold": {
       "lda": "LDA {{length}}",
       "tooltip": "スレッショルド {{displaced}} 移設、着陸可能距離 {{lda}}"
+    },
+    "runwayCourse": "コース",
+    "runwaySlope": {
+      "label": "勾配",
+      "value": "{{value}}%",
+      "published": "この端から見た公示勾配、上りが正",
+      "computed": "この端から見た勾配、滑走路端の標高から算出、上りが正"
     },
     "charts": {
       "title": "チャート",
@@ -3694,6 +3702,9 @@
     "flown": "飛行済み {{distance}}",
     "remaining": "残り {{distance}}",
     "useAsPlan": "自分の飛行計画として使用",
+    "viewUpClose": "近くで見る",
+    "stopView": "表示を終了",
+    "viewHint": "ドラッグで視点を回し、スクロールで近づきます。Escで終了します。",
     "airportsUnknown": "X-Plane のデータベースにない空港です",
     "phase": {
       "departing": "出発準備中",

@@ -1,13 +1,13 @@
 import * as maplibregl from 'maplibre-gl';
 import {
-  SURFACE_TYPES,
-  getSurfaceColor,
-  getSurfaceOutlineColor,
+  surfaceColorExpression,
+  surfaceOutlineColorExpression,
 } from '@/config/mapStyles/surfaceColors';
 import { ZOOM_BEHAVIORS } from '@/config/mapStyles/zoomBehaviors';
 import type { ParsedAirport } from '@/types/apt';
 import { createPavementGeoJSON } from '../../utils/geoJsonFactory';
 import { BaseLayerRenderer } from './BaseLayerRenderer';
+import { surfaceGrainLayer } from './surfaceGrain';
 
 /**
  * Every apt.dat taxiway row is a pavement, so this single fill is the
@@ -17,6 +17,7 @@ import { BaseLayerRenderer } from './BaseLayerRenderer';
 export class PavementLayer extends BaseLayerRenderer {
   layerId = 'airport-pavements';
   sourceId = 'airport-pavements';
+  additionalLayerIds = ['airport-pavements-grain'];
 
   hasData(airport: ParsedAirport): boolean {
     return airport.pavements && airport.pavements.length > 0;
@@ -29,7 +30,7 @@ export class PavementLayer extends BaseLayerRenderer {
     this.addSource(map, geoJSON);
 
     // Build color expression for surface types
-    const colorExpression = this.buildSurfaceColorExpression();
+    const colorExpression = surfaceColorExpression();
 
     this.addLayer(map, {
       id: this.layerId,
@@ -39,30 +40,9 @@ export class PavementLayer extends BaseLayerRenderer {
       paint: {
         'fill-color': colorExpression,
         'fill-opacity': 0.99,
-        'fill-outline-color': this.buildSurfaceOutlineColorExpression(),
+        'fill-outline-color': surfaceOutlineColorExpression(),
       },
     });
-  }
-
-  private buildSurfaceColorExpression(): maplibregl.ExpressionSpecification {
-    const matchExpression: unknown[] = ['match', ['get', 'surface']];
-
-    for (const type of SURFACE_TYPES) {
-      matchExpression.push(type, getSurfaceColor(type));
-    }
-
-    matchExpression.push('#444444'); // fallback
-    return matchExpression as maplibregl.ExpressionSpecification;
-  }
-
-  private buildSurfaceOutlineColorExpression(): maplibregl.ExpressionSpecification {
-    const matchExpression: unknown[] = ['match', ['get', 'surface']];
-
-    for (const type of SURFACE_TYPES) {
-      matchExpression.push(type, getSurfaceOutlineColor(type));
-    }
-
-    matchExpression.push('#555555'); // fallback
-    return matchExpression as maplibregl.ExpressionSpecification;
+    this.addLayer(map, surfaceGrainLayer('airport-pavements-grain', this.sourceId));
   }
 }

@@ -23,7 +23,7 @@ import { airportRunwayUse } from '@/lib/networkTraffic/atis';
 import { formatFrequency } from '@/lib/utils/format';
 import { runwayLengthFeet } from '@/lib/utils/geomath';
 import { toastError } from '@/lib/utils/toastError';
-import { useAirportATC, useSelectedAirportNavData } from '@/queries';
+import { useAirportATC, useAirportProcedures, useSelectedAirportNavData } from '@/queries';
 import { useSceneryList } from '@/queries/useAddonManager';
 import {
   GatewayActionError,
@@ -226,6 +226,12 @@ export default function InfoTab() {
   // ILS/LOC and carry `glidepathAngle`; we join by `associatedRunway` so the
   // ILS detail card can show the GS angle.
   const gsByEnd = useMemo(() => byRunwayEnd(gsList, icao), [gsList, icao]);
+  // The CIFP file's runway ends, for the slope of each runway.
+  const { data: procedures } = useAirportProcedures(icao);
+  const cifpEnds = useMemo(
+    () => new Map((procedures?.runways ?? []).map((end) => [end.name, end])),
+    [procedures]
+  );
 
   // Active runway resolution: ATIS is authoritative when available, wind
   // alignment is a heuristic fallback used only when no ATIS is published.
@@ -433,6 +439,7 @@ export default function InfoTab() {
           onToggleCompact={() => setCompactRunwayList((v) => !v)}
           ilsByEnd={ilsByEnd}
           gsByEnd={gsByEnd}
+          cifpEnds={cifpEnds}
           endUse={endUse}
         />
       )}

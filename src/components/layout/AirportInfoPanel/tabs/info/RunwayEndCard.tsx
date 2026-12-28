@@ -4,12 +4,14 @@ import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useUnits } from '@/hooks/useUnits';
+import type { RunwaySlope } from '@/lib/airports/runwaySlope';
 import { metersToFeet } from '@/lib/utils/geomath';
 import { cn } from '@/lib/utils/helpers';
 import type { Runway } from '@/types/apt';
 import type { Navaid } from '@/types/navigation';
 import type { EndUse } from './ActiveRunwayLine';
 import { IlsDetail } from './IlsDetail';
+import { RunwayFacts } from './RunwayFacts';
 import { isLocalizerOnly } from './listOrder';
 import { landingDistanceFeet } from './runwayDistances';
 
@@ -23,6 +25,8 @@ export function RunwayEndCard({
   endIndex,
   lengthDisplay,
   surface,
+  courseDisplay,
+  slope,
   ils,
   gs,
   use,
@@ -31,6 +35,10 @@ export function RunwayEndCard({
   endIndex: 0 | 1;
   lengthDisplay: string;
   surface: string;
+  /** The end's course, already in the pilot's course setting. */
+  courseDisplay: string;
+  /** Null when the navigation data does not give this runway's slope. */
+  slope: RunwaySlope | null;
   ils?: Navaid;
   gs?: Navaid;
   /** How the end is in use, null when it is not. */
@@ -52,7 +60,7 @@ export function RunwayEndCard({
     >
       <Collapsible>
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {/* Fixed column: "9" and "27L" differ in width, the ILS chips must not drift. */}
             <span
               className={cn(
@@ -73,8 +81,20 @@ export function RunwayEndCard({
                 </Badge>
               </CollapsibleTrigger>
             )}
-            {/* Holds the ILS chip's place, so the use tags line up down the list (GitHub #464). */}
-            {!ils && tagged && <span className="w-14 shrink-0" aria-hidden />}
+            {/* In the ILS chip's place and width, so the use tags line up down the list (GitHub #464). */}
+            {!ils && (
+              <span className="w-14 shrink-0">
+                <CollapsibleTrigger asChild>
+                  <Badge
+                    variant="outline"
+                    aria-label={t('airportInfo.runwayName', { name: end.name })}
+                    className="group text-muted-foreground hover:bg-muted px-1.5 py-0"
+                  >
+                    <ChevronDown className="h-3 w-3 transition-transform duration-150 group-data-[state=open]:rotate-180" />
+                  </Badge>
+                </CollapsibleTrigger>
+              </span>
+            )}
             {/* Arrival over departure, the order the ATIS lines use. */}
             {tagged && (
               <span className="text-muted-foreground text-2xs flex flex-col font-mono leading-none">
@@ -87,9 +107,9 @@ export function RunwayEndCard({
               </span>
             )}
           </div>
-          <div className="text-muted-foreground flex items-center gap-2 text-sm">
-            <span className="font-mono tabular-nums">{lengthDisplay}</span>
-            <span className="text-muted-foreground/70">{surface}</span>
+          <div className="text-muted-foreground flex min-w-0 items-center gap-2 text-sm">
+            <span className="shrink-0 font-mono tabular-nums">{lengthDisplay}</span>
+            <span className="text-muted-foreground/70 shrink-0">{surface}</span>
           </div>
         </div>
         {displaced && (
@@ -112,13 +132,12 @@ export function RunwayEndCard({
             </TooltipContent>
           </Tooltip>
         )}
-        {ils && (
-          <CollapsibleContent>
-            <div className="border-border/40 mt-2 border-t pt-2">
-              <IlsDetail endName={end.name} ils={ils} gs={gs} hideName />
-            </div>
-          </CollapsibleContent>
-        )}
+        <CollapsibleContent>
+          <div className="border-border/40 mt-2 border-t pt-2">
+            <RunwayFacts courseDisplay={courseDisplay} slope={slope} />
+            {ils && <IlsDetail endName={end.name} ils={ils} gs={gs} hideName />}
+          </div>
+        </CollapsibleContent>
       </Collapsible>
     </div>
   );

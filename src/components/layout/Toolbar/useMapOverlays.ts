@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Building2,
   Cloud,
   CloudRain,
   Flashlight,
@@ -30,6 +31,7 @@ export type MapOverlayKey =
   | 'city'
   | 'ground'
   | 'airfield'
+  | 'buildings'
   | 'trail'
   | 'natTracks'
   | 'sim'
@@ -62,6 +64,8 @@ export function useMapOverlays(toggleNatTracks: () => void): MapOverlay[] {
   const setCloudLayerEnabled = useMapStore((s) => s.setCloudLayerEnabled);
   const flightTrailEnabled = useMapStore((s) => s.flightTrailEnabled);
   const setFlightTrailEnabled = useMapStore((s) => s.setFlightTrailEnabled);
+  const airportBuildingsEnabled = useMapStore((s) => s.airportBuildingsEnabled);
+  const setAirportBuildingsEnabled = useMapStore((s) => s.setAirportBuildingsEnabled);
   const simTrafficEnabled = useMapStore((s) => s.simTrafficEnabled);
   const setSimTrafficEnabled = useMapStore((s) => s.setSimTrafficEnabled);
 
@@ -119,6 +123,13 @@ export function useMapOverlays(toggleNatTracks: () => void): MapOverlay[] {
           }),
       },
       {
+        key: 'buildings',
+        icon: Building2,
+        label: t('toolbar.airportBuildings'),
+        on: airportBuildingsEnabled,
+        toggle: () => setAirportBuildingsEnabled(!airportBuildingsEnabled),
+      },
+      {
         key: 'trail',
         icon: Route,
         label: t('toolbar.flightTrail'),
@@ -167,6 +178,8 @@ export function useMapOverlays(toggleNatTracks: () => void): MapOverlay[] {
       cloudLayerEnabled,
       setCloudLayerEnabled,
       flightTrailEnabled,
+      airportBuildingsEnabled,
+      setAirportBuildingsEnabled,
       setFlightTrailEnabled,
       simTrafficEnabled,
       setSimTrafficEnabled,

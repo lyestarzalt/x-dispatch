@@ -222,4 +222,30 @@ export interface HangarScene {
   /** The hangar's outer walls and roof, for a camera standing outside; null when not found. */
   shell: AircraftModel | null;
   lights: HangarLight[];
+  /**
+   * Which of `props`'s parts each piece of equipment is, in their order: the hall is enlarged for
+   * a large aircraft (see `scaleHangarScene`) and each piece is moved out to the walls whole.
+   */
+  propLayout?: HangarPropLayout[];
+  /** How much larger than X-Plane's this hall is drawn: 1 as read (see `scaleHangarScene`). */
+  scale?: number;
+}
+
+/**
+ * Where a piece of equipment stands in the hall. X-Plane's hangar comes empty, so this is the
+ * preview's choice: `along` is metres back from the door on a side wall and metres right of
+ * the middle on the back wall, `inset` how far its origin is from the wall.
+ */
+export interface HangarProp {
+  object: string;
+  wall: 'left' | 'right' | 'back';
+  along: Meters;
+  inset: Meters;
+  heading: Degrees;
+}
+
+/** One piece of equipment in `HangarScene.props`: what it is and how many parts it has there. */
+export interface HangarPropLayout {
+  prop: HangarProp;
+  parts: number;
 }

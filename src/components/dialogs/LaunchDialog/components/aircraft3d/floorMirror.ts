@@ -91,13 +91,15 @@ export interface FloorMirror {
    * @param leftOut what the mirror does not show: lamps' lit faces, a hand's breadth across at
    *   tens of thousands of cd/m², which the blur of a rough floor would spread over all of it as
    *   a flat glow. Their light reaches the floor as the lamps' own, through its shading.
+   * @param parts the frames one mirrored picture is spread over (see `MIRROR_PARTS_MOVING`)
    */
   capture: (
     gl: WebGLRenderer,
     scene: Scene,
     camera: Camera,
     floor: Object3D,
-    leftOut?: Object3D | null
+    leftOut?: Object3D | null,
+    parts?: number
   ) => void;
   dispose: () => void;
 }
@@ -129,6 +131,77 @@ export function mirrorSize(
 }
 
 /**
+ * While the camera moves, one mirrored picture is drawn over this many frames, a share of the
+ * scene in each, and shown once whole. Drawn in one frame it took as long as the rest of that
+ * frame, every other frame then came late, and the view turned in jerks. The floor reads the
+ * picture back in 3D through its depth, so one a few frames old still lands where it should
+ * round a scene standing still; only its edges lag, where the hall's reflection map shows.
+ */
+export const MIRROR_PARTS_MOVING = 4;
+
+/**
+ * Which of `parts` frames draws each thing: the heaviest first, each to the frame with the
+ * least to draw so far, so that every frame costs about the same. What is see-through goes in
+ * the last frame, over everything solid, as a single picture draws it.
+ *
+ * @param weights what each thing costs to draw (its triangles)
+ * @param seeThrough whether each is drawn blended over what is behind it
+ */
+export function splitIntoParts(
+  weights: readonly number[],
+  seeThrough: readonly boolean[],
+  parts: number
+): number[] {
+  const count = Math.max(1, Math.floor(parts));
+  const last = count - 1;
+  const load = new Array<number>(count).fill(0);
+  const part = new Array<number>(weights.length).fill(0);
+  const order = weights
+    .map((_, index) => index)
+    .sort((a, b) => (weights[b] ?? 0) - (weights[a] ?? 0));
+  for (const index of order) {
+    const weight = weights[index] ?? 0;
+    let chosen = last;
+    if (!seeThrough[index]) {
+      chosen = 0;
+      for (let p = 1; p < count; p++) if ((load[p] ?? 0) < (load[chosen] ?? 0)) chosen = p;
+    }
+    part[index] = chosen;
+    load[chosen] = (load[chosen] ?? 0) + weight;
+  }
+  return part;
+}
+
+/** Triangles a thing draws, as far as its draw range goes. */
+function trianglesOf(object: Object3D): number {
+  const mesh = object as Mesh;
+  const geometry = mesh.geometry;
+  if (!geometry) return 0;
+  const total = geometry.index ? geometry.index.count : (geometry.attributes.position?.count ?? 0);
+  const drawn = Math.max(0, Math.min(total - geometry.drawRange.start, geometry.drawRange.count));
+  const copies = (mesh as Mesh & { isInstancedMesh?: boolean; count?: number }).isInstancedMesh
+    ? ((mesh as Mesh & { count?: number }).count ?? 1)
+    : 1;
+  return (drawn / 3) * copies;
+}
+
+function isDrawn(object: Object3D): boolean {
+  const kinds = object as Object3D & {
+    isMesh?: boolean;
+    isPoints?: boolean;
+    isLine?: boolean;
+    isSprite?: boolean;
+  };
+  return Boolean(kinds.isMesh || kinds.isPoints || kinds.isLine || kinds.isSprite);
+}
+
+function isSeeThrough(object: Object3D): boolean {
+  const material = (object as Mesh).material;
+  const materials = Array.isArray(material) ? material : material ? [material] : [];
+  return materials.some((one) => one.transparent);
+}
+
+/**
  * A level floor as a mirror. The scene is drawn once more from the camera's mirror image under
  * the floor, and that picture is the light the floor reflects: the material's own physically
  * based shading weighs it, by the angle and the roughness, as it would any reflected light.
@@ -137,21 +210,44 @@ export function mirrorSize(
  * stands on the floor, softer up the fuselage.
  */
 export function createFloorMirror(): FloorMirror {
-  const depth = new DepthTexture(1, 1);
-  depth.minFilter = NearestFilter;
-  depth.magFilter = NearestFilter;
-  const target = new WebGLRenderTarget(1, 1, {
-    type: HalfFloatType,
-    minFilter: LinearMipmapLinearFilter,
-    magFilter: LinearFilter,
-    generateMipmaps: true,
-    depthTexture: depth,
-  });
+  const makeTarget = () => {
+    const depth = new DepthTexture(1, 1);
+    depth.minFilter = NearestFilter;
+    depth.magFilter = NearestFilter;
+    return new WebGLRenderTarget(1, 1, {
+      type: HalfFloatType,
+      minFilter: LinearMipmapLinearFilter,
+      magFilter: LinearFilter,
+      generateMipmaps: true,
+      depthTexture: depth,
+    });
+  };
+  // One picture is shown while the next is drawn (see `MIRROR_PARTS_MOVING`).
+  const targets = [makeTarget(), makeTarget()] as const;
+  let shownTarget = 0;
+  // What the floor reads: the picture shown, and the camera it was drawn from.
+  const shown = {
+    floorMirror: { value: targets[0].texture },
+    floorMirrorDepth: { value: targets[0].depthTexture },
+    floorMirrorView: { value: new Matrix4() },
+    floorMirrorProjection: { value: new Matrix4() },
+    floorMirrorUnproject: { value: new Matrix4() },
+    floorMirrorTexels: { value: new Vector2(1, 1) },
+    floorMirrorLens: { value: new Vector2(1, 1) },
+  };
   const mirrored = new PerspectiveCamera();
   const unproject = new Matrix4();
   const texels = new Vector2(1, 1);
   const lens = new Vector2(1, 1);
   const drawn = new Vector2();
+  /** The picture being drawn: its frames, how many are done, and which frame draws each thing. */
+  let drawing: {
+    parts: number;
+    done: number;
+    width: number;
+    height: number;
+    partOf: Map<Object3D, number>;
+  } | null = null;
   const eye = new Vector3();
   const ahead = new Vector3();
   const onFloor = new Vector3();
@@ -180,13 +276,7 @@ export function createFloorMirror(): FloorMirror {
 
   return {
     patch(shader) {
-      shader.uniforms.floorMirror = { value: target.texture };
-      shader.uniforms.floorMirrorDepth = { value: depth };
-      shader.uniforms.floorMirrorView = { value: mirrored.matrixWorldInverse };
-      shader.uniforms.floorMirrorProjection = { value: mirrored.projectionMatrix };
-      shader.uniforms.floorMirrorUnproject = { value: unproject };
-      shader.uniforms.floorMirrorTexels = { value: texels };
-      shader.uniforms.floorMirrorLens = { value: lens };
+      Object.assign(shader.uniforms, shown);
       shader.uniforms.floorMirrorShown = floorMirrorShown;
       shader.vertexShader =
         `uniform mat4 floorMirrorView;\nvarying vec3 vFloorMirror;\n${shader.vertexShader}`.replace(
@@ -281,84 +371,136 @@ ${shader.fragmentShader}`.replace(
       );
     },
 
-    capture(gl, scene, camera, floor, leftOut) {
+    capture(gl, scene, camera, floor, leftOut, parts = 1) {
       onFloor.setFromMatrixPosition(floor.matrixWorld);
       eye.setFromMatrixPosition(camera.matrixWorld);
       // A camera under the floor sees no reflection in it.
       if (eye.y <= onFloor.y) return;
       gl.getDrawingBufferSize(drawn);
       const size = mirrorSize(drawn.x, drawn.y, floorMirrorMoving.value);
-      if (target.width !== size.width || target.height !== size.height) {
-        target.setSize(size.width, size.height);
-      }
-      texels.set(size.width, size.height);
-      rotation.extractRotation(camera.matrixWorld);
-      ahead.set(0, 0, -1).applyMatrix4(rotation).add(eye);
-      // The camera and the point it looks at, both mirrored in the floor.
-      mirrored.position.copy(eye).sub(onFloor).reflect(UP).add(onFloor);
-      ahead.sub(onFloor).reflect(UP).add(onFloor);
-      mirrored.up.set(0, 1, 0).applyMatrix4(rotation).reflect(UP);
-      mirrored.lookAt(ahead);
-      mirrored.updateMatrixWorld();
-      mirrored.matrixWorldInverse.copy(mirrored.matrixWorld).invert();
-      mirrored.projectionMatrix.copy(camera.projectionMatrix);
-      const projection = mirrored.projectionMatrix.elements;
-      // Half the picture per unit of distance across, per unit of depth.
-      lens.set((projection[0] ?? 1) / 2, (projection[5] ?? 1) / 2);
-      throughFloorOnly.uniforms.lens?.value.set(
-        projection[0] ?? 1,
-        projection[5] ?? 1,
-        projection[8] ?? 0,
-        projection[9] ?? 0
-      );
-      // From the mirrored camera's space into the floor's own.
-      throughFloorOnly.uniforms.toFloor?.value
-        .copy(floor.matrixWorld)
-        .invert()
-        .multiply(mirrored.matrixWorld);
-      const { width = Infinity, height = Infinity } =
-        (floor as Mesh<PlaneGeometry>).geometry?.parameters ?? {};
-      throughFloorOnly.uniforms.halfFloor?.value.set(
-        width / 2 - UNDER_THE_WALLS,
-        height / 2 - UNDER_THE_WALLS
-      );
+      const target = targets[1 - shownTarget] ?? targets[0];
+      const fresh =
+        !drawing ||
+        drawing.done >= drawing.parts ||
+        drawing.parts !== parts ||
+        drawing.width !== size.width ||
+        drawing.height !== size.height;
+      if (fresh) {
+        // A new picture, from where the camera is now: every frame of it is drawn from here.
+        if (target.width !== size.width || target.height !== size.height) {
+          target.setSize(size.width, size.height);
+        }
+        texels.set(size.width, size.height);
+        rotation.extractRotation(camera.matrixWorld);
+        ahead.set(0, 0, -1).applyMatrix4(rotation).add(eye);
+        // The camera and the point it looks at, both mirrored in the floor.
+        mirrored.position.copy(eye).sub(onFloor).reflect(UP).add(onFloor);
+        ahead.sub(onFloor).reflect(UP).add(onFloor);
+        mirrored.up.set(0, 1, 0).applyMatrix4(rotation).reflect(UP);
+        mirrored.lookAt(ahead);
+        mirrored.updateMatrixWorld();
+        mirrored.matrixWorldInverse.copy(mirrored.matrixWorld).invert();
+        mirrored.projectionMatrix.copy(camera.projectionMatrix);
+        const projection = mirrored.projectionMatrix.elements;
+        // Half the picture per unit of distance across, per unit of depth.
+        lens.set((projection[0] ?? 1) / 2, (projection[5] ?? 1) / 2);
+        throughFloorOnly.uniforms.lens?.value.set(
+          projection[0] ?? 1,
+          projection[5] ?? 1,
+          projection[8] ?? 0,
+          projection[9] ?? 0
+        );
+        // From the mirrored camera's space into the floor's own.
+        throughFloorOnly.uniforms.toFloor?.value
+          .copy(floor.matrixWorld)
+          .invert()
+          .multiply(mirrored.matrixWorld);
+        const { width = Infinity, height = Infinity } =
+          (floor as Mesh<PlaneGeometry>).geometry?.parameters ?? {};
+        throughFloorOnly.uniforms.halfFloor?.value.set(
+          width / 2 - UNDER_THE_WALLS,
+          height / 2 - UNDER_THE_WALLS
+        );
 
-      // Nothing under the floor is drawn: the near plane is tilted to lie in the floor
-      // (Lengyel, "Oblique View Frustum Depth Projection and Clipping").
-      plane.setFromNormalAndCoplanarPoint(UP, onFloor).applyMatrix4(mirrored.matrixWorldInverse);
-      clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
-      corner.set(
-        (Math.sign(clip.x) + (projection[8] ?? 0)) / (projection[0] ?? 1),
-        (Math.sign(clip.y) + (projection[9] ?? 0)) / (projection[5] ?? 1),
-        -1,
-        (1 + (projection[10] ?? 0)) / (projection[14] ?? 1)
-      );
-      clip.multiplyScalar(2 / clip.dot(corner));
-      projection[2] = clip.x;
-      projection[6] = clip.y;
-      projection[10] = clip.z + 1;
-      projection[14] = clip.w;
-      unproject.copy(mirrored.projectionMatrix).invert();
+        // Nothing under the floor is drawn: the near plane is tilted to lie in the floor
+        // (Lengyel, "Oblique View Frustum Depth Projection and Clipping").
+        plane.setFromNormalAndCoplanarPoint(UP, onFloor).applyMatrix4(mirrored.matrixWorldInverse);
+        clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+        corner.set(
+          (Math.sign(clip.x) + (projection[8] ?? 0)) / (projection[0] ?? 1),
+          (Math.sign(clip.y) + (projection[9] ?? 0)) / (projection[5] ?? 1),
+          -1,
+          (1 + (projection[10] ?? 0)) / (projection[14] ?? 1)
+        );
+        clip.multiplyScalar(2 / clip.dot(corner));
+        projection[2] = clip.x;
+        projection[6] = clip.y;
+        projection[10] = clip.z + 1;
+        projection[14] = clip.w;
+        unproject.copy(mirrored.projectionMatrix).invert();
+        const partOf = new Map<Object3D, number>();
+        if (parts > 1) {
+          const things: Object3D[] = [];
+          const leftOutShown = leftOut?.visible ?? false;
+          if (leftOut) leftOut.visible = false;
+          scene.traverseVisible((object) => {
+            if (object !== floor && isDrawn(object)) things.push(object);
+          });
+          if (leftOut) leftOut.visible = leftOutShown;
+          const split = splitIntoParts(things.map(trianglesOf), things.map(isSeeThrough), parts);
+          things.forEach((object, index) => partOf.set(object, split[index] ?? 0));
+        }
+        drawing = { parts, done: 0, width: size.width, height: size.height, partOf };
+      }
+      if (!drawing) return;
+      const part = drawing.done;
 
       const drawnTo = gl.getRenderTarget();
       const shadowsFollowed = gl.shadowMap.autoUpdate;
+      const cleared = gl.autoClear;
+      const background = scene.background;
       const leftOutShown = leftOut?.visible ?? false;
       floor.visible = false;
       if (leftOut) leftOut.visible = false;
+      // Only this frame's share is drawn; the rest is hidden for it.
+      const hidden: Object3D[] = [];
+      if (drawing.parts > 1) {
+        for (const [object, inPart] of drawing.partOf) {
+          if (inPart !== part && object.visible) {
+            object.visible = false;
+            hidden.push(object);
+          }
+        }
+      }
       gl.shadowMap.autoUpdate = false;
-      gl.setRenderTarget(target);
-      gl.clear();
-      gl.render(scene, mirrored);
-      const cleared = gl.autoClear;
       gl.autoClear = false;
-      const part = throughFloorOnly.uniforms.outside;
-      if (part) {
-        part.value = 0;
-        throughFloorOnly.blending = CustomBlending;
-        mask.render(gl);
-        part.value = 1;
-        throughFloorOnly.blending = NoBlending;
-        mask.render(gl);
+      gl.setRenderTarget(target);
+      if (part === 0) gl.clear();
+      // The background is drawn first of all, over the shares drawn before: once is enough.
+      else scene.background = null;
+      gl.render(scene, mirrored);
+      scene.background = background;
+      for (const object of hidden) object.visible = true;
+      drawing.done += 1;
+      if (drawing.done >= drawing.parts) {
+        const outside = throughFloorOnly.uniforms.outside;
+        if (outside) {
+          outside.value = 0;
+          throughFloorOnly.blending = CustomBlending;
+          mask.render(gl);
+          outside.value = 1;
+          throughFloorOnly.blending = NoBlending;
+          mask.render(gl);
+        }
+        // Whole: the floor reads this picture now, with the camera it was drawn from.
+        shownTarget = 1 - shownTarget;
+        shown.floorMirror.value = target.texture;
+        shown.floorMirrorDepth.value = target.depthTexture;
+        shown.floorMirrorView.value.copy(mirrored.matrixWorldInverse);
+        shown.floorMirrorProjection.value.copy(mirrored.projectionMatrix);
+        shown.floorMirrorUnproject.value.copy(unproject);
+        shown.floorMirrorTexels.value.copy(texels);
+        shown.floorMirrorLens.value.copy(lens);
       }
       gl.autoClear = cleared;
       gl.setRenderTarget(drawnTo);
@@ -370,8 +512,11 @@ ${shader.fragmentShader}`.replace(
     dispose() {
       mask.dispose();
       throughFloorOnly.dispose();
-      target.dispose();
-      depth.dispose();
+      for (const target of targets) {
+        target.depthTexture?.dispose();
+        target.dispose();
+      }
+      drawing = null;
     },
   };
 }

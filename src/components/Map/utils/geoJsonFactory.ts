@@ -1,4 +1,6 @@
 import {
+  getHelipadCircle,
+  getHelipadPolygon,
   getRunwayOverrunPolygons,
   getRunwayPolygon,
   getRunwayShoulderPolygon,
@@ -7,6 +9,7 @@ import {
 import type { ParsedAirport } from '@/types/apt';
 import { SurfaceType } from '@/types/apt';
 import type {
+  Helipad,
   LinearFeature,
   Pavement,
   Runway,
@@ -55,6 +58,27 @@ export function createRunwayGeoJSON(
     },
   }));
   return { type: 'FeatureCollection', features: [...land, ...water] };
+}
+
+/** Each helipad's pad (a polygon with its `surface`) and the circle painted on it (a line). */
+export function createHelipadGeoJSON(helipads: Helipad[]): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature[] = [];
+  for (const helipad of helipads) {
+    const properties = { surface: helipad.surface_type, name: helipad.name };
+    features.push(
+      {
+        type: 'Feature',
+        geometry: { type: 'Polygon', coordinates: [getHelipadPolygon(helipad)] },
+        properties,
+      },
+      {
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: getHelipadCircle(helipad) },
+        properties,
+      }
+    );
+  }
+  return { type: 'FeatureCollection', features };
 }
 
 /** Overrun and blast pad rectangles beyond the runway ends, tagged with the runway surface. */

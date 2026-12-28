@@ -9,7 +9,14 @@ import { isStyleReadyForLayerUpdates } from './styleReadiness';
 // Map layer IDs to visibility keys.
 const LAYER_VISIBILITY_MAP: Record<string, keyof LayerVisibility> = {
   'airport-runways': 'runways',
+  'airport-runways-grain': 'runways',
+  'airport-runway-shoulders': 'runways',
+  'airport-runway-shoulders-grain': 'runways',
+  'airport-helipads': 'runways',
+  'airport-helipads-grain': 'runways',
+  'airport-helipad-markings': 'runways',
   'airport-runway-overruns': 'runways',
+  'airport-runway-overruns-grain': 'runways',
   'airport-runway-overruns-hatch': 'runways',
   'airport-runway-centerlines': 'runways',
   'airport-runway-labels': 'runways',
@@ -45,6 +52,7 @@ const LAYER_VISIBILITY_MAP: Record<string, keyof LayerVisibility> = {
   'airport-windsock-labels': 'windsocks',
   'airport-boundaries': 'boundaries',
   'airport-pavements': 'pavements',
+  'airport-pavements-grain': 'pavements',
   'airport-routing-edges': 'routingNetwork',
   'airport-routing-truck-edges': 'routingNetwork',
   'airport-routing-arrows': 'routingNetwork',

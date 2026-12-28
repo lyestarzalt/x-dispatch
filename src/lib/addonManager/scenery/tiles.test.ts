@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { testPack } from './packFixture';
-import { packTiles, tileAt, tileCorner, tileNeighbourhood, tileOfDsf } from './tiles';
+import { packTiles, tileAt, tileCorner, tileFolder, tileNeighbourhood, tileOfDsf } from './tiles';
 
 describe('scenery tiles', () => {
   it('names the tile of a position by its south-west corner', () => {
@@ -29,5 +29,19 @@ describe('scenery tiles', () => {
     expect(around).toHaveLength(9);
     expect(around).toContain('+10-180');
     expect(around).toContain('+11+178');
+  });
+});
+
+describe('tileFolder', () => {
+  it('is the ten-degree square holding the tile', () => {
+    expect(tileFolder('+43+005')).toBe('+40+000');
+    expect(tileFolder('+51-001')).toBe('+50-010');
+    expect(tileFolder('+40-074')).toBe('+40-080');
+    expect(tileFolder('-34+151')).toBe('-40+150');
+    expect(tileFolder('-05-040')).toBe('-10-040');
+  });
+
+  it('is null for a malformed name', () => {
+    expect(tileFolder('43+005')).toBeNull();
   });
 });

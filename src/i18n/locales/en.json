@@ -489,6 +489,7 @@
     "simTraffic": "Sim Traffic",
     "planFlight": "Plan a flight",
     "airfieldLights": "Airfield Lights",
+    "airportBuildings": "Airport Buildings",
     "dynamicSky": "Sun-lit Sky",
     "terrainShading": "Terrain Shading",
     "launch": "Launch",
@@ -1448,6 +1449,13 @@
     "displacedThreshold": {
       "lda": "LDA {{length}}",
       "tooltip": "Threshold displaced {{displaced}}, landing distance available {{lda}}"
+    },
+    "runwayCourse": "Course",
+    "runwaySlope": {
+      "label": "Slope",
+      "value": "{{value}}%",
+      "published": "Published slope from this end, uphill positive",
+      "computed": "Slope from this end, from the threshold elevations, uphill positive"
     },
     "charts": {
       "title": "Charts",
@@ -3694,6 +3702,9 @@
     "flown": "{{distance}} flown",
     "remaining": "{{distance}} to go",
     "useAsPlan": "Use as my flight plan",
+    "viewUpClose": "View up close",
+    "stopView": "Stop viewing",
+    "viewHint": "Drag to look around, scroll to move closer. Esc ends the view.",
     "airportsUnknown": "Airports not in X-Plane's database",
     "phase": {
       "departing": "Departing",

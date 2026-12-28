@@ -22,6 +22,7 @@ import os from 'node:os';
 import type { StatementSync } from 'node:sqlite';
 import path from 'path';
 import { HttpSource, type UpdateInfo, UpdateManager, VelopackApp } from 'velopack';
+import { parseJetways } from '@/lib/airportBuildings/jetways';
 import { MAX_WIND_POINTS, windsAloftUrl } from '@/lib/performance/windsAloft';
 import { errorMessage } from '@/lib/utils/errors';
 import { isRecord } from '@/lib/utils/typeGuards';
@@ -29,6 +30,19 @@ import type { NauticalMiles } from '@/types/units';
 import { CONTENT_SECURITY_POLICY } from './config/csp';
 import { NAVIGRAPH_RELAY_URL, PROJECT_WEBSITE } from './config/links';
 import { registerAddonManagerIPC } from './lib/addonManager/ipc';
+import type { DdsPixels } from './lib/aircraftModel/dds';
+import {
+  airportBuildingsInWorker,
+  airportGroundInWorker,
+  airportSceneInWorker,
+  stopBuildingsWorker,
+} from './lib/airportBuildings/buildingsWorker';
+import {
+  type AirportBuildingsRequest,
+  loadAirportBuildings,
+} from './lib/airportBuildings/loadAirportBuildings';
+import { loadAirportScene } from './lib/airportBuildings/loadAirportScene';
+import { loadAirportGround } from './lib/airportGround/loadAirportGround';
 import { scaleBucket, widthBucket } from './lib/analytics/buckets';
 import { ANALYTICS_SHORTCUTS, type AnalyticsConsentState } from './lib/analytics/events';
 import { initMainAnalytics, setAnalyticsUpdateContext } from './lib/analytics/mainAnalytics';
@@ -171,6 +185,9 @@ import {
   NO_GUIDANCE_ROUTES,
   parseGuidanceRoutes,
 } from './lib/taxiGuidance/windowRoutes';
+import { trafficModelRoots } from './lib/trafficModels/loadTrafficModels';
+import { askTrafficModels, stopTrafficModelsWorker } from './lib/trafficModels/trafficModelsWorker';
+import type { WantedModel } from './lib/trafficModels/types';
 import {
   type ManifestVersion,
   initialBetaChoice,
@@ -188,6 +205,8 @@ import { logStartupEnvironment } from './lib/utils/startupLog';
 import {
   isInvalidCoords,
   isValidICAO,
+  isValidLatitude,
+  isValidLongitude,
   isValidRunway,
   isValidSceneryId,
   isValidSearchQuery,
@@ -204,6 +223,7 @@ import type { StartFlightFailure, StartFlightResult } from './lib/xplaneServices
 import { getXPlaneDataManager, isSetupComplete } from './lib/xplaneServices/dataService';
 import { resyncCustomScenery } from './lib/xplaneServices/dataService/airports';
 import { getAirportScenery } from './lib/xplaneServices/dataService/airports/airportCache';
+import { loadSurfaceTexture } from './lib/xplaneServices/dataService/airports/surfaceTextures';
 import {
   acknowledgeSimulationNotice,
   addInstallation,
@@ -2240,6 +2260,159 @@ function registerIpcHandlers() {
       return { synced: false, count: 0, diff: 0 };
     }
   });
+  /**
+   * The request for an airport's buildings. X-Plane's own airports only, unless `addOns` also
+   * takes one a Custom Scenery pack brings, read from that pack. Null when neither.
+   */
+  const ownBuildingsRequest = (
+    icao: unknown,
+    latitude: unknown,
+    longitude: unknown,
+    addOns = false
+  ): AirportBuildingsRequest | null => {
+    if (typeof icao !== 'string' || !isValidICAO(icao)) return null;
+    if (typeof latitude !== 'number' || typeof longitude !== 'number') return null;
+    if (!isValidLatitude(latitude) || !isValidLongitude(longitude)) return null;
+    const xplanePath = dataManager.getXPlanePath();
+    const code = icao.toUpperCase();
+    if (!xplanePath) return null;
+    // X-Plane's own buildings go when a Custom Scenery pack replaces the airport.
+    const scenery = getAirportScenery(code);
+    if (scenery.source === 'default') return { xplanePath, icao: code, latitude, longitude };
+    if (addOns && scenery.source === 'custom' && scenery.pack) {
+      return { xplanePath, icao: code, latitude, longitude, pack: scenery.pack };
+    }
+    return null;
+  };
+  handle(
+    'airport:getBuildings',
+    async (_, icao: unknown, latitude: unknown, longitude: unknown) => {
+      const airport = ownBuildingsRequest(icao, latitude, longitude);
+      if (!airport) return [];
+      const startedAt = Date.now();
+      try {
+        const buildings = await airportBuildingsInWorker(airport).catch((err: unknown) => {
+          logger.main.warn(`Airport buildings worker failed: ${errorMessage(err)}`);
+          return loadAirportBuildings(airport);
+        });
+        logger.main.debug(
+          `Airport buildings ${airport.icao}: ${buildings.length} in ${Date.now() - startedAt}ms`
+        );
+        return buildings;
+      } catch (err) {
+        logger.main.warn(`Airport buildings ${airport.icao} failed: ${errorMessage(err)}`);
+        return [];
+      }
+    }
+  );
+  // The ground a scenery tile paints over the terrain, which apt.dat does not list.
+  handle('airport:getGround', async (_, icao: unknown, latitude: unknown, longitude: unknown) => {
+    const airport = ownBuildingsRequest(icao, latitude, longitude, true);
+    if (!airport) return null;
+    const startedAt = Date.now();
+    try {
+      const ground = await airportGroundInWorker(airport).catch((err: unknown) => {
+        logger.main.warn(`Airport ground worker failed: ${errorMessage(err)}`);
+        return loadAirportGround(airport);
+      });
+      logger.main.debug(
+        `Airport ground ${airport.icao}: ${ground.polygons.length} polygons, ${ground.lines.length} lines, ${ground.signs.length} sign sheets in ${Date.now() - startedAt}ms`
+      );
+      return sendLarge(ground);
+    } catch (err) {
+      logger.main.warn(`Airport ground ${airport.icao} failed: ${errorMessage(err)}`);
+      return null;
+    }
+  });
+  // A ground texture is the same for every airport, so each is read once.
+  const surfaceTextures = new Map<string, Promise<DdsPixels | null>>();
+  handle('airport:getSurfaceTexture', (_, name: unknown) => {
+    const xplanePath = dataManager.getXPlanePath();
+    if (typeof name !== 'string' || !xplanePath) return null;
+    const key = `${xplanePath}\n${name}`;
+    let texture = surfaceTextures.get(key);
+    if (!texture) {
+      texture = loadSurfaceTexture(xplanePath, name);
+      surfaceTextures.set(key, texture);
+    }
+    return texture;
+  });
+  handle(
+    'airport:getBuildingScene',
+    async (_, icao: unknown, latitude: unknown, longitude: unknown) => {
+      const airport = ownBuildingsRequest(icao, latitude, longitude, true);
+      if (!airport) return null;
+      const startedAt = Date.now();
+      try {
+        // Jet bridges are rows of the airport's apt.dat, which is already at hand here.
+        const request = {
+          ...airport,
+          jetways: parseJetways(dataManager.getAirportData(airport.icao)?.data ?? ''),
+        };
+        const scene = await airportSceneInWorker(request).catch((err: unknown) => {
+          logger.main.warn(`Airport scene worker failed: ${errorMessage(err)}`);
+          return loadAirportScene(request);
+        });
+        logger.main.info(
+          `Airport scene ${airport.icao}: ${scene?.triangles ?? 0} triangles, ${scene?.skipped ?? 0} pieces not built, ${Date.now() - startedAt}ms`
+        );
+        return scene ? sendLarge(scene) : null;
+      } catch (err) {
+        logger.main.warn(`Airport scene ${airport.icao} failed: ${errorMessage(err)}`);
+        return null;
+      }
+    }
+  );
+  // Where the pilot clients keep their aircraft models, looked up once for each X-Plane folder.
+  // XD_CSL_DIR names one more folder, for trying packages that are not installed.
+  const trafficRoots = new Map<string, Promise<string[]>>();
+  const trafficModelFolders = (): Promise<string[]> | null => {
+    const xplanePath = dataManager.getXPlanePath();
+    if (!xplanePath) return null;
+    let roots = trafficRoots.get(xplanePath);
+    if (!roots) {
+      roots = trafficModelRoots(xplanePath, process.env.XD_CSL_DIR);
+      trafficRoots.set(xplanePath, roots);
+    }
+    return roots;
+  };
+  let trafficModelsLogged = false;
+  const trafficFallback = (reason: string) =>
+    logger.main.warn(`Traffic models worker failed, reading in-process: ${reason}`);
+  handle('traffic:matchModels', async (_, wanted: unknown) => {
+    const roots = await trafficModelFolders();
+    if (!roots || !Array.isArray(wanted) || wanted.length > 2000) return [];
+    const asked: WantedModel[] = wanted.map((entry: unknown) => {
+      const [type, airline] = Array.isArray(entry) ? (entry as unknown[]) : [];
+      return [typeof type === 'string' ? type : '', typeof airline === 'string' ? airline : null];
+    });
+    try {
+      const answer = await askTrafficModels(
+        { kind: 'match', roots, wanted: asked },
+        trafficFallback
+      );
+      if (answer.kind !== 'match') return [];
+      if (!trafficModelsLogged) {
+        trafficModelsLogged = true;
+        logger.main.info(`Traffic models: ${answer.models} found in the pilot clients' folders`);
+      }
+      return answer.matches;
+    } catch (err) {
+      logger.main.warn(`Traffic model lookup failed: ${errorMessage(err)}`);
+      return [];
+    }
+  });
+  handle('traffic:getModel', async (_, key: unknown) => {
+    const roots = await trafficModelFolders();
+    if (!roots || typeof key !== 'string') return null;
+    try {
+      const answer = await askTrafficModels({ kind: 'model', roots, key }, trafficFallback);
+      return answer.kind === 'model' && answer.model ? sendLarge(answer.model) : null;
+    } catch (err) {
+      logger.main.warn(`Traffic model ${key} failed: ${errorMessage(err)}`);
+      return null;
+    }
+  });
   handle('get-airport-data', (_, icao: string) => {
     if (!isValidICAO(icao)) throw new Error('Invalid ICAO code');
     logger.main.info(`[User] Airport selected: ${icao.toUpperCase()}`);
@@ -4081,6 +4254,8 @@ async function bootstrap(): Promise<void> {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     void stopAutoRouteWorker();
+    void stopBuildingsWorker();
+    void stopTrafficModelsWorker();
     dataManager?.close();
     app.quit();
   }
@@ -4106,6 +4281,8 @@ app.on('before-quit', () => {
 
   // Close DB when app is actually quitting (handles macOS Cmd+Q)
   void stopAutoRouteWorker();
+  void stopBuildingsWorker();
+  void stopTrafficModelsWorker();
   dataManager?.close();
 });
 

@@ -278,6 +278,15 @@ describe('airportCache pipeline', () => {
     expect(all[0]?.surfaceType).toBe('water');
   });
 
+  it('derives surfaceType paved for X-Plane 12 asphalt and concrete shades', async () => {
+    await insertAirports([
+      makeEntry({ icao: 'RJTT', primarySurfaceType: 35, lat: 1, lon: 1 }),
+      makeEntry({ icao: 'CONC', primarySurfaceType: 55, lat: 2, lon: 2 }),
+    ]);
+    const all = getAllAirportsFromDb();
+    expect(all.map((airport) => airport.surfaceType)).toEqual(['paved', 'paved']);
+  });
+
   // ---- clearAirports ----
 
   it('clearAirports removes all entries', async () => {

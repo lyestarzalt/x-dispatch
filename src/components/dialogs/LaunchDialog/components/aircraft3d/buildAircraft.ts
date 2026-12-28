@@ -133,7 +133,7 @@ export function pngSize(data: Uint8Array): { width: number; height: number } | n
   return width > 0 && height > 0 ? { width, height } : null;
 }
 
-async function decodeBitmap(data: Uint8Array): Promise<ImageBitmap> {
+async function decodeBitmap(data: Uint8Array, maxPx = MAX_PNG_PX): Promise<ImageBitmap> {
   const blob = new Blob([data as BlobPart], { type: 'image/png' });
   const options: ImageBitmapOptions = {
     imageOrientation: 'flipY',
@@ -144,19 +144,19 @@ async function decodeBitmap(data: Uint8Array): Promise<ImageBitmap> {
   // to the size it is kept at, and not once to be measured and again to be made smaller.
   const size = pngSize(data);
   const longSide = size ? Math.max(size.width, size.height) : 0;
-  if (size && longSide > MAX_PNG_PX) {
+  if (size && longSide > maxPx) {
     return createImageBitmap(blob, {
       ...options,
-      resizeWidth: Math.round((size.width * MAX_PNG_PX) / longSide),
-      resizeHeight: Math.round((size.height * MAX_PNG_PX) / longSide),
+      resizeWidth: Math.round((size.width * maxPx) / longSide),
+      resizeHeight: Math.round((size.height * maxPx) / longSide),
       resizeQuality: 'high',
     });
   }
   return createImageBitmap(blob, options);
 }
 
-async function decodePng(data: Uint8Array, oneRenderer: boolean): Promise<Texture> {
-  const texture = new Texture(await decodeBitmap(data));
+async function decodePng(data: Uint8Array, oneRenderer: boolean, maxPx?: number): Promise<Texture> {
+  const texture = new Texture(await decodeBitmap(data, maxPx));
   texture.flipY = false; // flipped while decoding
   // Whichever picture it holds by then: the first, or one decoded again (see `pictures`).
   texture.addEventListener('dispose', () => {
@@ -194,10 +194,13 @@ export async function decodeTexture(
   source: AircraftModelTexture,
   srgb: boolean,
   anisotropy: number,
-  oneRenderer = false
+  oneRenderer = false,
+  maxPngPx?: number
 ): Promise<Texture | null> {
   const texture =
-    source.format === 'dds' ? decodeDds(source.data) : await decodePng(source.data, oneRenderer);
+    source.format === 'dds'
+      ? decodeDds(source.data)
+      : await decodePng(source.data, oneRenderer, maxPngPx);
   if (!texture) return null;
   texture.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
   texture.wrapS = texture.wrapT = RepeatWrapping;

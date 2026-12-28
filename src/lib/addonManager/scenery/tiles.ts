@@ -25,6 +25,16 @@ export function tileAt(latitude: Degrees, longitude: Degrees): string {
   return `${sign(lat)}${String(Math.abs(lat)).padStart(2, '0')}${sign(lon)}${String(Math.abs(lon)).padStart(3, '0')}`;
 }
 
+/**
+ * The folder a tile's file sits in under `Earth nav data`: the ten-degree square holding it,
+ * named like a tile (`+43+005` is in `+40+000`). Null for a malformed name.
+ */
+export function tileFolder(tile: string): string | null {
+  const corner = tileCorner(tile);
+  if (!corner) return null;
+  return tileAt(Math.floor(corner.latitude / 10) * 10, Math.floor(corner.longitude / 10) * 10);
+}
+
 /** A tile's south-west corner; null for a malformed name. */
 export function tileCorner(tile: string): { latitude: Degrees; longitude: Degrees } | null {
   const match = TILE_NAME.exec(tile);

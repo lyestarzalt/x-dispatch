@@ -132,3 +132,122 @@ describe('a picture that takes more frames', () => {
     pass.dispose();
   });
 });
+
+describe('a still picture gathered again under a camera that stands still', () => {
+  it('fades from the picture it showed, not from the last moving frame', () => {
+    const pass = new StillFramePass();
+    const { draws, frame } = noting(pass);
+    frame('moving');
+    pass.start();
+    for (let i = 1; i <= STILL_FRAMES; i++) frame(`gathered ${i}`);
+    const shownMean = draws.at(-1)?.from;
+
+    pass.start(STILL_FRAMES, true);
+    draws.length = 0;
+    frame('again 1');
+    // The picture on screen is kept first: the mean, written over the held picture.
+    expect(draws[0]?.from).toBe(shownMean);
+    expect(draws[0]?.opacity).toBe(1);
+    const held = draws[0]?.into;
+    const shown = draws.filter((draw) => draw.into === null);
+    expect(shown).toHaveLength(2);
+    expect(shown[0]?.from).toBe(held?.texture);
+    expect(shown[1]?.opacity).toBeCloseTo(1 / STILL_FRAMES);
+    pass.dispose();
+  });
+
+  it('fades over as many frames as it is told', () => {
+    const pass = new StillFramePass();
+    const { draws, frame } = noting(pass);
+    pass.start();
+    for (let i = 1; i <= STILL_FRAMES; i++) frame(`gathered ${i}`);
+    pass.start(STILL_FRAMES, true, 4);
+    draws.length = 0;
+    frame('again 1');
+    expect(draws.filter((draw) => draw.into === null)[1]?.opacity).toBeCloseTo(1 / 4);
+    for (let i = 2; i <= 4; i++) {
+      draws.length = 0;
+      frame(`again ${i}`);
+    }
+    expect(draws.filter((draw) => draw.into === null)).toHaveLength(1);
+    pass.dispose();
+  });
+
+  it('keeps a picture half faded in as it was shown', () => {
+    const pass = new StillFramePass();
+    const { draws, frame } = noting(pass);
+    frame('moving');
+    pass.start();
+    for (let i = 1; i <= STILL_FRAMES / 2; i++) frame(`gathered ${i}`);
+    pass.start(STILL_FRAMES, true);
+    draws.length = 0;
+    frame('again 1');
+    // The mean goes over the held picture at the share it was shown at.
+    expect(draws[0]?.opacity).toBeCloseTo(0.5);
+    pass.dispose();
+  });
+});
+
+describe('a still picture when the canvas changes size', () => {
+  it('goes on fading from the moving frame', () => {
+    const pass = new StillFramePass();
+    const { draws, frame } = noting(pass);
+    frame('moving');
+    pass.start();
+    frame('gathered 1');
+    pass.setSize(200, 100);
+    draws.length = 0;
+    frame('gathered at the new size');
+    expect(draws.filter((draw) => draw.into === null)).toHaveLength(2);
+    pass.dispose();
+  });
+
+  it('fades from the finished picture once nothing else was shown', () => {
+    const pass = new StillFramePass();
+    const { draws, frame } = noting(pass);
+    frame('moving');
+    pass.start();
+    for (let i = 1; i <= STILL_FRAMES; i++) frame(`gathered ${i}`);
+    const finished = draws.at(-1)?.from;
+    pass.setSize(200, 100);
+    draws.length = 0;
+    frame('gathered at the new size');
+    const shown = draws.filter((draw) => draw.into === null);
+    expect(shown).toHaveLength(2);
+    expect(shown[0]?.from).toBe(finished);
+    pass.dispose();
+  });
+});
+
+describe('a still picture pass while the camera moves', () => {
+  it('is out of the chain, and holds no frame until one passes through it again', () => {
+    const pass = new StillFramePass();
+    const { frame } = noting(pass);
+    frame('moving');
+    expect(pass.holdsFrame).toBe(true);
+    pass.sleep();
+    expect(pass.enabled).toBe(false);
+    expect(pass.gathering).toBe(false);
+    pass.wake();
+    expect(pass.enabled).toBe(true);
+    // What it held is from before the camera moved: not a picture to fade from.
+    expect(pass.holdsFrame).toBe(false);
+    frame('at rest');
+    expect(pass.holdsFrame).toBe(true);
+    pass.dispose();
+  });
+
+  it('fades from nothing it held before the camera moved', () => {
+    const pass = new StillFramePass();
+    const { draws, frame } = noting(pass);
+    frame('before');
+    pass.sleep();
+    pass.wake();
+    pass.start();
+    draws.length = 0;
+    frame('gathered 1');
+    // The mean alone: a stale held frame would show what the camera saw before it moved.
+    expect(draws.filter((draw) => draw.into === null)).toHaveLength(1);
+    pass.dispose();
+  });
+});

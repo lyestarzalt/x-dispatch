@@ -5,6 +5,7 @@
  */
 import { and, count, eq, getTableColumns, gte, like, lte, notInArray, sql } from 'drizzle-orm';
 import * as fs from 'fs';
+import { type SurfaceKind, surfaceKind } from '@/lib/airports/surface';
 import { airports, airportsCustom, aptFileMeta, getDb } from '@/lib/db';
 import logger from '@/lib/utils/logger';
 import { yieldToEventLoop } from '@/lib/utils/yieldToEventLoop';
@@ -39,8 +40,9 @@ export async function readFileMtime(filePath: string): Promise<number | null> {
  *
  * 2: country row normalised to one name per ISO code.
  * 3: widest stand code (1301 rows) stored per airport.
+ * 4: an airport's surface is its best runway's by kind, X-Plane 12 shades included.
  */
-export const SCANNER_VERSION = 3;
+export const SCANNER_VERSION = 4;
 export const SCANNER_META_PATH = '#scanner';
 
 /**
@@ -372,17 +374,20 @@ export async function insertCustomAirports(airportEntries: ParsedAirportEntry[])
 /**
  * Get all airports from database
  */
-/**
- * Derive a human-readable surface type from apt.dat surface code.
- * Codes: 1=asphalt, 2=concrete, 3=turf/grass, 4=dirt, 5=gravel,
- *        12=dry lakebed, 13=water, 14=snow/ice, 15=transparent
- */
+const FILTER_BY_KIND: Partial<Record<SurfaceKind, Airport['surfaceType']>> = {
+  asphalt: 'paved',
+  concrete: 'paved',
+  grass: 'unpaved',
+  dirt: 'unpaved',
+  gravel: 'unpaved',
+  lakebed: 'unpaved',
+  water: 'water',
+};
+
+/** The map filter's surface group for an apt.dat surface code. */
 function deriveSurfaceType(code: number | null): Airport['surfaceType'] {
-  if (code === null || code === 0) return 'other';
-  if (code === 13) return 'water';
-  if (code <= 2) return 'paved'; // asphalt, concrete
-  if (code <= 5 || code === 12) return 'unpaved'; // turf, dirt, gravel, dry lakebed
-  return 'other';
+  const kind = code === null ? null : surfaceKind(code);
+  return (kind && FILTER_BY_KIND[kind]) ?? 'other';
 }
 
 const NO_CIFP: ReadonlySet<string> = new Set();

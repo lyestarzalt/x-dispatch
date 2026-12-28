@@ -29,7 +29,7 @@ import type { BuiltApron } from './apronScenery';
 import { type BuiltHangar, HANGAR_SKY, LOWEST_DRAWN } from './buildHangar';
 import { createCubeStrip } from './cubeStrip';
 import { entryTimeline } from './entryTiming';
-import { floorMirrorShown } from './floorMirror';
+import { floorMirrorMoving, floorMirrorShown } from './floorMirror';
 import { type LightBox, createHallLight, hideSurfaces } from './hallLight';
 import { keptApron, keptHangar } from './keptScene';
 import { meanRadiance } from './metering';
@@ -115,6 +115,11 @@ interface XPlaneHangarProps {
   floorReflection?: boolean;
   /** Called on every frame in which the hall's light or door changed. */
   onChanged?: () => void;
+  /**
+   * Called for each frame a turning beacon or a flashing lamp outside needs, which never lets
+   * the picture rest. Left out, `onChanged` is called.
+   */
+  onLampsMoved?: () => void;
   /** Set when the light changed, for the camera's exposure to be metered again. */
   lightChanged?: { current: boolean };
   /**
@@ -155,6 +160,7 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   frozen,
   held = false,
   onChanged,
+  onLampsMoved,
   lightChanged,
   settledRef,
 }: XPlaneHangarProps) {
@@ -377,12 +383,13 @@ export const XPlaneHangar = memo(function XPlaneHangar({
   const lampsMove = Boolean(outside?.moves) && shellShown && outdoorLampsOn(sky.dark) > 0;
   useEffect(() => {
     if (!lampsMove || held) return;
+    const moved = onLampsMoved ?? onChanged;
     const timer = setInterval(() => {
-      onChanged?.();
+      moved?.();
       invalidate();
     }, MOVING_LAMP_FRAME_MS);
     return () => clearInterval(timer);
-  }, [lampsMove, held, onChanged, invalidate]);
+  }, [lampsMove, held, onChanged, onLampsMoved, invalidate]);
 
   useFrame((_, deltaS) => {
     if (!hangar) return;
@@ -498,10 +505,12 @@ export const XPlaneHangar = memo(function XPlaneHangar({
       stale.current = door.current !== goal;
       if (firstLight) entryTimeline.mark('hallLit', { tookMs: performance.now() - lightingFrom });
       if (lightChanged) lightChanged.current = true;
-    } else if (hallLight && hallLight.pending() > 0 && aircraft) {
+    } else if (hallLight && hallLight.pending() > 0 && aircraft && !floorMirrorMoving.value) {
       // Not while the aircraft is still on its way: its arrival lights the hall again from the
       // start, so settling the light before it would be done twice over, and it takes the
-      // graphics card from the aircraft being put together.
+      // graphics card from the aircraft being put together. Nor while the camera moves: four
+      // probes are 24 views of the hall, more than the frame itself, and the light goes on
+      // settling once the camera rests.
       // The light settles over the next frames; the reflections and the haze follow it once
       // it has.
       lookRound(PROBES_A_FRAME);

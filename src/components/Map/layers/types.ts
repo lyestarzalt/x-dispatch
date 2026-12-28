@@ -141,7 +141,12 @@ const OVERLAY_LAYER_PREFIXES = [
  * Overlay layers that take clicks of their own. The airport hit-box is wide at low zoom and
  * sits under most of them, so an airport click defers to anything here at the same point.
  */
-export const OVERLAY_CLICK_LAYER_IDS = ['vatsim-pilots', 'ivao-pilots'] as const;
+export const OVERLAY_CLICK_LAYER_IDS = [
+  'vatsim-pilots',
+  'ivao-pilots',
+  'vatsim-pilots-glide',
+  'ivao-pilots-glide',
+] as const;
 
 /**
  * True when a clickable overlay feature sits at `point`, so the click belongs to it. A pilot

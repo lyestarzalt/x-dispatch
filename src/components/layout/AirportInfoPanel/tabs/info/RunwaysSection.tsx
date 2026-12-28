@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { Runway } from '@/types/apt';
-import type { Navaid } from '@/types/navigation';
+import type { CifpRunwayEnd, Navaid } from '@/types/navigation';
 import type { EndUse } from './ActiveRunwayLine';
 import { CompactToggle } from './CompactToggle';
 import { RunwayRow } from './RunwayRow';
@@ -9,6 +9,7 @@ export function RunwaysSection({
   runways,
   ilsByEnd,
   gsByEnd,
+  cifpEnds,
   endUse,
   totalCount,
   compact,
@@ -22,6 +23,7 @@ export function RunwaysSection({
   onToggleCompact: () => void;
   ilsByEnd: Map<string, Navaid>;
   gsByEnd: Map<string, Navaid>;
+  cifpEnds: Map<string, CifpRunwayEnd>;
   endUse: Map<string, EndUse>;
 }) {
   const { t } = useTranslation();
@@ -45,6 +47,7 @@ export function RunwaysSection({
             runway={rwy}
             ilsByEnd={ilsByEnd}
             gsByEnd={gsByEnd}
+            cifpEnds={cifpEnds}
             endUse={endUse}
             activeEndsOnly={compact === true}
           />

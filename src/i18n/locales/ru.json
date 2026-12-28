@@ -489,6 +489,7 @@
     "simTraffic": "Трафик симулятора",
     "planFlight": "Спланировать полёт",
     "airfieldLights": "Огни аэродрома",
+    "airportBuildings": "Здания аэропорта",
     "dynamicSky": "Солнечное небо",
     "terrainShading": "Затенение рельефа",
     "launch": "Запуск",
@@ -1448,6 +1449,13 @@
     "displacedThreshold": {
       "lda": "LDA {{length}}",
       "tooltip": "Порог смещён на {{displaced}}, располагаемая посадочная дистанция {{lda}}"
+    },
+    "runwayCourse": "Курс",
+    "runwaySlope": {
+      "label": "Уклон",
+      "value": "{{value}}%",
+      "published": "Опубликованный уклон от этого торца, подъём положительный",
+      "computed": "Уклон от этого торца, по превышениям порогов, подъём положительный"
     },
     "charts": {
       "title": "Схемы",
@@ -3694,6 +3702,9 @@
     "flown": "Пройдено {{distance}}",
     "remaining": "Осталось {{distance}}",
     "useAsPlan": "Сделать моим планом полёта",
+    "viewUpClose": "Посмотреть вблизи",
+    "stopView": "Закончить просмотр",
+    "viewHint": "Тяните, чтобы осмотреться, прокручивайте, чтобы приблизиться. Esc завершает просмотр.",
     "airportsUnknown": "Аэропортов нет в базе данных X-Plane",
     "phase": {
       "departing": "Вылет",

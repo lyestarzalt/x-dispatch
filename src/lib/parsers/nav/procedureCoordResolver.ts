@@ -248,6 +248,7 @@ export function enrichProceduresWithCoordinates(
     sids: procedures.sids.map((p) => resolveProcedure(p, resolver)),
     stars: procedures.stars.map((p) => resolveProcedure(p, resolver)),
     approaches: procedures.approaches.map((p) => resolveProcedure(p, resolver)),
+    ...(procedures.runways && { runways: procedures.runways }),
   };
 }
 

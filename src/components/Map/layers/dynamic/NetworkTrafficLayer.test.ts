@@ -56,7 +56,12 @@ describe('createNetworkPilotGeoJSON', () => {
     expect(fc.features[0]?.properties?.heightM).toBe(0);
   });
   it('keeps the network prefix in its layer ids', () => {
-    expect(networkTrafficLayerIds('vatsim')).toEqual(['vatsim-pilots', 'vatsim-labels']);
+    expect(networkTrafficLayerIds('vatsim')).toEqual([
+      'vatsim-pilots',
+      'vatsim-labels',
+      'vatsim-pilots-glide',
+      'vatsim-labels-glide',
+    ]);
   });
 });
 

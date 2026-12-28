@@ -31,6 +31,13 @@ describe('migrateMapState', () => {
     expect(result.navVisibility.natTracks).toBe(false);
   });
 
+  it('turns airport buildings on for a v19 blob, and keeps a choice already made', () => {
+    expect(migrateMapState({}, 19)).toMatchObject({ airportBuildingsEnabled: true });
+    expect(migrateMapState({ airportBuildingsEnabled: false }, 20)).toMatchObject({
+      airportBuildingsEnabled: false,
+    });
+  });
+
   it('adds the procedures-only airport filter, off, to a v17 blob', () => {
     const result = migrateMapState(
       {

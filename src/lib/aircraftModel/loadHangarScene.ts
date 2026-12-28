@@ -6,12 +6,14 @@ import type {
   AircraftModel,
   AircraftModelPart,
   HangarLight,
+  HangarPropLayout,
   HangarScene,
   PartSurface,
   SeenLamp,
 } from '@/types/aircraftModel';
-import type { Degrees, Meters } from '@/types/units';
+import type { Meters } from '@/types/units';
 import { type AgpPlacement, parseAgp } from './agp';
+import { HANGAR_PROPS, propPlacement } from './hangarProps';
 import { type LightTable, resolveLight } from './lightTable';
 import {
   createTextureStore,
@@ -29,64 +31,6 @@ import { type Obj8Light, type Obj8Model, parseObj8 } from './obj8';
 export const AIRPORT_SCENERY_DIR = path.join('Resources', 'default scenery', 'airport scenery');
 /** Laminar's 88 m maintenance hangar with its interior, lights and open door. */
 const HANGAR_AGP = path.join('Common_Elements', 'Hangars', 'hangar_88x86_1_open.agp');
-
-/**
- * What a working hangar keeps along its walls, from the same library. X-Plane's hangar comes
- * empty, so where each thing stands is the preview's choice: `along` is metres back from the
- * door on a side wall and metres right of the middle on the back wall, `inset` how far its
- * origin is from the wall. All of it is behind the walkway line, clear of any aircraft the
- * hall takes.
- */
-interface HangarProp {
-  object: string;
-  wall: 'left' | 'right' | 'back';
-  along: Meters;
-  inset: Meters;
-  heading: Degrees;
-}
-const EXTINGUISHER = 'Common_Elements/Miscellaneous/fire_extinguisher_1.obj';
-const BARREL = 'Common_Elements/Fuel/barrel_avgas_1.obj';
-const PROPS: HangarProp[] = [
-  { object: EXTINGUISHER, wall: 'left', along: 20, inset: 0.5, heading: 90 },
-  { object: EXTINGUISHER, wall: 'left', along: 60, inset: 0.5, heading: 90 },
-  { object: EXTINGUISHER, wall: 'right', along: 20, inset: 0.5, heading: 270 },
-  { object: EXTINGUISHER, wall: 'right', along: 60, inset: 0.5, heading: 270 },
-  { object: 'Ramp_Equipment/Stair_Maint_1.obj', wall: 'left', along: 35, inset: 2, heading: 0 },
-  { object: 'construction/boom_lift_1.obj', wall: 'back', along: -24, inset: 2, heading: 90 },
-  { object: 'Ramp_Equipment/GPU_1.obj', wall: 'right', along: 14, inset: 2, heading: 90 },
-  { object: 'Ramp_Equipment/Tow_Tractor_1.obj', wall: 'right', along: 26, inset: 2, heading: 0 },
-  { object: BARREL, wall: 'back', along: 36, inset: 0.8, heading: 0 },
-  { object: BARREL, wall: 'back', along: 36.8, inset: 0.8, heading: 40 },
-  {
-    object: 'Common_Elements/Fuel/barrel_avgas_2.obj',
-    wall: 'back',
-    along: 36.4,
-    inset: 1.5,
-    heading: 0,
-  },
-  {
-    object: 'Common_Elements/Miscellaneous/traffic_cone_stack_1.obj',
-    wall: 'left',
-    along: 4,
-    inset: 1,
-    heading: 0,
-  },
-];
-
-/** Where a prop stands in a hall of these bounds (the door at the greatest z). */
-export function propPlacement(
-  prop: HangarProp,
-  boundsMin: [Meters, Meters, Meters],
-  boundsMax: [Meters, Meters, Meters]
-): AgpPlacement {
-  const { object, heading } = prop;
-  if (prop.wall === 'back') {
-    const middle = (boundsMin[0] + boundsMax[0]) / 2;
-    return { object, heading, height: 0, x: middle + prop.along, z: boundsMin[2] + prop.inset };
-  }
-  const x = prop.wall === 'left' ? boundsMin[0] + prop.inset : boundsMax[0] - prop.inset;
-  return { object, heading, height: 0, x, z: boundsMax[2] - prop.along };
-}
 
 /**
  * The lamps a light an object names stands for: each steady beam X-Plane's light table gives
@@ -317,7 +261,8 @@ export async function loadHangarScene(
   if (structure.parts.length === 0) return null;
 
   const props = emptyModel(textures);
-  for (const prop of PROPS) {
+  const propLayout: HangarPropLayout[] = [];
+  for (const prop of HANGAR_PROPS) {
     const objPath = path.join(sceneryRoot, prop.object);
     let obj = parsed.get(objPath);
     if (obj === undefined) {
@@ -337,12 +282,14 @@ export async function loadHangarScene(
       obj.header.draped ? await loadSurface(obj.header.draped, objDir, load, textures) : undefined,
       await loadLits(obj, objDir, load)
     );
+    propLayout.push({ prop, parts: obj.meshes.length });
   }
 
   return {
     structure,
     door: door.parts.length > 0 ? door : null,
     props: props.parts.length > 0 ? props : null,
+    propLayout,
     shell: shell.parts.length > 0 ? shell : null,
     lights,
   };

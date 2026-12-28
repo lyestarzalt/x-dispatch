@@ -489,6 +489,7 @@
     "simTraffic": "Ruch z symulatora",
     "planFlight": "Zaplanuj lot",
     "airfieldLights": "Światła lotniska",
+    "airportBuildings": "Budynki lotniska",
     "dynamicSky": "Niebo słoneczne",
     "terrainShading": "Cieniowanie terenu",
     "launch": "Uruchom",
@@ -1448,6 +1449,13 @@
     "displacedThreshold": {
       "lda": "LDA {{length}}",
       "tooltip": "Próg przesunięty o {{displaced}}, dostępna długość lądowania {{lda}}"
+    },
+    "runwayCourse": "Kurs",
+    "runwaySlope": {
+      "label": "Nachylenie",
+      "value": "{{value}}%",
+      "published": "Opublikowane nachylenie od tego końca, dodatnie pod górę",
+      "computed": "Nachylenie od tego końca, z wysokości progów, dodatnie pod górę"
     },
     "charts": {
       "title": "Mapy",
@@ -3694,6 +3702,9 @@
     "flown": "Przeleciano {{distance}}",
     "remaining": "Pozostało {{distance}}",
     "useAsPlan": "Użyj jako mój plan lotu",
+    "viewUpClose": "Zobacz z bliska",
+    "stopView": "Zakończ widok",
+    "viewHint": "Przeciągnij, aby się rozejrzeć, przewiń, aby się zbliżyć. Esc kończy widok.",
     "airportsUnknown": "Lotnisk nie ma w bazie danych X-Plane",
     "phase": {
       "departing": "Przed odlotem",

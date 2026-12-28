@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildDsf } from '../core/dsfFixture';
-import { parseLibraryExportLines } from './libraryTxt';
+import { parseLibraryExportLines, parseLibraryExports } from './libraryTxt';
 import {
   buildLibraryIndex,
   isLibraryReference,
@@ -28,6 +28,22 @@ function write(rel: string, content: string | Buffer): string {
   fs.writeFileSync(file, content);
   return file;
 }
+
+describe('parseLibraryExports', () => {
+  it('pairs each virtual path with its file, spaces and backslashes included', () => {
+    const text = [
+      'EXPORT lib/airport/hangars/a.obj\t\tHangars/hangar a.obj',
+      'EXPORT_RATIO 0.5 lib/airport/hangars/a.obj Hangars\\hangar_b.obj',
+      'EXPORT_SEASON spr,sum lib/trees/oak.for trees/oak_summer.for',
+      'EXPORT',
+    ].join('\n');
+    expect(parseLibraryExports(text)).toEqual([
+      { virtualPath: 'lib/airport/hangars/a.obj', file: 'Hangars/hangar a.obj' },
+      { virtualPath: 'lib/airport/hangars/a.obj', file: 'Hangars/hangar_b.obj' },
+      { virtualPath: 'lib/trees/oak.for', file: 'trees/oak_summer.for' },
+    ]);
+  });
+});
 
 describe('parseLibraryExportLines', () => {
   it('collects the virtual path of every EXPORT form', () => {
