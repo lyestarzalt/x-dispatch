@@ -71,6 +71,8 @@ export {
   NETWORK_TRAFFIC_COLOR_CHOICES,
   type NetworkTrafficColorChoice,
   addNetworkTrafficLayer,
+  markNetworkPilotsModelled,
+  setNetworkPilotsGliding,
   bringNetworkTrafficLayersToTop,
   networkTrafficLayerIds,
   networkTrafficColor,

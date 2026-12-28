@@ -3702,6 +3702,7 @@
     "flown": "{{distance}} geflogen",
     "remaining": "{{distance}} verbleibend",
     "useAsPlan": "Als meinen Flugplan übernehmen",
+    "viewUpClose": "Aus der Nähe ansehen",
     "airportsUnknown": "Flugplätze nicht in der X-Plane-Datenbank",
     "phase": {
       "departing": "Abflug",

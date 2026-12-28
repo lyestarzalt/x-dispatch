@@ -5,6 +5,7 @@
  */
 import * as maplibregl from 'maplibre-gl';
 import { labelFont } from '@/lib/map/labelFonts';
+import { TRAFFIC_3D_MIN_ZOOM } from '@/lib/trafficModels/trafficAircraft';
 import { METERS_PER_FOOT } from '@/lib/utils/units/constants';
 import { useMapStore } from '@/stores/mapStore';
 import type { NetworkId, NetworkPilot } from '@/types/networkTraffic';
@@ -45,9 +46,39 @@ function ids(network: NetworkId) {
   };
 }
 
+/**
+ * The pilots drawn as 3D models, once more: their labels and the place a click lands, where
+ * the models are by now between two position reports (`setNetworkPilotsGliding`).
+ */
+function glideIds(network: NetworkId) {
+  return {
+    source: `${network}-pilots-glide-source`,
+    icons: `${network}-pilots-glide`,
+    labels: `${network}-labels-glide`,
+  };
+}
+
 export function networkTrafficLayerIds(network: NetworkId): string[] {
   const { icons, labels } = ids(network);
-  return [icons, labels];
+  const glide = glideIds(network);
+  return [icons, labels, glide.icons, glide.labels];
+}
+
+/** The pilots drawn as 3D models, by network (`markNetworkPilotsModelled`). */
+const modelled = new Map<NetworkId, readonly number[]>();
+
+/**
+ * Keeps the pilots drawn as 3D models out of the flat layers once the map is zoomed in, where
+ * the models and the gliding labels stand for them. Null when no pilot has a model.
+ */
+function withoutModelled(network: NetworkId): maplibregl.FilterSpecification | null {
+  const pilotIds = modelled.get(network) ?? [];
+  if (pilotIds.length === 0) return null;
+  return [
+    'any',
+    ['<', ['zoom'], TRAFFIC_3D_MIN_ZOOM],
+    ['!', ['in', ['get', 'id'], ['literal', [...pilotIds]]]],
+  ];
 }
 
 function iconsOf(pilots: NetworkPilot[]): string[] {
@@ -96,10 +127,22 @@ export async function addNetworkTrafficLayer(
   safeAddGeoJSONSource(map, source, createNetworkPilotGeoJSON(pilots));
   if (map.getLayer(icons)) return;
 
+  addPilotLayers(map, ids(network), color, false);
+  for (const id of [icons, labels]) map.setFilter(id, withoutModelled(network));
+}
+
+/** The icon and label layers of a pilots source. `gliding` is the 3D models' own pair. */
+function addPilotLayers(
+  map: maplibregl.Map,
+  { source, icons, labels }: ReturnType<typeof ids>,
+  color: string,
+  gliding: boolean
+): void {
   map.addLayer({
     id: icons,
     type: 'symbol',
     source,
+    ...(gliding ? { minzoom: TRAFFIC_3D_MIN_ZOOM } : {}),
     layout: {
       'icon-image': [
         'coalesce',
@@ -114,14 +157,15 @@ export async function addNetworkTrafficLayer(
       'symbol-height-offset': ['get', 'heightM'],
       'symbol-height-anchor': 'absolute',
     },
-    paint: { 'icon-color': color },
+    // Under a model the icon is not drawn; it is there for the click.
+    paint: { 'icon-color': color, 'icon-opacity': gliding ? 0 : 1 },
   });
 
   map.addLayer({
     id: labels,
     type: 'symbol',
     source,
-    minzoom: 5,
+    minzoom: gliding ? TRAFFIC_3D_MIN_ZOOM : 5,
     layout: {
       'text-field': ['get', 'label'],
       'text-font': labelFont(map, 'semibold'),
@@ -131,6 +175,8 @@ export async function addNetworkTrafficLayer(
       'text-justify': 'left',
       'text-line-height': 1.1,
       'text-optional': true,
+      // A label that moves several times a second is not held back for its neighbours.
+      ...(gliding ? { 'text-allow-overlap': true, 'text-ignore-placement': true } : {}),
       'symbol-height-offset': ['get', 'heightM'],
       'symbol-height-anchor': 'absolute',
     },
@@ -165,11 +211,12 @@ export async function updateNetworkTrafficLayer(
 
 export function removeNetworkTrafficLayer(map: maplibregl.Map, network: NetworkId): void {
   if (!map.getStyle()) return;
-  const { source } = ids(network);
   for (const id of networkTrafficLayerIds(network)) {
     if (map.getLayer(id)) map.removeLayer(id);
   }
-  if (map.getSource(source)) map.removeSource(source);
+  for (const source of [ids(network).source, glideIds(network).source]) {
+    if (map.getSource(source)) map.removeSource(source);
+  }
 }
 
 export function setNetworkTrafficLayerVisibility(
@@ -184,16 +231,22 @@ export function bringNetworkTrafficLayersToTop(map: maplibregl.Map, network: Net
   moveLayersToTop(map, networkTrafficLayerIds(network));
 }
 
-const clickHandlerSetup = new WeakMap<maplibregl.Map, Set<NetworkId>>();
+const clickHandlerSetup = new WeakMap<maplibregl.Map, Set<string>>();
 
-/** A click on a pilot selects it in the map store; the card and the route follow from there. */
+/**
+ * A click on a pilot selects it in the map store; the card and the route follow from there. A
+ * double click flies the map to it and circles it.
+ */
 export function setupNetworkTrafficClickHandler(map: maplibregl.Map, network: NetworkId): void {
-  const done = clickHandlerSetup.get(map) ?? new Set<NetworkId>();
-  if (done.has(network)) return;
-  done.add(network);
+  listenForPilotClicks(map, network, ids(network).icons);
+}
+
+function listenForPilotClicks(map: maplibregl.Map, network: NetworkId, icons: string): void {
+  const done = clickHandlerSetup.get(map) ?? new Set<string>();
+  if (done.has(icons)) return;
+  done.add(icons);
   clickHandlerSetup.set(map, done);
 
-  const { icons } = ids(network);
   map.on('click', icons, (e) => {
     const feature = e.features?.[0];
     const id = Number(feature?.properties.id);
@@ -208,10 +261,61 @@ export function setupNetworkTrafficClickHandler(map: maplibregl.Map, network: Ne
     }
     useMapStore.getState().setNetworkSelection({ kind: 'pilot', network, id });
   });
+  // In place of the map's own step in.
+  map.on('dblclick', icons, (e) => {
+    const id = Number(e.features?.[0]?.properties.id);
+    if (!Number.isFinite(id)) return;
+    e.preventDefault();
+    useMapStore.getState().viewNetworkPilot({ network, id });
+  });
   map.on('mouseenter', icons, () => {
     map.getCanvas().style.cursor = 'pointer';
   });
   map.on('mouseleave', icons, () => {
     map.getCanvas().style.cursor = '';
   });
+}
+
+/**
+ * Names the pilots drawn as 3D models, which then leave the flat layers once the map is zoomed
+ * in. Replaces the pilots named before; an empty list brings every icon back.
+ */
+export function markNetworkPilotsModelled(
+  map: maplibregl.Map,
+  network: NetworkId,
+  pilotIds: readonly number[]
+): void {
+  modelled.set(network, pilotIds);
+  if (!map.getStyle()) return;
+  const { icons, labels } = ids(network);
+  for (const id of [icons, labels]) {
+    if (map.getLayer(id)) map.setFilter(id, withoutModelled(network));
+  }
+}
+
+/**
+ * Puts the labels and click targets of the pilots drawn as 3D models where the models are by
+ * now: the same pilots, each at its place between two position reports. Called several times
+ * a second while they move; an empty list takes the layers away.
+ */
+export function setNetworkPilotsGliding(
+  map: maplibregl.Map,
+  network: NetworkId,
+  pilots: NetworkPilot[]
+): void {
+  if (!map.getStyle()) return;
+  const glide = glideIds(network);
+  const flat = ids(network);
+  if (pilots.length === 0) {
+    for (const id of [glide.icons, glide.labels]) if (map.getLayer(id)) map.removeLayer(id);
+    if (map.getSource(glide.source)) map.removeSource(glide.source);
+    return;
+  }
+  // The flat layers bring the icons and the colour; without them there is nothing to match.
+  if (!map.getLayer(flat.icons)) return;
+  safeAddGeoJSONSource(map, glide.source, createNetworkPilotGeoJSON(pilots));
+  if (map.getLayer(glide.icons)) return;
+  const color = map.getPaintProperty(flat.icons, 'icon-color');
+  addPilotLayers(map, glide, typeof color === 'string' ? color : NETWORK_COLORS[network], true);
+  listenForPilotClicks(map, network, glide.icons);
 }

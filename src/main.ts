@@ -183,6 +183,9 @@ import {
   NO_GUIDANCE_ROUTES,
   parseGuidanceRoutes,
 } from './lib/taxiGuidance/windowRoutes';
+import { trafficModelRoots } from './lib/trafficModels/loadTrafficModels';
+import { askTrafficModels, stopTrafficModelsWorker } from './lib/trafficModels/trafficModelsWorker';
+import type { WantedModel } from './lib/trafficModels/types';
 import {
   type ManifestVersion,
   initialBetaChoice,
@@ -2339,6 +2342,56 @@ function registerIpcHandlers() {
       }
     }
   );
+  // Where the pilot clients keep their aircraft models, looked up once for each X-Plane folder.
+  // XD_CSL_DIR names one more folder, for trying packages that are not installed.
+  const trafficRoots = new Map<string, Promise<string[]>>();
+  const trafficModelFolders = (): Promise<string[]> | null => {
+    const xplanePath = dataManager.getXPlanePath();
+    if (!xplanePath) return null;
+    let roots = trafficRoots.get(xplanePath);
+    if (!roots) {
+      roots = trafficModelRoots(xplanePath, process.env.XD_CSL_DIR);
+      trafficRoots.set(xplanePath, roots);
+    }
+    return roots;
+  };
+  let trafficModelsLogged = false;
+  const trafficFallback = (reason: string) =>
+    logger.main.warn(`Traffic models worker failed, reading in-process: ${reason}`);
+  handle('traffic:matchModels', async (_, wanted: unknown) => {
+    const roots = await trafficModelFolders();
+    if (!roots || !Array.isArray(wanted) || wanted.length > 2000) return [];
+    const asked: WantedModel[] = wanted.map((entry: unknown) => {
+      const [type, airline] = Array.isArray(entry) ? (entry as unknown[]) : [];
+      return [typeof type === 'string' ? type : '', typeof airline === 'string' ? airline : null];
+    });
+    try {
+      const answer = await askTrafficModels(
+        { kind: 'match', roots, wanted: asked },
+        trafficFallback
+      );
+      if (answer.kind !== 'match') return [];
+      if (!trafficModelsLogged) {
+        trafficModelsLogged = true;
+        logger.main.info(`Traffic models: ${answer.models} found in the pilot clients' folders`);
+      }
+      return answer.matches;
+    } catch (err) {
+      logger.main.warn(`Traffic model lookup failed: ${errorMessage(err)}`);
+      return [];
+    }
+  });
+  handle('traffic:getModel', async (_, key: unknown) => {
+    const roots = await trafficModelFolders();
+    if (!roots || typeof key !== 'string') return null;
+    try {
+      const answer = await askTrafficModels({ kind: 'model', roots, key }, trafficFallback);
+      return answer.kind === 'model' && answer.model ? sendLarge(answer.model) : null;
+    } catch (err) {
+      logger.main.warn(`Traffic model ${key} failed: ${errorMessage(err)}`);
+      return null;
+    }
+  });
   handle('get-airport-data', (_, icao: string) => {
     if (!isValidICAO(icao)) throw new Error('Invalid ICAO code');
     logger.main.info(`[User] Airport selected: ${icao.toUpperCase()}`);
@@ -4181,6 +4234,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     void stopAutoRouteWorker();
     void stopBuildingsWorker();
+    void stopTrafficModelsWorker();
     dataManager?.close();
     app.quit();
   }
@@ -4207,6 +4261,7 @@ app.on('before-quit', () => {
   // Close DB when app is actually quitting (handles macOS Cmd+Q)
   void stopAutoRouteWorker();
   void stopBuildingsWorker();
+  void stopTrafficModelsWorker();
   dataManager?.close();
 });
 

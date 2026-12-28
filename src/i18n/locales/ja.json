@@ -3702,6 +3702,7 @@
     "flown": "飛行済み {{distance}}",
     "remaining": "残り {{distance}}",
     "useAsPlan": "自分の飛行計画として使用",
+    "viewUpClose": "近くで見る",
     "airportsUnknown": "X-Plane のデータベースにない空港です",
     "phase": {
       "departing": "出発準備中",

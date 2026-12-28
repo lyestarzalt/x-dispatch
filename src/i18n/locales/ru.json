@@ -3702,6 +3702,7 @@
     "flown": "Пройдено {{distance}}",
     "remaining": "Осталось {{distance}}",
     "useAsPlan": "Сделать моим планом полёта",
+    "viewUpClose": "Посмотреть вблизи",
     "airportsUnknown": "Аэропортов нет в базе данных X-Plane",
     "phase": {
       "departing": "Вылет",

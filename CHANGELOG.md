@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **VATSIM and IVAO traffic as 3D aircraft.** With an airport open, every pilot at it and close by shows as its type in its airline's colours, gear down on the ground and moving smoothly between position updates, using the aircraft models your pilot client installed in X-Plane.
+- **View a VATSIM or IVAO pilot up close.** The button on a pilot's card, or a double-click on the aircraft, flies the map to it and circles it.
 - **Airport buildings on the map.** Terminals, hangars, towers, jet bridges and apron lights stand on the map as they look in the sim, for X-Plane's own airports and for add-on airports, with lit windows and lamps after dark; tilt the map to see them, or switch them off under Layers.
 - **Runway course and slope in the airport panel.** Each runway end shows its course, and its slope where X-Plane's navigation data has the runway.
 - **Helipads drawn on the map.** Each pad shows at its real size with its surface and painted circle; before, only the start marker was there.

@@ -3702,6 +3702,7 @@
     "flown": "Przeleciano {{distance}}",
     "remaining": "Pozostało {{distance}}",
     "useAsPlan": "Użyj jako mój plan lotu",
+    "viewUpClose": "Zobacz z bliska",
     "airportsUnknown": "Lotnisk nie ma w bazie danych X-Plane",
     "phase": {
       "departing": "Przed odlotem",

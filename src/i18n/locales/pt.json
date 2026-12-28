@@ -3702,6 +3702,7 @@
     "flown": "{{distance}} percorridas",
     "remaining": "{{distance}} restantes",
     "useAsPlan": "Usar como meu plano de voo",
+    "viewUpClose": "Ver de perto",
     "airportsUnknown": "Aeroportos ausentes da base de dados do X-Plane",
     "phase": {
       "departing": "Partindo",

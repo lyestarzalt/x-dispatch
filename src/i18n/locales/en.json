@@ -3702,6 +3702,7 @@
     "flown": "{{distance}} flown",
     "remaining": "{{distance}} to go",
     "useAsPlan": "Use as my flight plan",
+    "viewUpClose": "View up close",
     "airportsUnknown": "Airports not in X-Plane's database",
     "phase": {
       "departing": "Departing",

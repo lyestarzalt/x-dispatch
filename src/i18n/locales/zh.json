@@ -3702,6 +3702,7 @@
     "flown": "已飞 {{distance}}",
     "remaining": "剩余 {{distance}}",
     "useAsPlan": "设为我的飞行计划",
+    "viewUpClose": "近距离查看",
     "airportsUnknown": "机场不在 X-Plane 数据库中",
     "phase": {
       "departing": "准备出发",

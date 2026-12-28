@@ -68,6 +68,12 @@ const config: ForgeConfig = {
           config: 'vite.worker.config.mts',
           target: 'main',
         },
+        {
+          // Online traffic's aircraft models are read on a worker thread, started by path.
+          entry: 'src/lib/trafficModels/trafficModelsWorker.entry.ts',
+          config: 'vite.worker.config.mts',
+          target: 'main',
+        },
       ],
       renderer: [
         {

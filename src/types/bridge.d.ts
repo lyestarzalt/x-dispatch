@@ -242,6 +242,12 @@ declare global {
         longitude: number
       ) => Promise<AirportScene | null>;
       getSurfaceTexture: (name: string) => Promise<DdsPixels | null>;
+      matchTrafficModels: (
+        wanted: readonly import('@/lib/trafficModels/types').WantedModel[]
+      ) => Promise<(import('@/lib/trafficModels/matchModel').ModelMatch | null)[]>;
+      getTrafficModel: (
+        key: string
+      ) => Promise<import('@/lib/trafficModels/types').TrafficModel | null>;
       fetchMetar: (icao: string) => Promise<ApiResponse>;
       fetchTaf: (icao: string) => Promise<ApiResponse>;
       fetchGatewayReleases: () => Promise<ApiResponse>;

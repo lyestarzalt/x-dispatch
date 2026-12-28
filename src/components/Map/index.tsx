@@ -51,6 +51,7 @@ import {
   useNavLayerToggle,
   useNetworkAtcSync,
   useNetworkRouteSync,
+  useNetworkTraffic3DSync,
   useNetworkTrafficSync,
   usePinDrop,
   usePlaneTracker,
@@ -198,6 +199,12 @@ export default function Map({ airports }: MapProps) {
 
   // Online network traffic, and the selected pilot's route
   useNetworkTrafficSync({ mapRef, network: activeNetwork, pilots: networkPilots });
+  useNetworkTraffic3DSync({
+    mapRef,
+    network: activeNetwork,
+    pilots: networkPilots,
+    theme: basemapTheme,
+  });
   useNetworkRouteSync({ mapRef, airports, pilots: networkPilots });
 
   useVatsimSectorSync({

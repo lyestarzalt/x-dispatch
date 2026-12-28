@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Route, X } from 'lucide-react';
+import { Orbit, Route, X } from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -116,6 +116,12 @@ function PilotCard({
   const canPlan = canPlanFromPilot(airports, pilot);
   const subtitle = [plan?.aircraft, pilot.name].filter(Boolean).join(', ');
 
+  // The card sits on the aircraft, so it goes; the map keeps the aircraft in 3D by this request.
+  const viewUpClose = () => {
+    useMapStore.getState().viewNetworkPilot({ network: pilot.network, id: pilot.id });
+    onClose();
+  };
+
   const usePlan = () => {
     if (!openPlannerForPilot(airports, pilot)) return;
     trackEvent('network_plan_used', { network: pilot.network });
@@ -192,8 +198,15 @@ function PilotCard({
         </div>
       )}
 
+      <div className="border-border/40 mt-2 border-t pt-2">
+        <Button variant="secondary" size="xs" className="w-full" onClick={viewUpClose}>
+          <Orbit className="h-3.5 w-3.5" />
+          <span className="truncate">{t('networkPopup.viewUpClose')}</span>
+        </Button>
+      </div>
+
       {plan?.departure && plan.arrival && (
-        <div className="border-border/40 mt-2 border-t pt-2">
+        <div className="mt-1.5">
           {canPlan ? (
             <Button variant="secondary" size="xs" className="w-full" onClick={usePlan}>
               <Route className="h-3.5 w-3.5" />

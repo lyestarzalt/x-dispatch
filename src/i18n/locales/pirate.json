@@ -3702,6 +3702,7 @@
     "flown": "{{distance}} sailed",
     "remaining": "{{distance}} to go",
     "useAsPlan": "Make it me own sailin' plan",
+    "viewUpClose": "Spy her up close",
     "airportsUnknown": "Ports not on X-Plane's charts",
     "phase": {
       "departing": "Castin' off",
