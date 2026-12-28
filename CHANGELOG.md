@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **ATC coverage tint now fades out when you zoom in to an airport instead of colouring the whole view.** The outline and the label stay.
 - **Runways and pavement now have X-Plane's own shades and ground texture instead of flat greys.** Zoom in on an airport to see the grain.
 - **Scroll bars on Mac now follow your system setting instead of always showing a thin grey bar.**
 - **Cut, Copy, Paste and Undo in the Edit menu are now in your language instead of English.**
