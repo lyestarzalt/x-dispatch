@@ -91,6 +91,7 @@ const GATE_ICONS: Record<string, string> = {
 
 type Expr = maplibregl.ExpressionSpecification;
 
+const GATE_SOURCE_ID = 'airport-gates';
 const RING_LAYER_ID = 'airport-gates-ring';
 const ICON_LAYER_ID = 'airport-gates';
 const LABEL_LAYER_ID = 'airport-gate-labels';
@@ -130,6 +131,31 @@ const searchMatches = new WeakMap<maplibregl.Map, readonly number[]>();
 
 const IS_SELECTED: Expr = ['boolean', ['feature-state', 'selected'], false];
 const IS_HOVERED: Expr = ['boolean', ['feature-state', 'hover'], false];
+/** Behind a building as the map is looked at now (`setGatesCovered`). */
+const IS_COVERED: Expr = ['boolean', ['feature-state', 'covered'], false];
+
+/** The gates a building hides, per map: kept so drawing the airport again hides them again. */
+const coveredGates = new WeakMap<maplibregl.Map, readonly number[]>();
+
+/** An opacity that is 0 for a gate behind a building, unless it is the selected one. */
+function unlessCovered(opacity: Expr | number): Expr {
+  return ['case', IS_SELECTED, opacity, IS_COVERED, 0, opacity];
+}
+
+/**
+ * Hides the gates a building stands in front of, by their index, and shows the rest again.
+ * The selected gate always shows.
+ */
+export function setGatesCovered(map: maplibregl.Map, covered: readonly number[]): void {
+  const before = coveredGates.get(map) ?? [];
+  coveredGates.set(map, covered);
+  if (!map.getStyle() || !map.getSource(GATE_SOURCE_ID)) return;
+  const now = new Set(covered);
+  for (const id of before) {
+    if (!now.has(id)) map.setFeatureState({ source: GATE_SOURCE_ID, id }, { covered: false });
+  }
+  for (const id of covered) map.setFeatureState({ source: GATE_SOURCE_ID, id }, { covered: true });
+}
 
 function isMatch(matches: readonly number[]): Expr {
   return ['in', ['id'], ['literal', [...matches]]];
@@ -210,17 +236,17 @@ export function gateSearchPaint(matches: readonly number[] | undefined) {
   return {
     ring: {
       'circle-color': ringColor,
-      'circle-opacity': fadeUnlessMatch(matches, ringOpacity, SEARCH_FADE.ring),
-      'circle-stroke-opacity': fadeUnlessMatch(matches, 1, SEARCH_FADE.ring),
+      'circle-opacity': unlessCovered(fadeUnlessMatch(matches, ringOpacity, SEARCH_FADE.ring)),
+      'circle-stroke-opacity': unlessCovered(fadeUnlessMatch(matches, 1, SEARCH_FADE.ring)),
       'circle-stroke-width': strokeWidth,
       'circle-stroke-color': strokeColor,
       'circle-radius': gateRingRadius(matches),
     },
     icon: {
       'icon-color': iconColor,
-      'icon-opacity': fadeUnlessMatch(matches, 1, SEARCH_FADE.icon),
+      'icon-opacity': unlessCovered(fadeUnlessMatch(matches, 1, SEARCH_FADE.icon)),
     },
-    label: { 'text-opacity': fadeUnlessMatch(matches, 1, SEARCH_FADE.label) },
+    label: { 'text-opacity': unlessCovered(fadeUnlessMatch(matches, 1, SEARCH_FADE.label)) },
   } as const;
 }
 
@@ -266,6 +292,10 @@ export class GateLayer extends BaseLayerRenderer {
 
     const geoJSON = this.createGeoJSON(airport.startupLocations, airport.helipads);
     this.addSource(map, geoJSON);
+    // A new source has no memory of which gates a building hides.
+    for (const id of coveredGates.get(map) ?? []) {
+      map.setFeatureState({ source: this.sourceId, id }, { covered: true });
+    }
 
     const minZoom = ZOOM_BEHAVIORS.startupLocations.minZoom;
     const searchPaint = gateSearchPaint(searchMatches.get(map));

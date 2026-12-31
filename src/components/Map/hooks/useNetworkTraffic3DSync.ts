@@ -278,12 +278,18 @@ export function useNetworkTraffic3DSync({
       });
     };
     onChange();
+    // A basemap change can drop the aircraft, whatever the two basemaps' themes are.
+    const keep = () => {
+      if (layerRef.current?.traffic3DMissing(map)) onChange();
+    };
+    map.on('styledata', keep);
     return () => {
       cancelled = true;
       clearInterval(labels);
       map.off('styledata', onChange);
+      map.off('styledata', keep);
     };
-    // `theme` is here so a basemap change, which drops custom layers, draws the aircraft again.
+    // `theme` is here so the aircraft are drawn again for the new basemap.
   }, [mapRef, network, pilots, theme, loader, airportAt, selectedId, view]);
 
   // Switching the network off, or to the other one, takes the aircraft and the view with it.

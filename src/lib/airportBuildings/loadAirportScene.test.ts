@@ -86,6 +86,14 @@ describe('loadAirportScene, add-on airport', () => {
     expect(hangar?.places).toHaveLength(2 * 4);
     expect(hangar?.places[7]).toBeCloseTo(90, 1);
     expect(mast?.places).toHaveLength(4);
+    // An object on the ground stands at the ground's height where it is.
+    expect([...(hangar?.anchors ?? [])]).toEqual([
+      hangar?.places[0],
+      hangar?.places[2],
+      hangar?.places[4],
+      hangar?.places[6],
+    ]);
+    expect(mast?.anchors).toHaveLength(2);
     // A quad: four corners kept for its two triangles.
     expect(hangar?.pieces[0]?.positions).toHaveLength(4 * 3);
     expect(hangar?.pieces[0]?.indices).toHaveLength(6);

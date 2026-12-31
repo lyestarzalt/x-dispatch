@@ -5,9 +5,7 @@ import {
   convexHull,
   mergeFootprints,
   objectFootprint,
-  placeHull,
   ringArea,
-  ringInMetres,
   simplifyHull,
   turned,
 } from './footprint';
@@ -104,18 +102,6 @@ describe('turned', () => {
     const [east2, north2] = turned([1, 0], 90);
     expect(east2).toBeCloseTo(0);
     expect(north2).toBeCloseTo(-1);
-  });
-});
-
-describe('placeHull', () => {
-  it('sets a hull down at a position, facing its heading', () => {
-    const footprint = objectFootprint(HANGAR);
-    const placed = placeHull(footprint?.hull ?? [], 5.2, 43.4, 90);
-    // Same area on the map as in the model.
-    expect(ringArea(ringInMetres(placed))).toBeCloseTo(200, 0);
-    // Facing east, the 20 m side runs north-south: about 0.00018 degrees of latitude.
-    const lats = placed.map((corner) => corner[1]);
-    expect((Math.max(...lats) - Math.min(...lats)) * 111_320).toBeCloseTo(20, 0);
   });
 });
 

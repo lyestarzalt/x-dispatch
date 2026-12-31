@@ -5,9 +5,7 @@
  */
 import type { Obj8Model } from '@/lib/aircraftModel/obj8';
 import { toRadians } from '@/lib/utils/geomath/sphere';
-import { METERS_PER_DEG_LAT } from '@/lib/utils/units/constants';
-import type { LonLat } from '@/types/geo';
-import type { Degrees, Meters, TrueDegrees } from '@/types/units';
+import type { Degrees, Meters } from '@/types/units';
 
 /** Corners that move a building's outline by less than this are not kept. */
 const HULL_TOLERANCE_M: Meters = 0.25;
@@ -138,37 +136,4 @@ export function mergeFootprints(
   }
   if (points.length < 3) return null;
   return { hull: simplifyHull(convexHull(points), HULL_TOLERANCE_M), heightM: top };
-}
-
-function round7(value: number): number {
-  return Math.round(value * 1e7) / 1e7;
-}
-
-/** A hull set down at a position, facing a heading: its corners as longitude and latitude. */
-export function placeHull(
-  hull: GroundPoint[],
-  longitude: Degrees,
-  latitude: Degrees,
-  heading: TrueDegrees
-): LonLat[] {
-  const metersPerDegLon = METERS_PER_DEG_LAT * Math.cos(toRadians(latitude));
-  return hull.map((point) => {
-    const [east, north] = turned(point, heading);
-    // Seven decimals is a centimetre: more only makes the reply longer.
-    return [
-      round7(longitude + east / metersPerDegLon),
-      round7(latitude + north / METERS_PER_DEG_LAT),
-    ];
-  });
-}
-
-/** A ring of positions as metres about its first corner, to measure it. */
-export function ringInMetres(ring: LonLat[]): GroundPoint[] {
-  const origin = ring[0];
-  if (!origin) return [];
-  const metersPerDegLon = METERS_PER_DEG_LAT * Math.cos(toRadians(origin[1]));
-  return ring.map(([lon, lat]) => [
-    (lon - origin[0]) * metersPerDegLon,
-    -(lat - origin[1]) * METERS_PER_DEG_LAT,
-  ]);
 }

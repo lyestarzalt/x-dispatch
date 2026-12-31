@@ -32,15 +32,11 @@ import { NAVIGRAPH_RELAY_URL, PROJECT_WEBSITE } from './config/links';
 import { registerAddonManagerIPC } from './lib/addonManager/ipc';
 import type { DdsPixels } from './lib/aircraftModel/dds';
 import {
-  airportBuildingsInWorker,
   airportGroundInWorker,
   airportSceneInWorker,
   stopBuildingsWorker,
 } from './lib/airportBuildings/buildingsWorker';
-import {
-  type AirportBuildingsRequest,
-  loadAirportBuildings,
-} from './lib/airportBuildings/loadAirportBuildings';
+import type { AirportBuildingsRequest } from './lib/airportBuildings/loadAirportBuildings';
 import { loadAirportScene } from './lib/airportBuildings/loadAirportScene';
 import { loadAirportGround } from './lib/airportGround/loadAirportGround';
 import { scaleBucket, widthBucket } from './lib/analytics/buckets';
@@ -2284,27 +2280,6 @@ function registerIpcHandlers() {
     }
     return null;
   };
-  handle(
-    'airport:getBuildings',
-    async (_, icao: unknown, latitude: unknown, longitude: unknown) => {
-      const airport = ownBuildingsRequest(icao, latitude, longitude);
-      if (!airport) return [];
-      const startedAt = Date.now();
-      try {
-        const buildings = await airportBuildingsInWorker(airport).catch((err: unknown) => {
-          logger.main.warn(`Airport buildings worker failed: ${errorMessage(err)}`);
-          return loadAirportBuildings(airport);
-        });
-        logger.main.debug(
-          `Airport buildings ${airport.icao}: ${buildings.length} in ${Date.now() - startedAt}ms`
-        );
-        return buildings;
-      } catch (err) {
-        logger.main.warn(`Airport buildings ${airport.icao} failed: ${errorMessage(err)}`);
-        return [];
-      }
-    }
-  );
   // The ground a scenery tile paints over the terrain, which apt.dat does not list.
   handle('airport:getGround', async (_, icao: unknown, latitude: unknown, longitude: unknown) => {
     const airport = ownBuildingsRequest(icao, latitude, longitude, true);

@@ -14,7 +14,6 @@ import { type AirportGround, NO_GROUND } from '@/lib/airportGround/loadAirportGr
 import type { BuildingsWorkerReply, BuildingsWorkerRequest } from './buildingsWorkerProtocol';
 import type { AirportBuildingsRequest } from './loadAirportBuildings';
 import type { AirportScene } from './loadAirportScene';
-import type { AirportBuilding } from './types';
 
 interface Pending {
   resolve: (reply: BuildingsWorkerReply & { ok: true }) => void;
@@ -65,14 +64,6 @@ function ask(
     pending.set(id, { resolve, reject });
     worker?.postMessage({ ...request, id });
   });
-}
-
-/** Building outlines, read on the worker. Rejects when the worker fails or the read throws. */
-export async function airportBuildingsInWorker(
-  airport: AirportBuildingsRequest
-): Promise<AirportBuilding[]> {
-  const reply = await ask({ kind: 'outlines', airport });
-  return reply.kind === 'outlines' ? reply.buildings : [];
 }
 
 /** The textured buildings, built on the worker. Rejects when the worker fails. */

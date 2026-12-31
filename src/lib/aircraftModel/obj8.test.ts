@@ -326,6 +326,47 @@ describe('parseObj8', () => {
     expect(triangles(1000)).toBe(1);
   });
 
+  it('reads an object that only adds detail up close whole when asked to', () => {
+    // X-Plane's jet bridge rotunda (jw_rotunda_1a.obj): part of it to 500 m, the rest to 3000 m.
+    // Neither is a lighter version of the other, so read for 1000 m alone it has holes.
+    const rotunda = obj(['ATTR_LOD 0 500', 'TRIS 0 3', 'ATTR_LOD 0 3000', 'TRIS 0 3', 'TRIS 0 3']);
+    const triangles = (text: string, wholeWhenLayered: boolean) =>
+      parseObj8(text, { seenFromM: 1000, wholeWhenLayered }).meshes.reduce(
+        (sum, mesh) => sum + mesh.positions.length / 9,
+        0
+      );
+    expect(triangles(rotunda, false)).toBe(2);
+    expect(triangles(rotunda, true)).toBe(3);
+    // An object with a lighter version for far off still gives that one alone.
+    const jetBridge = obj([
+      'ATTR_LOD 0 400',
+      'TRIS 0 3',
+      'TRIS 0 3',
+      'ATTR_LOD 400 2500',
+      'TRIS 0 3',
+    ]);
+    expect(triangles(jetBridge, true)).toBe(1);
+  });
+
+  it('says how near the detail an object adds up close is drawn from', () => {
+    const rotunda = obj(['ATTR_LOD 0 500', 'TRIS 0 3', 'ATTR_LOD 0 3000', 'TRIS 0 3', 'TRIS 0 3']);
+    const reach = (text: string) =>
+      parseObj8(text, { seenFromM: 1000, wholeWhenLayered: true }).meshes.map((mesh) => [
+        mesh.withinM,
+        mesh.positions.length / 9,
+      ]);
+    // The shell is there at every distance, the rest from 500 m in.
+    expect(reach(rotunda)).toEqual([
+      [null, 2],
+      [500, 1],
+    ]);
+    // A lighter version for far off is the object at every distance the map looks from.
+    expect(reach(obj(['ATTR_LOD 0 400', 'TRIS 0 3', 'ATTR_LOD 400 2500', 'TRIS 0 3']))).toEqual([
+      [null, 1],
+    ]);
+    expect(parseObj8(obj(['TRIS 0 3'])).meshes[0]?.withinM).toBeNull();
+  });
+
   it("marks the lights on an airport beacon's turning head with the axis they turn about", () => {
     const model = parseObj8(
       obj([

@@ -246,7 +246,7 @@ export default function Map({ airports }: MapProps) {
 
   // Installed scenery as tile squares, asked for from the add-on manager
   useSceneryCoverageSync({ mapRef, theme: basemapTheme });
-  useAirportBuildingsSync({ mapRef, theme: basemapTheme });
+  useAirportBuildingsSync({ mapRef });
   useAirportGroundSync({ mapRef, theme: basemapTheme });
   // X-Plane's ground textures for runways and pavement
   useSurfaceGrainSync(mapRef);

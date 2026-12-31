@@ -239,6 +239,16 @@ export function floorFor(building: FacadeBuilding, height: Meters): FacadeFloor 
 }
 
 /**
+ * How tall the facade stands when an airport asks for `height`: the top roof of the floor that
+ * height picks, whatever was asked. An airport may ask for 0 and gets the lowest floor. The
+ * height asked for a facade whose floors have no roof (a jet bridge's corridor).
+ */
+export function builtHeight(building: FacadeBuilding, height: Meters): Meters {
+  const roofs = floorFor(building, height)?.roofHeights ?? [];
+  return roofs[roofs.length - 1] ?? height;
+}
+
+/**
  * The row of segments for a side of a given length: the spelling nearest in length, or, for a
  * side longer than any, the longest repeated with one more to fill what is left. The row is
  * then stretched or squeezed to the side.

@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Grey slabs no longer cover the terminals at some airports.** At Dubai and others plain blocks stayed over the real buildings, and the map kept redrawing without pause.
+- **Jet bridges no longer miss the part that joins them to the terminal.** At Nice, Dubai and other airports some close-up pieces of a building were left out.
+- **Control towers, hangar rows and the walkways to jet bridges no longer missing at some airports.** Algiers had no tower, and add-on airports such as Nice lost terminal parts and warehouses.
+- **Stand markers no longer show through buildings.** A stand behind a terminal is hidden until you turn the map to see it; the selected stand always shows.
+- **Advertisements and signs on jet bridges no longer flicker.**
+- **Airport buildings no longer disappear when you change the basemap.**
+- **Aprons and taxiway lines no longer disappear when you change the basemap.** Part of the airport ground went missing after switching between two basemaps of the same kind.
+- **Online traffic in 3D no longer disappears when you change the basemap.**
+- **Control towers no longer show the part of their shaft that sits under the ground.**
+- **The basemap's own 3D buildings no longer stand inside the airport's.** On Light + 3D, plain blocks overlapped the terminals as X-Plane draws them.
 - **Airport buildings no longer float above the ground or sink into it.** It happened with 3D terrain on at airports built on a slope, such as La Gomera.
 
 ## [2.33.0] - 2026-12-28

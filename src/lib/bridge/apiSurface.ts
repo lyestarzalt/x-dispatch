@@ -88,8 +88,6 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       getAirports: () => t.invoke('get-airports'),
       getDistinctCountries: () => t.invoke('data:getDistinctCountries'),
       getAirportData: (icao: string) => t.invoke('get-airport-data', icao),
-      getBuildings: (icao: string, latitude: number, longitude: number) =>
-        t.invoke('airport:getBuildings', icao, latitude, longitude),
       getBuildingScene: (icao: string, latitude: number, longitude: number) =>
         t.invoke('airport:getBuildingScene', icao, latitude, longitude),
       getGround: (icao: string, latitude: number, longitude: number) =>
