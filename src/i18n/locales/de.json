@@ -4015,5 +4015,33 @@
       "tryAgain": "Erneut versuchen",
       "done": "Bei Navigraph angemeldet"
     }
+  },
+  "towerView": {
+    "enter": "Blick vom Tower",
+    "leave": "Tower-Ansicht verlassen",
+    "board": {
+      "arrivals": "Ankünfte",
+      "departures": "Abflüge",
+      "none": "Kein Verkehr an diesem Flughafen",
+      "networkOff": "VATSIM oder IVAO einschalten, um Verkehr zu sehen",
+      "unstaffed": "Tower nicht besetzt",
+      "follow": "{{callsign}} folgen",
+      "stopFollow": "{{callsign}} nicht mehr folgen",
+      "minutes": "{{count}} min",
+      "states": {
+        "inbound": "Im Anflug",
+        "final": "Endanflug {{runway}}",
+        "landing": "Landung",
+        "taxiIn": "Rollt zum Gate",
+        "parked": "Am Gate",
+        "atStand": "Am Gate",
+        "taxiOut": "Rollt zum Start",
+        "rolling": "Startlauf",
+        "airborne": "In der Luft"
+      },
+      "counts": "{{arrivals}} an · {{departures}} ab",
+      "fold": "Tafel einklappen",
+      "unfold": "Tafel ausklappen"
+    }
   }
 }

@@ -4015,5 +4015,33 @@
       "tryAgain": "Riprova",
       "done": "Accesso a Navigraph effettuato"
     }
+  },
+  "towerView": {
+    "enter": "Vista dalla torre",
+    "leave": "Esci dalla vista dalla torre",
+    "board": {
+      "arrivals": "Arrivi",
+      "departures": "Partenze",
+      "none": "Nessun traffico per questo aeroporto",
+      "networkOff": "Attiva VATSIM o IVAO per vedere il traffico",
+      "unstaffed": "Torre non presidiata",
+      "follow": "Segui {{callsign}}",
+      "stopFollow": "Smetti di seguire {{callsign}}",
+      "minutes": "{{count}} min",
+      "states": {
+        "inbound": "In arrivo",
+        "final": "Finale {{runway}}",
+        "landing": "Atterraggio",
+        "taxiIn": "Rulla al parcheggio",
+        "parked": "Al parcheggio",
+        "atStand": "Al parcheggio",
+        "taxiOut": "Rulla alla pista",
+        "rolling": "Decollo",
+        "airborne": "In volo"
+      },
+      "counts": "{{arrivals}} arr. · {{departures}} part.",
+      "fold": "Chiudi il tabellone",
+      "unfold": "Apri il tabellone"
+    }
   }
 }

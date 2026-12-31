@@ -138,6 +138,9 @@ uniform vec2 uGroundPoints;
 attribute vec2 groundAnchor;
 /** The corner's height over the ground its building stands on; negative is under it. */
 varying float vGroundUp;
+/** Where the camera is in the scene's metres, and how far the corner is from it. */
+uniform vec3 uAirEye;
+varying float vAirAway;
 float groundAt(vec2 xz) {
   vec2 at = clamp((xz - uGroundGrid.xy) * uGroundGrid.z, vec2(0.0), uGroundPoints - 1.0);
   vec2 cell = min(floor(at), uGroundPoints - 2.0);
@@ -165,29 +168,52 @@ vGroundUp = groundPlace.y;
 float groundHere = groundAt(groundPlace.xz);
 float groundHome = groundAt(groundAnchor);
 float groundFoot = ${FOOT_M.toFixed(1)};
-transformed.y += groundPlace.y >= groundFoot
+float groundLift = groundPlace.y >= groundFoot
   ? groundHome
   : groundPlace.y <= 0.0
     ? groundHere
     : mix(groundHere, groundHome, groundPlace.y / groundFoot);
+transformed.y += groundLift;
+vAirAway = distance(vec3(groundPlace.x, groundPlace.y + groundLift, groundPlace.z), uAirEye);
 #include <project_vertex>
 `;
+/**
+ * The air between the camera and a surface (the view from the tower): haze takes the surface
+ * towards its own colour with distance, and a light, which only adds, is dimmed.
+ */
+const AIR_GLSL = /* glsl */ `
+varying float vAirAway;
+uniform float uAirPerMetre;
+uniform vec3 uAirColour;
+`;
+const airFragment = (glows: boolean): string => /* glsl */ `
+float airKept = exp(-uAirPerMetre * vAirAway);
+gl_FragColor.rgb = ${glows ? 'gl_FragColor.rgb * airKept' : 'mix(uAirColour, gl_FragColor.rgb, airKept)'};
+`;
+/** The air every material of every scene reads: none until the tower view sets some. */
+const AIR = {
+  uAirEye: { value: new Vector3() },
+  uAirPerMetre: { value: 0 },
+  uAirColour: { value: new Vector3(1, 1, 1) },
+};
 
 type GroundUniforms = Record<'uGround' | 'uGroundGrid' | 'uGroundPoints', { value: unknown }>;
 
 /** Makes a material stand its surface on the ground. Every material of the scene goes through here. */
 function onGround<
   T extends MeshBasicMaterial | MeshDepthMaterial | MeshLambertMaterial | PointsMaterial,
->(material: T, uniforms: GroundUniforms): T {
+>(material: T, uniforms: GroundUniforms, glows = false): T {
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, AIR);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${GROUND_GLSL}`)
       .replace('#include <project_vertex>', GROUND_LIFT_GLSL);
     // The map's ground is flat paint that hides nothing, so what a model keeps under the
     // ground (a tower's shaft, a foundation) is not drawn, as X-Plane's ground hides it.
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vGroundUp;')
+      .replace('#include <common>', `#include <common>\nvarying float vGroundUp;\n${AIR_GLSL}`)
+      // Three's own fog measures from a camera the map's matrix does not give it.
+      .replace('#include <fog_fragment>', airFragment(glows))
       .replace(
         '#include <clipping_planes_fragment>',
         `if (vGroundUp < ${(-UNDERGROUND_M).toFixed(2)}) discard;\n#include <clipping_planes_fragment>`
@@ -214,6 +240,8 @@ export interface CoverPoint {
 
 /** The points asked about and who is told which are hidden; null while nobody asks. */
 let cover: { points: readonly CoverPoint[]; tell: (covered: number[]) => void } | null = null;
+/** While set nobody needs the answer (the stand markers are hidden) and the scene is not drawn twice. */
+let coverPaused = false;
 /** The camera does not move far in this time: the points are looked up no more often. */
 const COVER_EVERY_MS: Milliseconds = 150;
 
@@ -525,7 +553,8 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
           blending: AdditiveBlending,
           depthWrite: false,
         }),
-        groundUniforms
+        groundUniforms,
+        true
       )
     );
     lamps.frustumCulled = false;
@@ -552,7 +581,8 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
           blending: AdditiveBlending,
           depthWrite: false,
         }),
-        groundUniforms
+        groundUniforms,
+        true
       )
     );
     pools.frustumCulled = false;
@@ -804,7 +834,7 @@ export async function showAirportBuildingScene(
     },
     prerender(_gl, args) {
       const renderer = held.renderer;
-      if (!renderer || !cover || map.getZoom() < MIN_ZOOM) return;
+      if (!renderer || !cover || coverPaused || map.getZoom() < MIN_ZOOM) return;
       lookForCovered(renderer, args.defaultProjectionData.mainMatrix);
     },
     render(_gl, args) {
@@ -813,7 +843,9 @@ export async function showAirportBuildingScene(
       if (ground.stale && performance.now() - ground.readAtMs >= GROUND_READ_EVERY_MS) {
         readTerrain();
       }
-      if (held.details.length > 0) showDetails(eyeNow());
+      const eye = eyeNow();
+      if (held.details.length > 0) showDetails(eye);
+      AIR.uAirEye.value.set(eye.x, eye.y, eye.z);
       held.camera.projectionMatrix = sceneMatrix(args.defaultProjectionData.mainMatrix);
       renderer.resetState();
       // The map resizes its canvas itself; three only needs to know how large it is now.
@@ -859,6 +891,12 @@ export function setAirportBuildingSceneCover(
   if (cover && drawn && map.getLayer(LAYER_ID)) map.triggerRepaint();
 }
 
+/** Stops, or takes up again, looking for the points the buildings hide. */
+export function pauseAirportBuildingSceneCover(paused: boolean): void {
+  coverPaused = paused;
+  if (!paused && drawn?.coverPass) drawn.coverPass.key = '';
+}
+
 /** Lights the buildings on the map for a moment of the day; nothing to do when none are drawn. */
 export function setAirportBuildingSceneTime(map: maplibregl.Map, timeMs: number): void {
   if (!drawn || !map.getLayer(LAYER_ID)) return;
@@ -869,4 +907,17 @@ export function setAirportBuildingSceneTime(map: maplibregl.Map, timeMs: number)
 /** The airport whose buildings are on the map now; null when none are. */
 export function airportBuildingSceneShown(map: maplibregl.Map): string | null {
   return drawn && map.getLayer(LAYER_ID) ? drawn.icao : null;
+}
+
+/**
+ * The air the buildings are seen through: how far one can see and the haze's colour (each
+ * channel 0 to 1). Null is clear air, as the map shows them outside the view from the tower.
+ */
+export function setAirportBuildingSceneAir(
+  map: maplibregl.Map,
+  air: { perMetre: number; colour: readonly [number, number, number] } | null
+): void {
+  AIR.uAirPerMetre.value = air?.perMetre ?? 0;
+  if (air) AIR.uAirColour.value.set(...air.colour);
+  if (drawn && map.getLayer(LAYER_ID)) map.triggerRepaint();
 }

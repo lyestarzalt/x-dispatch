@@ -4015,5 +4015,33 @@
       "tryAgain": "Tentar novamente",
       "done": "Sessão iniciada no Navigraph"
     }
+  },
+  "towerView": {
+    "enter": "Vista da torre",
+    "leave": "Sair da vista da torre",
+    "board": {
+      "arrivals": "Chegadas",
+      "departures": "Partidas",
+      "none": "Sem tráfego neste aeroporto",
+      "networkOff": "Ative VATSIM ou IVAO para ver o tráfego",
+      "unstaffed": "Torre sem controlador",
+      "follow": "Seguir {{callsign}}",
+      "stopFollow": "Parar de seguir {{callsign}}",
+      "minutes": "{{count}} min",
+      "states": {
+        "inbound": "Em chegada",
+        "final": "Final {{runway}}",
+        "landing": "Pousando",
+        "taxiIn": "Taxiando à posição",
+        "parked": "Na posição",
+        "atStand": "Na posição",
+        "taxiOut": "Taxiando à pista",
+        "rolling": "Decolando",
+        "airborne": "No ar"
+      },
+      "counts": "{{arrivals}} cheg. · {{departures}} part.",
+      "fold": "Recolher o quadro",
+      "unfold": "Expandir o quadro"
+    }
   }
 }

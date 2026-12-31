@@ -48,7 +48,7 @@ const TILT_DEG_PER_PX = 0.2;
 /** Never quite level: the ground point the camera looks at would be at the horizon. */
 const FLATTEST_PITCH: Degrees = 80;
 /** The map's own gestures, which the view replaces with its own while it runs. */
-const MAP_GESTURES = [
+export const MAP_GESTURES = [
   'scrollZoom',
   'dragPan',
   'dragRotate',

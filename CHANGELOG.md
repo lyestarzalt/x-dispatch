@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **See the airport from its control tower.** A new button on the map puts you in the tower: drag to look around and scroll to zoom in, with the fog of the current weather report and a dark night.
+- **A strip board in the tower view.** It lists the VATSIM or IVAO aircraft arriving and departing, nearest first, and a click on one has the binoculars follow it.
 - **Lua scripts and Python plugins have their own tabs in the Add-on Manager.** Each script shows what it does, taken from its own file, and the search finds a script by that text too.
 - **Scripts kept in a folder of their own are listed.** FlyWithLua and XPPython3 now load a script from its own folder so an updater can keep it current; X-Dispatch shows the folder, its version and its scripts, and switches or deletes them.
 - **A mark on scenery animated by Living Scenery Technology.** It warns when the plugin is missing or switched off, a button filters the list to those packs, and the plugin's row lists the scenery it animates.

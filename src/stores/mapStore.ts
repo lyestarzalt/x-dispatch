@@ -127,6 +127,10 @@ interface MapState {
   navInfo: NavInfoSelection | null;
   networkSelection: NetworkSelection | null;
   networkPilotView: NetworkPilotView | null;
+  /** The map looks out from the open airport's control tower. */
+  towerViewOn: boolean;
+  /** The pilot the tower's binoculars follow; null when they are the user's own. */
+  towerFollowId: number | null;
   /** Positions online per airport ICAO on the active network; the tooltip and panel read it. */
   atcStaffing: Record<string, AirportStaffing>;
   contextMenuPoint: MapContextPoint | null;
@@ -191,6 +195,8 @@ interface MapState {
   setNetworkSelection: (selection: NetworkSelection | null) => void;
   /** Flies the map to a pilot and circles it; null ends it. */
   viewNetworkPilot: (pilot: { network: NetworkId; id: number } | null) => void;
+  setTowerViewOn: (on: boolean) => void;
+  followFromTower: (pilotId: number | null) => void;
   setAtcStaffing: (staffing: Record<string, AirportStaffing>) => void;
   setContextMenuPoint: (point: MapContextPoint | null) => void;
   setVatsimEnabled: (enabled: boolean) => void;
@@ -266,6 +272,8 @@ export const useMapStore = create<MapState>()(
       navInfo: null as NavInfoSelection | null,
       networkSelection: null as NetworkSelection | null,
       networkPilotView: null as NetworkPilotView | null,
+      towerViewOn: false,
+      towerFollowId: null as number | null,
       atcStaffing: {} as Record<string, AirportStaffing>,
       contextMenuPoint: null as MapContextPoint | null,
       vatsimEnabled: false,
@@ -357,8 +365,15 @@ export const useMapStore = create<MapState>()(
             selection.id === view.id;
           return { networkSelection: selection, ...(kept ? {} : { networkPilotView: null }) };
         }),
+      // One camera: the close view of an aircraft ends the view from the tower, and the other way.
       viewNetworkPilot: (pilot) =>
-        set({ networkPilotView: pilot ? { ...pilot, askedAtMs: Date.now() } : null }),
+        set({
+          networkPilotView: pilot ? { ...pilot, askedAtMs: Date.now() } : null,
+          ...(pilot ? { towerViewOn: false, towerFollowId: null } : {}),
+        }),
+      setTowerViewOn: (on) =>
+        set({ towerViewOn: on, towerFollowId: null, ...(on ? { networkPilotView: null } : {}) }),
+      followFromTower: (pilotId) => set({ towerFollowId: pilotId }),
       setAtcStaffing: (staffing) => set({ atcStaffing: staffing }),
       setContextMenuPoint: (point) => set({ contextMenuPoint: point }),
       setVatsimEnabled: (enabled) =>

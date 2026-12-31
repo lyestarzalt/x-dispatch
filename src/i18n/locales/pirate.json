@@ -4015,5 +4015,33 @@
       "tryAgain": "Try again",
       "done": "Signed aboard Navigraph"
     }
+  },
+  "towerView": {
+    "enter": "View from the crow's nest",
+    "leave": "Climb down from the crow's nest",
+    "board": {
+      "arrivals": "Ships comin' in",
+      "departures": "Ships settin' sail",
+      "none": "No ships fer this port",
+      "networkOff": "Hoist VATSIM or IVAO to spy the ships",
+      "unstaffed": "No lookout in the nest",
+      "follow": "Spy on {{callsign}}",
+      "stopFollow": "Leave {{callsign}} be",
+      "minutes": "{{count}} min",
+      "states": {
+        "inbound": "Inbound",
+        "final": "Final {{runway}}",
+        "landing": "Makin' landfall",
+        "taxiIn": "Rollin' to berth",
+        "parked": "At berth",
+        "atStand": "At berth",
+        "taxiOut": "Rollin' out",
+        "rolling": "Castin' off",
+        "airborne": "Aloft"
+      },
+      "counts": "{{arrivals}} in · {{departures}} out",
+      "fold": "Furl the board",
+      "unfold": "Unfurl the board"
+    }
   }
 }

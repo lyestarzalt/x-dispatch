@@ -4015,5 +4015,33 @@
       "tryAgain": "Spróbuj ponownie",
       "done": "Zalogowano do Navigraph"
     }
+  },
+  "towerView": {
+    "enter": "Widok z wieży",
+    "leave": "Opuść widok z wieży",
+    "board": {
+      "arrivals": "Przyloty",
+      "departures": "Odloty",
+      "none": "Brak ruchu na tym lotnisku",
+      "networkOff": "Włącz VATSIM lub IVAO, aby zobaczyć ruch",
+      "unstaffed": "Wieża nieobsadzona",
+      "follow": "Śledź {{callsign}}",
+      "stopFollow": "Przestań śledzić {{callsign}}",
+      "minutes": "{{count}} min",
+      "states": {
+        "inbound": "W dolocie",
+        "final": "Prosta {{runway}}",
+        "landing": "Lądowanie",
+        "taxiIn": "Kołuje na stanowisko",
+        "parked": "Na stanowisku",
+        "atStand": "Na stanowisku",
+        "taxiOut": "Kołuje do startu",
+        "rolling": "Start",
+        "airborne": "W powietrzu"
+      },
+      "counts": "{{arrivals}} przyl. · {{departures}} odl.",
+      "fold": "Zwiń tablicę",
+      "unfold": "Rozwiń tablicę"
+    }
   }
 }

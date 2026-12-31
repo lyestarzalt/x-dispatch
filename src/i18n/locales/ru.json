@@ -4015,5 +4015,33 @@
       "tryAgain": "Повторить",
       "done": "Вход в Navigraph выполнен"
     }
+  },
+  "towerView": {
+    "enter": "Вид с вышки",
+    "leave": "Выйти из вида с вышки",
+    "board": {
+      "arrivals": "Прилёты",
+      "departures": "Вылеты",
+      "none": "Нет движения в этом аэропорту",
+      "networkOff": "Включите VATSIM или IVAO, чтобы видеть движение",
+      "unstaffed": "Вышка не занята",
+      "follow": "Следить за {{callsign}}",
+      "stopFollow": "Не следить за {{callsign}}",
+      "minutes": "{{count}} мин",
+      "states": {
+        "inbound": "На подходе",
+        "final": "Финал {{runway}}",
+        "landing": "Посадка",
+        "taxiIn": "Рулит на стоянку",
+        "parked": "На стоянке",
+        "atStand": "На стоянке",
+        "taxiOut": "Рулит на старт",
+        "rolling": "Разбег",
+        "airborne": "В воздухе"
+      },
+      "counts": "{{arrivals}} прил. · {{departures}} выл.",
+      "fold": "Свернуть табло",
+      "unfold": "Развернуть табло"
+    }
   }
 }

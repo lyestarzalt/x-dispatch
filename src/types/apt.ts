@@ -341,7 +341,8 @@ export interface Frequency {
 }
 
 export interface TowerLocation extends Coordinates {
-  height: number;
+  /** The viewpoint's height above the ground under it. */
+  height: Feet;
   name: string;
 }
 

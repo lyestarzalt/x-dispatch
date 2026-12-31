@@ -4015,5 +4015,33 @@
       "tryAgain": "Try again",
       "done": "Signed in to Navigraph"
     }
+  },
+  "towerView": {
+    "enter": "View from the tower",
+    "leave": "Leave the tower view",
+    "board": {
+      "arrivals": "Arrivals",
+      "departures": "Departures",
+      "none": "No traffic for this airport",
+      "networkOff": "Turn on VATSIM or IVAO to see traffic",
+      "unstaffed": "Tower not staffed",
+      "follow": "Follow {{callsign}}",
+      "stopFollow": "Stop following {{callsign}}",
+      "minutes": "{{count}} min",
+      "states": {
+        "inbound": "Inbound",
+        "final": "Final {{runway}}",
+        "landing": "Landing",
+        "taxiIn": "Taxiing in",
+        "parked": "At stand",
+        "atStand": "At stand",
+        "taxiOut": "Taxiing out",
+        "rolling": "Taking off",
+        "airborne": "Airborne"
+      },
+      "counts": "{{arrivals}} in · {{departures}} out",
+      "fold": "Fold the board",
+      "unfold": "Unfold the board"
+    }
   }
 }

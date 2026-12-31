@@ -4015,5 +4015,33 @@
       "tryAgain": "再試行",
       "done": "Navigraphにサインインしました"
     }
+  },
+  "towerView": {
+    "enter": "管制塔からの眺め",
+    "leave": "管制塔ビューを終了",
+    "board": {
+      "arrivals": "到着",
+      "departures": "出発",
+      "none": "この空港の交通はありません",
+      "networkOff": "VATSIMまたはIVAOをオンにすると交通が表示されます",
+      "unstaffed": "タワー不在",
+      "follow": "{{callsign}}を追う",
+      "stopFollow": "{{callsign}}の追尾をやめる",
+      "minutes": "{{count}}分",
+      "states": {
+        "inbound": "到着中",
+        "final": "ファイナル {{runway}}",
+        "landing": "着陸",
+        "taxiIn": "スポットへ地上走行",
+        "parked": "スポット",
+        "atStand": "スポット",
+        "taxiOut": "滑走路へ地上走行",
+        "rolling": "離陸滑走",
+        "airborne": "離陸済み"
+      },
+      "counts": "到着 {{arrivals}} · 出発 {{departures}}",
+      "fold": "ボードをたたむ",
+      "unfold": "ボードを開く"
+    }
   }
 }

@@ -4015,5 +4015,33 @@
       "tryAgain": "重试",
       "done": "已登录 Navigraph"
     }
+  },
+  "towerView": {
+    "enter": "塔台视角",
+    "leave": "退出塔台视角",
+    "board": {
+      "arrivals": "进港",
+      "departures": "离港",
+      "none": "该机场暂无航班",
+      "networkOff": "开启 VATSIM 或 IVAO 以查看航班",
+      "unstaffed": "塔台无人值守",
+      "follow": "跟踪 {{callsign}}",
+      "stopFollow": "停止跟踪 {{callsign}}",
+      "minutes": "{{count}} 分钟",
+      "states": {
+        "inbound": "进近中",
+        "final": "五边 {{runway}}",
+        "landing": "着陆",
+        "taxiIn": "滑向机位",
+        "parked": "在机位",
+        "atStand": "在机位",
+        "taxiOut": "滑向跑道",
+        "rolling": "起飞滑跑",
+        "airborne": "已起飞"
+      },
+      "counts": "进港 {{arrivals}} · 离港 {{departures}}",
+      "fold": "收起面板",
+      "unfold": "展开面板"
+    }
   }
 }

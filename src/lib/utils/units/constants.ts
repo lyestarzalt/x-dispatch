@@ -7,6 +7,8 @@
  * from each other, so results do not shift in the last digit.
  */
 export const METERS_PER_NM = 1852;
+/** A statute mile, the unit US weather reports give visibility in. */
+export const METERS_PER_STATUTE_MILE = 1609.344;
 export const FEET_PER_METER = 3.28084;
 export const METERS_PER_FOOT = 0.3048;
 export const KNOTS_PER_MPS = 1.94384;
