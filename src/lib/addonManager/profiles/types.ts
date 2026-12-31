@@ -22,7 +22,7 @@ export interface AddonSetup {
   scenery: string[] | null;
   /** Folder names in `Resources/plugins`. */
   plugins: string[] | null;
-  /** FlyWithLua script names without extension. */
+  /** Script names without extension, `Folder/name` for one in a folder of its own. */
   scripts: string[] | null;
   /** Aircraft folders relative to `Aircraft`. */
   aircraft: string[] | null;

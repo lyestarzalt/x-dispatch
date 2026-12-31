@@ -4,7 +4,7 @@ import { errorMessage } from '@/lib/utils/errors';
 import { REMOVE_TREE, fileInUseError } from '../../core/fileErrors';
 import type { BrowserError, Result } from '../../core/types';
 import { err, ok } from '../../core/types';
-import { describeScript } from '../scanners/luaScriptScanner';
+import { describeScript, scriptsDir } from '../scanners/luaScriptScanner';
 import { validatePathWithin } from './pathGuard';
 
 /**
@@ -102,28 +102,44 @@ export function deleteLivery(
 }
 
 /**
- * Delete a lua script file.
+ * Delete a script. One in a folder of its own goes with that folder: the folder is the
+ * add-on, and a file taken out of it leaves the rest behind for an updater to restore.
  */
-export function deleteLuaScript(xplanePath: string, fileName: string): Result<void, BrowserError> {
-  if (fileName.includes('/') || fileName.includes('\\') || fileName.includes('..')) {
-    return err({ code: 'PATH_TRAVERSAL', path: fileName });
+export function deleteLuaScript(
+  xplanePath: string,
+  scriptPath: string
+): Result<void, BrowserError> {
+  if (!scriptPath || scriptPath.includes('\\') || scriptPath.includes('..')) {
+    return err({ code: 'PATH_TRAVERSAL', path: scriptPath });
   }
 
-  const script = describeScript(xplanePath, fileName);
-  if (!script) return err({ code: 'INVALID_INPUT', field: 'fileName' });
+  const script = describeScript(xplanePath, scriptPath);
+  if (!script) {
+    return err(
+      scriptPath.includes('/')
+        ? { code: 'PATH_TRAVERSAL', path: scriptPath }
+        : { code: 'INVALID_INPUT', field: 'fileName' }
+    );
+  }
 
-  const filePath = path.join(script.dir, fileName);
+  const root = scriptsDir(xplanePath, script.kind);
+  const filePath = path.join(script.dir, path.posix.basename(scriptPath));
+  if (!validatePathWithin(root, filePath)) {
+    return err({ code: 'PATH_TRAVERSAL', path: scriptPath });
+  }
 
   if (!fs.existsSync(filePath)) {
     return err({ code: 'NOT_FOUND', path: filePath });
   }
 
+  const target = script.folder === null ? filePath : script.dir;
   try {
-    fs.unlinkSync(filePath);
+    if (script.folder === null) fs.unlinkSync(target);
+    else fs.rmSync(target, REMOVE_TREE);
     return ok(undefined);
   } catch (e) {
     return err(
-      fileInUseError(e) ?? { code: 'DELETE_FAILED', path: filePath, reason: errorMessage(e) }
+      fileInUseError(e) ?? { code: 'DELETE_FAILED', path: target, reason: errorMessage(e) }
     );
   }
 }

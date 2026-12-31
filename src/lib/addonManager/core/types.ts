@@ -69,6 +69,8 @@ export interface SceneryClassification {
   empty?: boolean;
   /** A `sam.xml` at the pack's root: it animates jetways through the SAM plugin. */
   hasSamXml?: boolean;
+  /** A Living Scenery Technology file at the pack's root: that plugin moves its objects. */
+  hasLivingScenery?: boolean;
   /** Plugins the pack ships in its own `plugins` folder, by folder name (AutoGate, GroundTraffic). */
   pluginNames?: string[];
   /** Every tile only hides what lies under it: exclusion zones and nothing drawn. */
@@ -467,13 +469,21 @@ export interface PluginInfo {
 export type ScriptKind = 'lua' | 'python';
 
 /**
- * A script in FlyWithLua/Scripts, or a Python plugin (`PI_*.py`) in PythonPlugins.
+ * A script in FlyWithLua/Scripts, or a Python plugin (`PI_*.py`) in PythonPlugins. Either
+ * may sit in a folder of its own there, one level down.
  */
 export interface LuaScriptInfo {
-  fileName: string; // With extension
-  displayName: string; // Without extension
+  /** Path under the scripts folder, `/` between parts: `zoom.lua`, or `Pkg/Pkg.lua`. */
+  fileName: string;
+  displayName: string; // File name without extension
   enabled: boolean; // .lua / .py = enabled, .xfml / .xfmy = disabled
   kind: ScriptKind;
+  /** The script's own folder under the scripts folder, when it has one. */
+  folder?: string;
+  /** The version in that folder's `skunkcrafts_updater.cfg`. */
+  version?: string;
+  /** What the script says it is, from the top of its own file. */
+  description?: string;
 }
 
 /** One livery of one aircraft, for a search across every aircraft. */

@@ -66,6 +66,7 @@ const KNOWN: Array<[RegExp, PluginFunction]> = [
   [/^fmcar/, 'ground'],
   [/^(open)?sam\d*$/, 'sceneryAnimation'],
   [/^autogate/, 'sceneryAnimation'],
+  [/^livingscenerytechnology/, 'sceneryAnimation'],
   [/^groundtraffic/, 'sceneryAnimation'],
   [/^avitab/, 'cockpit'],
   [/^xchecklist/, 'cockpit'],

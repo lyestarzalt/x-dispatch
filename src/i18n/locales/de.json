@@ -2718,7 +2718,8 @@
         "measuring": "Ordner wird vermessen…",
         "showOnMap": "Auf der Karte zeigen",
         "storedAt": "Dateien liegen in",
-        "featurePluginNamed": "Plugin: {{name}}"
+        "featurePluginNamed": "Plugin: {{name}}",
+        "featureAnimatedBy": "Animiert von {{name}}"
       },
       "linkRemoved": "Verknüpfung zu {{name}} entfernt. Die Dateien wurden behalten.",
       "deleteLinkDescription": "Verknüpfung zu \"{{name}}\" aus Custom Scenery entfernen? Die Dateien des Pakets werden nicht gelöscht.",
@@ -2774,7 +2775,16 @@
       "exclusionOnly": "Nur Ausschlüsse",
       "exclusionOnlyHint": "Dieses Paket blendet nur Szenerie aus, die in der Liste darunter steht. Es zeichnet selbst nichts.",
       "more": "Mehr",
-      "saveFirst": "Speichere oder verwirf zuerst die Reihenfolge."
+      "saveFirst": "Speichere oder verwirf zuerst die Reihenfolge.",
+      "plugin": {
+        "onHint": "Das Plugin {{name}} bewegt Objekte in dieser Szenerie.",
+        "missing": "{{name}} fehlt",
+        "missingHint": "Diese Szenerie braucht das Plugin {{name}}, das nicht installiert ist. Darin bewegt sich nichts.",
+        "off": "{{name}} aus",
+        "offHint": "Diese Szenerie braucht das Plugin {{name}}, das ausgeschaltet ist. Darin bewegt sich nichts.",
+        "filter_one": "{{count}} animiert",
+        "filter_other": "{{count}} animiert"
+      }
     },
     "liveryDialog": {
       "title": "Bemalungen",
@@ -2785,13 +2795,14 @@
     },
     "scriptsDialog": {
       "title": "Lua-Skripte",
-      "subtitle": "FlyWithLua Scripts-Ordner",
-      "loading": "Skripte werden geladen…",
       "loadFailed": "Laden der Skripte fehlgeschlagen",
       "notFound": "Keine Skripte gefunden",
       "confirmDelete": "Skript \"{{name}}\" löschen? Dies kann nicht rückgängig gemacht werden.",
       "titlePython": "Python-Plugins",
-      "subtitlePython": "XPPython3-Ordner PythonPlugins"
+      "confirmDeleteFolder": "Ordner „{{name}}“ mit allem darin löschen? Das lässt sich nicht rückgängig machen.",
+      "deleteFolder": "Ordner löschen",
+      "deleteScript": "Skript löschen",
+      "noMatch": "Keine passenden Skripte gefunden"
     },
     "aircraftCard": {
       "liveries": "{{count}} Bemalungen",
@@ -2819,7 +2830,10 @@
       "openFolder": "Ordner öffnen",
       "deletePlugin": "Plugin löschen",
       "wrongSystem": "Keine {{system}}-Datei",
-      "wrongSystemHint": "Dieses Plugin hat nur Dateien für {{has}}. X-Plane lädt es unter {{system}} nicht."
+      "wrongSystemHint": "Dieses Plugin hat nur Dateien für {{has}}. X-Plane lädt es unter {{system}} nicht.",
+      "sceneries_one": "{{count}} Szenerie",
+      "sceneries_other": "{{count}} Szenerien",
+      "sceneriesHint": "Szenerien, die dieses Plugin animiert"
     },
     "sceneryEntry": {
       "openFolder": "Ordner öffnen",
@@ -2999,6 +3013,11 @@
       "description": "{{count}} Lackierungen installiert.",
       "search": "Lackierung oder Flugzeug suchen",
       "more": "{{count}} weitere. Grenze die Suche ein, um sie zu sehen."
+    },
+    "sceneryPluginDialog": {
+      "title": "Von {{name}} animierte Szenerien",
+      "description_one": "{{count}} Paket enthält Dateien für dieses Plugin.",
+      "description_other": "{{count}} Pakete enthalten Dateien für dieses Plugin."
     }
   },
   "simbrief": {

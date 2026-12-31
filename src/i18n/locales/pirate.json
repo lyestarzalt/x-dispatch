@@ -2718,7 +2718,8 @@
         "measuring": "Weighin' the locker…",
         "showOnMap": "Show on the chart",
         "storedAt": "Goods stowed at",
-        "featurePluginNamed": "Plugin: {{name}}"
+        "featurePluginNamed": "Plugin: {{name}}",
+        "featureAnimatedBy": "Set a-movin' by {{name}}"
       },
       "linkRemoved": "Cut the line to {{name}}. Her cargo was kept.",
       "deleteLinkDescription": "Cut the line to \"{{name}}\" from Custom Scenery? The chest's cargo is not scuttled.",
@@ -2774,7 +2775,16 @@
       "exclusionOnly": "Exclusions only",
       "exclusionOnlyHint": "This chest only hides scenery below it in the list. It draws naught itself.",
       "more": "More",
-      "saveFirst": "Save or scrap the order first."
+      "saveFirst": "Save or scrap the order first.",
+      "plugin": {
+        "onHint": "The {{name}} plugin moves things about in this scenery.",
+        "missing": "{{name}} be missin'",
+        "missingHint": "This scenery needs the {{name}} plugin, which be not aboard. Nothin' in it will move.",
+        "off": "{{name}} be off",
+        "offHint": "This scenery needs the {{name}} plugin, which be switched off. Nothin' in it will move.",
+        "filter_one": "{{count}} a-movin'",
+        "filter_other": "{{count}} a-movin'"
+      }
     },
     "liveryDialog": {
       "title": "Paint Schemes",
@@ -2785,13 +2795,14 @@
     },
     "scriptsDialog": {
       "title": "Lua script scrolls",
-      "subtitle": "FlyWithLua script locker",
-      "loading": "Loadin' scripts...",
       "loadFailed": "Failed ta load scripts",
       "notFound": "No script scrolls aboard",
       "confirmDelete": "Scuttle script \"{{name}}\"? This cannot be undone.",
       "titlePython": "Python plugins",
-      "subtitlePython": "XPPython3 PythonPlugins locker"
+      "confirmDeleteFolder": "Scuttle the folder \"{{name}}\" an' all inside it? There be no undoin' this.",
+      "deleteFolder": "Scuttle folder",
+      "deleteScript": "Scuttle script",
+      "noMatch": "No matchin' scripts be found"
     },
     "aircraftCard": {
       "liveries": "{{count}} liveries aboard",
@@ -2819,7 +2830,10 @@
       "openFolder": "Open locker",
       "deletePlugin": "Scuttle plugin",
       "wrongSystem": "No {{system}} file aboard",
-      "wrongSystemHint": "This plugin carries files fer {{has}} only. X-Plane won't load it on {{system}}."
+      "wrongSystemHint": "This plugin carries files fer {{has}} only. X-Plane won't load it on {{system}}.",
+      "sceneries_one": "{{count}} scenery",
+      "sceneries_other": "{{count}} sceneries",
+      "sceneriesHint": "Scenery this plugin sets a-movin'"
     },
     "sceneryEntry": {
       "openFolder": "Open locker",
@@ -2999,6 +3013,11 @@
       "description": "{{count}} liveries aboard.",
       "search": "Hunt a livery or a vessel",
       "more": "{{count}} more. Narrow the hunt to spy 'em."
+    },
+    "sceneryPluginDialog": {
+      "title": "Scenery set a-movin' by {{name}}",
+      "description_one": "{{count}} pack carries files fer this plugin.",
+      "description_other": "{{count}} packs carry files fer this plugin."
     }
   },
   "simbrief": {

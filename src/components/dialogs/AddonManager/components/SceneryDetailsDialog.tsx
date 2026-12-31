@@ -15,6 +15,7 @@ import { IcaoCode } from '@/components/ui/icao-code';
 import { Spinner } from '@/components/ui/spinner';
 import type { SceneryEntry, SceneryPriority, SceneryTreeNode } from '@/lib/addonManager/core/types';
 import { noteKey } from '@/lib/addonManager/notes/note';
+import { sceneryPlugin } from '@/lib/addonManager/scenery/sceneryPlugins';
 import { packTiles } from '@/lib/addonManager/scenery/tiles';
 import { formatFileSize } from '@/lib/utils/format/fileSize';
 import { cn } from '@/lib/utils/helpers';
@@ -142,6 +143,9 @@ export function SceneryDetailsDialog({
   const missing = entry.missingLibraries ?? [];
   const features = [
     classification.hasSamXml ? t('addonManager.scenery.details.featureSam') : null,
+    classification.hasLivingScenery
+      ? t('addonManager.scenery.details.featureAnimatedBy', { name: sceneryPlugin('lst').name })
+      : null,
     ...(classification.pluginNames?.length
       ? classification.pluginNames.map((name) =>
           t('addonManager.scenery.details.featurePluginNamed', { name })

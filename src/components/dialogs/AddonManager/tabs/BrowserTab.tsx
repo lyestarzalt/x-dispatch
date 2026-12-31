@@ -2,7 +2,16 @@
 // Shows installed addons - Aircraft and Plugins with tabs (Plugins first)
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, Check, MoreHorizontal, Plane, Plug, RefreshCw, Search } from 'lucide-react';
+import {
+  AlertCircle,
+  Check,
+  Code,
+  MoreHorizontal,
+  Plane,
+  Plug,
+  RefreshCw,
+  Search,
+} from 'lucide-react';
 import { motion } from 'motion/react';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -31,8 +40,14 @@ import { groupByFunction } from '@/lib/addonManager/browser/pluginFunctions';
 import type { ScriptKind } from '@/lib/addonManager/core/types';
 import { type NoteModule, noteKey } from '@/lib/addonManager/notes/note';
 import { scanDiff, scanDiffLines } from '@/lib/addonManager/scanDiff';
+import {
+  type SceneryPluginId,
+  packsUsing,
+  sceneryPluginOf,
+} from '@/lib/addonManager/scenery/sceneryPlugins';
 import { quickFade } from '@/lib/motionPresets';
 import { errorMessage } from '@/lib/utils/errors';
+import { cn } from '@/lib/utils/helpers';
 import { toastError } from '@/lib/utils/toastError';
 import {
   useAddonListExport,
@@ -41,10 +56,12 @@ import {
   useAircraftList,
   useAircraftLock,
   useAircraftToggle,
+  useLuaScriptList,
   usePluginDelete,
   usePluginList,
   usePluginLock,
   usePluginToggle,
+  useSceneryList,
 } from '@/queries/useAddonManager';
 import { AddonNoteDialog, type NoteTarget } from '../components/AddonNoteDialog';
 import { AircraftCard } from '../components/AircraftCard';
@@ -52,10 +69,11 @@ import { LiveryDialog } from '../components/LiveryDialog';
 import { LiverySearchDialog } from '../components/LiverySearchDialog';
 import { PluginEntry } from '../components/PluginEntry';
 import { RenameDialog, type RenameTarget } from '../components/RenameDialog';
-import { ScriptsDialog } from '../components/ScriptsDialog';
+import { SceneryPluginDialog } from '../components/SceneryPluginDialog';
+import { ScriptList } from '../components/ScriptList';
 import { usePendingAddonAction } from '../usePendingAddonAction';
 
-type SubTab = 'plugins' | 'aircraft';
+type SubTab = 'plugins' | 'aircraft' | ScriptKind;
 
 /** What the list is narrowed to, beside the search text. */
 const FILTERS = ['all', 'enabled', 'disabled', 'update', 'updater'] as const;
@@ -70,7 +88,15 @@ const SCRIPT_HOSTS: Partial<Record<string, ScriptKind>> = {
 const PLUGIN_NOTES: NoteModule = 'plugins';
 const AIRCRAFT_NOTES: NoteModule = 'aircraft';
 const AIRCRAFT_KIND: RenameTarget['kind'] = 'aircraft';
-const LUA_SCRIPTS: ScriptKind = 'lua';
+/** The script tabs in order, with the tab colour and heading of each. */
+const SCRIPT_TABS = [
+  { kind: 'lua', color: 'emerald', title: 'addonManager.scriptsDialog.title' },
+  { kind: 'python', color: 'teal', title: 'addonManager.scriptsDialog.titlePython' },
+] as const;
+const SCRIPT_TAB_CLASS = {
+  emerald: 'data-[state=active]:border-cat-emerald data-[state=active]:text-cat-emerald',
+  teal: 'data-[state=active]:border-cat-teal data-[state=active]:text-cat-teal',
+} as const;
 
 function passes(
   filter: Filter,
@@ -93,7 +119,7 @@ export function BrowserTab() {
     folder: string;
     name: string;
   }>({ open: false, folder: '', name: '' });
-  const [scriptsKind, setScriptsKind] = useState<ScriptKind | null>(null);
+  const [sceneryPluginId, setSceneryPluginId] = useState<SceneryPluginId | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [byFunction, setByFunction] = useState(false);
   const [liverySearch, setLiverySearch] = useState(false);
@@ -126,6 +152,17 @@ export function BrowserTab() {
     refetch: refetchPlugins,
     isFetching: pluginsFetching,
   } = usePluginList();
+  // The scenery list is read only when a plugin that animates scenery is installed.
+  const { data: sceneryEntries = [] } = useSceneryList(
+    plugins.some((plugin) => sceneryPluginOf(plugin.folderName) !== null)
+  );
+  const {
+    data: scripts = [],
+    isLoading: scriptsLoading,
+    error: scriptsError,
+    refetch: refetchScripts,
+    isFetching: scriptsFetching,
+  } = useLuaScriptList();
   const pluginToggle = usePluginToggle();
   const pluginDelete = usePluginDelete();
   const pluginLock = usePluginLock();
@@ -152,6 +189,24 @@ export function BrowserTab() {
           p.folderName.toLowerCase().includes(lower))
     );
   }, [plugins, search, filter]);
+  const filteredScripts = useMemo(() => {
+    const lower = search.trim().toLowerCase();
+    return scripts.filter(
+      (script) =>
+        (filter === 'all' ||
+          (filter === 'enabled' && script.enabled) ||
+          (filter === 'disabled' && !script.enabled)) &&
+        (!lower ||
+          script.fileName.toLowerCase().includes(lower) ||
+          (script.description ?? '').toLowerCase().includes(lower))
+    );
+  }, [scripts, search, filter]);
+  // A script tab shows when its host plugin is installed or scripts of its kind are there.
+  const scriptTabs = SCRIPT_TABS.filter(
+    (tab) =>
+      scripts.some((script) => script.kind === tab.kind) ||
+      plugins.some((plugin) => SCRIPT_HOSTS[plugin.folderName.toLowerCase()] === tab.kind)
+  );
   const pluginSections = useMemo(
     () => (byFunction ? groupByFunction(filteredPlugins) : null),
     [byFunction, filteredPlugins]
@@ -186,8 +241,20 @@ export function BrowserTab() {
 
   /** The list on show as a CSV file. */
   const handleExport = async () => {
-    const module = subTab === 'plugins' ? PLUGIN_NOTES : AIRCRAFT_NOTES;
-    const items = subTab === 'plugins' ? plugins : aircraft;
+    const module = subTab === 'aircraft' ? AIRCRAFT_NOTES : PLUGIN_NOTES;
+    const items =
+      subTab === 'plugins'
+        ? plugins
+        : subTab === 'aircraft'
+          ? aircraft
+          : scripts
+              .filter((script) => script.kind === subTab)
+              .map((script) => ({
+                displayName: script.displayName,
+                folderName: script.fileName,
+                enabled: script.enabled,
+                version: script.version,
+              }));
     const rows: (string | number | boolean)[][] = [
       [
         t('addonManager.export.name'),
@@ -244,7 +311,8 @@ export function BrowserTab() {
   const isPluginPending = pluginToggle.isPending || pluginDelete.isPending || pluginLock.isPending;
 
   const renderPlugin = (plugin: (typeof plugins)[number]) => {
-    const scripts = SCRIPT_HOSTS[plugin.folderName.toLowerCase()];
+    const scriptHost = SCRIPT_HOSTS[plugin.folderName.toLowerCase()];
+    const animates = sceneryPluginOf(plugin.folderName);
     return (
       <PluginEntry
         key={plugin.folderName}
@@ -253,7 +321,9 @@ export function BrowserTab() {
         onDelete={handleDeletePlugin}
         onLock={(name) => pluginLock.mutate(name)}
         onOpenFolder={handleOpenPluginFolder}
-        onOpenScripts={scripts ? () => setScriptsKind(scripts) : undefined}
+        onOpenScripts={scriptHost ? () => setSubTab(scriptHost) : undefined}
+        sceneryCount={animates ? packsUsing(animates, sceneryEntries).length : 0}
+        onOpenSceneries={animates ? () => setSceneryPluginId(animates) : undefined}
         note={notes?.[noteKey(PLUGIN_NOTES, plugin.folderName)]}
         onNote={(name) =>
           setNoteTarget({ module: PLUGIN_NOTES, folderName: name, label: plugin.displayName })
@@ -311,7 +381,11 @@ export function BrowserTab() {
             size="sm"
             onClick={async () => {
               const before = [...aircraft, ...plugins].map((item) => item.displayName);
-              const [acResult, plResult] = await Promise.all([refetchAircraft(), refetchPlugins()]);
+              const [acResult, plResult] = await Promise.all([
+                refetchAircraft(),
+                refetchPlugins(),
+                refetchScripts(),
+              ]);
               const diff = scanDiff(
                 before,
                 [...(acResult.data ?? aircraft), ...(plResult.data ?? plugins)].map(
@@ -333,7 +407,7 @@ export function BrowserTab() {
                 toast(t('addonManager.rescanNoChanges'), { icon: <Check className="h-4 w-4" /> });
               }
             }}
-            disabled={aircraftFetching || pluginsFetching}
+            disabled={aircraftFetching || pluginsFetching || scriptsFetching}
             className="text-muted-foreground gap-1.5"
           >
             <RefreshCw
@@ -421,6 +495,22 @@ export function BrowserTab() {
                 </Badge>
               )}
             </TabsTrigger>
+            {scriptTabs.map((tab) => (
+              <TabsTrigger
+                key={tab.kind}
+                value={tab.kind}
+                className={cn(SCRIPT_TAB_CLASS[tab.color], 'gap-2 px-4 py-3')}
+              >
+                <Code className="h-4 w-4" />
+                <span>{t(tab.title)}</span>
+                <Badge
+                  variant={`cat-${tab.color}`}
+                  className="ml-1 rounded-full px-2 py-0.5 text-xs tabular-nums"
+                >
+                  {scripts.filter((script) => script.kind === tab.kind).length}
+                </Badge>
+              </TabsTrigger>
+            ))}
           </TabsList>
         </div>
 
@@ -550,6 +640,24 @@ export function BrowserTab() {
             </motion.div>
           )}
         </TabsContent>
+
+        {/* One tab per script host */}
+        {scriptTabs.map((tab) => (
+          <TabsContent
+            key={tab.kind}
+            value={tab.kind}
+            className="mt-0 min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden"
+          >
+            <ScriptList
+              kind={tab.kind}
+              scripts={filteredScripts.filter((script) => script.kind === tab.kind)}
+              narrowed={filteredScripts.length !== scripts.length}
+              isLoading={scriptsLoading}
+              error={scriptsError}
+              onOpenFolder={handleOpenPluginFolder}
+            />
+          </TabsContent>
+        ))}
       </Tabs>
 
       {/* Livery Dialog */}
@@ -560,11 +668,10 @@ export function BrowserTab() {
         aircraftName={liveryDialog.name}
       />
 
-      {/* Scripts Dialog */}
-      <ScriptsDialog
-        open={scriptsKind !== null}
-        kind={scriptsKind ?? LUA_SCRIPTS}
-        onClose={() => setScriptsKind(null)}
+      <SceneryPluginDialog
+        plugin={sceneryPluginId}
+        entries={sceneryEntries}
+        onClose={() => setSceneryPluginId(null)}
       />
       <LiverySearchDialog
         open={liverySearch}

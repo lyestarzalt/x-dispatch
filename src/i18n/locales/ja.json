@@ -2718,7 +2718,8 @@
         "measuring": "フォルダを計測中…",
         "showOnMap": "地図に表示",
         "storedAt": "ファイルの保存先",
-        "featurePluginNamed": "プラグイン: {{name}}"
+        "featurePluginNamed": "プラグイン: {{name}}",
+        "featureAnimatedBy": "{{name}} によるアニメーション"
       },
       "linkRemoved": "{{name}} へのリンクを削除しました。ファイルは残っています。",
       "deleteLinkDescription": "Custom Scenery から \"{{name}}\" へのリンクを削除しますか？パックのファイルは削除されません。",
@@ -2774,7 +2775,16 @@
       "exclusionOnly": "除外のみ",
       "exclusionOnlyHint": "このパックはリストで下にあるシーナリーを隠すだけで、自身は何も描画しません。",
       "more": "その他",
-      "saveFirst": "先に並び順を保存するか破棄してください。"
+      "saveFirst": "先に並び順を保存するか破棄してください。",
+      "plugin": {
+        "onHint": "{{name}} プラグインがこのシーナリーのオブジェクトを動かします。",
+        "missing": "{{name}} なし",
+        "missingHint": "このシーナリーには {{name}} プラグインが必要ですが、インストールされていません。何も動きません。",
+        "off": "{{name}} オフ",
+        "offHint": "このシーナリーには {{name}} プラグインが必要ですが、オフになっています。何も動きません。",
+        "filter_one": "アニメーション {{count}} 件",
+        "filter_other": "アニメーション {{count}} 件"
+      }
     },
     "liveryDialog": {
       "title": "塗装",
@@ -2785,13 +2795,14 @@
     },
     "scriptsDialog": {
       "title": "Lua スクリプト",
-      "subtitle": "FlyWithLua Scripts フォルダ",
-      "loading": "スクリプトを読み込み中…",
       "loadFailed": "スクリプトの読み込みに失敗しました",
       "notFound": "スクリプトが見つかりません",
       "confirmDelete": "スクリプト「{{name}}」を削除しますか？この操作は取り消せません。",
       "titlePython": "Python プラグイン",
-      "subtitlePython": "XPPython3 の PythonPlugins フォルダ"
+      "confirmDeleteFolder": "フォルダー「{{name}}」とその中身をすべて削除しますか？元に戻せません。",
+      "deleteFolder": "フォルダーを削除",
+      "deleteScript": "スクリプトを削除",
+      "noMatch": "一致するスクリプトがありません"
     },
     "aircraftCard": {
       "liveries": "{{count}}件の塗装",
@@ -2819,7 +2830,10 @@
       "openFolder": "フォルダを開く",
       "deletePlugin": "プラグインを削除",
       "wrongSystem": "{{system}} 用ファイルなし",
-      "wrongSystemHint": "このプラグインには {{has}} 用のファイルしかありません。{{system}} では X-Plane は読み込みません。"
+      "wrongSystemHint": "このプラグインには {{has}} 用のファイルしかありません。{{system}} では X-Plane は読み込みません。",
+      "sceneries_one": "シーナリー {{count}} 件",
+      "sceneries_other": "シーナリー {{count}} 件",
+      "sceneriesHint": "このプラグインが動かすシーナリー"
     },
     "sceneryEntry": {
       "openFolder": "フォルダを開く",
@@ -2999,6 +3013,11 @@
       "description": "{{count}} 個の塗装がインストールされています。",
       "search": "塗装または機体を検索",
       "more": "ほか {{count}} 件。絞り込むと表示されます。"
+    },
+    "sceneryPluginDialog": {
+      "title": "{{name}} が動かすシーナリー",
+      "description_one": "{{count}} 個のパックにこのプラグイン用のファイルがあります。",
+      "description_other": "{{count}} 個のパックにこのプラグイン用のファイルがあります。"
     }
   },
   "simbrief": {
