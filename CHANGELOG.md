@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.34.0] - 2026-12-31
+
 ### Added
 
 - **Windsocks that move with the wind.**
@@ -1530,7 +1532,8 @@ No changes to the app.
 
 First public release.
 
-[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.33.0...HEAD
+[unreleased]: https://github.com/lyestarzalt/x-dispatch/compare/v2.34.0...HEAD
+[2.34.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.33.0...v2.34.0
 [2.33.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.32.0...v2.33.0
 [2.32.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.31.0...v2.32.0
 [2.31.0]: https://github.com/lyestarzalt/x-dispatch/compare/v2.30.0...v2.31.0
