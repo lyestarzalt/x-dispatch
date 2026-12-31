@@ -22,6 +22,13 @@ import os from 'node:os';
 import type { StatementSync } from 'node:sqlite';
 import path from 'path';
 import { HttpSource, type UpdateInfo, UpdateManager, VelopackApp } from 'velopack';
+import {
+  FIELD_NAVAID_REACH_NM,
+  FIELD_NAVAID_TYPES,
+  navaidFieldObjects,
+  parseApproachLights,
+  parseFieldObjects,
+} from '@/lib/airportBuildings/fieldObjects';
 import { parseJetways } from '@/lib/airportBuildings/jetways';
 import { MAX_WIND_POINTS, windsAloftUrl } from '@/lib/performance/windsAloft';
 import { errorMessage } from '@/lib/utils/errors';
@@ -412,6 +419,15 @@ if (shouldInitSentry && app.isPackaged) {
 if (process.platform === 'win32' && require('electron-squirrel-startup')) app.quit();
 
 app.name = 'X-Dispatch';
+
+// The terminal the app was started from can go away while it runs (a dev restart, a closed
+// shell). Writing a log line to it then fails, and with nobody listening that failure was an
+// uncaught exception, logged in turn to the same dead terminal: 1,436 times in one second.
+for (const stream of [process.stdout, process.stderr]) {
+  stream.on('error', (error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EPIPE') throw error;
+  });
+}
 
 process.on('uncaughtExceptionMonitor', (error) => {
   logger.main.error('Uncaught exception in main process', error);
@@ -2320,16 +2336,32 @@ function registerIpcHandlers() {
       const startedAt = Date.now();
       try {
         // Jet bridges are rows of the airport's apt.dat, which is already at hand here.
+        const aptText = dataManager.getAirportData(airport.icao)?.data ?? '';
         const request = {
           ...airport,
-          jetways: parseJetways(dataManager.getAirportData(airport.icao)?.data ?? ''),
+          jetways: parseJetways(aptText),
+          // So are its windsocks, beacon and PAPIs; its radio aids come from the nav data.
+          fieldObjects: [
+            ...parseFieldObjects(aptText),
+            ...parseApproachLights(aptText),
+            ...navaidFieldObjects(
+              dataManager.getNavaidsInRadius(
+                airport.latitude,
+                airport.longitude,
+                FIELD_NAVAID_REACH_NM,
+                FIELD_NAVAID_TYPES
+              )
+            ),
+          ],
         };
-        const scene = await airportSceneInWorker(request).catch((err: unknown) => {
-          logger.main.warn(`Airport scene worker failed: ${errorMessage(err)}`);
-          return loadAirportScene(request);
-        });
+        const { scene, builtInMs } = await airportSceneInWorker(request).catch(
+          async (err: unknown) => {
+            logger.main.warn(`Airport scene worker failed: ${errorMessage(err)}`);
+            return { scene: await loadAirportScene(request), builtInMs: null };
+          }
+        );
         logger.main.info(
-          `Airport scene ${airport.icao}: ${scene?.triangles ?? 0} triangles, ${scene?.skipped ?? 0} pieces not built, ${Date.now() - startedAt}ms`
+          `Airport scene ${airport.icao}: ${scene?.triangles ?? 0} triangles, ${scene?.skipped ?? 0} pieces not built, ${Date.now() - startedAt}ms (${builtInMs ?? '-'}ms on the worker)`
         );
         return scene ? sendLarge(scene) : null;
       } catch (err) {

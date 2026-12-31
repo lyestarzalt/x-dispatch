@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
+import { windForSocks } from '@/lib/airportBuildings/fieldObjects';
 import { airportBuildingsArea } from '@/lib/map/basemapBuildings';
 import logger from '@/lib/utils/loggerRenderer';
 import { useAirportBuildingScene } from '@/queries/useAirportBuildings';
+import { useVatsimMetarQuery } from '@/queries/useVatsimMetarQuery';
 import { useAppStore } from '@/stores/appStore';
 import { useMapStore } from '@/stores/mapStore';
 import { useSolarStore } from '@/stores/solarStore';
@@ -83,7 +85,11 @@ export function useAirportBuildingsSync({ mapRef }: UseAirportBuildingsSyncOptio
             setGatesCovered(map, covered)
           );
           if (module.airportBuildingSceneShown(map) === icao) return;
+          const startedAt = performance.now();
           await module.showAirportBuildingScene(map, icao, scene, useSolarStore.getState().timeMs);
+          logger.info(
+            `Airport scene ${icao} drawn in ${Math.round(performance.now() - startedAt)}ms`
+          );
         })
         .then(() => {
           if (!cancelled) setShown(icao);
@@ -114,6 +120,24 @@ export function useAirportBuildingsSync({ mapRef }: UseAirportBuildingsSyncOptio
       );
     });
   }, [mapRef, textured]);
+
+  // The windsocks stand in the wind of the airport's weather report.
+  const { data: metar } = useVatsimMetarQuery(textured ? icao : null);
+  const reportedWind = metar?.parsed.wind;
+  const windDegrees = reportedWind?.degrees;
+  const windSpeed = reportedWind?.speed;
+  const windUnit = reportedWind?.unit;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !textured) return;
+    const wind =
+      windSpeed === undefined || windUnit === undefined
+        ? null
+        : windForSocks({ degrees: windDegrees, speed: windSpeed, unit: windUnit });
+    void import('../layers/dynamic/AirportBuildingSceneLayer').then((module) => {
+      if (map.getStyle()) module.setAirportBuildingSceneWind(map, wind);
+    });
+  }, [mapRef, textured, windDegrees, windSpeed, windUnit]);
 
   useEffect(() => {
     const map = mapRef.current;

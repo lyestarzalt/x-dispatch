@@ -3,6 +3,7 @@
  * thread (`buildingsWorker.entry.ts`). Electron-free: the worker bundle includes it.
  */
 import { type AirportGround, loadAirportGround } from '@/lib/airportGround/loadAirportGround';
+import type { Milliseconds } from '@/types/units';
 import type { AirportBuildingsRequest } from './loadAirportBuildings';
 import { type AirportScene, loadAirportScene } from './loadAirportScene';
 
@@ -11,7 +12,7 @@ export type BuildingsWorkerRequest =
   | { id: number; kind: 'ground'; airport: AirportBuildingsRequest };
 
 export type BuildingsWorkerReply =
-  | { id: number; ok: true; kind: 'scene'; scene: AirportScene | null }
+  | { id: number; ok: true; kind: 'scene'; scene: AirportScene | null; builtInMs: Milliseconds }
   | { id: number; ok: true; kind: 'ground'; ground: AirportGround }
   | { id: number; ok: false; message: string };
 
@@ -20,12 +21,9 @@ export async function answerBuildings(
 ): Promise<BuildingsWorkerReply> {
   try {
     if (request.kind === 'scene') {
-      return {
-        id: request.id,
-        ok: true,
-        kind: 'scene',
-        scene: await loadAirportScene(request.airport),
-      };
+      const startedAt = Date.now();
+      const scene = await loadAirportScene(request.airport);
+      return { id: request.id, ok: true, kind: 'scene', scene, builtInMs: Date.now() - startedAt };
     }
     return {
       id: request.id,

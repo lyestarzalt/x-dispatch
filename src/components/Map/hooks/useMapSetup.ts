@@ -14,6 +14,7 @@ import { useMapStore } from '@/stores/mapStore';
 import { useSceneryCoverageStore } from '@/stores/sceneryCoverageStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { EnrichedFlightPlan } from '@/types/fms';
+import { watchSurfaceGrain } from '../layers/airport/surfaceGrain';
 import { ilsLayer } from '../layers/navigation';
 import { overlayClaimsClick } from '../layers/types';
 import {
@@ -235,6 +236,8 @@ export function useMapSetup({
 
     // Wrap with proxy for safe access after destruction
     const map = createSafeMapProxy(rawMap);
+    // Before any airport is drawn: its ground layers ask for their textures as they are added.
+    watchSurfaceGrain(map);
     mapRef.current = map;
     // Expose map instance for DevTools debugging (dev only)
     if (process.env.NODE_ENV !== 'production') {

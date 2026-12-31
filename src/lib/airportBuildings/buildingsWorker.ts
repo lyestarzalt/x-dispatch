@@ -11,6 +11,7 @@
 import * as path from 'path';
 import { Worker } from 'worker_threads';
 import { type AirportGround, NO_GROUND } from '@/lib/airportGround/loadAirportGround';
+import type { Milliseconds } from '@/types/units';
 import type { BuildingsWorkerReply, BuildingsWorkerRequest } from './buildingsWorkerProtocol';
 import type { AirportBuildingsRequest } from './loadAirportBuildings';
 import type { AirportScene } from './loadAirportScene';
@@ -66,12 +67,17 @@ function ask(
   });
 }
 
-/** The textured buildings, built on the worker. Rejects when the worker fails. */
+/**
+ * The textured buildings, built on the worker, and how long the build took there, for the
+ * log. Rejects when the worker fails.
+ */
 export async function airportSceneInWorker(
   airport: AirportBuildingsRequest
-): Promise<AirportScene | null> {
+): Promise<{ scene: AirportScene | null; builtInMs: Milliseconds | null }> {
   const reply = await ask({ kind: 'scene', airport });
-  return reply.kind === 'scene' ? reply.scene : null;
+  return reply.kind === 'scene'
+    ? { scene: reply.scene, builtInMs: reply.builtInMs }
+    : { scene: null, builtInMs: null };
 }
 
 /** The ground the airport's tiles paint, read on the worker. Rejects when the worker fails. */

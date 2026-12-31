@@ -9,25 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **See the airport from its control tower.** A new button on the map puts you in the tower: drag to look around and scroll to zoom in, with the fog of the current weather report and a dark night.
-- **A strip board in the tower view.** It lists the VATSIM or IVAO aircraft arriving and departing, nearest first, and a click on one has the binoculars follow it.
-- **Lua scripts and Python plugins have their own tabs in the Add-on Manager.** Each script shows what it does, taken from its own file, and the search finds a script by that text too.
-- **Scripts kept in a folder of their own are listed.** FlyWithLua and XPPython3 now load a script from its own folder so an updater can keep it current; X-Dispatch shows the folder, its version and its scripts, and switches or deletes them.
-- **A mark on scenery animated by Living Scenery Technology.** It warns when the plugin is missing or switched off, a button filters the list to those packs, and the plugin's row lists the scenery it animates.
+- **Windsocks that move with the wind.**
+- **More of the airfield in 3D.** Beacon, PAPI and approach lights, radio aerials, fences, baggage carts and parked cars.
+- **See the airport from its control tower.** Drag to look around and scroll to zoom, with the current fog and night.
+- **A strip board in the tower view.** It lists VATSIM or IVAO arrivals and departures; click one to follow it.
+- **Lua scripts and Python plugins have their own tabs in the Add-on Manager.** Scripts kept in a folder of their own are listed too.
+- **A mark on scenery that needs the Living Scenery Technology plugin.** It warns when the plugin is missing or off.
+
+### Changed
+
+- **3D airport buildings now load faster, and at once when you go back to an airport you just left.**
 
 ### Fixed
 
-- **Grey slabs no longer cover the terminals at some airports.** At Dubai and others plain blocks stayed over the real buildings, and the map kept redrawing without pause.
-- **Jet bridges no longer miss the part that joins them to the terminal.** At Nice, Dubai and other airports some close-up pieces of a building were left out.
-- **Control towers, hangar rows and the walkways to jet bridges no longer missing at some airports.** Algiers had no tower, and add-on airports such as Nice lost terminal parts and warehouses.
-- **Stand markers no longer show through buildings.** A stand behind a terminal is hidden until you turn the map to see it; the selected stand always shows.
-- **Advertisements and signs on jet bridges no longer flicker.**
-- **Airport buildings no longer disappear when you change the basemap.**
-- **Aprons and taxiway lines no longer disappear when you change the basemap.** Part of the airport ground went missing after switching between two basemaps of the same kind.
-- **Online traffic in 3D no longer disappears when you change the basemap.**
-- **Control towers no longer show the part of their shaft that sits under the ground.**
-- **The basemap's own 3D buildings no longer stand inside the airport's.** On Light + 3D, plain blocks overlapped the terminals as X-Plane draws them.
-- **Airport buildings no longer float above the ground or sink into it.** It happened with 3D terrain on at airports built on a slope, such as La Gomera.
+- **Terminals, control towers and jet bridge parts no longer missing in 3D.** Seen at Innsbruck, Seattle, Algiers, Nice and Dubai.
+- **Grey slabs no longer cover the terminals at some airports.**
+- **Airport buildings no longer float above the ground or sink into it.**
+- **Airport buildings, ground and 3D traffic no longer disappear when you change the basemap.**
+- **Stand markers no longer show through buildings.**
+- **Signs on jet bridges no longer flicker.**
 
 ## [2.33.0] - 2026-12-28
 

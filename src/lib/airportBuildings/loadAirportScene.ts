@@ -38,12 +38,21 @@ import { METERS_PER_DEG_LAT } from '@/lib/utils/units/constants';
 import type { AircraftModelTexture } from '@/types/aircraftModel';
 import type { Degrees, Meters } from '@/types/units';
 import { type CompactGeometry, compactGeometry } from './compactGeometry';
+import {
+  FIELD_MODEL_DIR,
+  WINDSOCK_LIFTS,
+  WINDSOCK_LIFT_DATAREF,
+  fieldObjectFile,
+  isNearOnly,
+  isWindsock,
+} from './fieldObjects';
 import { ringArea } from './footprint';
 import { JETWAY_MODEL_DIR, jetwayModelFile, jetwayPose } from './jetways';
 import {
   AIRPORT_LIBRARY,
   type AirportBuildingsRequest,
   CUSTOM_SCENERY,
+  DEFAULT_SCENERY,
   GLOBAL_AIRPORTS,
   airportLibrary,
   buildingTiles,
@@ -54,7 +63,13 @@ import {
 } from './loadAirportBuildings';
 import { raisedFaces } from './raisedFaces';
 import { SAM_FILES, type SamPark, parseSamJetways, samPose, sharedSamPark } from './samJetways';
-import { isSceneFacade, isSceneSized, maySceneObject } from './select';
+import {
+  isFenceFacade,
+  isParkedObject,
+  isSceneFacade,
+  isSceneSized,
+  maySceneObject,
+} from './select';
 
 /** Buildings are seen from a few hundred metres on the map: a quarter of X-Plane's texture is plenty. */
 const MAP_TEXTURE_PX = 1024;
@@ -73,6 +88,26 @@ const MAP_VIEW_DISTANCE_M: Meters = 1000;
  * parts say how near they are drawn from, and the map shows them by that.
  */
 const MAP_VIEW = { seenFromM: MAP_VIEW_DISTANCE_M, wholeWhenLayered: true } as const;
+/**
+ * How a windsock, a beacon or a PAPI unit is read: as from beside it. Each is a few hundred
+ * triangles, an airport has a handful, and from 1,000 m X-Plane keeps only their lights.
+ */
+const CLOSE_VIEW = { seenFromM: 0 } as const;
+/**
+ * How near, in X-Plane's own terms, what is parked on an apron or in a car park is drawn from:
+ * a baggage cart is a dot from further off, and a large airport has thousands.
+ */
+export const PARKED_WITHIN_M: Meters = 600;
+/**
+ * A fence built from a mesh (posts, wire, a blast deflector's ribs) is as many triangles as the
+ * terminals when it runs round a large airport: one with more than this many a metre is cut
+ * into squares of ground, each drawn only from close by. A fence that is a flat picture is
+ * drawn whole.
+ */
+const HEAVY_FENCE_TRIANGLES_PER_M = 4;
+const FENCE_SQUARE_M: Meters = 400;
+/** How near, in X-Plane's own terms, the middle of a square must be for its fences to be drawn. */
+const FENCE_WITHIN_M: Meters = 300;
 /** Roofs are spread over this many heights, this far apart, so no two that overlap share one. */
 const ROOF_STEPS = 9;
 const ROOF_STEP_M: Meters = 0.03;
@@ -101,6 +136,11 @@ export interface ScenePiece extends CompactGeometry {
    * itself marks with `ATTR_poly_os`): drawn pulled towards the camera, or the two flicker.
    */
   raised: boolean;
+  /**
+   * For walls drawn only from close by (a square of heavy fence): the x and z `withinM` is
+   * measured from. Null for an object's piece, which is measured from the object's places.
+   */
+  around: readonly [Meters, Meters] | null;
 }
 
 /**
@@ -123,6 +163,16 @@ export interface SceneObject {
    * Empty for an object without lamps.
    */
   lamps: Float32Array;
+  /**
+   * Set for what is parked (a baggage cart, a car): each place is drawn only while the camera
+   * is this near it, in X-Plane's own terms. Null for what is drawn at every place.
+   */
+  nearM: Meters | null;
+  /**
+   * Set for a windsock: which of `WINDSOCK_LIFTS` the sock is held at here. The same windsocks
+   * come once for each lift, and the map draws the one the wind asks for, turned into the wind.
+   */
+  sockLift: number | null;
 }
 
 export interface AirportScene {
@@ -132,7 +182,10 @@ export interface AirportScene {
   /** The walls and roofs, each built for its own outline, joined by material. */
   walls: ScenePiece[];
   objects: SceneObject[];
-  /** Every triangle drawn, each object counted at each of its places. */
+  /**
+   * Every triangle drawn at any distance, each object counted at each of its places. What is
+   * drawn only from close by (parked things, heavy fences) is not counted.
+   */
   triangles: number;
   /** What the airport places that this could not build, for the log. */
   skipped: number;
@@ -148,6 +201,7 @@ interface Gathered {
   normals: Float32Array[];
   uvs: Float32Array[];
   anchors: Float32Array[];
+  around: readonly [Meters, Meters] | null;
 }
 
 /** The triangles of a surface whose flag is `wanted`; null when none is. */
@@ -316,11 +370,12 @@ async function placedObjectAt(file: string, park: SamPark | null): Promise<Obj8M
 /** An object with its moving parts set as asked: read afresh, since each jet bridge is parked its own way. */
 async function posedObjectAt(
   file: string,
-  values: Record<string, number>
+  values: Record<string, number>,
+  close: boolean
 ): Promise<Obj8Model | null> {
   const text = await readText(file);
   try {
-    return text === null ? null : parseObj8(text, { values, ...MAP_VIEW });
+    return text === null ? null : parseObj8(text, { values, ...(close ? CLOSE_VIEW : MAP_VIEW) });
   } catch {
     return null;
   }
@@ -346,15 +401,20 @@ export async function loadAirportScene(
   // An add-on airport names its own pieces by their path in its folder, and shared ones by
   // library path as X-Plane's airports do.
   const own = new Map<string, string | undefined>();
+  // X-Plane's own airports do the same for the few that have models made for them (Innsbruck's
+  // terminal, Seattle's): those sit in the Global Airports folder beside the tiles.
+  const ownDir = packDir ?? path.join(request.xplanePath, path.dirname(GLOBAL_AIRPORTS));
   const fileOf = async (name: string): Promise<string | undefined> => {
-    if (!packDir || name === '') return library.get(name);
+    if (name === '') return library.get(name);
+    const shared = packDir ? undefined : library.get(name);
+    if (shared) return shared;
     if (!own.has(name)) {
-      const local = path.join(packDir, name.replace(/\\/g, '/'));
+      const local = path.join(ownDir, name.replace(/\\/g, '/'));
       const there = await fs.promises.stat(local).then(
         (found) => found.isFile(),
         () => false
       );
-      own.set(name, there && isInside(packDir, local) ? local : library.get(name));
+      own.set(name, there && isInside(ownDir, local) ? local : library.get(name));
     }
     return own.get(name);
   };
@@ -379,10 +439,12 @@ export async function loadAirportScene(
     cutoff: number | null,
     soup: { positions: ArrayLike<number>; normals: ArrayLike<number>; uvs: ArrayLike<number> },
     /** The middle of the building these are part of; null when each corner follows the ground. */
-    anchor: readonly [Meters, Meters] | null
+    anchor: readonly [Meters, Meters] | null,
+    /** The middle of the square of ground they are drawn near; null for what is always drawn. */
+    around: readonly [Meters, Meters] | null = null
   ) => {
     if (soup.positions.length === 0) return;
-    const key = `${texture ?? ''}|${lit ?? ''}|${doubleSided ? 2 : 1}|${cutoff ?? 'blend'}`;
+    const key = `${texture ?? ''}|${lit ?? ''}|${doubleSided ? 2 : 1}|${cutoff ?? 'blend'}|${around?.join() ?? ''}`;
     let group = groups.get(key);
     if (!group) {
       group = {
@@ -394,6 +456,7 @@ export async function loadAirportScene(
         normals: [],
         uvs: [],
         anchors: [],
+        around,
       };
       groups.set(key, group);
     }
@@ -420,6 +483,9 @@ export async function loadAirportScene(
       park: SamPark | null;
       places: number[];
       anchors: number[];
+      close: boolean;
+      nearM: Meters | null;
+      sockLift: number | null;
     }
   >();
   // The jet bridges a plugin moves, where the pack's own file says they stand.
@@ -457,13 +523,25 @@ export async function loadAirportScene(
     heading: Degrees,
     pose?: Record<string, number>,
     /** The building that carries it; itself when it stands on the ground. */
-    anchor: readonly [Meters, Meters] = [x, z]
+    anchor: readonly [Meters, Meters] = [x, z],
+    as: { close?: boolean; nearM?: Meters; sockLift?: number } = {}
   ): void => {
-    const park = samJetways.length > 0 ? samParkAt(x, z) : null;
-    const key = pose || park ? `${file}|${JSON.stringify(pose ?? park)}` : file;
+    const park = samJetways.length > 0 && !as.close ? samParkAt(x, z) : null;
+    const kind = `${as.close ? 'c' : ''}${as.nearM ?? ''}`;
+    const key =
+      pose || park ? `${file}|${kind}|${JSON.stringify(pose ?? park)}` : `${file}|${kind}`;
     let entry = placed.get(key);
     if (!entry) {
-      entry = { file, pose, park, places: [], anchors: [] };
+      entry = {
+        file,
+        pose,
+        park,
+        places: [],
+        anchors: [],
+        close: as.close ?? false,
+        nearM: as.nearM ?? null,
+        sockLift: as.sockLift ?? null,
+      };
       placed.set(key, entry);
     }
     entry.places.push(x, y, z, heading);
@@ -476,14 +554,15 @@ export async function loadAirportScene(
       const start = polygon.windings[0]?.[0];
       if (!ofAirport(polygon.airport, start?.[0] ?? NaN, start?.[1] ?? NaN)) continue;
       const name = placements.polygonNames[polygon.definition] ?? '';
-      // By its name first, so that no fence is read; its height is known once it is.
-      if (!isSceneFacade(name, Infinity)) continue;
+      // By its name first, so that nothing else is read; its height is known once it is.
+      const fence = isFenceFacade(name);
+      if (!fence && !isSceneFacade(name, Infinity)) continue;
       const file = await fileOf(name);
       const facade = file ? await facadeAt(file) : null;
       // An airport may ask for less than the facade's lowest floor (0 is common in add-on
       // airports) and X-Plane builds that floor: what counts is how tall it then stands.
       const standsM = facade ? builtHeight(facade, polygon.param) : polygon.param;
-      if (!isSceneFacade(name, standsM)) continue;
+      if (!fence && !isSceneFacade(name, standsM)) continue;
       const strips = file && !facade ? await stripFacadeAt(file) : null;
       const kind = facade ?? strips;
       const corners = polygon.windings[0] ?? [];
@@ -515,13 +594,32 @@ export async function loadAirportScene(
         built.roof.positions[i] = (built.roof.positions[i] ?? 0) + lift;
       }
       const dir = path.dirname(file);
+      // A heavy fence goes with the square of ground it starts in.
+      let around: [Meters, Meters] | null = null;
+      if (fence) {
+        let lengthM = 0;
+        outline.forEach((corner, i) => {
+          const before = outline[i - 1];
+          if (before) lengthM += Math.hypot(corner[0] - before[0], corner[1] - before[1]);
+        });
+        const count = (built.walls.positions.length + built.roof.positions.length) / 9;
+        const first = outline[0];
+        if (first && count > HEAVY_FENCE_TRIANGLES_PER_M * lengthM) {
+          around = [
+            (Math.floor(first[0] / FENCE_SQUARE_M) + 0.5) * FENCE_SQUARE_M,
+            (Math.floor(first[1] / FENCE_SQUARE_M) + 0.5) * FENCE_SQUARE_M,
+          ];
+        }
+      }
       gather(
         await store.load(dir, kind.wallTexture),
         await store.load(dir, kind.wallLit),
-        false,
+        // A fence is seen from both sides.
+        fence,
         null,
         built.walls,
-        middle
+        middle,
+        around
       );
       gather(
         await store.load(dir, kind.roofTexture ?? kind.wallTexture),
@@ -529,7 +627,8 @@ export async function loadAirportScene(
         false,
         null,
         built.roof satisfies TriangleSoup,
-        middle
+        middle,
+        around
       );
       for (const held of built.attached) {
         // A facade names its own objects by file and shared ones (a floodlight) by library path.
@@ -544,7 +643,9 @@ export async function loadAirportScene(
             held.z,
             held.heading,
             undefined,
-            middle ?? undefined
+            middle ?? undefined,
+            // What stands along a fence (a pole, a sign, a small floodlight) is seen from close by.
+            fence ? { nearM: PARKED_WITHIN_M } : {}
           );
         }
       }
@@ -552,15 +653,22 @@ export async function loadAirportScene(
     for (const object of placements.objects) {
       if (!ofAirport(object.airport, object.longitude, object.latitude)) continue;
       const name = placements.objectNames[object.definition] ?? '';
-      if (!maySceneObject(name)) continue;
+      let parked = isParkedObject(name);
+      if (!parked && !maySceneObject(name)) continue;
       const file = await fileOf(name);
       if (!file) continue;
-      const footprint = await footprintOf(file, files);
-      if (!footprint || !isSceneSized(ringArea(footprint.hull), footprint.heightM)) continue;
+      if (!parked) {
+        const footprint = await footprintOf(file, files);
+        if (!footprint) continue;
+        // What is too small to be seen from afar (a barrier, a stack of goods, a dumpster) is
+        // drawn from close by, with what is parked.
+        parked = !isSceneSized(ringArea(footprint.hull), footprint.heightM);
+      }
+      const as = parked ? { nearM: PARKED_WITHIN_M } : {};
       const x = east(object.longitude);
       const z = south(object.latitude);
       if (!file.toLowerCase().endsWith('.agp')) {
-        placeObject(file, x, 0, z, object.heading);
+        placeObject(file, x, 0, z, object.heading, undefined, undefined, as);
         continue;
       }
       const text = await readText(file);
@@ -577,7 +685,8 @@ export async function loadAirportScene(
           z + dz,
           object.heading + inner.heading,
           undefined,
-          [x, z]
+          [x, z],
+          as
         );
       }
     }
@@ -603,14 +712,44 @@ export async function loadAirportScene(
       sharedPose(jetwayPose(jetway))
     );
   }
+  for (const item of request.fieldObjects ?? []) {
+    const file = path.join(
+      request.xplanePath,
+      DEFAULT_SCENERY,
+      FIELD_MODEL_DIR,
+      fieldObjectFile(item.kind)
+    );
+    const x = east(item.longitude);
+    const z = south(item.latitude);
+    if (!isWindsock(item.kind)) {
+      placeObject(file, x, 0, z, item.heading, undefined, undefined, {
+        close: true,
+        ...(isNearOnly(item.kind) ? { nearM: PARKED_WITHIN_M } : {}),
+      });
+      continue;
+    }
+    // A windsock is kept once for each lift of its sock: the map shows the one for the wind.
+    WINDSOCK_LIFTS.forEach((lift, sockLift) => {
+      placeObject(file, x, 0, z, 0, { [WINDSOCK_LIFT_DATAREF]: lift }, undefined, {
+        close: true,
+        sockLift,
+      });
+    });
+  }
   const objects: SceneObject[] = [];
   const lightTable = await lightTableOf(request.xplanePath);
   let triangles = 0;
   for (const entry of placed.values()) {
     const read = entry.pose
-      ? await posedObjectAt(entry.file, entry.pose)
-      : await placedObjectAt(entry.file, entry.park);
-    const meshes = read?.meshes.filter((mesh) => !mesh.draped && mesh.positions.length > 0) ?? [];
+      ? await posedObjectAt(entry.file, entry.pose, entry.close)
+      : entry.close
+        ? await posedObjectAt(entry.file, {}, true)
+        : await placedObjectAt(entry.file, entry.park);
+    let meshes = read?.meshes.filter((mesh) => !mesh.draped && mesh.positions.length > 0) ?? [];
+    // What is parked is shown from close by only, and then without what it adds closer still.
+    if (entry.nearM !== null && meshes.some((mesh) => mesh.withinM === null)) {
+      meshes = meshes.filter((mesh) => mesh.withinM === null);
+    }
     if (!read || meshes.length === 0) {
       if (!read) skipped += entry.places.length / 4;
       continue;
@@ -634,6 +773,7 @@ export async function loadAirportScene(
           cutoff: mesh.blend.cutoff,
           withinM: mesh.withinM,
           raised,
+          around: null,
         });
       }
     });
@@ -641,17 +781,26 @@ export async function loadAirportScene(
       pieces,
       places: Float32Array.from(entry.places),
       anchors: Float32Array.from(entry.anchors),
-      lamps: lampsOf(read, lightTable),
+      // A parked cart's lamps are not lit, and a windsock's one lamp is kept with its first lift.
+      lamps:
+        entry.nearM !== null || (entry.sockLift ?? 0) > 0
+          ? new Float32Array(0)
+          : lampsOf(read, lightTable),
+      nearM: entry.nearM,
+      sockLift: entry.sockLift,
     });
     const each = meshes.reduce((sum, mesh) => sum + mesh.positions.length / 9, 0);
-    triangles += (each * entry.places.length) / 4;
+    // Of a windsock's lifts one is drawn at a time.
+    if (entry.nearM === null && (entry.sockLift ?? 0) === 0) {
+      triangles += (each * entry.places.length) / 4;
+    }
   }
   if (groups.size === 0 && objects.length === 0) return null;
 
   let wallTriangles = 0;
   const walls: ScenePiece[] = [...groups.values()].map((group) => {
     const positions = joined(group.positions);
-    wallTriangles += positions.length / 9;
+    if (!group.around) wallTriangles += positions.length / 9;
     return {
       ...compactGeometry(
         positions,
@@ -663,8 +812,9 @@ export async function loadAirportScene(
       lit: group.lit,
       doubleSided: group.doubleSided,
       cutoff: group.cutoff,
-      withinM: null,
+      withinM: group.around ? FENCE_WITHIN_M : null,
       raised: false,
+      around: group.around,
     };
   });
   triangles += wallTriangles;

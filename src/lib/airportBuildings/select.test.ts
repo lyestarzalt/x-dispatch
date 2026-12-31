@@ -92,3 +92,31 @@ describe('isSceneSized', () => {
     expect(isSceneSized(120, 1.6)).toBe(false);
   });
 });
+
+describe('fences and parked things', () => {
+  it('takes fences, hedges and blast deflectors as fences, never a terminal', async () => {
+    const { isFenceFacade } = await import('./select');
+    expect(isFenceFacade('lib/airport/Common_Elements/Fence_Facades/Fence.fac')).toBe(true);
+    expect(isFenceFacade('lib/airport/Ramp_Equipment/Jet_Blast_Shield.fac')).toBe(true);
+    expect(isFenceFacade('lib/constructions/fencing/fence_Hedge_01.fac')).toBe(true);
+    expect(isFenceFacade('lib/airport/Modern_Airports/Facades/modern1.fac')).toBe(false);
+  });
+
+  it('takes apron equipment, cars and car park rows as parked', async () => {
+    const { isParkedObject } = await import('./select');
+    expect(isParkedObject('lib/airport/Ramp_Equipment/Belt_Loader.obj')).toBe(true);
+    expect(isParkedObject('lib/cars/car_static.obj')).toBe(true);
+    expect(isParkedObject('lib/airport/Common_Elements/Parking_Items/Row_of_Cars_10.agp')).toBe(
+      true
+    );
+    expect(isParkedObject('lib/airport/Common_Elements/vehicles/Fuel_Truck_Small.obj')).toBe(true);
+  });
+
+  it('keeps jet bridges, apron lamps and aircraft out of the parked', async () => {
+    const { isParkedObject } = await import('./select');
+    expect(isParkedObject('lib/airport/Ramp_Equipment/jetways/jetway_1.obj')).toBe(false);
+    expect(isParkedObject('lib/airport/Ramp_Equipment/Apron_Light_1.obj')).toBe(false);
+    expect(isParkedObject('lib/airport/aircraft/airliners/heavy_e.obj')).toBe(false);
+    expect(isParkedObject('lib/airport/Modern_Airports/Control_Towers/tower.obj')).toBe(false);
+  });
+});
