@@ -1,31 +1,22 @@
 /**
- * The buildings X-Plane puts on one of its own airports, for the map. They are not in apt.dat:
- * the airport's scenery tile (`Global Scenery/Global Airports`) places them, as facades (an
- * outline and a height) and as objects from X-Plane's airport library (a position and a
- * heading). A facade gives its own outline; an object's is measured from its 3D model.
+ * Where the buildings X-Plane puts on an airport are read from, for the map. They are not in
+ * apt.dat: the airport's scenery tile (`Global Scenery/Global Airports`) places them, as
+ * facades (an outline and a height) and as objects from X-Plane's airport library (a position
+ * and a heading). What is shared by the readers of those tiles is here: the tiles, the
+ * libraries and the ground an object covers.
  *
  * Electron-free and logger-free: it runs on a worker thread.
  */
 import * as fs from 'fs';
 import * as path from 'path';
 import { parseLibraryExports } from '@/lib/addonManager/scenery/libraryTxt';
-import { tileAt, tileFolder } from '@/lib/addonManager/scenery/tiles';
+import { tileAt } from '@/lib/addonManager/scenery/tiles';
 import { parseAgp } from '@/lib/aircraftModel/agp';
 import { parseObj8 } from '@/lib/aircraftModel/obj8';
 import { type DsfPlacements, parseDsfPlacements } from '@/lib/parsers/dsf/placements';
-import type { LonLat } from '@/types/geo';
 import type { Degrees } from '@/types/units';
-import {
-  type Footprint,
-  mergeFootprints,
-  objectFootprint,
-  placeHull,
-  ringArea,
-  ringInMetres,
-} from './footprint';
+import { type Footprint, mergeFootprints, objectFootprint } from './footprint';
 import type { AirportJetway } from './jetways';
-import { isBuildingFacade, isBuildingSized, mayBeBuildingObject } from './select';
-import type { AirportBuilding } from './types';
 
 export const GLOBAL_AIRPORTS = path.join('Global Scenery', 'Global Airports', 'Earth nav data');
 export const CUSTOM_SCENERY = 'Custom Scenery';
@@ -197,63 +188,4 @@ export function buildingTiles(latitude: Degrees, longitude: Degrees): string[] {
     }
   }
   return [...tiles];
-}
-
-/** One tile's buildings for an airport. `footprint` measures a library piece by its name. */
-export async function buildingsFromPlacements(
-  placements: DsfPlacements,
-  icao: string,
-  footprint: (name: string) => Promise<Footprint | null>
-): Promise<AirportBuilding[]> {
-  const buildings: AirportBuilding[] = [];
-  for (const polygon of placements.polygons) {
-    if (polygon.airport !== icao) continue;
-    const name = placements.polygonNames[polygon.definition] ?? '';
-    if (!isBuildingFacade(name, polygon.param)) continue;
-    // A facade has no holes; its corners start with longitude and latitude.
-    const outline = (polygon.windings[0] ?? []).map((corner): LonLat => [
-      corner[0] ?? 0,
-      corner[1] ?? 0,
-    ]);
-    if (outline.length < 3) continue;
-    if (!isBuildingSized(ringArea(ringInMetres(outline)), polygon.param)) continue;
-    buildings.push({ outline, heightM: polygon.param });
-  }
-  for (const object of placements.objects) {
-    if (object.airport !== icao) continue;
-    const name = placements.objectNames[object.definition] ?? '';
-    if (!mayBeBuildingObject(name)) continue;
-    const measured = await footprint(name);
-    if (!measured || !isBuildingSized(ringArea(measured.hull), measured.heightM)) continue;
-    buildings.push({
-      outline: placeHull(measured.hull, object.longitude, object.latitude, object.heading),
-      heightM: Math.round(measured.heightM * 10) / 10,
-    });
-  }
-  return buildings;
-}
-
-/**
- * The buildings of one of X-Plane's own airports. Empty when the airport has none, when its
- * tile is missing, or when the tile does not file its scenery under airports.
- */
-export async function loadAirportBuildings(
-  request: AirportBuildingsRequest
-): Promise<AirportBuilding[]> {
-  const files = await airportLibrary(request.xplanePath);
-  const footprint = (name: string): Promise<Footprint | null> => {
-    const file = files.get(name);
-    return file ? footprintOf(file, files) : Promise.resolve(null);
-  };
-  const buildings: AirportBuilding[] = [];
-  for (const tile of buildingTiles(request.latitude, request.longitude)) {
-    const folder = tileFolder(tile);
-    if (!folder) continue;
-    const placements = await tilePlacements(
-      path.join(request.xplanePath, GLOBAL_AIRPORTS, folder, `${tile}.dsf`)
-    );
-    if (!placements) continue;
-    buildings.push(...(await buildingsFromPlacements(placements, request.icao, footprint)));
-  }
-  return buildings;
 }

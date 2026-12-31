@@ -111,6 +111,9 @@ interface Drawn {
   flying: Map<number, Flying>;
   models: Map<string, HeldModel>;
   origin: { latitude: Degrees; longitude: Degrees };
+  /** The map layer that draws this, and the layer it goes under, to put it back as it is. */
+  layer: maplibregl.CustomLayerInterface | null;
+  beforeId: string | undefined;
 }
 
 let drawn: Drawn | null = null;
@@ -151,7 +154,11 @@ function geometryOf(piece: TrafficModelPiece): BufferGeometry {
 
 /** The layer on the map, added when it is not there yet. */
 function ensureLayer(map: maplibregl.Map, beforeId: string | undefined): Drawn {
-  if (drawn && map.getLayer(LAYER_ID)) return drawn;
+  if (drawn) {
+    drawn.beforeId = beforeId ?? drawn.beforeId;
+    putBack(map, drawn);
+    return drawn;
+  }
   const scene = new Scene();
   const ambient = new AmbientLight();
   const sun = new DirectionalLight();
@@ -168,6 +175,8 @@ function ensureLayer(map: maplibregl.Map, beforeId: string | undefined): Drawn {
     flying: new Map(),
     models: new Map(),
     origin: { latitude: centre.lat, longitude: centre.lng },
+    layer: null,
+    beforeId,
   };
   drawn = held;
   const upright = new Matrix4().makeRotationX(Math.PI / 2);
@@ -177,7 +186,12 @@ function ensureLayer(map: maplibregl.Map, beforeId: string | undefined): Drawn {
     type: 'custom',
     renderingMode: '3d',
     onAdd(_map, gl) {
-      held.renderer = new WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
+      // Kept when the layer goes back on the map after a basemap change: same canvas, same models.
+      held.renderer ??= new WebGLRenderer({
+        canvas: map.getCanvas(),
+        context: gl,
+        antialias: true,
+      });
       held.renderer.autoClear = false;
     },
     render(_gl, args) {
@@ -214,14 +228,37 @@ function ensureLayer(map: maplibregl.Map, beforeId: string | undefined): Drawn {
       if (moving && isMapSeen()) map.triggerRepaint();
     },
     onRemove() {
-      for (const model of held.models.values()) freeModel(model);
-      held.models.clear();
-      held.renderer?.dispose();
-      if (drawn === held) drawn = null;
+      release(held);
     },
   };
-  map.addLayer(layer, beforeId && map.getLayer(beforeId) ? beforeId : undefined);
+  held.layer = layer;
+  putBack(map, held);
   return held;
+}
+
+/** Lets go of what a layer held on the graphics card. */
+function release(held: Drawn): void {
+  for (const model of held.models.values()) freeModel(model);
+  held.models.clear();
+  held.renderer?.dispose();
+  held.renderer = null;
+  held.layer = null;
+  if (drawn === held) drawn = null;
+}
+
+/**
+ * Puts the layer on the map when it is not there. A basemap change can drop it without telling
+ * it; the models are still on the graphics card, so it goes back as it is.
+ */
+function putBack(map: maplibregl.Map, held: Drawn): void {
+  if (!held.layer || map.getLayer(LAYER_ID)) return;
+  const { beforeId } = held;
+  map.addLayer(held.layer, beforeId && map.getLayer(beforeId) ? beforeId : undefined);
+}
+
+/** Whether aircraft are meant to be drawn and their layer is no longer on the map. */
+export function traffic3DMissing(map: maplibregl.Map): boolean {
+  return drawn !== null && drawn.flying.size > 0 && !map.getLayer(LAYER_ID);
 }
 
 /** The models on the graphics card now, by key. */
@@ -287,7 +324,9 @@ export function setTraffic3DAircraft(
   timeMs: number
 ): void {
   const held = drawn;
-  if (!held || !map.getLayer(LAYER_ID)) return;
+  if (!held) return;
+  if (aircraft.length > 0) putBack(map, held);
+  if (!map.getLayer(LAYER_ID)) return;
   const origin = maplibregl.MercatorCoordinate.fromLngLat([around.longitude, around.latitude], 0);
   const metre = origin.meterInMercatorCoordinateUnits();
 
@@ -380,4 +419,6 @@ export function traffic3DPlace(
 /** Takes the aircraft and their models off the map. */
 export function removeNetworkTraffic3D(map: maplibregl.Map): void {
   if (map.getStyle() && map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID);
+  // A layer a basemap change dropped was never told: what it held is let go of here.
+  if (drawn) release(drawn);
 }

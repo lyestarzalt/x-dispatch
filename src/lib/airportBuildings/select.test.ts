@@ -4,7 +4,6 @@ import {
   isBuildingSized,
   isSceneFacade,
   isSceneSized,
-  mayBeBuildingObject,
   maySceneObject,
 } from './select';
 
@@ -38,19 +37,6 @@ describe('isBuildingFacade', () => {
 
   it('leaves out a facade too low to be a building', () => {
     expect(isBuildingFacade('lib/airport/hangars/flat/white_30.fac', 2)).toBe(false);
-  });
-});
-
-describe('mayBeBuildingObject', () => {
-  it('takes the airport library, without what only stands on the apron', () => {
-    expect(mayBeBuildingObject('lib/airport/hangars/gabled/25x20/white.obj')).toBe(true);
-    expect(mayBeBuildingObject('lib/airport/control_towers/modern_1.agp')).toBe(true);
-    expect(mayBeBuildingObject('lib/airport/Ramp_Equipment/baggage/cart.agp')).toBe(false);
-    expect(mayBeBuildingObject('lib/airport/ground/terrain_FX/lawn_tracks/single_6.obj')).toBe(
-      false
-    );
-    expect(mayBeBuildingObject('lib/airport/aircraft/airliners/heavy.obj')).toBe(false);
-    expect(mayBeBuildingObject('lib/cars/car_static.obj')).toBe(false);
   });
 });
 

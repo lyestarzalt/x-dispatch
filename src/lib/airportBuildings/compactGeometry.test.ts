@@ -26,6 +26,25 @@ describe('compactGeometry', () => {
     expect(drawn).toEqual([...QUAD.positions]);
   });
 
+  it("carries each corner's anchor and keeps apart corners of two buildings at one place", () => {
+    // The two triangles belong to buildings whose middles are 50 m apart.
+    const anchors = Float32Array.from([10, 20, 10, 20, 10, 20, 60, 20, 60, 20, 60, 20]);
+    const compact = compactGeometry(QUAD.positions, QUAD.normals, QUAD.uvs, anchors);
+    expect(compact.positions).toHaveLength(6 * 3);
+    const drawn = [...compact.indices].flatMap((i) => [
+      ...(compact.anchors?.subarray(2 * i, 2 * i + 2) ?? []),
+    ]);
+    expect(drawn).toEqual([...anchors]);
+
+    const one = compactGeometry(QUAD.positions, QUAD.normals, QUAD.uvs, anchors.fill(10));
+    expect(one.positions).toHaveLength(4 * 3);
+    expect(one.anchors).toHaveLength(4 * 2);
+  });
+
+  it('gives no anchors when none were given', () => {
+    expect(compactGeometry(QUAD.positions, QUAD.normals, QUAD.uvs).anchors).toBeUndefined();
+  });
+
   it('keeps apart corners at one place that differ in texture or in normal', () => {
     const uvs = QUAD.uvs.slice();
     uvs[6] = 0.5;

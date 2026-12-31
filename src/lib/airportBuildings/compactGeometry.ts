@@ -11,6 +11,8 @@ export interface CompactGeometry {
   uvs: Float32Array;
   /** Three corner numbers a triangle. */
   indices: Uint16Array | Uint32Array;
+  /** Two numbers a corner that came with it, when the caller gave any. */
+  anchors?: Float32Array;
 }
 
 /** The most corners two-byte numbers can name. */
@@ -20,17 +22,22 @@ const toByte = (value: number): number => Math.round(Math.max(-1, Math.min(1, va
 
 /**
  * Joins corners that are the same to the bit in place and texture and to the byte in normal.
- * `positions` and `normals` hold three numbers a corner, `uvs` two.
+ * `positions` and `normals` hold three numbers a corner, `uvs` two. `anchors`, two numbers a
+ * corner, ride along: corners that differ only there stay apart.
  */
 export function compactGeometry(
   positions: Float32Array,
   normals: Float32Array,
-  uvs: Float32Array
+  uvs: Float32Array,
+  anchors?: Float32Array
 ): CompactGeometry {
   const corners = Math.floor(positions.length / 3);
   // A corner as seven whole numbers: the bits of its place and texture, its normal in bytes.
   const place = new Uint32Array(positions.buffer, positions.byteOffset, corners * 3);
   const texture = new Uint32Array(uvs.buffer, uvs.byteOffset, corners * 2);
+  const anchor = anchors
+    ? new Uint32Array(anchors.buffer, anchors.byteOffset, corners * 2)
+    : new Uint32Array(0);
   const packed = new Int8Array(corners * 3);
   for (let i = 0; i < corners * 3; i++) packed[i] = toByte(normals[i] ?? 0);
 
@@ -49,6 +56,8 @@ export function compactGeometry(
     place[3 * a + 2] === place[3 * b + 2] &&
     texture[2 * a] === texture[2 * b] &&
     texture[2 * a + 1] === texture[2 * b + 1] &&
+    anchor[2 * a] === anchor[2 * b] &&
+    anchor[2 * a + 1] === anchor[2 * b + 1] &&
     packed[3 * a] === packed[3 * b] &&
     packed[3 * a + 1] === packed[3 * b + 1] &&
     packed[3 * a + 2] === packed[3 * b + 2];
@@ -91,8 +100,11 @@ export function compactGeometry(
     uvs: new Float32Array(kept * 2),
     indices: kept <= SHORT_INDEX_LIMIT ? Uint16Array.from(indices) : indices,
   };
+  const keptAnchors = anchors ? new Float32Array(kept * 2) : null;
+  if (keptAnchors) out.anchors = keptAnchors;
   for (let i = 0; i < kept; i++) {
     const from = firstOf[i] ?? 0;
+    if (anchors) keptAnchors?.set(anchors.subarray(2 * from, 2 * from + 2), 2 * i);
     out.positions.set(positions.subarray(3 * from, 3 * from + 3), 3 * i);
     out.normals.set(packed.subarray(3 * from, 3 * from + 3), 3 * i);
     out.uvs.set(uvs.subarray(2 * from, 2 * from + 2), 2 * i);

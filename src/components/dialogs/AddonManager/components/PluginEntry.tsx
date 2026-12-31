@@ -7,6 +7,7 @@ import {
   Lock,
   Plug,
   Power,
+  Route,
   StickyNote,
   Trash2,
   Unlock,
@@ -53,6 +54,9 @@ interface PluginEntryProps {
   onLock: (folderName: string) => void;
   onOpenFolder: (folderName: string) => void;
   onOpenScripts?: () => void;
+  /** Scenery packs this plugin animates, and the way to see them; absent for most plugins. */
+  sceneryCount?: number;
+  onOpenSceneries?: () => void;
   note?: AddonNote;
   onNote: (folderName: string) => void;
   disabled: boolean;
@@ -65,6 +69,8 @@ export function PluginEntry({
   onLock,
   onOpenFolder,
   onOpenScripts,
+  sceneryCount = 0,
+  onOpenSceneries,
   note,
   onNote,
   disabled,
@@ -171,6 +177,24 @@ export function PluginEntry({
             </Tooltip>
           )}
 
+          {/* The scenery packs this plugin animates */}
+          {sceneryCount > 0 && onOpenSceneries && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 gap-1 px-2 text-sm"
+                  onClick={onOpenSceneries}
+                >
+                  <Route className="h-3.5 w-3.5" />
+                  {t('addonManager.pluginEntry.sceneries', { count: sceneryCount })}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t('addonManager.pluginEntry.sceneriesHint')}</TooltipContent>
+            </Tooltip>
+          )}
+
           {/* Lock button */}
           <Tooltip>
             <TooltipTrigger asChild>
@@ -249,6 +273,12 @@ export function PluginEntry({
           <ContextMenuItem onSelect={onOpenScripts}>
             <Code className="mr-2 h-3.5 w-3.5" />
             {t('addonManager.pluginEntry.manageScripts')}
+          </ContextMenuItem>
+        )}
+        {sceneryCount > 0 && onOpenSceneries && (
+          <ContextMenuItem onSelect={onOpenSceneries}>
+            <Route className="mr-2 h-3.5 w-3.5" />
+            {t('addonManager.pluginEntry.sceneriesHint')}
           </ContextMenuItem>
         )}
         <ContextMenuItem onSelect={() => onNote(plugin.folderName)}>

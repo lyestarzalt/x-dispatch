@@ -2718,7 +2718,8 @@
         "measuring": "Measuring the folder…",
         "showOnMap": "Show on map",
         "storedAt": "Files stored at",
-        "featurePluginNamed": "Plugin: {{name}}"
+        "featurePluginNamed": "Plugin: {{name}}",
+        "featureAnimatedBy": "Animated by {{name}}"
       },
       "linkRemoved": "Removed the link to {{name}}. Its files were kept.",
       "deleteLinkDescription": "Remove the link to \"{{name}}\" from Custom Scenery? The pack's files are not deleted.",
@@ -2774,7 +2775,16 @@
       "exclusionOnly": "Exclusions only",
       "exclusionOnlyHint": "This pack only hides scenery below it in the list. It draws nothing itself.",
       "more": "More",
-      "saveFirst": "Save or discard the order first."
+      "saveFirst": "Save or discard the order first.",
+      "plugin": {
+        "onHint": "The {{name}} plugin moves objects in this scenery.",
+        "missing": "{{name}} missing",
+        "missingHint": "This scenery needs the {{name}} plugin, which is not installed. Nothing in it will move.",
+        "off": "{{name}} off",
+        "offHint": "This scenery needs the {{name}} plugin, which is switched off. Nothing in it will move.",
+        "filter_one": "{{count}} animated",
+        "filter_other": "{{count}} animated"
+      }
     },
     "liveryDialog": {
       "title": "Liveries",
@@ -2785,13 +2795,14 @@
     },
     "scriptsDialog": {
       "title": "Lua Scripts",
-      "subtitle": "FlyWithLua Scripts folder",
-      "loading": "Loading scripts…",
       "loadFailed": "Failed to load scripts",
       "notFound": "No scripts found",
       "confirmDelete": "Delete script \"{{name}}\"? This cannot be undone.",
       "titlePython": "Python plugins",
-      "subtitlePython": "XPPython3 PythonPlugins folder"
+      "confirmDeleteFolder": "Delete the folder \"{{name}}\" and everything in it? This cannot be undone.",
+      "deleteFolder": "Delete folder",
+      "deleteScript": "Delete script",
+      "noMatch": "No matching scripts found"
     },
     "aircraftCard": {
       "liveries": "{{count}} liveries",
@@ -2819,7 +2830,10 @@
       "openFolder": "Open folder",
       "deletePlugin": "Delete plugin",
       "wrongSystem": "No {{system}} file",
-      "wrongSystemHint": "This plugin has files for {{has}} only. X-Plane will not load it on {{system}}."
+      "wrongSystemHint": "This plugin has files for {{has}} only. X-Plane will not load it on {{system}}.",
+      "sceneries_one": "{{count}} scenery",
+      "sceneries_other": "{{count}} sceneries",
+      "sceneriesHint": "Scenery this plugin animates"
     },
     "sceneryEntry": {
       "openFolder": "Open folder",
@@ -2999,6 +3013,11 @@
       "description": "{{count}} liveries installed.",
       "search": "Search a livery or an aircraft",
       "more": "{{count}} more. Narrow the search to see them."
+    },
+    "sceneryPluginDialog": {
+      "title": "Scenery animated by {{name}}",
+      "description_one": "{{count}} pack has files for this plugin.",
+      "description_other": "{{count}} packs have files for this plugin."
     }
   },
   "simbrief": {
@@ -3995,6 +4014,34 @@
       "error": "Navigraph couldn't be reached. Check your connection and try again.",
       "tryAgain": "Try again",
       "done": "Signed in to Navigraph"
+    }
+  },
+  "towerView": {
+    "enter": "View from the tower",
+    "leave": "Leave the tower view",
+    "board": {
+      "arrivals": "Arrivals",
+      "departures": "Departures",
+      "none": "No traffic for this airport",
+      "networkOff": "Turn on VATSIM or IVAO to see traffic",
+      "unstaffed": "Tower not staffed",
+      "follow": "Follow {{callsign}}",
+      "stopFollow": "Stop following {{callsign}}",
+      "minutes": "{{count}} min",
+      "states": {
+        "inbound": "Inbound",
+        "final": "Final {{runway}}",
+        "landing": "Landing",
+        "taxiIn": "Taxiing in",
+        "parked": "At stand",
+        "atStand": "At stand",
+        "taxiOut": "Taxiing out",
+        "rolling": "Taking off",
+        "airborne": "Airborne"
+      },
+      "counts": "{{arrivals}} in · {{departures}} out",
+      "fold": "Fold the board",
+      "unfold": "Unfold the board"
     }
   }
 }

@@ -932,7 +932,7 @@ export function registerAddonManagerIPC(
     if (!xplanePath) {
       return err({ code: 'NOT_FOUND', path: 'X-Plane path not configured' } as BrowserError);
     }
-    if (typeof fileName !== 'string' || fileName.length === 0 || fileName.length > 255) {
+    if (typeof fileName !== 'string' || fileName.length === 0 || fileName.length > 520) {
       return err({ code: 'INVALID_INPUT', field: 'fileName' } as BrowserError);
     }
     const appDataPath = app.getPath('userData');
@@ -945,7 +945,7 @@ export function registerAddonManagerIPC(
     if (!xplanePath) {
       return err({ code: 'NOT_FOUND', path: 'X-Plane path not configured' } as BrowserError);
     }
-    if (typeof fileName !== 'string' || fileName.length === 0 || fileName.length > 255) {
+    if (typeof fileName !== 'string' || fileName.length === 0 || fileName.length > 520) {
       return err({ code: 'INVALID_INPUT', field: 'fileName' } as BrowserError);
     }
     logger.addon.info(`Deleting Lua script: ${fileName}`);

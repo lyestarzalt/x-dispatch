@@ -83,11 +83,13 @@ function paintColor(): maplibregl.ExpressionSpecification {
 
 /** The layer this ground goes under: whatever follows the apt.dat pavement on the map. */
 function beforeId(map: maplibregl.Map): string | undefined {
-  const layers = map.getStyle().layers;
-  const pavement = layers.findIndex((layer) => layer.id === DRAWN_BELOW);
+  // `getLayersOrder`, never `getStyle().layers`: that list leaves out custom layers, and the
+  // painted signs are one.
+  const ids = map.getLayersOrder();
+  const pavement = ids.indexOf(DRAWN_BELOW);
   if (pavement >= 0) {
-    const next = layers.slice(pavement + 1).find((layer) => !STACK.includes(layer.id));
-    if (next) return next.id;
+    const next = ids.slice(pavement + 1).find((id) => !STACK.includes(id));
+    if (next) return next;
   }
   return DRAWN_ABOVE.find((id) => map.getLayer(id)) ?? overlayLayerBeforeId(map);
 }
@@ -104,11 +106,15 @@ function terrainBeforeId(map: maplibregl.Map): string | undefined {
   return first ?? beforeId(map);
 }
 
-/** Moves a run of layers under `before` unless they are there already, in order. */
+/**
+ * Moves a run of layers under `before` unless they are there already, in order. It runs on
+ * every style change and a move is one, so it must find the run in place once it is: read
+ * from a list without the signs' custom layer it never did, and the map drew without end.
+ */
 function keepStack(map: maplibregl.Map, stack: readonly string[], before: string | undefined) {
   const mine = stack.filter((id) => map.getLayer(id));
   if (mine.length === 0) return;
-  const ids = map.getStyle().layers.map((layer) => layer.id);
+  const ids = map.getLayersOrder();
   const start = ids.indexOf(mine[0] ?? '');
   const inPlace =
     mine.every((id, i) => ids[start + i] === id) && ids[start + mine.length] === before;
@@ -124,6 +130,11 @@ export function keepAirportGroundInPlace(map: maplibregl.Map): void {
   if (!map.getStyle()) return;
   keepStack(map, STACK, beforeId(map));
   keepStack(map, UNDER_PAVEMENT, terrainBeforeId(map));
+}
+
+/** Whether the ground is on the map now: a basemap change can take it off. */
+export function airportGroundShown(map: maplibregl.Map): boolean {
+  return Boolean(map.getStyle() && map.getLayer(FILL_ID) && map.getLayer(LINE_ID));
 }
 
 /**

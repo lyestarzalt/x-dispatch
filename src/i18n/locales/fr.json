@@ -2718,7 +2718,8 @@
         "measuring": "Mesure du dossier…",
         "showOnMap": "Afficher sur la carte",
         "storedAt": "Fichiers stockés dans",
-        "featurePluginNamed": "Plugin : {{name}}"
+        "featurePluginNamed": "Plugin : {{name}}",
+        "featureAnimatedBy": "Animée par {{name}}"
       },
       "linkRemoved": "Lien vers {{name}} retiré. Ses fichiers ont été conservés.",
       "deleteLinkDescription": "Retirer de Custom Scenery le lien vers \"{{name}}\" ? Les fichiers du paquet ne sont pas supprimés.",
@@ -2774,7 +2775,16 @@
       "exclusionOnly": "Exclusions seules",
       "exclusionOnlyHint": "Ce pack masque seulement des scènes placées plus bas dans la liste. Il ne dessine rien.",
       "more": "Plus",
-      "saveFirst": "Enregistrez ou annulez d'abord l'ordre."
+      "saveFirst": "Enregistrez ou annulez d'abord l'ordre.",
+      "plugin": {
+        "onHint": "Le plugin {{name}} anime des objets dans cette scène.",
+        "missing": "{{name}} manquant",
+        "missingHint": "Cette scène a besoin du plugin {{name}}, qui n'est pas installé. Rien n'y bougera.",
+        "off": "{{name}} désactivé",
+        "offHint": "Cette scène a besoin du plugin {{name}}, qui est désactivé. Rien n'y bougera.",
+        "filter_one": "{{count}} animée",
+        "filter_other": "{{count}} animées"
+      }
     },
     "liveryDialog": {
       "title": "Livrées",
@@ -2785,13 +2795,14 @@
     },
     "scriptsDialog": {
       "title": "Scripts Lua",
-      "subtitle": "Dossier Scripts FlyWithLua",
-      "loading": "Chargement des scripts…",
       "loadFailed": "Échec du chargement des scripts",
       "notFound": "Aucun script trouvé",
       "confirmDelete": "Supprimer le script \"{{name}}\" ? Cette action est irréversible.",
       "titlePython": "Plugins Python",
-      "subtitlePython": "Dossier PythonPlugins de XPPython3"
+      "confirmDeleteFolder": "Supprimer le dossier « {{name}} » et tout son contenu ? Cette action est irréversible.",
+      "deleteFolder": "Supprimer le dossier",
+      "deleteScript": "Supprimer le script",
+      "noMatch": "Aucun script correspondant"
     },
     "aircraftCard": {
       "liveries": "{{count}} livrées",
@@ -2819,7 +2830,10 @@
       "openFolder": "Ouvrir le dossier",
       "deletePlugin": "Supprimer le plugin",
       "wrongSystem": "Pas de fichier {{system}}",
-      "wrongSystemHint": "Ce plugin n'a de fichiers que pour {{has}}. X-Plane ne le chargera pas sous {{system}}."
+      "wrongSystemHint": "Ce plugin n'a de fichiers que pour {{has}}. X-Plane ne le chargera pas sous {{system}}.",
+      "sceneries_one": "{{count}} scène",
+      "sceneries_other": "{{count}} scènes",
+      "sceneriesHint": "Scènes animées par ce plugin"
     },
     "sceneryEntry": {
       "openFolder": "Ouvrir le dossier",
@@ -2999,6 +3013,11 @@
       "description": "{{count}} livrées installées.",
       "search": "Chercher une livrée ou un avion",
       "more": "{{count}} de plus. Affinez la recherche pour les voir."
+    },
+    "sceneryPluginDialog": {
+      "title": "Scènes animées par {{name}}",
+      "description_one": "{{count}} pack contient des fichiers pour ce plugin.",
+      "description_other": "{{count}} packs contiennent des fichiers pour ce plugin."
     }
   },
   "simbrief": {
@@ -3995,6 +4014,34 @@
       "error": "Navigraph est injoignable. Vérifiez votre connexion et réessayez.",
       "tryAgain": "Réessayer",
       "done": "Connecté à Navigraph"
+    }
+  },
+  "towerView": {
+    "enter": "Vue depuis la tour",
+    "leave": "Quitter la vue de la tour",
+    "board": {
+      "arrivals": "Arrivées",
+      "departures": "Départs",
+      "none": "Aucun trafic pour cet aéroport",
+      "networkOff": "Activez VATSIM ou IVAO pour voir le trafic",
+      "unstaffed": "Tour non tenue",
+      "follow": "Suivre {{callsign}}",
+      "stopFollow": "Ne plus suivre {{callsign}}",
+      "minutes": "{{count}} min",
+      "states": {
+        "inbound": "En approche",
+        "final": "Finale {{runway}}",
+        "landing": "Atterrissage",
+        "taxiIn": "Roule vers le poste",
+        "parked": "Au poste",
+        "atStand": "Au poste",
+        "taxiOut": "Roule vers la piste",
+        "rolling": "Décollage",
+        "airborne": "En vol"
+      },
+      "counts": "{{arrivals}} arr. · {{departures}} dép.",
+      "fold": "Replier le tableau",
+      "unfold": "Déplier le tableau"
     }
   }
 }

@@ -4,7 +4,7 @@ import { errorMessage } from '@/lib/utils/errors';
 import { fileInUseError } from '../../core/fileErrors';
 import type { BrowserError, Result } from '../../core/types';
 import { err, ok } from '../../core/types';
-import { describeScript } from '../scanners/luaScriptScanner';
+import { describeScript, scriptsDir } from '../scanners/luaScriptScanner';
 import { validatePathWithin } from './pathGuard';
 
 /**
@@ -170,23 +170,30 @@ export function togglePlugin(
 
 /**
  * Toggle a script's enabled state: `.lua` <-> `.xfml` in FlyWithLua/Scripts,
- * `PI_*.py` <-> `PI_*.xfmy` in PythonPlugins (single file).
+ * `PI_*.py` <-> `PI_*.xfmy` in PythonPlugins (single file). `scriptPath` is the file's
+ * path under the scripts folder: `zoom.lua`, or `Pkg/Pkg.lua` for one in its own folder.
  */
 export function toggleLuaScript(
   xplanePath: string,
-  fileName: string
+  scriptPath: string
 ): Result<boolean, BrowserError> {
-  if (!fileName || fileName.includes('/') || fileName.includes('\\') || fileName.includes('..')) {
-    return err({ code: 'PATH_TRAVERSAL', path: fileName });
+  if (!scriptPath || scriptPath.includes('\\') || scriptPath.includes('..')) {
+    return err({ code: 'PATH_TRAVERSAL', path: scriptPath });
   }
 
-  const script = describeScript(xplanePath, fileName);
-  if (!script) return err({ code: 'INVALID_INPUT', field: 'fileName' });
-  const filePath = path.join(script.dir, fileName);
+  const script = describeScript(xplanePath, scriptPath);
+  if (!script) {
+    return err(
+      scriptPath.includes('/')
+        ? { code: 'PATH_TRAVERSAL', path: scriptPath }
+        : { code: 'INVALID_INPUT', field: 'fileName' }
+    );
+  }
+  const filePath = path.join(script.dir, path.posix.basename(scriptPath));
 
   // Defense-in-depth: validate resolved path
-  if (!validatePathWithin(script.dir, filePath)) {
-    return err({ code: 'PATH_TRAVERSAL', path: fileName });
+  if (!validatePathWithin(scriptsDir(xplanePath, script.kind), filePath)) {
+    return err({ code: 'PATH_TRAVERSAL', path: scriptPath });
   }
 
   if (!fs.existsSync(filePath)) {

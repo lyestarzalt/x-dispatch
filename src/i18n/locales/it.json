@@ -2718,7 +2718,8 @@
         "measuring": "Misurazione della cartella…",
         "showOnMap": "Mostra sulla mappa",
         "storedAt": "File salvati in",
-        "featurePluginNamed": "Plugin: {{name}}"
+        "featurePluginNamed": "Plugin: {{name}}",
+        "featureAnimatedBy": "Animato da {{name}}"
       },
       "linkRemoved": "Collegamento a {{name}} rimosso. I file sono stati conservati.",
       "deleteLinkDescription": "Rimuovere da Custom Scenery il collegamento a \"{{name}}\"? I file del pacchetto non vengono eliminati.",
@@ -2774,7 +2775,16 @@
       "exclusionOnly": "Solo esclusioni",
       "exclusionOnlyHint": "Questo pacchetto nasconde solo scenari più in basso nella lista. Non disegna nulla.",
       "more": "Altro",
-      "saveFirst": "Salva o annulla prima l'ordine."
+      "saveFirst": "Salva o annulla prima l'ordine.",
+      "plugin": {
+        "onHint": "Il plugin {{name}} muove oggetti in questo scenario.",
+        "missing": "{{name}} mancante",
+        "missingHint": "Questo scenario richiede il plugin {{name}}, che non è installato. Nulla si muoverà.",
+        "off": "{{name}} disattivato",
+        "offHint": "Questo scenario richiede il plugin {{name}}, che è disattivato. Nulla si muoverà.",
+        "filter_one": "{{count}} animato",
+        "filter_other": "{{count}} animati"
+      }
     },
     "liveryDialog": {
       "title": "Livree",
@@ -2785,13 +2795,14 @@
     },
     "scriptsDialog": {
       "title": "Script Lua",
-      "subtitle": "Cartella Scripts FlyWithLua",
-      "loading": "Caricamento script…",
       "loadFailed": "Caricamento script fallito",
       "notFound": "Nessuno script trovato",
       "confirmDelete": "Eliminare lo script \"{{name}}\"? Questa azione non può essere annullata.",
       "titlePython": "Plugin Python",
-      "subtitlePython": "Cartella PythonPlugins di XPPython3"
+      "confirmDeleteFolder": "Eliminare la cartella \"{{name}}\" e tutto il suo contenuto? Non si può annullare.",
+      "deleteFolder": "Elimina cartella",
+      "deleteScript": "Elimina script",
+      "noMatch": "Nessuno script corrispondente"
     },
     "aircraftCard": {
       "liveries": "{{count}} livree",
@@ -2819,7 +2830,10 @@
       "openFolder": "Apri cartella",
       "deletePlugin": "Elimina plugin",
       "wrongSystem": "Nessun file per {{system}}",
-      "wrongSystemHint": "Questo plugin ha file solo per {{has}}. X-Plane non lo caricherà su {{system}}."
+      "wrongSystemHint": "Questo plugin ha file solo per {{has}}. X-Plane non lo caricherà su {{system}}.",
+      "sceneries_one": "{{count}} scenario",
+      "sceneries_other": "{{count}} scenari",
+      "sceneriesHint": "Scenari animati da questo plugin"
     },
     "sceneryEntry": {
       "openFolder": "Apri cartella",
@@ -2999,6 +3013,11 @@
       "description": "{{count}} livree installate.",
       "search": "Cerca una livrea o un aereo",
       "more": "Altre {{count}}. Restringi la ricerca per vederle."
+    },
+    "sceneryPluginDialog": {
+      "title": "Scenari animati da {{name}}",
+      "description_one": "{{count}} pacchetto contiene file per questo plugin.",
+      "description_other": "{{count}} pacchetti contengono file per questo plugin."
     }
   },
   "simbrief": {
@@ -3995,6 +4014,34 @@
       "error": "Impossibile raggiungere Navigraph. Controlla la connessione e riprova.",
       "tryAgain": "Riprova",
       "done": "Accesso a Navigraph effettuato"
+    }
+  },
+  "towerView": {
+    "enter": "Vista dalla torre",
+    "leave": "Esci dalla vista dalla torre",
+    "board": {
+      "arrivals": "Arrivi",
+      "departures": "Partenze",
+      "none": "Nessun traffico per questo aeroporto",
+      "networkOff": "Attiva VATSIM o IVAO per vedere il traffico",
+      "unstaffed": "Torre non presidiata",
+      "follow": "Segui {{callsign}}",
+      "stopFollow": "Smetti di seguire {{callsign}}",
+      "minutes": "{{count}} min",
+      "states": {
+        "inbound": "In arrivo",
+        "final": "Finale {{runway}}",
+        "landing": "Atterraggio",
+        "taxiIn": "Rulla al parcheggio",
+        "parked": "Al parcheggio",
+        "atStand": "Al parcheggio",
+        "taxiOut": "Rulla alla pista",
+        "rolling": "Decollo",
+        "airborne": "In volo"
+      },
+      "counts": "{{arrivals}} arr. · {{departures}} part.",
+      "fold": "Chiudi il tabellone",
+      "unfold": "Apri il tabellone"
     }
   }
 }

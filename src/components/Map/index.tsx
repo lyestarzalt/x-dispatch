@@ -77,6 +77,7 @@ import { useSatelliteClouds } from './hooks/useSatelliteClouds';
 import { useSceneryCoverageSync } from './hooks/useSceneryCoverageSync';
 import { useSimTraffic } from './hooks/useSimTraffic';
 import { useSurfaceGrainSync } from './hooks/useSurfaceGrainSync';
+import { useTowerViewSync } from './hooks/useTowerViewSync';
 import { useWeatherRadar } from './hooks/useWeatherRadar';
 import { bringNetworkOverlaysToTop } from './layers';
 import './map-animations.css';
@@ -91,6 +92,7 @@ import NetworkPopup from './widgets/NetworkPopup';
 import ReplayWidget from './widgets/ReplayWidget';
 import SceneryCoverageCard from './widgets/SceneryCoverageCard';
 import StandHoverCard from './widgets/StandHoverCard';
+import TowerBoard from './widgets/TowerBoard';
 
 interface MapProps {
   airports: Airport[];
@@ -246,7 +248,7 @@ export default function Map({ airports }: MapProps) {
 
   // Installed scenery as tile squares, asked for from the add-on manager
   useSceneryCoverageSync({ mapRef, theme: basemapTheme });
-  useAirportBuildingsSync({ mapRef, theme: basemapTheme });
+  useAirportBuildingsSync({ mapRef });
   useAirportGroundSync({ mapRef, theme: basemapTheme });
   // X-Plane's ground textures for runways and pavement
   useSurfaceGrainSync(mapRef);
@@ -357,6 +359,8 @@ export default function Map({ airports }: MapProps) {
   useTrackControl({ mapRef, onToggle: handleTogglePlaneTracker, isConnected: isXPlaneConnected });
   // Vertical profile show/hide button, next to it
   useProfileControl(mapRef);
+  // The view from the open airport's control tower, and its button
+  useTowerViewSync(mapRef);
   // The ball on the map that follows the cursor on the vertical profile
   useProfileHoverSync(mapRef);
   // Start fetching terrain under the plan as soon as there is one, so the profile opens ready
@@ -405,6 +409,7 @@ export default function Map({ airports }: MapProps) {
       <SceneryCoverageCard />
       <NavInfoPopup mapRef={mapRef} airports={airports} />
       {activeNetwork && <NetworkPopup mapRef={mapRef} airports={airports} pilots={networkPilots} />}
+      <TowerBoard mapRef={mapRef} network={activeNetwork} pilots={networkPilots} />
       <MapContextMenu mapRef={mapRef} onStartHere={handleStartHere} />
       <MeasureLabel mapRef={mapRef} />
 

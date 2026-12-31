@@ -2718,7 +2718,8 @@
         "measuring": "A medir a pasta…",
         "showOnMap": "Mostrar no mapa",
         "storedAt": "Ficheiros guardados em",
-        "featurePluginNamed": "Plugin: {{name}}"
+        "featurePluginNamed": "Plugin: {{name}}",
+        "featureAnimatedBy": "Animado por {{name}}"
       },
       "linkRemoved": "Ligação a {{name}} removida. Os ficheiros foram mantidos.",
       "deleteLinkDescription": "Remover de Custom Scenery a ligação a \"{{name}}\"? Os ficheiros do pacote não são apagados.",
@@ -2774,7 +2775,16 @@
       "exclusionOnly": "Só exclusões",
       "exclusionOnlyHint": "Este pacote só esconde cenário que está abaixo na lista. Não desenha nada.",
       "more": "Mais",
-      "saveFirst": "Guarde ou descarte a ordem primeiro."
+      "saveFirst": "Guarde ou descarte a ordem primeiro.",
+      "plugin": {
+        "onHint": "O plugin {{name}} move objetos neste cenário.",
+        "missing": "{{name}} ausente",
+        "missingHint": "Este cenário precisa do plugin {{name}}, que não está instalado. Nada nele vai se mover.",
+        "off": "{{name}} desativado",
+        "offHint": "Este cenário precisa do plugin {{name}}, que está desativado. Nada nele vai se mover.",
+        "filter_one": "{{count}} animado",
+        "filter_other": "{{count}} animados"
+      }
     },
     "liveryDialog": {
       "title": "Pinturas",
@@ -2785,13 +2795,14 @@
     },
     "scriptsDialog": {
       "title": "Scripts Lua",
-      "subtitle": "Pasta de Scripts FlyWithLua",
-      "loading": "A carregar scripts…",
       "loadFailed": "Não foi possível carregar scripts",
       "notFound": "Nenhum script encontrado",
       "confirmDelete": "Eliminar script \"{{name}}\"? Esta ação não pode ser desfeita.",
       "titlePython": "Plugins Python",
-      "subtitlePython": "Pasta PythonPlugins do XPPython3"
+      "confirmDeleteFolder": "Excluir a pasta \"{{name}}\" e tudo o que ela contém? Não é possível desfazer.",
+      "deleteFolder": "Excluir pasta",
+      "deleteScript": "Excluir script",
+      "noMatch": "Nenhum script correspondente"
     },
     "aircraftCard": {
       "liveries": "{{count}} pinturas",
@@ -2819,7 +2830,10 @@
       "openFolder": "Abrir pasta",
       "deletePlugin": "Eliminar plugin",
       "wrongSystem": "Sem ficheiro para {{system}}",
-      "wrongSystemHint": "Este plugin só tem ficheiros para {{has}}. O X-Plane não o carrega em {{system}}."
+      "wrongSystemHint": "Este plugin só tem ficheiros para {{has}}. O X-Plane não o carrega em {{system}}.",
+      "sceneries_one": "{{count}} cenário",
+      "sceneries_other": "{{count}} cenários",
+      "sceneriesHint": "Cenários animados por este plugin"
     },
     "sceneryEntry": {
       "openFolder": "Abrir pasta",
@@ -2999,6 +3013,11 @@
       "description": "{{count}} pinturas instaladas.",
       "search": "Procurar uma pintura ou um avião",
       "more": "Mais {{count}}. Refine a procura para as ver."
+    },
+    "sceneryPluginDialog": {
+      "title": "Cenários animados por {{name}}",
+      "description_one": "{{count}} pacote tem arquivos para este plugin.",
+      "description_other": "{{count}} pacotes têm arquivos para este plugin."
     }
   },
   "simbrief": {
@@ -3995,6 +4014,34 @@
       "error": "Não foi possível contactar o Navigraph. Verifique a ligação e tente novamente.",
       "tryAgain": "Tentar novamente",
       "done": "Sessão iniciada no Navigraph"
+    }
+  },
+  "towerView": {
+    "enter": "Vista da torre",
+    "leave": "Sair da vista da torre",
+    "board": {
+      "arrivals": "Chegadas",
+      "departures": "Partidas",
+      "none": "Sem tráfego neste aeroporto",
+      "networkOff": "Ative VATSIM ou IVAO para ver o tráfego",
+      "unstaffed": "Torre sem controlador",
+      "follow": "Seguir {{callsign}}",
+      "stopFollow": "Parar de seguir {{callsign}}",
+      "minutes": "{{count}} min",
+      "states": {
+        "inbound": "Em chegada",
+        "final": "Final {{runway}}",
+        "landing": "Pousando",
+        "taxiIn": "Taxiando à posição",
+        "parked": "Na posição",
+        "atStand": "Na posição",
+        "taxiOut": "Taxiando à pista",
+        "rolling": "Decolando",
+        "airborne": "No ar"
+      },
+      "counts": "{{arrivals}} cheg. · {{departures}} part.",
+      "fold": "Recolher o quadro",
+      "unfold": "Expandir o quadro"
     }
   }
 }

@@ -26,34 +26,36 @@ export async function detectVersion(
 }
 
 /**
- * Parse skunkcrafts_updater.cfg format:
+ * Read the text of a skunkcrafts_updater.cfg:
  * version|1.4.2
  * module|https://example.com/updates
  * disabled|false
+ * Undefined when it names no version.
  */
+export function parseSkunkCraftsText(content: string): VersionData | undefined {
+  let version: string | undefined;
+  let updateUrl: string | undefined;
+  let cfgDisabled: boolean | undefined;
+
+  for (const line of content.split('\n')) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('version|')) {
+      version = trimmed.slice('version|'.length).trim();
+    }
+    if (trimmed.startsWith('module|')) {
+      updateUrl = trimmed.slice('module|'.length).trim();
+    }
+    if (trimmed.startsWith('disabled|')) {
+      cfgDisabled = trimmed.slice('disabled|'.length).trim().toLowerCase() === 'true';
+    }
+  }
+
+  return version ? { version, updateUrl, cfgDisabled } : undefined;
+}
+
 async function parseSkunkCraftsCfg(cfgPath: string): Promise<VersionData | undefined> {
   try {
-    const content = await fs.promises.readFile(cfgPath, 'utf-8');
-    let version: string | undefined;
-    let updateUrl: string | undefined;
-    let cfgDisabled: boolean | undefined;
-
-    for (const line of content.split('\n')) {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('version|')) {
-        version = trimmed.slice('version|'.length).trim();
-      }
-      if (trimmed.startsWith('module|')) {
-        updateUrl = trimmed.slice('module|'.length).trim();
-      }
-      if (trimmed.startsWith('disabled|')) {
-        cfgDisabled = trimmed.slice('disabled|'.length).trim().toLowerCase() === 'true';
-      }
-    }
-
-    if (version) {
-      return { version, updateUrl, cfgDisabled };
-    }
+    return parseSkunkCraftsText(await fs.promises.readFile(cfgPath, 'utf-8'));
   } catch {
     // Ignore read errors
   }

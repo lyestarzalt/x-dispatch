@@ -112,7 +112,8 @@ export function useAirportInteractions({
       e: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }
     ) => {
       const feature = e.features?.[0];
-      if (!feature) return;
+      // A gate behind a building is not drawn, and is not pointed at through the building.
+      if (!feature || feature.state.covered === true) return;
       map.getCanvas().style.cursor = 'pointer';
       const featureId = feature.id as number;
 
@@ -160,10 +161,12 @@ export function useAirportInteractions({
     ) => {
       const feature = e.features?.[0];
       if (!feature) return;
+      const featureId = feature.id as number;
+      // A click on a building does not pick the gate hidden behind it.
+      if (feature.state.covered === true && selectedGateId.current !== featureId) return;
       e.originalEvent.stopPropagation();
 
       const props = feature.properties;
-      const featureId = feature.id as number;
 
       // Toggle: deselect if clicking the already-selected gate
       if (selectedGateId.current === featureId) {

@@ -20,10 +20,6 @@ const NOT_A_BUILDING_FACADE =
 /** The terminal kit's roof pieces: no building by themselves, part of one when it is built whole. */
 const ROOF_PIECE = /\/term_roof_/i;
 
-/** The airport library's folders of things that stand on an apron without being buildings. */
-const NOT_A_BUILDING_OBJECT =
-  /^lib\/airport\/(aircraft|vehicles|ramp_equipment|ground|markings|snow_removal|lights|landscape|signs|deicing)\//i;
-
 /** True for a facade the map draws as a building. `heightM` is the height the airport gave it. */
 export function isBuildingFacade(name: string, heightM: Meters): boolean {
   return (
@@ -44,11 +40,6 @@ export function isBuildingPiece(name: string, heightM: Meters): boolean {
     name.toLowerCase().endsWith('.fac') &&
     !NOT_A_BUILDING_FACADE.test(name.replace(ROOF_PIECE, '/'))
   );
-}
-
-/** True for a placed object (`.obj`, `.agp`) worth measuring: one from the airport library's building folders. */
-export function mayBeBuildingObject(name: string): boolean {
-  return name.startsWith('lib/airport/') && !NOT_A_BUILDING_OBJECT.test(name);
 }
 
 /** Facades that are no building but stand as tall as one on the apron: jet bridges, covered walkways. */

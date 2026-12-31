@@ -33,6 +33,7 @@ import {
   Plane,
   Plus,
   RefreshCw,
+  Route,
   Save,
   Search,
   Undo2,
@@ -89,12 +90,14 @@ import {
   applyProposal,
   orderProposals,
 } from '@/lib/addonManager/scenery/proposals';
+import { packsUsing, sceneryPluginState } from '@/lib/addonManager/scenery/sceneryPlugins';
 import { errorMessage } from '@/lib/utils/errors';
 import { cn } from '@/lib/utils/helpers';
 import { toastError } from '@/lib/utils/toastError';
 import {
   useAddonListExport,
   useAddonNotes,
+  usePluginList,
   useScenarySaveOrder,
   useSceneryBackups,
   useSceneryBrokenLinks,
@@ -223,6 +226,10 @@ export function SceneryTab() {
   const [isScanning, setIsScanning] = useState(false);
   const [freeReorder, setFreeReorder] = useState(false);
   const [conflictsOnly, setConflictsOnly] = useState(false);
+  const [animatedOnly, setAnimatedOnly] = useState(false);
+  // Read only when a pack needs Living Scenery Technology: is that plugin there and on?
+  const { data: plugins } = usePluginList(entries.some((e) => e.classification.hasLivingScenery));
+  const livingScenery = plugins ? sceneryPluginState('lst', plugins) : 'on';
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [newGroupOpen, setNewGroupOpen] = useState(false);
@@ -282,7 +289,8 @@ export function SceneryTab() {
     const enabled = localEntries.filter((e) => e.enabled).length;
     const disabled = localEntries.length - enabled;
     const conflicts = localEntries.filter((e) => e.conflicts).length;
-    return { total: localEntries.length, enabled, disabled, conflicts };
+    const animated = packsUsing('lst', localEntries).length;
+    return { total: localEntries.length, enabled, disabled, conflicts, animated };
   }, [localEntries]);
 
   // Families of packs that switch together: read off the names, plus the user's own
@@ -341,7 +349,7 @@ export function SceneryTab() {
       countryFilter.startsWith(CONTINENT_PREFIX)
         ? packContinents(e).includes(countryFilter.slice(CONTINENT_PREFIX.length) as Continent)
         : packCountryKeys(e).includes(countryFilter.slice(COUNTRY_PREFIX.length));
-    if (!q && !conflictsOnly && !group && !byCountry) return localEntries;
+    if (!q && !conflictsOnly && !animatedOnly && !group && !byCountry) return localEntries;
     return localEntries.filter(
       (e) =>
         e.isGlobalAirports ||
@@ -350,9 +358,19 @@ export function SceneryTab() {
           (e.classification.airportIcaos ?? []).some((icao) => icao.startsWith(code))) &&
           (!byCountry || inRegion(e)) &&
           (!conflictsOnly || e.conflicts) &&
+          (!animatedOnly || e.classification.hasLivingScenery) &&
           (!group || groupMembers.has(e.folderName)))
     );
-  }, [localEntries, searchQuery, conflictsOnly, activeGroup, groups, groupMembers, countryFilter]);
+  }, [
+    localEntries,
+    searchQuery,
+    conflictsOnly,
+    animatedOnly,
+    activeGroup,
+    groups,
+    groupMembers,
+    countryFilter,
+  ]);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -632,6 +650,18 @@ export function SceneryTab() {
             >
               <Layers className="h-3.5 w-3.5" />
               {t('addonManager.scenery.conflicts.filter', { count: stats.conflicts })}
+            </Button>
+          )}
+          {stats.animated > 0 && (
+            <Button
+              variant={animatedOnly ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setAnimatedOnly((v) => !v)}
+              aria-pressed={animatedOnly}
+              className={cn('gap-1.5', livingScenery === 'on' ? 'text-info' : 'text-warning')}
+            >
+              <Route className="h-3.5 w-3.5" />
+              {t('addonManager.scenery.plugin.filter', { count: stats.animated })}
             </Button>
           )}
           {brokenLinks.length > 0 && (
@@ -1010,6 +1040,7 @@ export function SceneryTab() {
                     onNote={handleNote}
                     onRename={handleRenameRequest}
                     onMove={handleMoveRequest}
+                    livingScenery={livingScenery}
                   />
                 )
               )}

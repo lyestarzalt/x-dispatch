@@ -3,17 +3,14 @@
  * thread (`buildingsWorker.entry.ts`). Electron-free: the worker bundle includes it.
  */
 import { type AirportGround, loadAirportGround } from '@/lib/airportGround/loadAirportGround';
-import { type AirportBuildingsRequest, loadAirportBuildings } from './loadAirportBuildings';
+import type { AirportBuildingsRequest } from './loadAirportBuildings';
 import { type AirportScene, loadAirportScene } from './loadAirportScene';
-import type { AirportBuilding } from './types';
 
 export type BuildingsWorkerRequest =
-  | { id: number; kind: 'outlines'; airport: AirportBuildingsRequest }
   | { id: number; kind: 'scene'; airport: AirportBuildingsRequest }
   | { id: number; kind: 'ground'; airport: AirportBuildingsRequest };
 
 export type BuildingsWorkerReply =
-  | { id: number; ok: true; kind: 'outlines'; buildings: AirportBuilding[] }
   | { id: number; ok: true; kind: 'scene'; scene: AirportScene | null }
   | { id: number; ok: true; kind: 'ground'; ground: AirportGround }
   | { id: number; ok: false; message: string };
@@ -30,19 +27,11 @@ export async function answerBuildings(
         scene: await loadAirportScene(request.airport),
       };
     }
-    if (request.kind === 'ground') {
-      return {
-        id: request.id,
-        ok: true,
-        kind: 'ground',
-        ground: await loadAirportGround(request.airport),
-      };
-    }
     return {
       id: request.id,
       ok: true,
-      kind: 'outlines',
-      buildings: await loadAirportBuildings(request.airport),
+      kind: 'ground',
+      ground: await loadAirportGround(request.airport),
     };
   } catch (err) {
     return {
@@ -63,7 +52,8 @@ export function transferable(reply: BuildingsWorkerReply): ArrayBuffer[] {
   const buffers = new Set<ArrayBuffer>();
   const pieces = [...reply.scene.walls, ...reply.scene.objects.flatMap((object) => object.pieces)];
   for (const part of pieces) {
-    for (const array of [part.positions, part.normals, part.uvs, part.indices]) {
+    for (const array of [part.positions, part.normals, part.uvs, part.indices, part.anchors]) {
+      if (!array) continue;
       if (array.buffer instanceof ArrayBuffer && array.byteLength === array.buffer.byteLength) {
         buffers.add(array.buffer);
       }

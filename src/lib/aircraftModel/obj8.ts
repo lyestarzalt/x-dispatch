@@ -87,6 +87,11 @@ export interface Obj8Mesh {
   lightLevel: Obj8LightLevel | null;
   blend: Obj8Blend;
   /**
+   * How near the object must be for this to be drawn, where it is detail the object adds up
+   * close (see `Obj8Pose.wholeWhenLayered`); null for what is drawn at every distance.
+   */
+  withinM: Meters | null;
+  /**
    * The corners that ride on a landing gear's strut (its wheel and lower leg), as ranges of
    * corner numbers, each with X-Plane's number for the gear.
    */
@@ -115,6 +120,13 @@ export interface Obj8Pose {
    * hold this distance are read, or the farthest-reaching ones when it lies beyond them all.
    */
   seenFromM?: Meters;
+  /**
+   * With `seenFromM`: an object whose ranges all start at 0 is read whole. Such an object has
+   * no lighter version for far off, it only adds parts as it comes nearer (a jet bridge's
+   * rotunda keeps half its shell for under 500 m), and a map is looked at from close by too.
+   * Each mesh says how near it is drawn from (`Obj8Mesh.withinM`), for the caller to show it by.
+   */
+  wholeWhenLayered?: boolean;
 }
 
 /**
@@ -370,6 +382,15 @@ interface Draw {
   gear: number | null;
   /** The moving part this draw belongs to, if any. */
   part: number | null;
+  /** See `Obj8Mesh.withinM`. */
+  withinM: Meters | null;
+}
+
+/** What is done with one of an object's distance ranges. */
+interface LodChoice {
+  read: boolean;
+  /** See `Obj8Mesh.withinM`. */
+  withinM: Meters | null;
 }
 
 /**
@@ -378,17 +399,24 @@ interface Draw {
  */
 function lodChoice(
   text: string,
-  seenFromM: Meters | undefined
-): (near: number, far: number) => boolean {
-  if (seenFromM === undefined) return (near) => near === 0;
+  seenFromM: Meters | undefined,
+  wholeWhenLayered = false
+): (near: number, far: number) => LodChoice {
+  const always = (read: boolean): LodChoice => ({ read, withinM: null });
+  if (seenFromM === undefined) return (near) => always(near === 0);
   const ranges = [...text.matchAll(/^[ \t]*ATTR_LOD[ \t]+(\S+)[ \t]+(\S+)/gm)].map(
     (found) => [Number(found[1]), Number(found[2])] as const
   );
+  if (wholeWhenLayered && ranges.length > 1 && ranges.every(([near]) => near === 0)) {
+    // What reaches farthest is the object itself; the rest is detail for up close.
+    const reach = Math.max(...ranges.map(([, far]) => far));
+    return (_near, far) => ({ read: true, withinM: far < reach ? far : null });
+  }
   if (ranges.some(([near, far]) => near <= seenFromM && seenFromM < far)) {
-    return (near, far) => near <= seenFromM && seenFromM < far;
+    return (near, far) => always(near <= seenFromM && seenFromM < far);
   }
   const farthest = Math.max(...ranges.map(([, far]) => far));
-  return (_near, far) => far === farthest;
+  return (_near, far) => always(far === farthest);
 }
 
 /** The value a dataref has in the pose this reader reads by itself: gear down, all else at 0. */
@@ -534,8 +562,9 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
   // An object may hold the same thing several times over, each for a range of distance
   // (`ATTR_LOD`). Only the nearest is read, which X-Plane has start at 0, unless the pose
   // says how far off the object is seen from.
-  const readRange = lodChoice(text, pose.seenFromM);
+  const readRange = lodChoice(text, pose.seenFromM, pose.wholeWhenLayered);
   let nearest = true;
+  let withinM: Meters | null = null;
   /** Lamps are kept from the nearest version too: a far one often leaves them out. */
   let lampsHere = true;
   /** The value a dataref has in this pose; an animation on a strut marks what it moves. */
@@ -824,7 +853,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
         }
         break;
       case 'ATTR_LOD':
-        nearest = readRange(n(1), n(2));
+        ({ read: nearest, withinM } = readRange(n(1), n(2)));
         lampsHere = n(1) === 0;
         // "State is fully independent for LODs": each starts from the defaults.
         noCull = false;
@@ -856,6 +885,7 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
             blend: draped ? drapedBlend : (blend ?? globalBlend),
             gear: top.gear,
             part: partNow(),
+            withinM,
           });
         }
         break;
@@ -913,27 +943,35 @@ export function parseObj8(text: string, pose: Obj8Pose = {}): Obj8Model {
   const levelKey = (draw: Draw): string =>
     `${lightKey(draw.lightLevel)}/${draw.blend.cutoff ?? 'blend'}/${draw.blend.shadowCutoff ?? ''}`;
   const levels = [...new Set(draws.map(levelKey))].sort();
-  for (const isDraped of [false, true]) {
-    for (const offset of offsets) {
-      for (const level of levels) {
-        for (const doubleSided of [false, true]) {
-          const mine = draws.filter(
-            (draw) =>
-              draw.draped === isDraped &&
-              draw.polygonOffset === offset &&
-              levelKey(draw) === level &&
-              draw.doubleSided === doubleSided
-          );
-          const mesh = bake(vt, idx, mine);
-          if (!mesh) continue;
-          meshes.push({
-            ...mesh,
-            doubleSided,
-            draped: isDraped,
-            polygonOffset: offset,
-            lightLevel: mine[0]?.lightLevel ?? null,
-            blend: mine[0]?.blend ?? BLENDED,
-          });
+  // What is always drawn first, then the detail for up close, nearest last.
+  const reaches = [...new Set(draws.map((draw) => draw.withinM))].sort(
+    (a, b) => (b ?? Infinity) - (a ?? Infinity)
+  );
+  for (const reach of reaches) {
+    for (const isDraped of [false, true]) {
+      for (const offset of offsets) {
+        for (const level of levels) {
+          for (const doubleSided of [false, true]) {
+            const mine = draws.filter(
+              (draw) =>
+                draw.withinM === reach &&
+                draw.draped === isDraped &&
+                draw.polygonOffset === offset &&
+                levelKey(draw) === level &&
+                draw.doubleSided === doubleSided
+            );
+            const mesh = bake(vt, idx, mine);
+            if (!mesh) continue;
+            meshes.push({
+              ...mesh,
+              doubleSided,
+              draped: isDraped,
+              polygonOffset: offset,
+              lightLevel: mine[0]?.lightLevel ?? null,
+              blend: mine[0]?.blend ?? BLENDED,
+              withinM: reach,
+            });
+          }
         }
       }
     }

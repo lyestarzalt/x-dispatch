@@ -2718,7 +2718,8 @@
         "measuring": "正在统计文件夹…",
         "showOnMap": "在地图上显示",
         "storedAt": "文件存放于",
-        "featurePluginNamed": "插件：{{name}}"
+        "featurePluginNamed": "插件：{{name}}",
+        "featureAnimatedBy": "由 {{name}} 驱动"
       },
       "linkRemoved": "已移除指向 {{name}} 的链接。文件已保留。",
       "deleteLinkDescription": "从 Custom Scenery 移除指向 \"{{name}}\" 的链接？包的文件不会被删除。",
@@ -2774,7 +2775,16 @@
       "exclusionOnly": "仅排除区",
       "exclusionOnlyHint": "此包只隐藏列表中位于其下方的地景，本身不绘制任何内容。",
       "more": "更多",
-      "saveFirst": "请先保存或放弃排序。"
+      "saveFirst": "请先保存或放弃排序。",
+      "plugin": {
+        "onHint": "{{name}} 插件会让此地景中的物体动起来。",
+        "missing": "缺少 {{name}}",
+        "missingHint": "此地景需要 {{name}} 插件，但尚未安装。其中的物体不会动。",
+        "off": "{{name}} 已关闭",
+        "offHint": "此地景需要 {{name}} 插件，但它已关闭。其中的物体不会动。",
+        "filter_one": "{{count}} 个动态地景",
+        "filter_other": "{{count}} 个动态地景"
+      }
     },
     "liveryDialog": {
       "title": "涂装",
@@ -2785,13 +2795,14 @@
     },
     "scriptsDialog": {
       "title": "Lua 脚本",
-      "subtitle": "FlyWithLua 脚本文件夹",
-      "loading": "正在加载脚本…",
       "loadFailed": "加载脚本失败",
       "notFound": "未找到脚本",
       "confirmDelete": "删除脚本 \"{{name}}\"？此操作无法撤销。",
       "titlePython": "Python 插件",
-      "subtitlePython": "XPPython3 的 PythonPlugins 文件夹"
+      "confirmDeleteFolder": "删除文件夹“{{name}}”及其中所有内容？此操作无法撤销。",
+      "deleteFolder": "删除文件夹",
+      "deleteScript": "删除脚本",
+      "noMatch": "没有匹配的脚本"
     },
     "aircraftCard": {
       "liveries": "{{count}} 个涂装",
@@ -2819,7 +2830,10 @@
       "openFolder": "打开文件夹",
       "deletePlugin": "删除插件",
       "wrongSystem": "没有 {{system}} 文件",
-      "wrongSystemHint": "此插件只有适用于 {{has}} 的文件。X-Plane 在 {{system}} 上不会加载它。"
+      "wrongSystemHint": "此插件只有适用于 {{has}} 的文件。X-Plane 在 {{system}} 上不会加载它。",
+      "sceneries_one": "{{count}} 个地景",
+      "sceneries_other": "{{count}} 个地景",
+      "sceneriesHint": "此插件驱动的地景"
     },
     "sceneryEntry": {
       "openFolder": "打开文件夹",
@@ -2999,6 +3013,11 @@
       "description": "已安装 {{count}} 个涂装。",
       "search": "搜索涂装或飞机",
       "more": "还有 {{count}} 个。缩小搜索范围即可查看。"
+    },
+    "sceneryPluginDialog": {
+      "title": "由 {{name}} 驱动的地景",
+      "description_one": "{{count}} 个包含有此插件的文件。",
+      "description_other": "{{count}} 个包含有此插件的文件。"
     }
   },
   "simbrief": {
@@ -3995,6 +4014,34 @@
       "error": "无法连接 Navigraph。请检查网络后重试。",
       "tryAgain": "重试",
       "done": "已登录 Navigraph"
+    }
+  },
+  "towerView": {
+    "enter": "塔台视角",
+    "leave": "退出塔台视角",
+    "board": {
+      "arrivals": "进港",
+      "departures": "离港",
+      "none": "该机场暂无航班",
+      "networkOff": "开启 VATSIM 或 IVAO 以查看航班",
+      "unstaffed": "塔台无人值守",
+      "follow": "跟踪 {{callsign}}",
+      "stopFollow": "停止跟踪 {{callsign}}",
+      "minutes": "{{count}} 分钟",
+      "states": {
+        "inbound": "进近中",
+        "final": "五边 {{runway}}",
+        "landing": "着陆",
+        "taxiIn": "滑向机位",
+        "parked": "在机位",
+        "atStand": "在机位",
+        "taxiOut": "滑向跑道",
+        "rolling": "起飞滑跑",
+        "airborne": "已起飞"
+      },
+      "counts": "进港 {{arrivals}} · 离港 {{departures}}",
+      "fold": "收起面板",
+      "unfold": "展开面板"
     }
   }
 }

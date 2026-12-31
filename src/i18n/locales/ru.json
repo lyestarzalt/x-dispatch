@@ -2718,7 +2718,8 @@
         "measuring": "Измерение папки…",
         "showOnMap": "Показать на карте",
         "storedAt": "Файлы хранятся в",
-        "featurePluginNamed": "Плагин: {{name}}"
+        "featurePluginNamed": "Плагин: {{name}}",
+        "featureAnimatedBy": "Анимация: {{name}}"
       },
       "linkRemoved": "Ссылка на {{name}} удалена. Файлы сохранены.",
       "deleteLinkDescription": "Удалить из Custom Scenery ссылку на \"{{name}}\"? Файлы пакета не удаляются.",
@@ -2774,7 +2775,16 @@
       "exclusionOnly": "Только исключения",
       "exclusionOnlyHint": "Этот пакет только скрывает сценарии ниже по списку. Сам он ничего не рисует.",
       "more": "Ещё",
-      "saveFirst": "Сначала сохраните или отмените порядок."
+      "saveFirst": "Сначала сохраните или отмените порядок.",
+      "plugin": {
+        "onHint": "Плагин {{name}} двигает объекты в этом сценарии.",
+        "missing": "Нет {{name}}",
+        "missingHint": "Этому сценарию нужен плагин {{name}}, а он не установлен. В нём ничего не будет двигаться.",
+        "off": "{{name}} выключен",
+        "offHint": "Этому сценарию нужен плагин {{name}}, а он выключен. В нём ничего не будет двигаться.",
+        "filter_one": "{{count}} анимированный",
+        "filter_other": "{{count}} анимированных"
+      }
     },
     "liveryDialog": {
       "title": "Ливреи",
@@ -2785,13 +2795,14 @@
     },
     "scriptsDialog": {
       "title": "Скрипты Lua",
-      "subtitle": "Папка скриптов FlyWithLua",
-      "loading": "Загрузка скриптов…",
       "loadFailed": "Не удалось загрузить скрипты",
       "notFound": "Скрипты не найдены",
       "confirmDelete": "Удалить скрипт \"{{name}}\"? Это действие нельзя отменить.",
       "titlePython": "Плагины Python",
-      "subtitlePython": "Папка PythonPlugins плагина XPPython3"
+      "confirmDeleteFolder": "Удалить папку «{{name}}» со всем содержимым? Это нельзя отменить.",
+      "deleteFolder": "Удалить папку",
+      "deleteScript": "Удалить скрипт",
+      "noMatch": "Подходящих скриптов не найдено"
     },
     "aircraftCard": {
       "liveries": "{{count}} ливрей",
@@ -2819,7 +2830,10 @@
       "openFolder": "Открыть папку",
       "deletePlugin": "Удалить плагин",
       "wrongSystem": "Нет файла для {{system}}",
-      "wrongSystemHint": "У этого плагина есть файлы только для {{has}}. В {{system}} X-Plane его не загрузит."
+      "wrongSystemHint": "У этого плагина есть файлы только для {{has}}. В {{system}} X-Plane его не загрузит.",
+      "sceneries_one": "{{count}} сценарий",
+      "sceneries_other": "{{count}} сценариев",
+      "sceneriesHint": "Сценарии, которые оживляет этот плагин"
     },
     "sceneryEntry": {
       "openFolder": "Открыть папку",
@@ -2999,6 +3013,11 @@
       "description": "Установлено ливрей: {{count}}.",
       "search": "Искать ливрею или самолёт",
       "more": "Ещё {{count}}. Уточните поиск, чтобы увидеть их."
+    },
+    "sceneryPluginDialog": {
+      "title": "Сценарии, которые оживляет {{name}}",
+      "description_one": "{{count}} пакет содержит файлы для этого плагина.",
+      "description_other": "{{count}} пакетов содержат файлы для этого плагина."
     }
   },
   "simbrief": {
@@ -3995,6 +4014,34 @@
       "error": "Не удалось связаться с Navigraph. Проверьте соединение и повторите попытку.",
       "tryAgain": "Повторить",
       "done": "Вход в Navigraph выполнен"
+    }
+  },
+  "towerView": {
+    "enter": "Вид с вышки",
+    "leave": "Выйти из вида с вышки",
+    "board": {
+      "arrivals": "Прилёты",
+      "departures": "Вылеты",
+      "none": "Нет движения в этом аэропорту",
+      "networkOff": "Включите VATSIM или IVAO, чтобы видеть движение",
+      "unstaffed": "Вышка не занята",
+      "follow": "Следить за {{callsign}}",
+      "stopFollow": "Не следить за {{callsign}}",
+      "minutes": "{{count}} мин",
+      "states": {
+        "inbound": "На подходе",
+        "final": "Финал {{runway}}",
+        "landing": "Посадка",
+        "taxiIn": "Рулит на стоянку",
+        "parked": "На стоянке",
+        "atStand": "На стоянке",
+        "taxiOut": "Рулит на старт",
+        "rolling": "Разбег",
+        "airborne": "В воздухе"
+      },
+      "counts": "{{arrivals}} прил. · {{departures}} выл.",
+      "fold": "Свернуть табло",
+      "unfold": "Развернуть табло"
     }
   }
 }

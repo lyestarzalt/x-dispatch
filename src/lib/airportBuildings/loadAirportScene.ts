@@ -15,6 +15,7 @@ import {
   type FacadeBuilding,
   type TriangleSoup,
   buildFacade,
+  builtHeight,
   parseFacadeBuilding,
 } from '@/lib/aircraftModel/facadeBuilding';
 import {
@@ -30,7 +31,7 @@ import {
   isInside,
   readLightTable,
 } from '@/lib/aircraftModel/modelFiles';
-import { type Obj8Model, parseObj8 } from '@/lib/aircraftModel/obj8';
+import { type Obj8Mesh, type Obj8Model, parseObj8 } from '@/lib/aircraftModel/obj8';
 import type { DsfPlacements } from '@/lib/parsers/dsf/placements';
 import { toRadians } from '@/lib/utils/geomath/sphere';
 import { METERS_PER_DEG_LAT } from '@/lib/utils/units/constants';
@@ -51,6 +52,7 @@ import {
   sceneryLibrary,
   tilePlacements,
 } from './loadAirportBuildings';
+import { raisedFaces } from './raisedFaces';
 import { SAM_FILES, type SamPark, parseSamJetways, samPose, sharedSamPark } from './samJetways';
 import { isSceneFacade, isSceneSized, maySceneObject } from './select';
 
@@ -65,11 +67,22 @@ const SAM_MATCH_M: Meters = 2;
  * for that distance, a jet bridge in a third of the triangles it has up close.
  */
 const MAP_VIEW_DISTANCE_M: Meters = 1000;
+/**
+ * How an object is read for the map: its lighter version where it has one, and whole where it
+ * only adds parts up close, which a map zoomed in on a stand shows as holes if left out. Those
+ * parts say how near they are drawn from, and the map shows them by that.
+ */
+const MAP_VIEW = { seenFromM: MAP_VIEW_DISTANCE_M, wholeWhenLayered: true } as const;
 /** Roofs are spread over this many heights, this far apart, so no two that overlap share one. */
 const ROOF_STEPS = 9;
 const ROOF_STEP_M: Meters = 0.03;
 
-/** One surface of the scene: walls joined by material, or a surface of an object placed many times. */
+/**
+ * One surface of the scene: walls joined by material, or a surface of an object placed many
+ * times. A wall's `anchors` name, for each corner, the middle (x, z) of the building it is
+ * part of: the map stands a whole building at the ground's height there, so its roof stays
+ * level where the ground is not. A fence's corners name themselves and follow the ground.
+ */
 export interface ScenePiece extends CompactGeometry {
   /** Its key in the scene's textures. */
   texture: string | null;
@@ -78,6 +91,16 @@ export interface ScenePiece extends CompactGeometry {
   doubleSided: boolean;
   /** The opacity below which it is cut away; null for one that blends. */
   cutoff: number | null;
+  /**
+   * How near, in X-Plane's own terms, the object must be for this to be drawn: the detail it
+   * adds up close (a jet bridge's tunnel and cabin). Null for what is always drawn.
+   */
+  withinM: Meters | null;
+  /**
+   * Lies just in front of another surface (an advertisement on a wall, or what the object
+   * itself marks with `ATTR_poly_os`): drawn pulled towards the camera, or the two flicker.
+   */
+  raised: boolean;
 }
 
 /**
@@ -88,6 +111,11 @@ export interface SceneObject {
   pieces: ScenePiece[];
   /** Four numbers a place: x, y, z in the scene's metres, then the heading in degrees. */
   places: Float32Array;
+  /**
+   * Two numbers a place: the x and z whose ground height the object stands at. Its own, or
+   * the middle of the building that carries it, so what is on a roof stays on that roof.
+   */
+  anchors: Float32Array;
   /**
    * Its lamps, `LAMP_NUMBERS` numbers each: x, y, z in the object's own metres; linear red,
    * green and blue, 0 to 1; then the light it throws: the unit vector its beam points along
@@ -119,6 +147,30 @@ interface Gathered {
   positions: Float32Array[];
   normals: Float32Array[];
   uvs: Float32Array[];
+  anchors: Float32Array[];
+}
+
+/** The triangles of a surface whose flag is `wanted`; null when none is. */
+function cut(
+  mesh: Pick<Obj8Mesh, 'positions' | 'normals' | 'uvs'>,
+  flags: Uint8Array,
+  wanted: number
+): Pick<Obj8Mesh, 'positions' | 'normals' | 'uvs'> | null {
+  const count = flags.reduce((sum, flag) => sum + (flag === wanted ? 1 : 0), 0);
+  if (count === 0) return null;
+  if (count === flags.length) return mesh;
+  const positions = new Float32Array(count * 9);
+  const normals = new Float32Array(count * 9);
+  const uvs = new Float32Array(count * 6);
+  let at = 0;
+  flags.forEach((flag, i) => {
+    if (flag !== wanted) return;
+    positions.set(mesh.positions.subarray(i * 9, i * 9 + 9), at * 9);
+    normals.set(mesh.normals.subarray(i * 9, i * 9 + 9), at * 9);
+    uvs.set(mesh.uvs.subarray(i * 6, i * 6 + 6), at * 6);
+    at++;
+  });
+  return { positions, normals, uvs };
 }
 
 function joined(pieces: Float32Array[]): Float32Array {
@@ -233,7 +285,7 @@ async function objectAt(file: string): Promise<Obj8Model | null> {
   const text = await readText(file);
   let model: Obj8Model | null;
   try {
-    model = text === null ? null : parseObj8(text, { seenFromM: MAP_VIEW_DISTANCE_M });
+    model = text === null ? null : parseObj8(text, { ...MAP_VIEW });
   } catch {
     model = null;
   }
@@ -255,7 +307,7 @@ async function placedObjectAt(file: string, park: SamPark | null): Promise<Obj8M
   movedBySam.set(file, text !== null && text.includes('sam/jetway/'));
   if (text === null || Object.keys(values).length === 0) return objectAt(file);
   try {
-    return parseObj8(text, { values, seenFromM: MAP_VIEW_DISTANCE_M });
+    return parseObj8(text, { values, ...MAP_VIEW });
   } catch {
     return null;
   }
@@ -268,7 +320,7 @@ async function posedObjectAt(
 ): Promise<Obj8Model | null> {
   const text = await readText(file);
   try {
-    return text === null ? null : parseObj8(text, { values, seenFromM: MAP_VIEW_DISTANCE_M });
+    return text === null ? null : parseObj8(text, { values, ...MAP_VIEW });
   } catch {
     return null;
   }
@@ -325,18 +377,36 @@ export async function loadAirportScene(
     lit: string | null,
     doubleSided: boolean,
     cutoff: number | null,
-    soup: { positions: ArrayLike<number>; normals: ArrayLike<number>; uvs: ArrayLike<number> }
+    soup: { positions: ArrayLike<number>; normals: ArrayLike<number>; uvs: ArrayLike<number> },
+    /** The middle of the building these are part of; null when each corner follows the ground. */
+    anchor: readonly [Meters, Meters] | null
   ) => {
     if (soup.positions.length === 0) return;
     const key = `${texture ?? ''}|${lit ?? ''}|${doubleSided ? 2 : 1}|${cutoff ?? 'blend'}`;
     let group = groups.get(key);
     if (!group) {
-      group = { texture, lit, doubleSided, cutoff, positions: [], normals: [], uvs: [] };
+      group = {
+        texture,
+        lit,
+        doubleSided,
+        cutoff,
+        positions: [],
+        normals: [],
+        uvs: [],
+        anchors: [],
+      };
       groups.set(key, group);
     }
     group.positions.push(Float32Array.from(soup.positions));
     group.normals.push(Float32Array.from(soup.normals));
     group.uvs.push(Float32Array.from(soup.uvs));
+    const corners = Math.floor(soup.positions.length / 3);
+    const anchors = new Float32Array(corners * 2);
+    for (let i = 0; i < corners; i++) {
+      anchors[2 * i] = anchor ? anchor[0] : (soup.positions[3 * i] ?? 0);
+      anchors[2 * i + 1] = anchor ? anchor[1] : (soup.positions[3 * i + 2] ?? 0);
+    }
+    group.anchors.push(anchors);
   };
 
   let skipped = 0;
@@ -349,6 +419,7 @@ export async function loadAirportScene(
       pose: Record<string, number> | undefined;
       park: SamPark | null;
       places: number[];
+      anchors: number[];
     }
   >();
   // The jet bridges a plugin moves, where the pack's own file says they stand.
@@ -384,16 +455,19 @@ export async function loadAirportScene(
     y: Meters,
     z: Meters,
     heading: Degrees,
-    pose?: Record<string, number>
+    pose?: Record<string, number>,
+    /** The building that carries it; itself when it stands on the ground. */
+    anchor: readonly [Meters, Meters] = [x, z]
   ): void => {
     const park = samJetways.length > 0 ? samParkAt(x, z) : null;
     const key = pose || park ? `${file}|${JSON.stringify(pose ?? park)}` : file;
     let entry = placed.get(key);
     if (!entry) {
-      entry = { file, pose, park, places: [] };
+      entry = { file, pose, park, places: [], anchors: [] };
       placed.set(key, entry);
     }
     entry.places.push(x, y, z, heading);
+    entry.anchors.push(anchor[0], anchor[1]);
   };
 
   let roofs = 0;
@@ -402,9 +476,14 @@ export async function loadAirportScene(
       const start = polygon.windings[0]?.[0];
       if (!ofAirport(polygon.airport, start?.[0] ?? NaN, start?.[1] ?? NaN)) continue;
       const name = placements.polygonNames[polygon.definition] ?? '';
-      if (!isSceneFacade(name, polygon.param)) continue;
+      // By its name first, so that no fence is read; its height is known once it is.
+      if (!isSceneFacade(name, Infinity)) continue;
       const file = await fileOf(name);
       const facade = file ? await facadeAt(file) : null;
+      // An airport may ask for less than the facade's lowest floor (0 is common in add-on
+      // airports) and X-Plane builds that floor: what counts is how tall it then stands.
+      const standsM = facade ? builtHeight(facade, polygon.param) : polygon.param;
+      if (!isSceneFacade(name, standsM)) continue;
       const strips = file && !facade ? await stripFacadeAt(file) : null;
       const kind = facade ?? strips;
       const corners = polygon.windings[0] ?? [];
@@ -416,6 +495,13 @@ export async function loadAirportScene(
       const hasWall = corners[0]?.length === 3 || corners[0]?.length === 5;
       const outline = corners.map((c): [Meters, Meters] => [east(c[0] ?? 0), south(c[1] ?? 0)]);
       const wallChoice = corners.map((c) => (hasWall ? Math.round(c[2] ?? 0) : null));
+      // A building stands whole at the ground under its middle; a fence follows the ground.
+      const middle: [Meters, Meters] | null = kind.ring
+        ? [
+            outline.reduce((sum, corner) => sum + corner[0], 0) / outline.length,
+            outline.reduce((sum, corner) => sum + corner[1], 0) / outline.length,
+          ]
+        : null;
       const built = facade
         ? buildFacade(facade, outline, wallChoice, polygon.param)
         : {
@@ -434,14 +520,16 @@ export async function loadAirportScene(
         await store.load(dir, kind.wallLit),
         false,
         null,
-        built.walls
+        built.walls,
+        middle
       );
       gather(
         await store.load(dir, kind.roofTexture ?? kind.wallTexture),
         null,
         false,
         null,
-        built.roof satisfies TriangleSoup
+        built.roof satisfies TriangleSoup,
+        middle
       );
       for (const held of built.attached) {
         // A facade names its own objects by file and shared ones (a floodlight) by library path.
@@ -449,7 +537,15 @@ export async function loadAirportScene(
         if (shared && !maySceneObject(held.object)) continue;
         const heldFile = shared ? files.get(held.object) : path.join(dir, held.object);
         if (heldFile?.toLowerCase().endsWith('.obj')) {
-          placeObject(heldFile, held.x, held.y, held.z, held.heading);
+          placeObject(
+            heldFile,
+            held.x,
+            held.y,
+            held.z,
+            held.heading,
+            undefined,
+            middle ?? undefined
+          );
         }
       }
     }
@@ -474,7 +570,15 @@ export async function loadAirportScene(
           : path.join(path.dirname(file), inner.object);
         if (!innerFile || !innerFile.toLowerCase().endsWith('.obj')) continue;
         const [dx, dz] = turn(inner.x, inner.z, object.heading);
-        placeObject(innerFile, x + dx, inner.height, z + dz, object.heading + inner.heading);
+        placeObject(
+          innerFile,
+          x + dx,
+          inner.height,
+          z + dz,
+          object.heading + inner.heading,
+          undefined,
+          [x, z]
+        );
       }
     }
   };
@@ -513,15 +617,30 @@ export async function loadAirportScene(
     }
     const texture = await store.load(path.dirname(entry.file), read.header.texture);
     const lit = await store.load(path.dirname(entry.file), read.header.lit?.file ?? null);
+    // A surface the object lays just in front of another is drawn apart from the rest.
+    const raisedIn = raisedFaces(meshes.map((mesh) => mesh.positions));
+    const pieces: ScenePiece[] = [];
+    meshes.forEach((mesh, i) => {
+      const flags = raisedIn[i] ?? new Uint8Array(0);
+      if (mesh.polygonOffset > 0) flags.fill(1);
+      for (const raised of [false, true]) {
+        const part = cut(mesh, flags, raised ? 1 : 0);
+        if (!part) continue;
+        pieces.push({
+          ...compactGeometry(part.positions, part.normals, part.uvs),
+          texture,
+          lit,
+          doubleSided: mesh.doubleSided,
+          cutoff: mesh.blend.cutoff,
+          withinM: mesh.withinM,
+          raised,
+        });
+      }
+    });
     objects.push({
-      pieces: meshes.map((mesh) => ({
-        ...compactGeometry(mesh.positions, mesh.normals, mesh.uvs),
-        texture,
-        lit,
-        doubleSided: mesh.doubleSided,
-        cutoff: mesh.blend.cutoff,
-      })),
+      pieces,
       places: Float32Array.from(entry.places),
+      anchors: Float32Array.from(entry.anchors),
       lamps: lampsOf(read, lightTable),
     });
     const each = meshes.reduce((sum, mesh) => sum + mesh.positions.length / 9, 0);
@@ -534,11 +653,18 @@ export async function loadAirportScene(
     const positions = joined(group.positions);
     wallTriangles += positions.length / 9;
     return {
-      ...compactGeometry(positions, joined(group.normals), joined(group.uvs)),
+      ...compactGeometry(
+        positions,
+        joined(group.normals),
+        joined(group.uvs),
+        joined(group.anchors)
+      ),
       texture: group.texture,
       lit: group.lit,
       doubleSided: group.doubleSided,
       cutoff: group.cutoff,
+      withinM: null,
+      raised: false,
     };
   });
   triangles += wallTriangles;

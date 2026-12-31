@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildFacade, floorFor, parseFacadeBuilding, spellFor } from './facadeBuilding';
+import {
+  buildFacade,
+  builtHeight,
+  floorFor,
+  parseFacadeBuilding,
+  spellFor,
+} from './facadeBuilding';
 
 /** One wall panel `length` long and `height` tall, facing +x, as a facade file writes it. */
 function panel(id: number, length: number, height: number): string[] {
@@ -91,6 +97,10 @@ describe('floorFor', () => {
     if (!facade) throw new Error('no facade');
     expect(floorFor(facade, 9)?.roofHeights).toEqual([10]);
     expect(floorFor(facade, 24)?.roofHeights).toEqual([12, 20]);
+    // An airport that asks for no height at all gets the lowest floor, at its own height.
+    expect(floorFor(facade, 0)?.roofHeights).toEqual([10]);
+    expect(builtHeight(facade, 0)).toBe(10);
+    expect(builtHeight(facade, 24)).toBe(20);
   });
 });
 

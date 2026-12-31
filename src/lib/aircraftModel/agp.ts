@@ -17,7 +17,8 @@ export interface AgpPlacement {
 /**
  * The objects an X-Plane autogen point (`.agp`) places. The file gives positions in pixels of its
  * ground texture, y north: `TEXTURE_SCALE` is that texture's size in pixels and `TEXTURE_WIDTH`
- * its width in metres, and everything is measured from `ANCHOR_PT`. Only the first tile is read.
+ * its width in metres, and everything is measured from `ANCHOR_PT`, or from the middle of the
+ * tile in a file without one (a third of X-Plane's). Only the first tile is read.
  */
 export function parseAgp(text: string): AgpPlacement[] {
   const objects: string[] = [];
@@ -25,6 +26,8 @@ export function parseAgp(text: string): AgpPlacement[] {
   let scalePx = 0;
   let widthM = 0;
   let anchor: [number, number] | null = null;
+  /** The middle of the first tile, which the file is placed by when it names no anchor. */
+  let middle: [number, number] | null = null;
   let tiles = 0;
   for (const line of text.split(/\r?\n/)) {
     const t = line.trim().split(/\s+/);
@@ -41,6 +44,7 @@ export function parseAgp(text: string): AgpPlacement[] {
         break;
       case 'TILE':
         tiles++;
+        if (tiles === 1) middle = [(n(1) + n(3)) / 2, (n(2) + n(4)) / 2];
         break;
       case 'ANCHOR_PT':
         if (tiles === 1) anchor = [n(1), n(2)];
@@ -49,11 +53,17 @@ export function parseAgp(text: string): AgpPlacement[] {
       case 'OBJ_DRAPED':
         if (tiles === 1) raw.push({ px: n(1), py: n(2), heading: n(3), height: 0, index: n(4) });
         break;
+      // An object the airport may raise (a control tower on a shaft that reaches below the
+      // ground): an object placement gives no height, so it stands as it is modelled.
+      case 'OBJ_SCRAPER':
+        if (tiles === 1) raw.push({ px: n(1), py: n(2), heading: n(3), height: 0, index: n(4) });
+        break;
       case 'OBJ_DELTA':
         if (tiles === 1) raw.push({ px: n(1), py: n(2), heading: n(3), height: n(4), index: n(5) });
         break;
     }
   }
+  anchor ??= middle;
   if (!anchor || !(scalePx > 0) || !(widthM > 0)) return [];
   const metersPerPixel = widthM / scalePx;
   const [anchorX, anchorY] = anchor;

@@ -1,29 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
-import { buildingsGeoJSON } from '@/lib/airportBuildings/geojson';
-import type { BasemapTheme } from '@/lib/map/basemapTheme';
+import { airportBuildingsArea } from '@/lib/map/basemapBuildings';
 import logger from '@/lib/utils/loggerRenderer';
-import { useAirportBuildingScene, useAirportBuildings } from '@/queries/useAirportBuildings';
+import { useAirportBuildingScene } from '@/queries/useAirportBuildings';
 import { useAppStore } from '@/stores/appStore';
 import { useMapStore } from '@/stores/mapStore';
 import { useSolarStore } from '@/stores/solarStore';
-import {
-  addAirportBuildingsLayer,
-  removeAirportBuildingsLayer,
-} from '../layers/dynamic/AirportBuildingsLayer';
-import { runWhenStyleIsReady } from './styleReadiness';
+import { setGatesCovered } from '../layers/airport/GateLayer';
+import { setBasemapBuildingsLeftOut } from '../layers/world/BasemapBuildingsLayer';
+import { isStyleReadyForLayerUpdates } from './styleReadiness';
 import type { MapRef } from './useMapSetup';
 
 interface UseAirportBuildingsSyncOptions {
   mapRef: MapRef;
-  theme: BasemapTheme;
 }
 
 /**
- * Keeps the open airport's buildings on the map while their switch is on: plain blocks at
- * once, then the buildings as X-Plane builds them when those have been read. The blocks stay
- * for an airport whose buildings cannot be built.
+ * Keeps the open airport's buildings on the map while their switch is on, as X-Plane builds
+ * them. Nothing stands in for them while they are read: a plain block the size of a model's
+ * outline covered the stands beside a long concourse.
  */
-export function useAirportBuildingsSync({ mapRef, theme }: UseAirportBuildingsSyncOptions): void {
+export function useAirportBuildingsSync({ mapRef }: UseAirportBuildingsSyncOptions): void {
   const enabled = useMapStore((s) => s.airportBuildingsEnabled);
   const airport = useAppStore((s) => s.selectedAirportData);
   const target = useMemo(
@@ -33,26 +29,23 @@ export function useAirportBuildingsSync({ mapRef, theme }: UseAirportBuildingsSy
         : null,
     [airport]
   );
-  const { data: buildings } = useAirportBuildings(target, enabled);
   const { data: scene } = useAirportBuildingScene(target, enabled);
-  const data = useMemo(() => buildingsGeoJSON(buildings ?? []), [buildings]);
-  /** The airport whose textured buildings are on the map, so its blocks can go. */
+  /** The ground the airport takes up, which a basemap's own 3D buildings are kept out of. */
+  const area = useMemo(() => (airport ? airportBuildingsArea(airport) : null), [airport]);
+  /** The stands, by their number on the map: one behind a building is not drawn through it. */
+  const stands = useMemo(
+    () =>
+      (airport?.startupLocations ?? []).map((stand, id) => ({
+        id,
+        latitude: stand.latitude,
+        longitude: stand.longitude,
+      })),
+    [airport]
+  );
+  /** The airport whose buildings are on the map, which then follow the map's clock. */
   const [shown, setShown] = useState<string | null>(null);
   const icao = target?.icao ?? null;
   const textured = shown !== null && shown === icao;
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (!enabled || !target || textured) {
-      if (map.getStyle()) removeAirportBuildingsLayer(map);
-      return;
-    }
-    return runWhenStyleIsReady(map, () => {
-      if (!mapRef.current) return;
-      addAirportBuildingsLayer(map, data, theme);
-    });
-  }, [mapRef, enabled, target, data, theme, textured]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -61,32 +54,54 @@ export function useAirportBuildingsSync({ mapRef, theme }: UseAirportBuildingsSy
     // three.js comes with the 3D preview's chunk, loaded when a scene first needs drawing.
     const layer = import('../layers/dynamic/AirportBuildingSceneLayer');
     if (!enabled || !icao || !scene) {
+      if (map.getStyle()) setBasemapBuildingsLeftOut(map, null);
       void layer.then((module) => {
-        if (!cancelled && map.getStyle()) module.removeAirportBuildingScene(map);
+        if (cancelled) return;
+        module.setAirportBuildingSceneCover(map, null);
+        setGatesCovered(map, []);
+        if (map.getStyle()) module.removeAirportBuildingScene(map);
       });
       return () => {
         cancelled = true;
       };
     }
-    const stop = runWhenStyleIsReady(map, () => {
+    let drawing = false;
+    /**
+     * Puts the buildings on the map when they are not there. It runs now and on every style
+     * change: a basemap change drops the layer, whatever the two basemaps' themes are, and
+     * brings the new basemap's own 3D buildings with it.
+     */
+    const keep = (): void => {
+      if (cancelled || !mapRef.current || !isStyleReadyForLayerUpdates(map)) return;
+      if (area) setBasemapBuildingsLeftOut(map, area);
+      if (drawing) return;
+      drawing = true;
       void layer
-        .then((module) => {
-          if (cancelled || !mapRef.current) return undefined;
-          return module.showAirportBuildingScene(map, icao, scene, useSolarStore.getState().timeMs);
+        .then(async (module) => {
+          if (cancelled) return;
+          module.setAirportBuildingSceneCover(map, stands, (covered) =>
+            setGatesCovered(map, covered)
+          );
+          if (module.airportBuildingSceneShown(map) === icao) return;
+          await module.showAirportBuildingScene(map, icao, scene, useSolarStore.getState().timeMs);
         })
         .then(() => {
           if (!cancelled) setShown(icao);
         })
         .catch((err: unknown) => {
           logger.warn('Airport buildings could not be drawn', err);
+        })
+        .finally(() => {
+          drawing = false;
         });
-    });
+    };
+    keep();
+    map.on('styledata', keep);
     return () => {
       cancelled = true;
-      stop?.();
+      map.off('styledata', keep);
     };
-    // `theme` is here so a basemap change, which drops custom layers, draws the scene again.
-  }, [mapRef, enabled, icao, scene, theme]);
+  }, [mapRef, enabled, icao, scene, area, stands]);
 
   // The buildings follow the map's clock: daylight from the sun, lit windows and lamps at night.
   useEffect(() => {
@@ -105,10 +120,11 @@ export function useAirportBuildingsSync({ mapRef, theme }: UseAirportBuildingsSy
     if (!map) return;
     return () => {
       if (!map.getStyle()) return;
-      removeAirportBuildingsLayer(map);
-      void import('../layers/dynamic/AirportBuildingSceneLayer').then((module) =>
-        module.removeAirportBuildingScene(map)
-      );
+      setBasemapBuildingsLeftOut(map, null);
+      void import('../layers/dynamic/AirportBuildingSceneLayer').then((module) => {
+        module.setAirportBuildingSceneCover(map, null);
+        module.removeAirportBuildingScene(map);
+      });
     };
   }, [mapRef]);
 }

@@ -2718,7 +2718,8 @@
         "measuring": "Mierzenie folderu…",
         "showOnMap": "Pokaż na mapie",
         "storedAt": "Pliki zapisane w",
-        "featurePluginNamed": "Wtyczka: {{name}}"
+        "featurePluginNamed": "Wtyczka: {{name}}",
+        "featureAnimatedBy": "Animowana przez {{name}}"
       },
       "linkRemoved": "Usunięto łącze do {{name}}. Pliki zostały zachowane.",
       "deleteLinkDescription": "Usunąć z Custom Scenery łącze do \"{{name}}\"? Pliki pakietu nie zostaną skasowane.",
@@ -2774,7 +2775,16 @@
       "exclusionOnly": "Tylko wykluczenia",
       "exclusionOnlyHint": "Ten pakiet tylko ukrywa scenerię położoną niżej na liście. Sam nic nie rysuje.",
       "more": "Więcej",
-      "saveFirst": "Najpierw zapisz lub odrzuć kolejność."
+      "saveFirst": "Najpierw zapisz lub odrzuć kolejność.",
+      "plugin": {
+        "onHint": "Wtyczka {{name}} porusza obiekty w tej scenerii.",
+        "missing": "Brak {{name}}",
+        "missingHint": "Ta sceneria wymaga wtyczki {{name}}, która nie jest zainstalowana. Nic się w niej nie poruszy.",
+        "off": "{{name}} wyłączony",
+        "offHint": "Ta sceneria wymaga wtyczki {{name}}, która jest wyłączona. Nic się w niej nie poruszy.",
+        "filter_one": "{{count}} animowana",
+        "filter_other": "{{count}} animowanych"
+      }
     },
     "liveryDialog": {
       "title": "Malowania",
@@ -2785,13 +2795,14 @@
     },
     "scriptsDialog": {
       "title": "Skrypty Lua",
-      "subtitle": "Folder skryptów FlyWithLua",
-      "loading": "Ładowanie skryptów…",
       "loadFailed": "Nie udało się załadować skryptów",
       "notFound": "Nie znaleziono skryptów",
       "confirmDelete": "Usunąć skrypt \"{{name}}\"? Tej operacji nie można cofnąć.",
       "titlePython": "Wtyczki Python",
-      "subtitlePython": "Folder PythonPlugins wtyczki XPPython3"
+      "confirmDeleteFolder": "Usunąć folder „{{name}}” z całą zawartością? Tego nie da się cofnąć.",
+      "deleteFolder": "Usuń folder",
+      "deleteScript": "Usuń skrypt",
+      "noMatch": "Nie znaleziono pasujących skryptów"
     },
     "aircraftCard": {
       "liveries": "{{count}} malowań",
@@ -2819,7 +2830,10 @@
       "openFolder": "Otwórz folder",
       "deletePlugin": "Usuń wtyczkę",
       "wrongSystem": "Brak pliku dla {{system}}",
-      "wrongSystemHint": "Ta wtyczka ma pliki tylko dla {{has}}. X-Plane nie wczyta jej w systemie {{system}}."
+      "wrongSystemHint": "Ta wtyczka ma pliki tylko dla {{has}}. X-Plane nie wczyta jej w systemie {{system}}.",
+      "sceneries_one": "{{count}} sceneria",
+      "sceneries_other": "{{count}} scenerii",
+      "sceneriesHint": "Scenerie animowane przez tę wtyczkę"
     },
     "sceneryEntry": {
       "openFolder": "Otwórz folder",
@@ -2999,6 +3013,11 @@
       "description": "Zainstalowane malowania: {{count}}.",
       "search": "Szukaj malowania lub samolotu",
       "more": "Jeszcze {{count}}. Zawęź wyszukiwanie, aby je zobaczyć."
+    },
+    "sceneryPluginDialog": {
+      "title": "Scenerie animowane przez {{name}}",
+      "description_one": "{{count}} paczka ma pliki dla tej wtyczki.",
+      "description_other": "{{count}} paczek ma pliki dla tej wtyczki."
     }
   },
   "simbrief": {
@@ -3995,6 +4014,34 @@
       "error": "Nie udało się połączyć z Navigraph. Sprawdź połączenie i spróbuj ponownie.",
       "tryAgain": "Spróbuj ponownie",
       "done": "Zalogowano do Navigraph"
+    }
+  },
+  "towerView": {
+    "enter": "Widok z wieży",
+    "leave": "Opuść widok z wieży",
+    "board": {
+      "arrivals": "Przyloty",
+      "departures": "Odloty",
+      "none": "Brak ruchu na tym lotnisku",
+      "networkOff": "Włącz VATSIM lub IVAO, aby zobaczyć ruch",
+      "unstaffed": "Wieża nieobsadzona",
+      "follow": "Śledź {{callsign}}",
+      "stopFollow": "Przestań śledzić {{callsign}}",
+      "minutes": "{{count}} min",
+      "states": {
+        "inbound": "W dolocie",
+        "final": "Prosta {{runway}}",
+        "landing": "Lądowanie",
+        "taxiIn": "Kołuje na stanowisko",
+        "parked": "Na stanowisku",
+        "atStand": "Na stanowisku",
+        "taxiOut": "Kołuje do startu",
+        "rolling": "Start",
+        "airborne": "W powietrzu"
+      },
+      "counts": "{{arrivals}} przyl. · {{departures}} odl.",
+      "fold": "Zwiń tablicę",
+      "unfold": "Rozwiń tablicę"
     }
   }
 }

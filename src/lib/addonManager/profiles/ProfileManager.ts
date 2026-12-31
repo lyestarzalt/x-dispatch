@@ -7,6 +7,7 @@ import { errorMessage } from '@/lib/utils/errors';
 import { uuid } from '@/lib/utils/uuid';
 import { isXPlaneProcessRunning } from '@/lib/xplaneServices/client/processCheck';
 import { BrowserManager } from '../browser';
+import { scriptProfileKey } from '../browser/scanners/luaScriptScanner';
 import { type Result, err, getSceneryErrorMessage, ok } from '../core/types';
 import { SceneryManager } from '../scenery/SceneryManager';
 import {
@@ -89,7 +90,7 @@ export class ProfileManager {
       setup.scripts = this.browser
         .scanLuaScripts()
         .filter((script) => !script.enabled)
-        .map((script) => script.displayName);
+        .map(scriptProfileKey);
     }
     if (modules.includes('aircraft')) {
       setup.aircraft = (await this.browser.scanAircraft())
@@ -293,9 +294,9 @@ export class ProfileManager {
     if (setup.scripts !== null) {
       const off = new Set(setup.scripts);
       for (const script of this.browser.scanLuaScripts()) {
-        if (script.enabled === !off.has(script.displayName)) continue;
+        if (script.enabled === !off.has(scriptProfileKey(script))) continue;
         if (this.browser.toggleLuaScript(script.fileName).ok) outcome.changed.scripts++;
-        else outcome.failed.push(script.displayName);
+        else outcome.failed.push(scriptProfileKey(script));
       }
     }
 

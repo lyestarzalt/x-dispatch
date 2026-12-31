@@ -5,6 +5,7 @@ import { isFileEntry } from '@/lib/utils/fsEntries';
 import { isExclusionOnlyDsf, readDsfInfo } from '../core/dsfParser';
 import { type SceneryClassification, createDefaultClassification } from '../core/types';
 import { readAptSummary } from './aptIdents';
+import { isLivingSceneryFile } from './sceneryPlugins';
 
 const MAX_APT_DAT_DEPTH = 5;
 const MAX_DSF_SEARCH_DEPTH = 3;
@@ -128,6 +129,7 @@ export async function scanSceneryFolder(folderPath: string): Promise<SceneryClas
         }
 
         if (lowerName === 'sam.xml') classification.hasSamXml = true;
+        if (isLivingSceneryFile(entry.name)) classification.hasLivingScenery = true;
 
         // Check for plugin files
         if (lowerName.endsWith('.xpl')) {

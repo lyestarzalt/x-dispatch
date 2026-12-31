@@ -6,11 +6,12 @@ import { useAirportGround } from '@/queries/useAirportBuildings';
 import { useAppStore } from '@/stores/appStore';
 import {
   addAirportGroundLayer,
+  airportGroundShown,
   keepAirportGroundInPlace,
   removeAirportGroundLayer,
 } from '../layers/dynamic/AirportGroundLayer';
 import { createLinearFeatureGeoJSON } from '../utils/geoJsonFactory';
-import { runWhenStyleIsReady } from './styleReadiness';
+import { isStyleReadyForLayerUpdates, runWhenStyleIsReady } from './styleReadiness';
 import type { MapRef } from './useMapSetup';
 
 interface UseAirportGroundSyncOptions {
@@ -57,14 +58,23 @@ export function useAirportGroundSync({ mapRef, theme }: UseAirportGroundSyncOpti
       if (!mapRef.current) return;
       addAirportGroundLayer(map, data.polygons, data.lines);
     });
-    // The airport's own layers are drawn again for each airport, some after this ground.
-    const keep = () => keepAirportGroundInPlace(map);
+    /**
+     * Runs on every style change. A basemap change can take the ground off the map, whatever
+     * the two basemaps' themes are, so it is drawn again when it is gone. The airport's own
+     * layers are drawn again for each airport, some after this ground, so it is put back in
+     * its place too.
+     */
+    const keep = (): void => {
+      if (!mapRef.current || !isStyleReadyForLayerUpdates(map)) return;
+      if (!airportGroundShown(map)) addAirportGroundLayer(map, data.polygons, data.lines);
+      keepAirportGroundInPlace(map);
+    };
     map.on('styledata', keep);
     return () => {
       stop();
       map.off('styledata', keep);
     };
-    // `theme` is here so a basemap change, which drops the layers, draws the ground again.
+    // `theme` is here so the ground takes the new basemap's colours.
   }, [mapRef, data, theme]);
 
   useEffect(() => {
@@ -80,7 +90,11 @@ export function useAirportGroundSync({ mapRef, theme }: UseAirportGroundSyncOpti
         cancelled = true;
       };
     }
-    const stop = runWhenStyleIsReady(map, () => {
+    let drawing = false;
+    /** Draws the signs when they are not on the map: now, and after any basemap change. */
+    const keep = (): void => {
+      if (cancelled || drawing || !mapRef.current || !isStyleReadyForLayerUpdates(map)) return;
+      drawing = true;
       void import('../layers/dynamic/AirportGroundSignsLayer')
         .then((module) => {
           if (cancelled || !mapRef.current) return undefined;
@@ -91,14 +105,19 @@ export function useAirportGroundSync({ mapRef, theme }: UseAirportGroundSyncOpti
         })
         .catch((err: unknown) => {
           logger.warn('Painted ground signs could not be drawn', err);
+        })
+        .finally(() => {
+          drawing = false;
         });
-    });
+    };
+    const stop = runWhenStyleIsReady(map, keep);
+    map.on('styledata', keep);
     return () => {
       cancelled = true;
       stop();
+      map.off('styledata', keep);
     };
-    // `theme` is here so a basemap change, which drops custom layers, draws the signs again.
-  }, [mapRef, signs, target, theme]);
+  }, [mapRef, signs, target]);
 
   useEffect(() => {
     const map = mapRef.current;

@@ -36,6 +36,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { type SceneryEntry, SceneryPriority } from '@/lib/addonManager/core/types';
 import type { AddonNote } from '@/lib/addonManager/notes/note';
+import { type SceneryPluginState, sceneryPlugin } from '@/lib/addonManager/scenery/sceneryPlugins';
 import { cn } from '@/lib/utils/helpers';
 import { MissingLibraryLinks } from './MissingLibraryLinks';
 import { PriorityBadge } from './PriorityBadge';
@@ -64,7 +65,11 @@ interface SortableSceneryEntryProps {
   onNote: (folderName: string) => void;
   onRename: (folderName: string) => void;
   onMove: (folderName: string) => void;
+  /** Whether Living Scenery Technology runs; only read for a pack that plugin animates. */
+  livingScenery: SceneryPluginState;
 }
+
+const LST = sceneryPlugin('lst');
 
 /** Tiers a user may file a pack under, with their badge text; Global Airports has its own row. */
 const CHOOSABLE_TIERS: Array<[SceneryPriority, string | { literal: string }]> = [
@@ -98,6 +103,7 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
   onNote,
   onRename,
   onMove,
+  livingScenery,
 }: SortableSceneryEntryProps) {
   const { t } = useTranslation();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -242,6 +248,29 @@ export const SortableSceneryEntry = memo(function SortableSceneryEntry({
               </TooltipTrigger>
               <TooltipContent side="left" className="max-w-xs">
                 {t('addonManager.scenery.exclusionOnlyHint')}
+              </TooltipContent>
+            </Tooltip>
+          )}
+
+          {/* Living Scenery Technology moves this pack's objects, when it runs */}
+          {entry.classification.hasLivingScenery && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                {livingScenery === 'on' ? (
+                  <Badge variant="info" className="shrink-0 text-xs">
+                    {LST.short}
+                  </Badge>
+                ) : (
+                  <Badge variant="warning" className="max-w-40 shrink-0 gap-1 text-xs">
+                    <AlertTriangle className="h-3 w-3 shrink-0" />
+                    <span className="truncate">
+                      {t(`addonManager.scenery.plugin.${livingScenery}`, { name: LST.short })}
+                    </span>
+                  </Badge>
+                )}
+              </TooltipTrigger>
+              <TooltipContent side="left" className="max-w-xs">
+                {t(`addonManager.scenery.plugin.${livingScenery}Hint`, { name: LST.name })}
               </TooltipContent>
             </Tooltip>
           )}
