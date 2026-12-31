@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Airport buildings no longer float above the ground or sink into it.** It happened with 3D terrain on at airports built on a slope, such as La Gomera.
+
 ## [2.33.0] - 2026-12-28
 
 ### Added

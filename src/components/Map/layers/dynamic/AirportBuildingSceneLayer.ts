@@ -5,6 +5,11 @@
  *
  * The model is in metres about the airport (x east, y up, z south); each frame the map's
  * projection is joined to the transform that puts that origin on the map.
+ *
+ * X-Plane levels the ground under an airport and the map's terrain does not, so the model is
+ * not drawn on a level plane: every corner of it is lifted by the terrain's height where it
+ * stands, read into a grid the shaders look up. A wall stays upright and its foot stays on the
+ * ground the map draws, on a hillside as on a plain.
  */
 import * as maplibregl from 'maplibre-gl';
 import {
@@ -15,26 +20,39 @@ import {
   Camera,
   CanvasTexture,
   Color,
+  DataTexture,
   DirectionalLight,
   DoubleSide,
+  FloatType,
   FrontSide,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  NearestFilter,
   Points,
   PointsMaterial,
+  RedFormat,
   Scene,
   type Texture,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { decodeTexture } from '@/components/dialogs/LaunchDialog/components/aircraft3d/buildAircraft';
+import {
+  type GroundExtent,
+  type GroundGrid,
+  extendExtent,
+  planGroundGrid,
+  readGround,
+} from '@/lib/airportBuildings/groundGrid';
 import { LAMP_NUMBERS, lightPool } from '@/lib/airportBuildings/lightPools';
 import type { AirportScene, ScenePiece } from '@/lib/airportBuildings/loadAirportScene';
 import { sceneLight } from '@/lib/airportBuildings/sceneLight';
 import { toRadians } from '@/lib/utils/geomath/sphere';
+import type { Meters, Milliseconds } from '@/types/units';
 import { isMapRemoved, overlayLayerBeforeId } from '../types';
 
 const LAYER_ID = 'airport-building-scene';
@@ -64,6 +82,68 @@ const POOL_CORNERS = [
 /** A lamp's glow on screen, in CSS pixels across. */
 const LAMP_GLOW_PX = 9;
 
+/** The terrain is read again at most this often while its tiles are still coming in. */
+const GROUND_READ_EVERY_MS: Milliseconds = 200;
+
+/** The ground under the scene: its heights above the ground at the origin, as the shaders read them. */
+interface Ground {
+  grid: GroundGrid;
+  heights: Float32Array;
+  texture: DataTexture;
+  /** The terrain's height at the scene's origin, which the heights are counted from. */
+  baseM: Meters;
+  /** Whether the terrain may have changed since the heights were read. */
+  stale: boolean;
+  readAtMs: Milliseconds;
+}
+
+/**
+ * Lifts each corner by the ground under it. The grid is read point by point and the four
+ * around a corner are mixed here, which needs no float filtering from the graphics card.
+ */
+const GROUND_GLSL = /* glsl */ `
+uniform sampler2D uGround;
+/** The grid's first point (x, z), then points per metre. */
+uniform vec3 uGroundGrid;
+uniform vec2 uGroundPoints;
+float groundAt(vec2 xz) {
+  vec2 at = clamp((xz - uGroundGrid.xy) * uGroundGrid.z, vec2(0.0), uGroundPoints - 1.0);
+  vec2 cell = min(floor(at), uGroundPoints - 2.0);
+  vec2 f = at - cell;
+  ivec2 i = ivec2(cell);
+  float a = texelFetch(uGround, i, 0).r;
+  float b = texelFetch(uGround, i + ivec2(1, 0), 0).r;
+  float c = texelFetch(uGround, i + ivec2(0, 1), 0).r;
+  float d = texelFetch(uGround, i + ivec2(1, 1), 0).r;
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+`;
+/** An object placed many times is turned about the vertical only, so its own up is the scene's. */
+const GROUND_LIFT_GLSL = /* glsl */ `
+#ifdef USE_INSTANCING
+  transformed.y += groundAt((instanceMatrix * vec4(transformed, 1.0)).xz);
+#else
+  transformed.y += groundAt(transformed.xz);
+#endif
+#include <project_vertex>
+`;
+
+type GroundUniforms = Record<'uGround' | 'uGroundGrid' | 'uGroundPoints', { value: unknown }>;
+
+/** Makes a material stand its surface on the ground. Every material of the scene goes through here. */
+function onGround<T extends MeshBasicMaterial | MeshLambertMaterial | PointsMaterial>(
+  material: T,
+  uniforms: GroundUniforms
+): T {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${GROUND_GLSL}`)
+      .replace('#include <project_vertex>', GROUND_LIFT_GLSL);
+  };
+  return material;
+}
+
 /** What the layer holds on the GPU, to let go of when it leaves the map. */
 interface Drawn {
   icao: string;
@@ -80,6 +160,7 @@ interface Drawn {
   lamps: Points | null;
   /** The light the lamps lay on the ground; null when none throws any. */
   pools: Mesh | null;
+  ground: Ground;
 }
 
 /** What `buildScene` makes: everything of `Drawn` the map layer does not add itself. */
@@ -157,6 +238,20 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
   scene.add(ambient, sun);
   const lit: MeshLambertMaterial[] = [];
 
+  let extent: GroundExtent | null = null;
+  for (const piece of airport.walls) extent = extendExtent(extent, piece.positions, 3);
+  for (const object of airport.objects) extent = extendExtent(extent, object.places, 4);
+  const grid = planGroundGrid(extent);
+  const heights = new Float32Array(grid.columns * grid.rows);
+  const groundTexture = new DataTexture(heights, grid.columns, grid.rows, RedFormat, FloatType);
+  groundTexture.minFilter = groundTexture.magFilter = NearestFilter;
+  groundTexture.needsUpdate = true;
+  const groundUniforms: GroundUniforms = {
+    uGround: { value: groundTexture },
+    uGroundGrid: { value: new Vector3(grid.x0, grid.z0, 1 / grid.cellM) },
+    uGroundPoints: { value: new Vector2(grid.columns, grid.rows) },
+  };
+
   const decoded = new Map<string, Texture | null>();
   const textures: Texture[] = [];
   const textureOf = async (key: string | null): Promise<Texture | null> => {
@@ -179,14 +274,17 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
     geometry.setAttribute('normal', new BufferAttribute(piece.normals, 3, true));
     geometry.setAttribute('uv', new BufferAttribute(piece.uvs, 2));
     geometry.setIndex(new BufferAttribute(piece.indices, 1));
-    const material = new MeshLambertMaterial({
-      map,
-      color: map ? 0xffffff : 0x9aa1ab,
-      side: piece.doubleSided ? DoubleSide : FrontSide,
-      // A blended surface (glass, a fence's mesh) is cut where it is nearly clear: sorting
-      // thousands of panes against the map's own layers is not worth what it would show.
-      alphaTest: piece.cutoff ?? 0.25,
-    });
+    const material = onGround(
+      new MeshLambertMaterial({
+        map,
+        color: map ? 0xffffff : 0x9aa1ab,
+        side: piece.doubleSided ? DoubleSide : FrontSide,
+        // A blended surface (glass, a fence's mesh) is cut where it is nearly clear: sorting
+        // thousands of panes against the map's own layers is not worth what it would show.
+        alphaTest: piece.cutoff ?? 0.25,
+      }),
+      groundUniforms
+    );
     // The night texture is what the surface gives off by itself: windows with the lights on.
     const night = await textureOf(piece.lit);
     if (night) {
@@ -271,17 +369,20 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
     geometry.setAttribute('color', new BufferAttribute(Float32Array.from(lampColour), 3));
     lamps = new Points(
       geometry,
-      new PointsMaterial({
-        map: glow,
-        // Each lamp in its own colour: white floodlights, red obstruction lights.
-        vertexColors: true,
-        // The same size on screen at every distance, as the map's own airfield lights.
-        size: LAMP_GLOW_PX * window.devicePixelRatio,
-        sizeAttenuation: false,
-        transparent: true,
-        blending: AdditiveBlending,
-        depthWrite: false,
-      })
+      onGround(
+        new PointsMaterial({
+          map: glow,
+          // Each lamp in its own colour: white floodlights, red obstruction lights.
+          vertexColors: true,
+          // The same size on screen at every distance, as the map's own airfield lights.
+          size: LAMP_GLOW_PX * window.devicePixelRatio,
+          sizeAttenuation: false,
+          transparent: true,
+          blending: AdditiveBlending,
+          depthWrite: false,
+        }),
+        groundUniforms
+      )
     );
     lamps.frustumCulled = false;
     scene.add(lamps);
@@ -298,18 +399,40 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
     geometry.setIndex(poolIndex);
     pools = new Mesh(
       geometry,
-      new MeshBasicMaterial({
-        map: glow,
-        vertexColors: true,
-        transparent: true,
-        blending: AdditiveBlending,
-        depthWrite: false,
-      })
+      onGround(
+        new MeshBasicMaterial({
+          map: glow,
+          vertexColors: true,
+          transparent: true,
+          blending: AdditiveBlending,
+          depthWrite: false,
+        }),
+        groundUniforms
+      )
     );
     pools.frustumCulled = false;
     scene.add(pools);
   }
-  const built: Built = { scene, textures, origin: airport.origin, ambient, sun, lit, lamps, pools };
+  textures.push(groundTexture);
+  const ground: Ground = {
+    grid,
+    heights,
+    texture: groundTexture,
+    baseM: 0,
+    stale: true,
+    readAtMs: -Infinity,
+  };
+  const built: Built = {
+    scene,
+    textures,
+    origin: airport.origin,
+    ambient,
+    sun,
+    lit,
+    lamps,
+    pools,
+    ground,
+  };
   applyLight(built, timeMs);
   return built;
 }
@@ -336,6 +459,36 @@ export async function showAirportBuildingScene(
   drawn = held;
   const { latitude, longitude } = airport.origin;
   const upright = new Matrix4().makeRotationX(Math.PI / 2);
+  const { ground } = held;
+  // The scene's metres on the map, as `render` lays them: x east and z south of the origin.
+  const sea = maplibregl.MercatorCoordinate.fromLngLat([longitude, latitude], 0);
+  const perMetre = sea.meterInMercatorCoordinateUnits();
+  const terrainAt = (x: Meters, z: Meters): Meters =>
+    map.queryTerrainElevation(
+      new maplibregl.MercatorCoordinate(sea.x + x * perMetre, sea.y + z * perMetre, 0).toLngLat()
+    ) ?? 0;
+  /** Reads the terrain under the scene again; true when the ground moved. */
+  const readTerrain = (): boolean => {
+    ground.stale = false;
+    ground.readAtMs = performance.now();
+    const baseM = map.getTerrain() ? terrainAt(0, 0) : 0;
+    // Without terrain the map is flat and so is the scene.
+    const heightAt = map.getTerrain() ? terrainAt : () => 0;
+    const moved = readGround(ground.grid, heightAt, baseM, ground.heights);
+    if (moved) ground.texture.needsUpdate = true;
+    const changed = moved || baseM !== ground.baseM;
+    ground.baseM = baseM;
+    return changed;
+  };
+  // The terrain under the airport changes as its elevation tiles come in, as the zoom swaps
+  // them for finer ones and when it is switched on or off.
+  const markStale = (): void => {
+    ground.stale = true;
+  };
+  // Once the map has settled, a last reading, and one more frame if the ground moved.
+  const settle = (): void => {
+    if (ground.stale && readTerrain()) map.triggerRepaint();
+  };
 
   const layer: maplibregl.CustomLayerInterface = {
     id: LAYER_ID,
@@ -344,12 +497,18 @@ export async function showAirportBuildingScene(
     onAdd(_map, gl) {
       held.renderer = new WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
       held.renderer.autoClear = false;
+      map.on('terrain', markStale);
+      map.on('sourcedata', markStale);
+      map.on('zoom', markStale);
+      map.on('idle', settle);
     },
     render(_gl, args) {
       const renderer = held.renderer;
       if (!renderer || map.getZoom() < MIN_ZOOM) return;
-      const ground = map.queryTerrainElevation([longitude, latitude]) ?? 0;
-      const origin = maplibregl.MercatorCoordinate.fromLngLat([longitude, latitude], ground);
+      if (ground.stale && performance.now() - ground.readAtMs >= GROUND_READ_EVERY_MS) {
+        readTerrain();
+      }
+      const origin = maplibregl.MercatorCoordinate.fromLngLat([longitude, latitude], ground.baseM);
       const scale = origin.meterInMercatorCoordinateUnits();
       const place = new Matrix4()
         .makeTranslation(origin.x, origin.y, origin.z)
@@ -365,6 +524,10 @@ export async function showAirportBuildingScene(
       renderer.render(held.scene, held.camera);
     },
     onRemove() {
+      map.off('terrain', markStale);
+      map.off('sourcedata', markStale);
+      map.off('zoom', markStale);
+      map.off('idle', settle);
       free(held);
       if (drawn === held) drawn = null;
     },
