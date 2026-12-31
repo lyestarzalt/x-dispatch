@@ -62,6 +62,44 @@ export function surfaceGrainLayer(
 
 const CLEAR = { width: 1, height: 1, data: new Uint8Array(4) };
 const loaders = new WeakMap<maplibregl.Map, SurfaceTextureLoader>();
+/** The textures each watched map has asked for before it had a loader. */
+const waiting = new WeakMap<maplibregl.Map, Set<string>>();
+
+/** Reads a texture and puts it in place of its clear dot; waits when the map has no loader yet. */
+function fill(map: maplibregl.Map, id: string): void {
+  const load = loaders.get(map);
+  if (!load) {
+    waiting.get(map)?.add(id);
+    return;
+  }
+  void load(id.slice(IMAGE_PREFIX.length))
+    .then((texture) => {
+      if (!texture || isMapRemoved(map)) return;
+      if (map.hasImage(id)) map.removeImage(id);
+      map.addImage(
+        id,
+        { width: texture.width, height: texture.height, data: texture.rgba },
+        { pixelRatio: PIXEL_RATIO }
+      );
+    })
+    .catch(() => undefined);
+}
+
+/**
+ * Starts answering the map's grain layers. Called when the map is made, before any airport is
+ * drawn: a layer that asks for its texture before anything listens is told the image is
+ * missing, and keeps its flat colour until its tiles are next loaded.
+ */
+export function watchSurfaceGrain(map: maplibregl.Map): void {
+  if (waiting.has(map)) return;
+  waiting.set(map, new Set());
+  map.on('styleimagemissing', (event) => {
+    if (!event.id.startsWith(IMAGE_PREFIX) || map.hasImage(event.id)) return;
+    // A clear dot meanwhile, so the layer draws nothing and the map does not report the image.
+    map.addImage(event.id, CLEAR);
+    fill(map, event.id);
+  });
+}
 
 /**
  * Gives the map the textures its grain layers ask for, each when it is first asked for: an
@@ -70,25 +108,10 @@ const loaders = new WeakMap<maplibregl.Map, SurfaceTextureLoader>();
  * and the layers simply ask again.
  */
 export function ensureSurfaceGrainImages(map: maplibregl.Map, load: SurfaceTextureLoader): void {
-  const wired = loaders.has(map);
   loaders.set(map, load);
-  if (wired) return;
-  map.on('styleimagemissing', (event) => {
-    if (!event.id.startsWith(IMAGE_PREFIX) || map.hasImage(event.id)) return;
-    // A clear dot meanwhile, so the layer draws nothing and the map does not report the image.
-    map.addImage(event.id, CLEAR);
-    const name = event.id.slice(IMAGE_PREFIX.length);
-    void loaders
-      .get(map)?.(name)
-      .then((texture) => {
-        if (!texture || isMapRemoved(map)) return;
-        if (map.hasImage(event.id)) map.removeImage(event.id);
-        map.addImage(
-          event.id,
-          { width: texture.width, height: texture.height, data: texture.rgba },
-          { pixelRatio: PIXEL_RATIO }
-        );
-      })
-      .catch(() => undefined);
-  });
+  watchSurfaceGrain(map);
+  // What was asked for before the loader came.
+  const asked = waiting.get(map);
+  for (const id of asked ?? []) fill(map, id);
+  asked?.clear();
 }

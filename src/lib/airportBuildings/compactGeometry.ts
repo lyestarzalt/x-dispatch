@@ -18,6 +18,12 @@ export interface CompactGeometry {
 /** The most corners two-byte numbers can name. */
 const SHORT_INDEX_LIMIT = 65536;
 
+/** One step of the hash a corner is looked up by. */
+function mix(hash: number, word: number): number {
+  const mixed = Math.imul(hash ^ word, 0x9e3779b1);
+  return mixed ^ (mixed >>> 15);
+}
+
 const toByte = (value: number): number => Math.round(Math.max(-1, Math.min(1, value)) * 127);
 
 /**
@@ -63,20 +69,17 @@ export function compactGeometry(
     packed[3 * a + 2] === packed[3 * b + 2];
 
   for (let corner = 0; corner < corners; corner++) {
-    let hash = 0;
-    for (const word of [
-      place[3 * corner],
-      place[3 * corner + 1],
-      place[3 * corner + 2],
-      texture[2 * corner],
-      texture[2 * corner + 1],
+    let hash = mix(0, place[3 * corner] ?? 0);
+    hash = mix(hash, place[3 * corner + 1] ?? 0);
+    hash = mix(hash, place[3 * corner + 2] ?? 0);
+    hash = mix(hash, texture[2 * corner] ?? 0);
+    hash = mix(hash, texture[2 * corner + 1] ?? 0);
+    hash = mix(
+      hash,
       ((packed[3 * corner] ?? 0) << 16) ^
         ((packed[3 * corner + 1] ?? 0) << 8) ^
-        (packed[3 * corner + 2] ?? 0),
-    ]) {
-      hash = Math.imul(hash ^ (word ?? 0), 0x9e3779b1);
-      hash ^= hash >>> 15;
-    }
+        (packed[3 * corner + 2] ?? 0)
+    );
     let slot = (hash >>> 0) & (slots - 1);
     for (;;) {
       const held = table[slot] ?? 0;
@@ -104,10 +107,14 @@ export function compactGeometry(
   if (keptAnchors) out.anchors = keptAnchors;
   for (let i = 0; i < kept; i++) {
     const from = firstOf[i] ?? 0;
-    if (anchors) keptAnchors?.set(anchors.subarray(2 * from, 2 * from + 2), 2 * i);
-    out.positions.set(positions.subarray(3 * from, 3 * from + 3), 3 * i);
-    out.normals.set(packed.subarray(3 * from, 3 * from + 3), 3 * i);
-    out.uvs.set(uvs.subarray(2 * from, 2 * from + 2), 2 * i);
+    for (let k = 0; k < 3; k++) {
+      out.positions[3 * i + k] = positions[3 * from + k] ?? 0;
+      out.normals[3 * i + k] = packed[3 * from + k] ?? 0;
+    }
+    for (let k = 0; k < 2; k++) {
+      out.uvs[2 * i + k] = uvs[2 * from + k] ?? 0;
+      if (keptAnchors && anchors) keptAnchors[2 * i + k] = anchors[2 * from + k] ?? 0;
+    }
   }
   return out;
 }

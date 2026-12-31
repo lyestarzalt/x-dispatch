@@ -15,6 +15,7 @@ import { parseAgp } from '@/lib/aircraftModel/agp';
 import { parseObj8 } from '@/lib/aircraftModel/obj8';
 import { type DsfPlacements, parseDsfPlacements } from '@/lib/parsers/dsf/placements';
 import type { Degrees } from '@/types/units';
+import type { FieldObject } from './fieldObjects';
 import { type Footprint, mergeFootprints, objectFootprint } from './footprint';
 import type { AirportJetway } from './jetways';
 
@@ -40,6 +41,8 @@ export interface AirportBuildingsRequest {
   pack?: string;
   /** The airport's jet bridges from apt.dat, for the scene built whole. */
   jetways?: AirportJetway[];
+  /** Its windsocks, beacon, PAPIs and radio aids, which X-Plane places itself. */
+  fieldObjects?: FieldObject[];
 }
 
 const tileCache = new Map<string, { key: string; placements: DsfPlacements | null }>();

@@ -47,12 +47,14 @@ import {
 } from 'three';
 import { decodeTexture } from '@/components/dialogs/LaunchDialog/components/aircraft3d/buildAircraft';
 import {
+  DETAIL_REACH,
   type ScenePoint,
   cameraDistancePx,
   cameraInScene,
   detailShown,
   nearestPlaceM,
 } from '@/lib/airportBuildings/detailReach';
+import { windsockLiftIndex, windsockSwing } from '@/lib/airportBuildings/fieldObjects';
 import {
   type GroundExtent,
   type GroundGrid,
@@ -61,11 +63,17 @@ import {
   readGround,
 } from '@/lib/airportBuildings/groundGrid';
 import { LAMP_NUMBERS, lightPool } from '@/lib/airportBuildings/lightPools';
-import type { AirportScene, ScenePiece } from '@/lib/airportBuildings/loadAirportScene';
+import type {
+  AirportScene,
+  SceneObject,
+  ScenePiece,
+} from '@/lib/airportBuildings/loadAirportScene';
+import { nearestWithinBudget } from '@/lib/airportBuildings/parkedBudget';
 import { COVER_SCALE, type DepthPicture, coveredPoints } from '@/lib/airportBuildings/sceneCover';
 import { sceneLight } from '@/lib/airportBuildings/sceneLight';
+import { isMapSeen } from '@/lib/map/mapSeen';
 import { toRadians } from '@/lib/utils/geomath/sphere';
-import type { Degrees, Meters, Milliseconds } from '@/types/units';
+import type { Degrees, Knots, Meters, Milliseconds, TrueDegrees } from '@/types/units';
 import { metersPerPixel } from '../labelSize';
 import { isMapRemoved, overlayLayerBeforeId } from '../types';
 
@@ -228,8 +236,40 @@ interface Detail {
   places: Float32Array;
   /** How near X-Plane draws them from. */
   withinM: Meters;
+  meshes: Mesh[];
+}
+
+/** What is parked (carts, cars): one model, drawn at the places near the camera only. */
+interface Parked {
+  object: SceneObject;
+  meshes: InstancedMesh[];
+  /** The ground anchors of the places drawn, in the order they are drawn. */
+  anchors: InstancedBufferAttribute;
+  /** Triangles in one of it. */
+  trianglesEach: number;
+}
+
+/**
+ * The most triangles of parked things drawn at once, the nearest first. A hub's aprons hold
+ * seven million; this many is a tenth of what its terminals take.
+ */
+const PARKED_TRIANGLE_BUDGET = 250_000;
+/** Which parked things are near is worked out again once the camera has moved this far. */
+const PARKED_LOOK_AGAIN_M: Meters = 40;
+
+/** The windsocks at one lift of the sock: of all the lifts, the one the wind asks for is shown. */
+interface Sock {
+  lift: number;
+  places: Float32Array;
   meshes: InstancedMesh[];
 }
+
+/** The wind the windsocks show; null hangs them down the pole. */
+let wind: { from: TrueDegrees; speedKt: Knots } | null = null;
+/** A windsock moves while the camera is this near one, in X-Plane's own terms. */
+const SOCK_MOVES_WITHIN_M: Meters = 500;
+/** How often a moving windsock is drawn again. */
+const SOCK_FRAME_MS: Milliseconds = 66;
 
 /** A point on the ground the buildings may hide: a stand marker. */
 export interface CoverPoint {
@@ -275,6 +315,12 @@ interface Drawn {
   pools: Mesh | null;
   ground: Ground;
   details: Detail[];
+  parked: Parked[];
+  /** Where the camera was when the parked things near it were last picked; null before. */
+  parkedEye: ScenePoint | null;
+  socks: Sock[];
+  /** The wind and lift the windsocks were last set for. */
+  sockKey: string;
   /** Null until a point is first asked about. */
   coverPass: CoverPass | null;
   /** Stops listening to the map; null while the layer is not on it. */
@@ -407,6 +453,8 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
     anchors: BufferAttribute
   ): Promise<[BufferGeometry, MeshLambertMaterial]> => {
     const map = await textureOf(piece.texture);
+    // A scene built by a main process from before these were added has none.
+    const raised = piece.raised === true;
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(piece.positions, 3));
     // Normals come as signed bytes, read as -1 to 1.
@@ -424,7 +472,7 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
         alphaTest: piece.cutoff ?? 0.25,
         // A panel that lies on a wall is drawn a few depth steps nearer, so it wins at every
         // distance instead of flickering with the wall where the map's depth cannot part them.
-        polygonOffset: piece.raised,
+        polygonOffset: raised,
         polygonOffsetFactor: RAISED_DEPTH_SLOPE,
         polygonOffsetUnits: RAISED_DEPTH_STEPS,
       }),
@@ -441,6 +489,7 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
     return [geometry, material];
   };
 
+  const details: Detail[] = [];
   for (const piece of airport.walls) {
     // A wall read before its corners named their building follows the ground corner by corner.
     const anchors =
@@ -454,10 +503,20 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
     // The whole airport is one object as far as the camera is concerned.
     mesh.frustumCulled = false;
     scene.add(mesh);
+    if (piece.around && piece.withinM !== null) {
+      // A square of heavy fence, out of the picture until the camera comes near it.
+      mesh.visible = false;
+      details.push({
+        places: Float32Array.of(piece.around[0], 0, piece.around[1], 0),
+        withinM: piece.withinM,
+        meshes: [mesh],
+      });
+    }
   }
   // A lamp mast or a jet bridge is one model drawn at each of its places.
   const place = new Matrix4();
-  const details: Detail[] = [];
+  const parked: Parked[] = [];
+  const socks: Sock[] = [];
   const lampAt: number[] = [];
   const lampAnchor: number[] = [];
   const lampColour: number[] = [];
@@ -502,10 +561,16 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
         poolIndex.push(first, first + 1, first + 2, first, first + 2, first + 3);
       }
     }
-    const anchors = new InstancedBufferAttribute(object.anchors, 2);
+    // What is parked draws a changing choice of its places, so its anchors are its own copy.
+    const anchors = new InstancedBufferAttribute(
+      object.nearM == null ? object.anchors : object.anchors.slice(),
+      2
+    );
     const near = new Map<Meters, Detail>();
+    const meshes: InstancedMesh[] = [];
     for (const piece of object.pieces) {
       const mesh = new InstancedMesh(...(await surface(piece, anchors)), count);
+      meshes.push(mesh);
       for (let i = 0; i < count; i++) {
         // A heading turns clockwise seen from above, the other way from a turn about y.
         place.makeRotationY(-toRadians(object.places[4 * i + 3] ?? 0));
@@ -529,6 +594,18 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
         details.push(detail);
       }
       detail.meshes.push(mesh);
+    }
+    if (object.nearM != null) {
+      for (const mesh of meshes) mesh.count = 0;
+      parked.push({
+        object,
+        meshes,
+        anchors,
+        trianglesEach: object.pieces.reduce((sum, piece) => sum + piece.indices.length / 3, 0),
+      });
+    } else if (object.sockLift != null) {
+      for (const mesh of meshes) mesh.visible = object.sockLift === 0;
+      socks.push({ lift: object.sockLift, places: object.places, meshes });
     }
   }
   let lamps: Points | null = null;
@@ -609,6 +686,10 @@ async function buildScene(airport: AirportScene, timeMs: number): Promise<Built>
     pools,
     ground,
     details,
+    parked,
+    parkedEye: null,
+    socks,
+    sockKey: '',
   };
   applyLight(built, timeMs);
   return built;
@@ -720,6 +801,85 @@ export async function showAirportBuildingScene(
       for (const mesh of detail.meshes) mesh.visible = shown;
     }
   };
+  const turned = new Matrix4();
+  /** Picks the parked things nearest the camera, as many as the budget draws. */
+  const showParked = (eye: ScenePoint): void => {
+    const last = held.parkedEye;
+    if (last && Math.hypot(eye.x - last.x, eye.y - last.y, eye.z - last.z) < PARKED_LOOK_AGAIN_M) {
+      return;
+    }
+    held.parkedEye = eye;
+    const chosen = nearestWithinBudget(
+      held.parked.map((item) => ({
+        places: item.object.places,
+        trianglesEach: item.trianglesEach,
+        reachM: (item.object.nearM ?? 0) * DETAIL_REACH,
+      })),
+      eye,
+      PARKED_TRIANGLE_BUDGET
+    );
+    held.parked.forEach((item, at) => {
+      const { places, anchors } = item.object;
+      const picked = chosen[at] ?? [];
+      picked.forEach((from, to) => {
+        turned.makeRotationY(-toRadians(places[4 * from + 3] ?? 0));
+        turned.setPosition(
+          places[4 * from] ?? 0,
+          places[4 * from + 1] ?? 0,
+          places[4 * from + 2] ?? 0
+        );
+        for (const mesh of item.meshes) mesh.setMatrixAt(to, turned);
+        item.anchors.setXY(to, anchors[2 * from] ?? 0, anchors[2 * from + 1] ?? 0);
+      });
+      item.anchors.needsUpdate = true;
+      for (const mesh of item.meshes) {
+        mesh.count = picked.length;
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+    });
+  };
+  let sockTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * Turns the windsocks into the wind and lifts them by its speed. Near the camera they move
+   * as X-Plane's do, a frame at a time; from further off they hold still.
+   */
+  const showSocks = (eye: ScenePoint): void => {
+    const speedKt = wind?.speedKt ?? 0;
+    const first = held.socks[0];
+    const moving =
+      speedKt >= 1 &&
+      first !== undefined &&
+      detailShown(SOCK_MOVES_WITHIN_M, nearestPlaceM(first.places, eye));
+    const timeS = moving ? performance.now() / 1000 : 0;
+    const lift = windsockLiftIndex(speedKt, timeS);
+    const heading = (wind?.from ?? 0) + windsockSwing(speedKt, timeS);
+    const key = `${lift}|${heading.toFixed(1)}`;
+    if (key !== held.sockKey) {
+      held.sockKey = key;
+      for (const sock of held.socks) {
+        const shown = sock.lift === lift;
+        for (const mesh of sock.meshes) mesh.visible = shown;
+        if (!shown) continue;
+        for (let i = 0; 4 * i < sock.places.length; i++) {
+          turned.makeRotationY(-toRadians(heading));
+          turned.setPosition(
+            sock.places[4 * i] ?? 0,
+            sock.places[4 * i + 1] ?? 0,
+            sock.places[4 * i + 2] ?? 0
+          );
+          for (const mesh of sock.meshes) mesh.setMatrixAt(i, turned);
+        }
+        for (const mesh of sock.meshes) mesh.instanceMatrix.needsUpdate = true;
+      }
+    }
+    // The next frame of a moving sock, while somebody sees the map.
+    if (moving && sockTimer === null && isMapSeen()) {
+      sockTimer = setTimeout(() => {
+        sockTimer = null;
+        if (drawn === held && !isMapRemoved(map) && map.getLayer(LAYER_ID)) map.triggerRepaint();
+      }, SOCK_FRAME_MS);
+    }
+  };
   /** The matrix that takes the scene's metres to the screen, from what the map hands a layer. */
   const sceneMatrix = (mainMatrix: ArrayLike<number>): Matrix4 => {
     const origin = maplibregl.MercatorCoordinate.fromLngLat([longitude, latitude], ground.baseM);
@@ -774,7 +934,9 @@ export async function showAirportBuildingScene(
     const eye = eyeNow();
     showDetails(eye);
     // Lamps and their light hide nothing.
-    const glows = [held.lamps, held.pools].filter((glow) => glow !== null);
+    const glows = [held.lamps, held.pools].filter((glow) => glow !== null && glow.visible) as (
+      Mesh | Points
+    )[];
     for (const glow of glows) glow.visible = false;
     held.camera.projectionMatrix = matrix;
     held.scene.overrideMaterial = pass.material;
@@ -845,6 +1007,8 @@ export async function showAirportBuildingScene(
       }
       const eye = eyeNow();
       if (held.details.length > 0) showDetails(eye);
+      if (held.parked.length > 0) showParked(eye);
+      if (held.socks.length > 0) showSocks(eye);
       AIR.uAirEye.value.set(eye.x, eye.y, eye.z);
       held.camera.projectionMatrix = sceneMatrix(args.defaultProjectionData.mainMatrix);
       renderer.resetState();
@@ -919,5 +1083,17 @@ export function setAirportBuildingSceneAir(
 ): void {
   AIR.uAirPerMetre.value = air?.perMetre ?? 0;
   if (air) AIR.uAirColour.value.set(...air.colour);
+  if (drawn && map.getLayer(LAYER_ID)) map.triggerRepaint();
+}
+
+/**
+ * The wind the windsocks stand in: where it blows from and how hard. Null, or no wind, hangs
+ * them down the pole.
+ */
+export function setAirportBuildingSceneWind(
+  map: maplibregl.Map,
+  blowing: { from: TrueDegrees; speedKt: Knots } | null
+): void {
+  wind = blowing;
   if (drawn && map.getLayer(LAYER_ID)) map.triggerRepaint();
 }

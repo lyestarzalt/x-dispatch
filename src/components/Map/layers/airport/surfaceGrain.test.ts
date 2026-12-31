@@ -1,6 +1,6 @@
 import type * as maplibregl from 'maplibre-gl';
 import { describe, expect, it, vi } from 'vitest';
-import { ensureSurfaceGrainImages, surfaceGrainLayer } from './surfaceGrain';
+import { ensureSurfaceGrainImages, surfaceGrainLayer, watchSurfaceGrain } from './surfaceGrain';
 
 describe('surfaceGrainLayer', () => {
   it('gives a runway the runway picture of dark concrete', () => {
@@ -72,5 +72,19 @@ describe('ensureSurfaceGrainImages', () => {
     ask('surface-grain-snow');
     await Promise.resolve();
     expect(images.get('surface-grain-snow')?.width).toBe(1);
+  });
+
+  it('answers a layer that asks before the loader has come', async () => {
+    const { map, images, ask } = fakeMap();
+    watchSurfaceGrain(map);
+    ask('surface-grain-grass');
+    expect(images.get('surface-grain-grass')?.width).toBe(1);
+
+    const load = vi.fn(() =>
+      Promise.resolve({ width: 64, height: 64, rgba: new Uint8Array(64 * 64 * 4) })
+    );
+    ensureSurfaceGrainImages(map, load);
+    await vi.waitFor(() => expect(images.get('surface-grain-grass')?.width).toBe(64));
+    expect(load).toHaveBeenCalledWith('grass');
   });
 });

@@ -13,8 +13,12 @@ export const RAISED_WITHIN_M: Meters = 0.05;
 const SAME_SURFACE_M: Meters = 0.0002;
 /** Two triangles face the same way when their normals agree this well (about 2.5 degrees). */
 const SAME_FACING = 0.999;
-/** The grid the triangles are looked up by. */
-const CELL_M: Meters = 2;
+/**
+ * The grid the triangles are looked up by is as fine as the object is dense: a cell holds a few
+ * triangles whether the object is a terminal or a fuel truck. These are its bounds.
+ */
+const SMALLEST_CELL_M: Meters = 0.1;
+const LARGEST_CELL_M: Meters = 2;
 /** A triangle over more cells than this is kept in a list of its own, tried against every other. */
 const MOST_CELLS = 512;
 
@@ -71,9 +75,6 @@ function inFrontOf(point: readonly [number, number, number], face: Face): Meters
   return v >= 0 && w >= 0 && v + w <= 1 ? gap : null;
 }
 
-const cellOf = (value: Meters): number => Math.floor(value / CELL_M);
-const keyOf = (x: number, y: number, z: number): string => `${x},${y},${z}`;
-
 /**
  * Which triangles of an object lie just in front of another that faces the same way. `meshes`
  * are the object's surfaces as plain triangles, nine numbers each, all in one frame; the
@@ -85,19 +86,52 @@ export function raisedFaces(meshes: readonly Float32Array[]): Uint8Array[] {
     for (let at = 0; at + 8 < positions.length; at += 9) list.push(faceAt(positions, at));
     return list;
   });
-  const cells = new Map<string, Face[]>();
+  // What the object spans, each triangle with the reach of the test round it.
+  const low: [number, number, number] = [Infinity, Infinity, Infinity];
+  const high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  let count = 0;
+  /** The longest side of every triangle's box, added up. */
+  let sizes = 0;
+  const span = (face: Face, k: 0 | 1 | 2): [number, number] => [
+    Math.min(0, face.ab[k], face.ac[k]) + face.a[k] - RAISED_WITHIN_M,
+    Math.max(0, face.ab[k], face.ac[k]) + face.a[k] + RAISED_WITHIN_M,
+  ];
+  const AXES = [0, 1, 2] as const;
+  for (const list of faces) {
+    for (const face of list) {
+      if (!face) continue;
+      count++;
+      let longest = 0;
+      for (const k of AXES) {
+        const [from, to] = span(face, k);
+        low[k] = Math.min(low[k], from);
+        high[k] = Math.max(high[k], to);
+        longest = Math.max(longest, to - from);
+      }
+      sizes += longest;
+    }
+  }
+  if (count === 0) return faces.map((list) => new Uint8Array(list.length));
+  // A cell about the size of a triangle, or of a triangle's share of the object when it is
+  // packed tighter than that: a terminal's triangles lie on its walls, a truck's fill it.
+  const volume = (high[0] - low[0]) * (high[1] - low[1]) * (high[2] - low[2]);
+  const cellM = Math.min(
+    LARGEST_CELL_M,
+    Math.max(SMALLEST_CELL_M, Math.min(2 * Math.cbrt(volume / count), sizes / count))
+  );
+  const cellOf = (value: Meters, k: 0 | 1 | 2): number => Math.floor((value - low[k]) / cellM);
+  const rows = cellOf(high[1], 1) + 1;
+  const columns = cellOf(high[2], 2) + 1;
+  const keyOf = (x: number, y: number, z: number): number => (x * rows + y) * columns + z;
+
+  const cells = new Map<number, Face[]>();
   const large: Face[] = [];
   for (const list of faces) {
     for (const face of list) {
       if (!face) continue;
-      const low = [0, 1, 2].map((k) =>
-        cellOf(Math.min(0, face.ab[k] ?? 0, face.ac[k] ?? 0) + (face.a[k] ?? 0) - RAISED_WITHIN_M)
-      );
-      const high = [0, 1, 2].map((k) =>
-        cellOf(Math.max(0, face.ab[k] ?? 0, face.ac[k] ?? 0) + (face.a[k] ?? 0) + RAISED_WITHIN_M)
-      );
-      const [x0 = 0, y0 = 0, z0 = 0] = low;
-      const [x1 = 0, y1 = 0, z1 = 0] = high;
+      const [x0, x1] = span(face, 0).map((value) => cellOf(value, 0)) as [number, number];
+      const [y0, y1] = span(face, 1).map((value) => cellOf(value, 1)) as [number, number];
+      const [z0, z1] = span(face, 2).map((value) => cellOf(value, 2)) as [number, number];
       if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > MOST_CELLS) {
         large.push(face);
         continue;
@@ -127,7 +161,7 @@ export function raisedFaces(meshes: readonly Float32Array[]): Uint8Array[] {
         face.normal[2] * other.normal[2] >
         SAME_FACING &&
       inFrontOf(middle, other) !== null;
-    const near = cells.get(keyOf(cellOf(middle[0]), cellOf(middle[1]), cellOf(middle[2])));
+    const near = cells.get(keyOf(cellOf(middle[0], 0), cellOf(middle[1], 1), cellOf(middle[2], 2)));
     return (near?.some(over) ?? false) || large.some(over);
   };
   return faces.map((list) => Uint8Array.from(list, (face) => (face && isRaised(face) ? 1 : 0)));

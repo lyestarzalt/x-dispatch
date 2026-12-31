@@ -79,3 +79,26 @@ export function isSceneSized(areaM2: number, heightM: Meters): boolean {
 export function isBuildingSized(areaM2: number, heightM: Meters): boolean {
   return areaM2 >= MIN_BUILDING_AREA_M2 && heightM >= MIN_BUILDING_HEIGHT_M;
 }
+
+/** Facades that fence the airfield in: fences, walls, hedges and the blast deflectors behind a stand. */
+const FENCE_FACADE = /fenc|hedge|jet_blast/i;
+
+/** True for a facade drawn as a fence: it follows the ground from corner to corner. */
+export function isFenceFacade(name: string): boolean {
+  return name.toLowerCase().endsWith('.fac') && FENCE_FACADE.test(name);
+}
+
+/** What is parked on an apron or beside a terminal, in the libraries X-Plane's airports use. */
+const PARKED_OBJECT =
+  /^lib\/airport\/(ramp_equipment|common_elements\/(parking(_items)?|vehicles))\/|^lib\/cars\/|^lib\/vehicles\/static\//i;
+
+/**
+ * True for a placed object (`.obj`, `.agp`) that is parked, not built: apron equipment, cars
+ * and car park rows. Drawn only from close by. The jet bridges and lamps kept among the apron
+ * equipment are scene objects and not this.
+ */
+export function isParkedObject(name: string): boolean {
+  return (
+    PARKED_OBJECT.test(name) && !KEPT_AMONG_PARKED.test(name) && !/aircraft|airplane/i.test(name)
+  );
+}
