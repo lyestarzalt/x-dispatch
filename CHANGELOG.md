@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **X-Plane now starts from a Steam install on Linux where nothing happened before.** On some systems the launch said it worked and X-Plane never opened.
+
 ## [2.34.0] - 2026-12-31
 
 ### Added

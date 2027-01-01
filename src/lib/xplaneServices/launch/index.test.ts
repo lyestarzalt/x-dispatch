@@ -261,9 +261,23 @@ describe('XPlaneLauncher.launch — Steam copies', () => {
     vi.mocked(fs.existsSync).mockImplementation((p) => String(p).endsWith('steam_appid.txt'));
   }
 
+  /** The opener (`xdg-open`, `open`) ends at once, with `error` when it refused the URL. */
+  async function openerEndsWith(error: Error | null): Promise<void> {
+    const { exec } = await import('child_process');
+    vi.mocked(exec).mockImplementation(((_command: string, done: (e: Error | null) => void) => {
+      done(error);
+    }) as unknown as typeof exec);
+  }
+
+  /** Lets the launch reach its next `await`, as the Windows test below does. */
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+  }
+
   it('asks Steam to start a Steam copy on Linux instead of running the binary itself', async () => {
     setPlatform('linux');
     await markSteamCopy();
+    await openerEndsWith(null);
     const { exec } = await import('child_process');
 
     const result = await getLauncher(FAKE_PATH).launch(PAYLOAD);
@@ -278,6 +292,7 @@ describe('XPlaneLauncher.launch — Steam copies', () => {
   it('opens the Steam URL with `open` on macOS', async () => {
     setPlatform('darwin');
     await markSteamCopy();
+    await openerEndsWith(null);
     const { exec } = await import('child_process');
 
     const result = await getLauncher(FAKE_PATH).launch(PAYLOAD);
@@ -285,6 +300,113 @@ describe('XPlaneLauncher.launch — Steam copies', () => {
     expect(result).toEqual({ success: true, method: 'steam_url' });
     expect(spawnMock).not.toHaveBeenCalled();
     expect(vi.mocked(exec).mock.calls[0]?.[0]).toMatch(/^open "steam:\/\/rungameid\/2014780\/\//);
+  });
+
+  // X-DISPATCH-AX: on Ubuntu 24.04 `xdg-open` answered "gio: steam://…: Operation not
+  // supported" (nothing registered for steam:// links) and the launch still said it worked.
+  const REFUSED = new Error('Command failed: xdg-open "steam://…"\ngio: Operation not supported');
+
+  const NOT_FOUND = Object.assign(new Error('spawn ENOENT'), { code: 'ENOENT' });
+
+  it('hands the link to the `steam` command when Linux has nothing registered for it', async () => {
+    setPlatform('linux');
+    await markSteamCopy();
+    await openerEndsWith(REFUSED);
+
+    const launchPromise = getLauncher(FAKE_PATH).launch(PAYLOAD);
+    await settle();
+    expect(spawnMock).toHaveBeenCalledTimes(1);
+    const [command, args] = spawnMock.mock.calls[0] as unknown as [string, string[]];
+    expect(command).toBe('steam');
+    expect(args).toHaveLength(1);
+    expect(args[0]).toMatch(/^steam:\/\/rungameid\/2014780\/\/.*--new_flight_json.*\/$/);
+    lastSpawned!.emit('spawn');
+    // A running Steam was told, and the command ended.
+    lastSpawned!.emit('exit', 0);
+
+    expect(await launchPromise).toEqual({ success: true, method: 'steam_url' });
+    expect(lastSpawned!.unref).toHaveBeenCalled();
+  });
+
+  it('takes a `steam` command still running after a few seconds as the client starting', async () => {
+    setPlatform('linux');
+    await markSteamCopy();
+    await openerEndsWith(REFUSED);
+    vi.useFakeTimers();
+    try {
+      const launchPromise = getLauncher(FAKE_PATH).launch(PAYLOAD);
+      await vi.advanceTimersByTimeAsync(0);
+      lastSpawned!.emit('spawn');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await launchPromise).toEqual({ success: true, method: 'steam_url' });
+      expect(spawnMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('hands the link to the Flatpak Steam when there is no `steam` command', async () => {
+    setPlatform('linux');
+    await markSteamCopy();
+    await openerEndsWith(REFUSED);
+
+    const launchPromise = getLauncher(FAKE_PATH).launch(PAYLOAD);
+    await settle();
+    lastSpawned!.emit('error', NOT_FOUND);
+    await settle();
+    expect(spawnMock).toHaveBeenCalledTimes(2);
+    const [command, args] = spawnMock.mock.calls[1] as unknown as [string, string[]];
+    expect(command).toBe('flatpak');
+    expect(args.slice(0, 2)).toEqual(['run', 'com.valvesoftware.Steam']);
+    expect(args[2]).toMatch(/^steam:\/\/rungameid\/2014780\/\//);
+    lastSpawned!.emit('spawn');
+    lastSpawned!.emit('exit', 0);
+
+    expect(await launchPromise).toEqual({ success: true, method: 'steam_url' });
+  });
+
+  it('says Steam could not be reached when no way hands the link over on Linux', async () => {
+    setPlatform('linux');
+    await markSteamCopy();
+    await openerEndsWith(REFUSED);
+
+    const launchPromise = getLauncher(FAKE_PATH).launch(PAYLOAD);
+    await settle();
+    lastSpawned!.emit('error', NOT_FOUND);
+    await settle();
+    // Flatpak is there, Steam is not installed in it: `flatpak run` ends with an error.
+    lastSpawned!.emit('spawn');
+    lastSpawned!.emit('exit', 1);
+
+    expect(await launchPromise).toMatchObject({ success: false, code: 'STEAM_UNREACHABLE' });
+  });
+
+  it('says Steam could not be reached when macOS refuses the link', async () => {
+    setPlatform('darwin');
+    await markSteamCopy();
+    await openerEndsWith(new Error('Command failed: open "steam://…"'));
+
+    const result = await getLauncher(FAKE_PATH).launch(PAYLOAD);
+
+    expect(result).toMatchObject({ success: false, code: 'STEAM_UNREACHABLE' });
+    expect(spawnMock).not.toHaveBeenCalled();
+  });
+
+  it('takes the launch as handed over when the opener has not ended after a few seconds', async () => {
+    setPlatform('linux');
+    await markSteamCopy();
+    const { exec } = await import('child_process');
+    // An opener that never ends: its callback is never called.
+    vi.mocked(exec).mockImplementation((() => undefined) as unknown as typeof exec);
+    vi.useFakeTimers();
+    try {
+      const launchPromise = getLauncher(FAKE_PATH).launch(PAYLOAD);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await launchPromise).toEqual({ success: true, method: 'steam_url' });
+      expect(spawnMock).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('still runs the binary itself for a Steam copy on Windows', async () => {

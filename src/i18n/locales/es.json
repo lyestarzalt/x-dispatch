@@ -1780,6 +1780,7 @@
     "spawnErrorGeneric": "No se pudo iniciar X-Plane. Consulta los registros para más detalles (Ajustes > Registros).",
     "spawnErrorNeedsAdmin": "Windows se negó a iniciar X-Plane. Puede que necesite permisos de administrador o que un antivirus lo esté bloqueando. Prueba a ejecutar X-Dispatch como administrador.",
     "spawnErrorAccessBlocked": "Windows se negó a iniciar X-Plane aunque X-Dispatch ya se ejecuta como administrador, así que no es un problema de permisos. Lo más probable es que lo bloquee un antivirus o el Acceso controlado a carpetas. Permite la carpeta de X-Plane e inténtalo de nuevo.",
+    "spawnErrorSteam": "Steam no aceptó el inicio. Abre Steam y vuelve a intentarlo.",
     "changeFlightRejected": "X-Plane no aceptó el vuelo: {{message}}",
     "changeFlightConnectionLost": "Se perdió la conexión con X-Plane mientras cargaba el vuelo ({{reason}}). Comprueba X-Plane: puede que el vuelo se haya cargado igualmente.",
     "spawnErrorApiUnreachable": "X-Plane está en ejecución, pero X-Dispatch no puede conectarse por el puerto {{port}}. Otro programa ocupó ese puerto al iniciarse X-Plane, y X-Plane no lo volverá a intentar hasta reiniciarse. Cierra ese programa y reinicia X-Plane.",

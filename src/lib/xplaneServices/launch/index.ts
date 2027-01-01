@@ -4,10 +4,12 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { getCliFlags } from '@/lib/cli';
+import { errorMessage } from '@/lib/utils/errors';
 import { isElevated } from '@/lib/utils/isElevated';
 import logger from '@/lib/utils/logger';
 import type { FlightInit } from '@/lib/xplaneServices/client/generated/xplaneApi';
 import type { Aircraft, WeatherPreset } from '@/types/aircraft';
+import type { Milliseconds } from '@/types/units';
 import { XPLANE_WEB_API_PORT } from '../client/port';
 import { type PortHolder, findPortHolder } from '../client/portHolder';
 import { isXPlaneProcessRunning } from '../client/processCheck';
@@ -32,7 +34,8 @@ export type LaunchErrorCode =
   | 'EXE_NOT_FOUND'
   | 'NEEDS_ADMIN'
   | 'ACCESS_BLOCKED'
-  | 'SPAWN_FAILED';
+  | 'SPAWN_FAILED'
+  | 'STEAM_UNREACHABLE';
 
 export interface LaunchFailure {
   success: false;
@@ -99,6 +102,61 @@ const STEAM_URL_OPENERS: Partial<Record<NodeJS.Platform, string>> = {
   darwin: 'open',
   linux: 'xdg-open',
 };
+
+/**
+ * How long the opener gets to refuse a `steam://` URL. `open` and `xdg-open` end as soon
+ * as they have handed the link over; one still running after this is taken as having done so.
+ */
+const STEAM_OPENER_GRACE_MS: Milliseconds = 3000;
+
+/** Runs the opener on a Steam URL. Gives the error it ended with, or null when it took the link. */
+function openSteamUrl(command: string): Promise<Error | null> {
+  return new Promise((resolve) => {
+    const grace = setTimeout(() => resolve(null), STEAM_OPENER_GRACE_MS);
+    exec(command, (error) => {
+      clearTimeout(grace);
+      resolve(error ?? null);
+    });
+  });
+}
+
+/**
+ * Steam's own commands on Linux, tried in turn when the desktop has nothing registered for
+ * `steam://` links: the client on the PATH (a package or a Snap), then the Flatpak.
+ */
+const STEAM_COMMANDS: readonly { command: string; args: readonly string[] }[] = [
+  { command: 'steam', args: [] },
+  { command: 'flatpak', args: ['run', 'com.valvesoftware.Steam'] },
+];
+
+/**
+ * Hands a Steam URL to one of Steam's own commands. True when the command took it: it ended
+ * cleanly (a running Steam was told), or is still running after the grace time (it became the
+ * client). False when it could not start or ended with an error, as `flatpak run` does for an
+ * app that is not installed.
+ */
+function steamCommandTakes(
+  command: string,
+  args: readonly string[],
+  steamUrl: string
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const steam = spawn(command, [...args, steamUrl], { detached: true, stdio: 'ignore' });
+    let settled = false;
+    const settle = (took: boolean, why?: string): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(grace);
+      if (why) logger.launcher.warn(`${command} did not take the Steam URL: ${why}`);
+      resolve(took);
+    };
+    const grace = setTimeout(() => settle(true), STEAM_OPENER_GRACE_MS);
+    // With no Steam running this process becomes the client, so it must outlive the app.
+    steam.once('spawn', () => steam.unref());
+    steam.once('error', (err) => settle(false, errorMessage(err)));
+    steam.once('exit', (code) => settle(code === 0, code === 0 ? undefined : `exit code ${code}`));
+  });
+}
 
 // TODO: Check for a better way to detect if Steam version
 /**
@@ -226,13 +284,25 @@ class XPlaneLauncher {
         logger.launcher.info(`Steam URL: ${steamUrl}`);
         logger.launcher.info(`Exec command: ${execCmd}`);
 
-        exec(execCmd, (error) => {
-          if (error) {
-            logger.launcher.error('Failed to launch via Steam URL', error);
-          }
-        });
+        const refusal = await openSteamUrl(execCmd);
+        if (!refusal) return { success: true, method: 'steam_url' };
 
-        return { success: true, method: 'steam_url' };
+        // The opener has nothing registered for steam:// links (X-DISPATCH-AX: "gio:
+        // Operation not supported" on Ubuntu). A state of the pilot's machine, so a warning.
+        logger.launcher.warn(`${steamOpener} refused the Steam URL: ${errorMessage(refusal)}`);
+        if (process.platform === 'linux') {
+          for (const { command, args } of STEAM_COMMANDS) {
+            if (await steamCommandTakes(command, args, steamUrl)) {
+              logger.launcher.info(`Steam URL handed to the ${command} command instead`);
+              return { success: true, method: 'steam_url' };
+            }
+          }
+        }
+        return {
+          success: false,
+          error: 'Steam did not take the launch',
+          code: 'STEAM_UNREACHABLE',
+        };
       }
 
       // Direct launch for non-Steam copies and for Windows

@@ -1780,6 +1780,7 @@
     "spawnErrorGeneric": "Failed to launch X-Plane. See the log for details (Settings > Logs).",
     "spawnErrorNeedsAdmin": "Windows refused to start X-Plane. It may need administrator rights, or antivirus may be blocking it. Try running X-Dispatch as administrator.",
     "spawnErrorAccessBlocked": "Windows refused to start X-Plane even though X-Dispatch is already running as administrator, so this is not a permissions problem. Antivirus or Controlled Folder Access is most likely blocking it. Allow X-Plane's folder and try again.",
+    "spawnErrorSteam": "Steam did not take the launch. Start Steam, then try again.",
     "changeFlightRejected": "X-Plane did not accept the flight: {{message}}",
     "changeFlightConnectionLost": "Lost the connection to X-Plane while it was loading the flight ({{reason}}). Check X-Plane: the flight may have loaded anyway.",
     "spawnErrorApiUnreachable": "X-Plane is running, but X-Dispatch cannot reach it on port {{port}}. Another program took that port when X-Plane started, and X-Plane will not retry until it is restarted. Close that program, then restart X-Plane.",

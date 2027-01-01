@@ -1780,6 +1780,7 @@
     "spawnErrorGeneric": "X-Plane refused to launch, arr. Check th’ log fer clues (Settings > Logs).",
     "spawnErrorNeedsAdmin": "Windows refused to start X-Plane, arr. She may be wantin’ administrator rights, or th’ antivirus be blockin’ her. Try runnin’ X-Dispatch as administrator.",
     "spawnErrorAccessBlocked": "Windows refused to start X-Plane even though X-Dispatch already sails under th’ captain’s flag, so it be no permissions trouble. Most likely th’ antivirus or Controlled Folder Access be blockin’ her. Allow X-Plane’s folder and try again.",
+    "spawnErrorSteam": "Steam wouldn’t take th’ launch. Start Steam, then try again.",
     "changeFlightRejected": "X-Plane refused th’ voyage: {{message}}",
     "changeFlightConnectionLost": "Lost the line to X-Plane while it was loadin' the flight ({{reason}}). Check X-Plane: the flight may have loaded anyway, arr.",
     "spawnErrorApiUnreachable": "X-Plane be underway, but X-Dispatch can’t hail her on port {{port}}. Some other scallywag seized that port when X-Plane set sail, an’ she won’t try again ’til she’s restarted. Send that program to Davy Jones, then restart X-Plane.",

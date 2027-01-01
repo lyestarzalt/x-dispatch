@@ -106,6 +106,8 @@ function launchErrorMessage(
       return t('launcher.spawnErrorNeedsAdmin');
     case 'ACCESS_BLOCKED':
       return t('launcher.spawnErrorAccessBlocked');
+    case 'STEAM_UNREACHABLE':
+      return t('launcher.spawnErrorSteam');
     default:
       return fallback || t('launcher.spawnErrorGeneric');
   }
