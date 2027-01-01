@@ -114,7 +114,7 @@ import {
   parseAppUrl,
   remoteFileUrlOf,
 } from './lib/nativeShell/appUrl';
-import { createCrashRecovery } from './lib/nativeShell/crashRecovery';
+import { createCrashRecovery, rendererGoneAction } from './lib/nativeShell/crashRecovery';
 import {
   DEFAULT_DESKTOP_PREFS,
   type DesktopPrefs,
@@ -488,14 +488,14 @@ async function checkCache(manager: ReturnType<typeof getXPlaneDataManager>): Pro
 }
 
 app.on('render-process-gone', (_event, webContents, details) => {
-  if (details.reason === 'clean-exit') return;
-  // Closing the app on Windows tears the renderer down as "killed"; not a crash.
-  if (isQuitting) return;
-  if (rendererKillRequested && details.reason === 'killed') {
-    // The unresponsive dialog asked for this kill; the reload is already on its way.
-    rendererKillRequested = false;
-    return;
-  }
+  const action = rendererGoneAction({
+    reason: details.reason,
+    quitting: isQuitting,
+    reloadRequested: rendererKillRequested,
+  });
+  // The unresponsive dialog asked for this one; the reload is already on its way.
+  if (rendererKillRequested && !isQuitting) rendererKillRequested = false;
+  if (action === 'ignore') return;
 
   let url: string | undefined;
   try {
@@ -505,7 +505,7 @@ app.on('render-process-gone', (_event, webContents, details) => {
   }
   // "killed" outside a quit is the OS or the user ending the renderer (exit code
   // 15 on macOS, Sentry X-DISPATCH-4E). Reopen the window, file nothing.
-  if (details.reason === 'killed') {
+  if (action === 'reopen') {
     logger.main.warn(`Renderer process killed, exitCode=${details.exitCode}`);
     recoverCrashedWindow(webContents);
     return;
