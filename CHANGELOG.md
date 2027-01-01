@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **X-Dispatch no longer closes by itself when opening an add-on airport with very large textures.**
 - **X-Plane now starts from a Steam install on Linux where nothing happened before.** On some systems the launch said it worked and X-Plane never opened.
 
 ## [2.34.0] - 2026-12-31
