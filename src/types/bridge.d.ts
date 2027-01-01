@@ -10,7 +10,7 @@ import type {
   AnalyticsEventProps,
 } from '@/lib/analytics/events';
 import type { AssistantCommand, AssistantToolOutcome } from '@/lib/assistant/tools';
-import type { AssistantAccessStatus } from '@/lib/assistant/types';
+import type { AssistantAccessStatus, AssistantConnectResult } from '@/lib/assistant/types';
 import type {
   AutoRouteRequest,
   AutoRouteResult,
@@ -864,6 +864,7 @@ declare global {
       setEnabled: (enabled: boolean) => Promise<AssistantAccessStatus>;
       resetToken: () => Promise<AssistantAccessStatus>;
       openConfigFolder: (clientId: string) => Promise<boolean>;
+      connectApp: (clientId: string) => Promise<AssistantConnectResult>;
       onStatusChanged: (callback: (status: AssistantAccessStatus) => void) => () => void;
       onCommand: (
         callback: (request: { id: number; command: AssistantCommand }) => void

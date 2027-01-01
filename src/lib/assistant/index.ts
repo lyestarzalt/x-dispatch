@@ -14,12 +14,29 @@ import {
   getAssistantAccessConfig,
   setAssistantAccessConfig,
 } from '@/lib/xplaneServices/dataService/config';
+import { CLAUDE_BUNDLE_FILE, buildClaudeBundle } from './claudeBundle';
 import { clientConfigLocation } from './clientConfig';
-import { type AssistantClientKind, ClientActivity, clientKind, describeRequest } from './clients';
-import { ASSISTANT_CLIENT_IDS, type AssistantClientId } from './connect';
+import {
+  type AssistantAddKind,
+  type AssistantClientKind,
+  ClientActivity,
+  clientKind,
+  describeRequest,
+} from './clients';
+import {
+  ASSISTANT_CLIENTS,
+  ASSISTANT_CLIENT_IDS,
+  type AssistantClientId,
+  assistantOneClick,
+} from './connect';
 import { AssistantServer } from './server';
 import type { AssistantCommand, AssistantTool, AssistantToolOutcome } from './tools';
-import { ASSISTANT_HOST, ASSISTANT_PATH, type AssistantAccessStatus } from './types';
+import {
+  ASSISTANT_HOST,
+  ASSISTANT_PATH,
+  type AssistantAccessStatus,
+  type AssistantConnectResult,
+} from './types';
 
 /** Longest a tool waits for the window: a flight change in a running X-Plane takes a while. */
 const COMMAND_TIMEOUT_MS = 150_000;
@@ -32,8 +49,11 @@ export interface AssistantAccessDeps {
   getWindow: () => BrowserWindow | null;
   analytics: {
     track: (
-      event: 'assistant_access_toggled' | 'assistant_connected',
-      props: { enabled: boolean } | { client: AssistantClientKind }
+      event: 'assistant_access_toggled' | 'assistant_connected' | 'assistant_app_added',
+      props:
+        | { enabled: boolean }
+        | { client: AssistantClientKind }
+        | { client: AssistantAddKind; result: AssistantConnectResult }
     ) => void;
     /** Totals since the app started; the session summary keeps the last ones. */
     recordAssistantUse: (toolCalls: number, clients: number) => void;
@@ -176,6 +196,55 @@ async function setEnabled(enabled: boolean): Promise<AssistantAccessStatus> {
   return getAssistantStatus();
 }
 
+/** The folder an assistant app keeps its settings in; null for one set up from the terminal. */
+function clientConfigDir(id: AssistantClientId): string | null {
+  const location = clientConfigLocation(id);
+  if (!location) return null;
+  const base = location.base === 'home' ? os.homedir() : app.getPath('appData');
+  return path.join(base, ...location.folders);
+}
+
+/**
+ * "Add to <app>": hands the app its own install link, or Claude Desktop an extension file.
+ * Either way the app shows what is being added and the pilot confirms there.
+ */
+async function connectApp(id: AssistantClientId): Promise<AssistantConnectResult> {
+  const status = getAssistantStatus();
+  const how = assistantOneClick(id, process.platform);
+  if (!how || !status.running) return 'failed';
+  try {
+    if (how === 'bundle') {
+      const configDir = clientConfigDir(id);
+      const installed = configDir && (await fs.promises.stat(configDir).catch(() => null));
+      if (!installed) return 'not_installed';
+      // The file holds the key, so it is kept to this user and written fresh each time.
+      const dir = path.join(app.getPath('temp'), 'x-dispatch-assistant');
+      await fs.promises.mkdir(dir, { recursive: true, mode: 0o700 });
+      const file = path.join(dir, CLAUDE_BUNDLE_FILE);
+      await fs.promises.writeFile(file, buildClaudeBundle(status, app.getVersion()), {
+        mode: 0o600,
+      });
+      const error = await shell.openPath(file);
+      if (error) {
+        logger.main.warn(`Assistant: could not open the Claude Desktop bundle: ${error}`);
+        return 'failed';
+      }
+      return 'opened';
+    }
+    const link = ASSISTANT_CLIENTS.find((client) => client.id === id)?.installLink?.(status);
+    if (!link) return 'failed';
+    // Linux has no dependable answer to "which program opens this link", so it is tried.
+    if (process.platform !== 'linux' && !app.getApplicationNameForProtocol(link)) {
+      return 'not_installed';
+    }
+    await shell.openExternal(link);
+    return 'opened';
+  } catch (err) {
+    logger.main.warn(`Assistant: adding to ${id} failed: ${(err as Error).message}`);
+    return 'failed';
+  }
+}
+
 export function initAssistantAccess(d: AssistantAccessDeps): void {
   deps = d;
   handle('assistant:getStatus', () => getAssistantStatus());
@@ -189,13 +258,21 @@ export function initAssistantAccess(d: AssistantAccessDeps): void {
   // The window names an app, never a path: the folder is worked out here.
   handle('assistant:openConfigFolder', async (_e, id: unknown) => {
     if (!ASSISTANT_CLIENT_IDS.includes(id as AssistantClientId)) return false;
-    const location = clientConfigLocation(id as AssistantClientId);
-    if (!location) return false;
-    const base = location.base === 'home' ? os.homedir() : app.getPath('appData');
-    const dir = path.join(base, ...location.folders);
+    const dir = clientConfigDir(id as AssistantClientId);
+    if (!dir) return false;
     const stat = await fs.promises.stat(dir).catch(() => null);
     if (!stat?.isDirectory()) return false;
     return (await shell.openPath(dir)) === '';
+  });
+  // The window names an app, never a link or a file: both are made here.
+  handle('assistant:connectApp', async (_e, id: unknown): Promise<AssistantConnectResult> => {
+    if (!ASSISTANT_CLIENT_IDS.includes(id as AssistantClientId)) return 'failed';
+    const result = await connectApp(id as AssistantClientId);
+    const kind = clientKind(id as string);
+    if (kind !== 'claude_code' && kind !== 'other') {
+      deps?.analytics.track('assistant_app_added', { client: kind, result });
+    }
+    return result;
   });
   handle('assistant:result', (event, id: number, outcome: AssistantToolOutcome) => {
     const entry = pending.get(id);

@@ -1229,13 +1229,21 @@
       "connectSection": "Połącz",
       "terminal": "Terminal",
       "needsNode": "Wymaga Node.js na tym komputerze.",
+      "connectDesc": "Dodaj otwiera aplikację, która prosi o potwierdzenie.",
+      "copyCommand": "Kopiuj polecenie",
+      "commandDesc": "Wklej polecenie w terminalu.",
+      "commandCopied": "Skopiowano polecenie.",
+      "byHand": "Skonfiguruj ręcznie",
+      "confirmIn": "Potwierdź w {{app}}, aby zakończyć.",
+      "appMissing": "Nie znaleziono {{app}} na tym komputerze.",
+      "addFailed": "Nie udało się otworzyć {{app}}. Wklej tekst poniżej.",
       "localModels": "Nic nie opuszcza komputera. Wybierz model z narzędziami i kontekstem 32k.",
       "key": "Klucz",
       "copy": "Kopiuj",
       "resetKey": "Nowy klucz",
       "resetKeyConfirm": "Asystenci połączeni obecnym kluczem przestaną działać, dopóki nie połączysz ich ponownie.",
       "canSection": "Co potrafi asystent",
-      "cannot": "Nie może zmieniać ustawień ani ruszać Twoich dodatków.",
+      "cannot": "Nie może zmieniać ustawień ani instalować, usuwać czy zmieniać nazw dodatków.",
       "can": {
         "airports": "Wyszukiwanie i otwieranie lotnisk",
         "airportData": "Odczyt danych lotniska i pogody",
@@ -1252,7 +1260,10 @@
         "simbrief": "Import SimBrief i wysyłka do FMS",
         "taxi": "Planowanie trasy kołowania",
         "logbook": "Odczyt dziennika lotów i lądowań",
-        "map": "Przełączanie warstw i przesuwanie mapy"
+        "map": "Przełączanie warstw i przesuwanie mapy",
+        "fuel": "Obliczanie paliwa i czasu dla trasy",
+        "online": "Sprawdzanie, kto jest online na VATSIM lub IVAO",
+        "addons": "Odczyt dodatków i zmiana profilu"
       },
       "openFolder": "Otwórz folder",
       "folderMissing": "{{app}} nie ma jeszcze folderu konfiguracji na tym komputerze.",
@@ -3853,7 +3864,10 @@
       "export_taxi_route": "wyeksportowano trasę kołowania",
       "show_logbook": "otwarto dziennik lotów",
       "set_map_layers": "zmieniono warstwy mapy",
-      "move_map": "przesunięto mapę"
+      "move_map": "przesunięto mapę",
+      "apply_addon_setup": "zmieniono profil dodatków",
+      "restore_addon_setup": "przywrócono poprzedni zestaw dodatków",
+      "show_addon_manager": "otwarto Menedżera dodatków"
     }
   },
   "nativeShell": {

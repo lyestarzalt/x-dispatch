@@ -1229,13 +1229,21 @@
       "connectSection": "Conectar",
       "terminal": "Terminal",
       "needsNode": "Requer Node.js neste computador.",
+      "connectDesc": "Adicionar abre a aplicação, que pede para confirmar.",
+      "copyCommand": "Copiar comando",
+      "commandDesc": "Cole o comando num terminal.",
+      "commandCopied": "Comando copiado.",
+      "byHand": "Configurar à mão",
+      "confirmIn": "Confirme em {{app}} para terminar.",
+      "appMissing": "{{app}} não foi encontrado neste computador.",
+      "addFailed": "Não foi possível abrir {{app}}. Cole o texto abaixo.",
       "localModels": "Nada sai deste computador. Escolha um modelo com ferramentas e 32k de contexto.",
       "key": "Chave",
       "copy": "Copiar",
       "resetKey": "Nova chave",
       "resetKeyConfirm": "Os assistentes conectados com a chave atual param de funcionar até você conectá-los de novo.",
       "canSection": "O que um assistente pode fazer",
-      "cannot": "Ele não pode alterar as configurações nem mexer nos seus add-ons.",
+      "cannot": "Ele não pode alterar as configurações nem instalar, apagar ou renomear add-ons.",
       "can": {
         "airports": "Buscar e abrir aeroportos",
         "airportData": "Ler dados e meteorologia do aeroporto",
@@ -1252,7 +1260,10 @@
         "simbrief": "Importar o SimBrief e enviar ao FMS",
         "taxi": "Planejar a rota de táxi",
         "logbook": "Ler o diário de bordo e os pousos",
-        "map": "Alternar camadas e mover o mapa"
+        "map": "Alternar camadas e mover o mapa",
+        "fuel": "Calcular o combustível e o tempo da rota",
+        "online": "Ver quem está online na VATSIM ou IVAO",
+        "addons": "Ler os seus add-ons e trocar de perfil"
       },
       "openFolder": "Abrir pasta",
       "folderMissing": "{{app}} ainda não tem pasta de configuração neste computador.",
@@ -3853,7 +3864,10 @@
       "export_taxi_route": "exportou a rota de táxi",
       "show_logbook": "abriu o diário de bordo",
       "set_map_layers": "alterou as camadas do mapa",
-      "move_map": "moveu o mapa"
+      "move_map": "moveu o mapa",
+      "apply_addon_setup": "trocou o perfil de add-ons",
+      "restore_addon_setup": "repôs a configuração de add-ons anterior",
+      "show_addon_manager": "abriu o Gestor de add-ons"
     }
   },
   "nativeShell": {

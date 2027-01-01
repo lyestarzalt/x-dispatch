@@ -13,6 +13,12 @@ export interface AssistantAccessStatus {
   error?: string;
 }
 
+/**
+ * What became of "Add to <app>": the app was handed the install link or file (it asks the
+ * pilot to confirm), it is not on this computer, or the hand-over failed.
+ */
+export type AssistantConnectResult = 'opened' | 'not_installed' | 'failed';
+
 /** The only address the server binds: this PC, never the network. */
 export const ASSISTANT_HOST = '127.0.0.1';
 export const ASSISTANT_PATH = '/mcp';

@@ -35,6 +35,10 @@ export const useSetAssistantEnabled = () =>
 export const useResetAssistantToken = () =>
   useStatusMutation(() => window.assistantAPI.resetToken());
 
+/** "Add to <app>": resolves with what became of it; the app itself asks the pilot to confirm. */
+export const useConnectAssistantApp = () =>
+  useMutation({ mutationFn: (clientId: string) => window.assistantAPI.connectApp(clientId) });
+
 /** Opens the folder of an assistant app's config file; resolves false when it is not there. */
 export const useOpenAssistantConfigFolder = () =>
   useMutation({ mutationFn: (clientId: string) => window.assistantAPI.openConfigFolder(clientId) });

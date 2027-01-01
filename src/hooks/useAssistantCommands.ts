@@ -3,19 +3,51 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { rankAirports } from '@/components/dialogs/FlightPlanBuilder/AirportPicker';
+import {
+  fuelOnRoute,
+  fuelRouteProfile,
+} from '@/components/dialogs/FlightPlanBuilder/hooks/usePlanFuel';
 import { DEFAULT_WIND_LAYER } from '@/components/dialogs/LaunchDialog/weatherTypes';
+import type { AircraftInfo, PluginInfo, SceneryEntry } from '@/lib/addonManager/core/types';
+import type { ApplyOutcome, ProfilesState } from '@/lib/addonManager/profiles/types';
+import { airportSceneryWarnings } from '@/lib/addonManager/scenery/airportCheck';
 import { rampXPlaneIndices } from '@/lib/airports/rampIndex';
 import { startRunways } from '@/lib/airports/startRunways';
 import { findAirport } from '@/lib/airports/xplaneCode';
+import {
+  addonAnswer,
+  aircraftRows,
+  applyAnswer,
+  findSetup,
+  pluginRows,
+  sceneryRows,
+  sceneryWarningAnswer,
+  setupsAnswer,
+} from '@/lib/assistant/addons';
 import { logbookEntry, simbriefBriefing } from '@/lib/assistant/briefing';
+import { fuelAnswer } from '@/lib/assistant/fuel';
 import { gatesNamed, listGates } from '@/lib/assistant/gates';
+import { busiestStaffed, onlineAtAirport, searchPilots } from '@/lib/assistant/online';
 import {
   ASSISTANT_TOOLS,
   type AssistantCommand,
   type AssistantToolOutcome,
 } from '@/lib/assistant/tools';
+import { conditionsByAirport, destinationsAnswer, searchWeather } from '@/lib/assistant/weather';
+import type { LatLon } from '@/lib/flightplan/builder/geometry';
 import { proceduresForRunway } from '@/lib/flightplan/builder/procedures';
+import { DEFAULT_RANDOM_ROUTE_COUNT, findRandomRoutes } from '@/lib/flightplan/builder/randomRoute';
 import type { ProcedureChoice, RouteIssue } from '@/lib/flightplan/builder/types';
+import { timesAlongRoute, upcomingTakeoff } from '@/lib/flightplan/departureTime';
+import { cruiseAltitudeFor } from '@/lib/flightplan/profile/cruiseAltitude';
+import { staffedCallsignPrefixes } from '@/lib/networkTraffic/stations';
+import { builtinProfile } from '@/lib/performance/builtin';
+import { planFuel } from '@/lib/performance/fuelPlan';
+import { planningClassOf, resolvePlanAircraft } from '@/lib/performance/planAircraft';
+import { planningProfile } from '@/lib/performance/planningProfile';
+import { measuredType } from '@/lib/performance/recorded';
+import { planWeights, tankPercentagesForFuel, weightLimitsFor } from '@/lib/performance/weights';
+import { type WindSample, windSamplePoints } from '@/lib/performance/windsAloft';
 import { resolveFmsTargets } from '@/lib/simbrief/fmsTargets';
 import { planGateRoute, routeSummary } from '@/lib/taxiGraph';
 import { writeFtgRoute } from '@/lib/taxiGraph/ftgExport';
@@ -25,17 +57,33 @@ import { formatFrequency } from '@/lib/utils/format';
 import { metersToFeet, runwayLengthFeet } from '@/lib/utils/geomath';
 import logger from '@/lib/utils/loggerRenderer';
 import { METERS_PER_FOOT } from '@/lib/utils/units/constants';
+import type { MetarObservation, WeatherCategory } from '@/lib/weatherScan/parseMetarFeed';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import type { NavDataSources } from '@/lib/xplaneServices/dataService/cycleInfo';
+import {
+  addonAircraftQuery,
+  addonPluginsQuery,
+  addonProfilesQuery,
+  applyAddonSetup,
+  invalidateAddons,
+  restorePreviousAddonSetup,
+  sceneryListQuery,
+} from '@/queries/useAddonManager';
 import { airportsListQuery } from '@/queries/useAirportsListQuery';
 import { airportProceduresQuery } from '@/queries/useAppQuery';
 import { flightDetailQuery, flightsListQuery } from '@/queries/useFlightsQuery';
+import { ivaoDataQuery } from '@/queries/useIvaoQuery';
 import { aircraftListQuery } from '@/queries/useLaunchQuery';
+import { networkPilots, networkStations } from '@/queries/useNetworkTraffic';
 import { sendFmsFile, simbriefLatestQuery } from '@/queries/useSimbriefQuery';
+import { vatsimDataQuery } from '@/queries/useVatsimQuery';
+import { weatherScanQuery } from '@/queries/useWeatherScanQuery';
+import { windsAloftQuery } from '@/queries/useWindsAloft';
 import { useAppStore } from '@/stores/appStore';
 import { useFlightPlanStore } from '@/stores/flightPlanStore';
 import { useLaunchStore } from '@/stores/launchStore';
 import { useMapStore } from '@/stores/mapStore';
+import { usePerformanceStore } from '@/stores/performanceStore';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
 import { planePositionFrom, usePlaneStore } from '@/stores/planeStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -43,7 +91,9 @@ import { useTaxiRouteStore } from '@/stores/taxiRouteStore';
 import type { Aircraft } from '@/types/aircraft';
 import type { FlightDetail, FlightSummary } from '@/types/flightRecorder';
 import type { ResolvedAirportProcedures, ResolvedProcedure } from '@/types/navigation';
+import type { NetworkId, NetworkPilot, NetworkStation } from '@/types/networkTraffic';
 import type { SimBriefOFP } from '@/types/simbrief';
+import type { Milliseconds, Pounds } from '@/types/units';
 import { runAppAction } from './useAppActions';
 
 export interface AssistantContext {
@@ -56,6 +106,21 @@ export interface AssistantContext {
   simbrief: (user: string) => Promise<SimBriefOFP>;
   flights: () => Promise<FlightSummary[]>;
   flight: (id: string) => Promise<FlightDetail | null>;
+  /** The forecast upper winds at the points, each at the time it is flown over. */
+  windsAloft: (points: LatLon[], timesMs: Milliseconds[]) => Promise<WindSample[]>;
+  /** A network's feed in the shared shape; throws when it cannot be reached. */
+  network: (id: NetworkId) => Promise<{ pilots: NetworkPilot[]; stations: NetworkStation[] }>;
+  /** The current METAR of every reporting airport; throws when the feed cannot be reached. */
+  weatherScan: () => Promise<MetarObservation[]>;
+  addons: {
+    scenery: () => Promise<SceneryEntry[]>;
+    aircraft: () => Promise<AircraftInfo[]>;
+    plugins: () => Promise<PluginInfo[]>;
+    setups: () => Promise<ProfilesState>;
+    /** Applies a saved setup and keeps the one in force before. */
+    apply: (id: string) => Promise<ApplyOutcome>;
+    restorePrevious: () => Promise<ApplyOutcome>;
+  };
 }
 
 /** Most gates or aircraft one answer lists; the rest are counted. */
@@ -69,6 +134,11 @@ const TAXI_GRAPH_MS = 5_000;
 const TAXI_PANEL_MS = 1_500;
 /** The map's fly-to takes 1.5 s. */
 const MAP_MOVE_MS = 1_800;
+/** Staffed airports one get_online_traffic answer holds unless the assistant asks for more. */
+const ONLINE_LIST_DEFAULT = 15;
+const WEATHER_UNREACHABLE = 'The weather reports could not be fetched. Try again in a minute.';
+const ADDONS_UNREADABLE =
+  'X-Dispatch could not read the add-ons. Check the X-Plane folder in Settings.';
 /** Flights one list_flights answer holds unless the assistant asks for more. */
 const FLIGHT_LIST_DEFAULT = 10;
 
@@ -278,6 +348,78 @@ function missingForLaunch(): string[] {
     !useAppStore.getState().startPosition && 'start position',
     !useLaunchStore.getState().selectedAircraft && 'aircraft',
   ].filter((entry): entry is string => typeof entry === 'string');
+}
+
+/** The planner's own fuel plan for the route and aircraft it holds, worked out the same way. */
+async function planFuelForAssistant(ctx: AssistantContext): Promise<AssistantToolOutcome> {
+  const builder = usePlanBuilderStore.getState();
+  const plan = useFlightPlanStore.getState().fmsData;
+  if (builder.status !== 'ready' || !builder.result || !plan) {
+    return fail('The flight planner has no resolved route. Use set_route first.');
+  }
+  const cruiseFt = cruiseAltitudeFor(plan, builder.cruiseAltitudeFt);
+  if (!cruiseFt) return fail('Set a cruise altitude with set_route first.');
+  const launch = useLaunchStore.getState();
+  const setup = launch.selectedAircraft;
+  const sim = usePlaneStore.getState().state;
+  const aircraft = resolvePlanAircraft(builder.planAircraft, sim?.icaoType, setup);
+  if (!aircraft) return fail('Choose an aircraft first (choose_aircraft).');
+
+  const builtin = builtinProfile(aircraft.icao);
+  const pilotProfile = usePerformanceStore.getState().profiles[aircraft.icao]?.profile;
+  const measured =
+    !pilotProfile && !builtin ? measuredType(await ctx.flights(), aircraft.icao) : null;
+  const settings = useSettingsStore.getState().planner;
+  const perf = planningProfile({
+    pilotProfile,
+    builtin,
+    measured,
+    cls: builder.aircraftClass ?? planningClassOf(aircraft, setup, sim?.aircraftCategory),
+    policy: {
+      reserveMinutes: settings.reserveMinutes,
+      contingencyPercent: settings.contingencyPercent,
+      taxiMinutes: settings.taxiMinutes,
+    },
+    usableFuelLbs: aircraft.usableFuelLbs,
+  });
+  if (!perf) {
+    return fail(
+      `X-Dispatch has no performance figures for the ${aircraft.icao}, so it cannot plan its fuel and will not guess. The pilot can add a profile for it in the flight planner.`
+    );
+  }
+  const route = fuelRouteProfile(perf, plan, ctx.airports(), cruiseFt);
+  if (!route) {
+    return fail('The route is too short for this cruise altitude. Lower it with set_route.');
+  }
+
+  let samples: WindSample[] | undefined;
+  if (settings.windsAloft) {
+    const points = windSamplePoints(route.points);
+    // The time the pilot set, else now: near enough to pick the forecast hour.
+    const now = Date.now() as Milliseconds;
+    const takeoffMs = upcomingTakeoff(builder.takeoffTimeMs, now) ?? now;
+    const times = timesAlongRoute(takeoffMs, planFuel(perf, route).tripMinutes, points.length);
+    // Without a forecast the plan is flown in still air, and the answer says so.
+    samples = await ctx.windsAloft(points, times).catch(() => undefined);
+  }
+  const fuel = fuelOnRoute(perf, route, builder.arrival, builder.alternate ?? null, samples);
+
+  // Payload and tanks belong to the Flight setup aircraft, so they count only for its type.
+  const same = setup && setup.icao.trim().toUpperCase() === aircraft.icao ? setup : null;
+  const payloadLbs = launch.payloadWeights.reduce((sum, w) => sum + w, 0) as Pounds;
+  return done(
+    fuelAnswer({
+      aircraft,
+      profileFrom: pilotProfile ? 'pilot' : builtin ? 'built-in' : 'measured on flights',
+      fuel,
+      wind: samples ? 'forecast' : 'still air',
+      alternate: builder.alternate?.icao ?? null,
+      weights: same
+        ? planWeights(weightLimitsFor(same, builtin?.limits ?? null), payloadLbs, fuel)
+        : null,
+      tanksPercent: same ? (tankPercentagesForFuel(same, fuel.blockFuelLbs)[0] ?? null) : null,
+    })
+  );
 }
 
 function findAircraft(list: Aircraft[], name: string): Aircraft | string {
@@ -999,6 +1141,163 @@ export async function runAssistantCommand(
       return done({ moved_to: a.to, ...mapSummary() });
     }
 
+    case 'plan_fuel':
+      return planFuelForAssistant(ctx);
+
+    case 'get_online_traffic': {
+      const { network, icao, limit } = command.args;
+      let feed: Awaited<ReturnType<AssistantContext['network']>>;
+      try {
+        feed = await ctx.network(network);
+      } catch {
+        return fail(`The ${network === 'vatsim' ? 'VATSIM' : 'IVAO'} feed could not be reached.`);
+      }
+      const airports = ctx.airports();
+      if (icao) {
+        return done({ network, ...onlineAtAirport(icao, feed.stations, feed.pilots, airports) });
+      }
+      return done({
+        network,
+        pilots_online: feed.pilots.length,
+        ...busiestStaffed(feed.stations, feed.pilots, airports, limit ?? ONLINE_LIST_DEFAULT),
+      });
+    }
+
+    case 'search_online_flights': {
+      const { network, ...filter } = command.args;
+      let feed: Awaited<ReturnType<AssistantContext['network']>>;
+      try {
+        feed = await ctx.network(network);
+      } catch {
+        return fail(`The ${network === 'vatsim' ? 'VATSIM' : 'IVAO'} feed could not be reached.`);
+      }
+      const answer = searchPilots(feed.pilots, ctx.airports(), filter);
+      return answer.error !== undefined ? fail(answer.error) : done({ network, ...answer });
+    }
+
+    case 'search_weather': {
+      let reports: MetarObservation[];
+      try {
+        reports = await ctx.weatherScan();
+      } catch {
+        return fail(WEATHER_UNREACHABLE);
+      }
+      const answer = searchWeather(reports, ctx.airports(), command.args);
+      return answer.error !== undefined ? fail(answer.error) : done(answer);
+    }
+
+    case 'suggest_destinations': {
+      const args = command.args;
+      if (args.min_nm >= args.max_nm) return fail('min_nm must be less than max_nm.');
+      const airports = ctx.airports();
+      const code =
+        args.from ??
+        usePlanBuilderStore.getState().departure?.icao ??
+        useAppStore.getState().selectedICAO;
+      if (!code) return fail('Give from, or open an airport first.');
+      const origin = findAirport(airports, code);
+      if (!origin) return fail(`No airport ${code} is known.`);
+      const conditions = args.conditions ?? [];
+      let weatherByIcao: Map<string, WeatherCategory[]> | undefined;
+      let staffedPrefixes: Set<string> | undefined;
+      try {
+        // The weather is read even without a filter, so each idea says what it is like there.
+        weatherByIcao = conditionsByAirport(await ctx.weatherScan());
+      } catch {
+        if (conditions.length > 0) return fail(WEATHER_UNREACHABLE);
+      }
+      if (args.atc_online_on) {
+        try {
+          staffedPrefixes = staffedCallsignPrefixes(
+            (await ctx.network(args.atc_online_on)).stations
+          );
+        } catch {
+          return fail('The network feed could not be reached, so online ATC is unknown.');
+        }
+      }
+      const routes = findRandomRoutes(
+        airports,
+        origin,
+        {
+          minNm: args.min_nm,
+          maxNm: args.max_nm,
+          category: args.aircraft_class ?? 'jet',
+          scope: args.scope ?? 'any',
+          customOnly: args.custom_scenery_only ?? false,
+          weather: [...conditions],
+          atcOnly: !!args.atc_online_on,
+        },
+        { weatherByIcao, staffedPrefixes },
+        args.count ?? DEFAULT_RANDOM_ROUTE_COUNT
+      );
+      return done(destinationsAnswer(origin, routes));
+    }
+
+    case 'list_addons': {
+      const { kind, ...filter } = command.args;
+      try {
+        const rows =
+          kind === 'scenery'
+            ? sceneryRows(await ctx.addons.scenery())
+            : kind === 'aircraft'
+              ? aircraftRows(await ctx.addons.aircraft())
+              : pluginRows(await ctx.addons.plugins());
+        return done(addonAnswer(kind, rows, filter));
+      } catch {
+        return fail(ADDONS_UNREADABLE);
+      }
+    }
+
+    case 'check_airport_scenery': {
+      const plan = usePlanBuilderStore.getState();
+      const asked = command.args.icao
+        ? [command.args.icao]
+        : [plan.departure?.icao, plan.arrival?.icao, useAppStore.getState().selectedICAO];
+      const icaos = [...new Set(asked.filter((icao): icao is string => !!icao))];
+      if (icaos.length === 0) return fail('Give an airport, or set a flight plan first.');
+      let entries: SceneryEntry[];
+      try {
+        entries = await ctx.addons.scenery();
+      } catch {
+        return fail(ADDONS_UNREADABLE);
+      }
+      return done({
+        airports: icaos.map((icao) =>
+          sceneryWarningAnswer(icao, airportSceneryWarnings(entries, icao))
+        ),
+      });
+    }
+
+    case 'list_addon_setups':
+      return done(setupsAnswer(await ctx.addons.setups()));
+
+    case 'apply_addon_setup': {
+      const setup = findSetup(await ctx.addons.setups(), command.args.name);
+      if (typeof setup === 'string') return fail(setup);
+      try {
+        return done({ applied: setup.name, ...applyAnswer(await ctx.addons.apply(setup.id)) });
+      } catch {
+        return fail(
+          'X-Dispatch could not apply that setup. Nothing was changed by half: check the Add-on Manager.'
+        );
+      }
+    }
+
+    case 'restore_addon_setup': {
+      if (!(await ctx.addons.setups()).hasPrevious) {
+        return fail('No earlier setup is kept, so there is nothing to put back.');
+      }
+      try {
+        return done({ restored: true, ...applyAnswer(await ctx.addons.restorePrevious()) });
+      } catch {
+        return fail('X-Dispatch could not put the earlier setup back. Check the Add-on Manager.');
+      }
+    }
+
+    case 'show_addon_manager':
+      useAppStore.getState().openAddonManager(command.args.tab ?? null);
+      return done({ addon_manager_open: true });
+
     case 'screenshot':
       // Taken by the main process; it never reaches the window.
       return fail('Not available here.');
@@ -1034,6 +1333,36 @@ export function useAssistantCommands(ready: boolean): void {
       simbrief: (user) => queryClient.fetchQuery({ ...simbriefLatestQuery(user), staleTime: 0 }),
       flights: () => queryClient.fetchQuery(flightsListQuery),
       flight: (id) => queryClient.fetchQuery(flightDetailQuery(id)),
+      windsAloft: (points, timesMs) => queryClient.fetchQuery(windsAloftQuery(points, timesMs)),
+      network: async (id) => {
+        const vatsim = id === 'vatsim' ? await queryClient.fetchQuery(vatsimDataQuery) : undefined;
+        const ivao = id === 'ivao' ? await queryClient.fetchQuery(ivaoDataQuery) : undefined;
+        return {
+          pilots: networkPilots(id, vatsim, ivao),
+          stations: networkStations(id, vatsim, ivao),
+        };
+      },
+      weatherScan: () => queryClient.fetchQuery(weatherScanQuery),
+      addons: {
+        scenery: () => queryClient.fetchQuery(sceneryListQuery),
+        aircraft: () => queryClient.fetchQuery(addonAircraftQuery),
+        plugins: () => queryClient.fetchQuery(addonPluginsQuery),
+        setups: () => queryClient.fetchQuery(addonProfilesQuery),
+        apply: async (id) => {
+          try {
+            return await applyAddonSetup(id, true);
+          } finally {
+            invalidateAddons(queryClient);
+          }
+        },
+        restorePrevious: async () => {
+          try {
+            return await restorePreviousAddonSetup();
+          } finally {
+            invalidateAddons(queryClient);
+          }
+        },
+      },
     };
   });
 

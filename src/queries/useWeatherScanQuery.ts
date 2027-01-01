@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import {
   type MetarObservation,
   type WeatherCategory,
@@ -19,6 +19,14 @@ async function fetchWeatherScan(): Promise<MetarObservation[]> {
   return parseMetarFeed(response.data);
 }
 
+/** The scan for callers outside React (the assistant); shares the Explore lists' cache. */
+export const weatherScanQuery = queryOptions({
+  queryKey: weatherScanKeys.all,
+  queryFn: fetchWeatherScan,
+  staleTime: 10 * 60 * 1000,
+  gcTime: 30 * 60 * 1000,
+});
+
 /**
  * Live weather scan across every station VATSIM publishes a METAR for.
  *
@@ -27,11 +35,8 @@ async function fetchWeatherScan(): Promise<MetarObservation[]> {
  */
 export function useWeatherScanQuery(enabled: boolean = true) {
   return useQuery({
-    queryKey: weatherScanKeys.all,
-    queryFn: fetchWeatherScan,
+    ...weatherScanQuery,
     enabled,
-    staleTime: 10 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
     refetchInterval: enabled ? 10 * 60 * 1000 : false,
   });
 }

@@ -1229,13 +1229,21 @@
       "connectSection": "Come Alongside",
       "terminal": "Terminal",
       "needsNode": "Needs Node.js aboard this machine.",
+      "connectDesc": "Add opens the app, which asks ye to confirm.",
+      "copyCommand": "Copy command",
+      "commandDesc": "Paste the command in a terminal.",
+      "commandCopied": "Command copied.",
+      "byHand": "Rig it by hand",
+      "confirmIn": "Confirm in {{app}} to finish.",
+      "appMissing": "{{app}} was not found aboard this machine.",
+      "addFailed": "Could not open {{app}}. Paste the text below instead.",
       "localModels": "Nothin’ leaves this machine. Pick a model with tool use an’ 32k context.",
       "key": "Key",
       "copy": "Copy",
       "resetKey": "New key",
       "resetKeyConfirm": "Deckhands tied on with the current key stop workin’ till ye tie ’em on again.",
       "canSection": "What a deckhand can do",
-      "cannot": "It cannot change yer settings nor touch yer extra gear.",
+      "cannot": "It cannot change yer settings, nor install, delete or rename yer extra gear.",
       "can": {
         "airports": "Seek and open ports",
         "airportData": "Read port data and weather",
@@ -1252,7 +1260,10 @@
         "simbrief": "Fetch SimBrief and send it to the FMS",
         "taxi": "Chart the taxi route",
         "logbook": "Read the ship’s log and landings",
-        "map": "Switch chart layers and move the chart"
+        "map": "Switch chart layers and move the chart",
+        "fuel": "Work out fuel an’ time for the route",
+        "online": "See who be online on VATSIM or IVAO",
+        "addons": "Read yer extra gear an’ switch profiles"
       },
       "openFolder": "Open folder",
       "folderMissing": "{{app}} has no config folder aboard this machine yet.",
@@ -3853,7 +3864,10 @@
       "export_taxi_route": "exported the taxi route",
       "show_logbook": "opened the ship’s log",
       "set_map_layers": "changed the chart layers",
-      "move_map": "moved the chart"
+      "move_map": "moved the chart",
+      "apply_addon_setup": "switched the extra gear profile",
+      "restore_addon_setup": "put back the earlier extra gear setup",
+      "show_addon_manager": "opened the Addon Quartermaster"
     }
   },
   "nativeShell": {

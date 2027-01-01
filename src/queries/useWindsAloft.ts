@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { LatLon } from '@/lib/flightplan/builder/geometry';
 import { type WindSample, parseWindsAloft } from '@/lib/performance/windsAloft';
 import type { Milliseconds } from '@/types/units';
@@ -13,12 +13,19 @@ const HOUR_MS = 3_600_000;
  * over (`timesMs`, one per point); the hour nearest now without times.
  */
 export function useWindsAloft(points: LatLon[], enabled: boolean, timesMs?: Milliseconds[]) {
+  return useQuery({
+    ...windsAloftQuery(points, timesMs),
+    enabled: enabled && points.length > 0,
+  });
+}
+
+/** The same forecast for callers outside React (the assistant's fuel plan). */
+export function windsAloftQuery(points: LatLon[], timesMs?: Milliseconds[]) {
   const key = points.map((p) => `${p.latitude},${p.longitude}`).join(';');
   // The forecast is hourly: the same hours are the same winds.
   const hours = (timesMs ?? []).map((ms) => Math.round(ms / HOUR_MS)).join(',');
-  return useQuery({
+  return queryOptions({
     queryKey: ['winds-aloft', key, hours],
-    enabled: enabled && points.length > 0,
     staleTime: WINDS_STALE_MS,
     retry: 1,
     queryFn: async (): Promise<WindSample[]> => {

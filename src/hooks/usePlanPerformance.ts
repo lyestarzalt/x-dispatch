@@ -9,12 +9,11 @@ import { type BuiltinProfile, builtinProfile } from '@/lib/performance/builtin';
 import { profilePerformanceOf } from '@/lib/performance/fuelPlan';
 import {
   type ResolvedAircraft,
-  fuelTypeOfClass,
   planningClassOf,
   resolvePlanAircraft,
-  withPlanningPolicy,
 } from '@/lib/performance/planAircraft';
-import { type MeasuredType, measuredProfile, measuredType } from '@/lib/performance/recorded';
+import { planningProfile } from '@/lib/performance/planningProfile';
+import { type MeasuredType, measuredType } from '@/lib/performance/recorded';
 import type { AircraftPerformance } from '@/lib/performance/types';
 import { useFlightsQuery } from '@/queries/useFlightsQuery';
 import { useLaunchStore } from '@/stores/launchStore';
@@ -68,36 +67,27 @@ export function usePlanPerformance(): PlanPerformance {
     () => (needsFlights && flights ? measuredType(flights, aircraft.icao) : null),
     [needsFlights, flights, aircraft]
   );
-  const perf = useMemo(() => {
-    const policy = { reserveMinutes, contingencyPercent, taxiMinutes };
-    const usable = aircraft?.usableFuelLbs ?? null;
-    // The pilot's figures are theirs, tanks included when they gave them.
-    if (pilotProfile) {
-      const own = pilotProfile.profile;
-      return withPlanningPolicy(own, null, policy, own.usableFuelLbs > 0 ? null : usable);
-    }
-    if (builtin)
-      return withPlanningPolicy(builtin.profile, builtin.idleFuelFlowLbsPerHour, policy, usable);
-    // Measured on the pilot's flights, taxi fuel included.
-    if (measured && measured.missing.length === 0) {
-      return withPlanningPolicy(
-        measuredProfile(measured, fuelTypeOfClass(cls)),
-        null,
-        policy,
-        usable
-      );
-    }
-    return undefined;
-  }, [
-    pilotProfile,
-    builtin,
-    measured,
-    cls,
-    reserveMinutes,
-    contingencyPercent,
-    taxiMinutes,
-    aircraft?.usableFuelLbs,
-  ]);
+  const perf = useMemo(
+    () =>
+      planningProfile({
+        pilotProfile: pilotProfile?.profile,
+        builtin,
+        measured,
+        cls,
+        policy: { reserveMinutes, contingencyPercent, taxiMinutes },
+        usableFuelLbs: aircraft?.usableFuelLbs ?? null,
+      }),
+    [
+      pilotProfile,
+      builtin,
+      measured,
+      cls,
+      reserveMinutes,
+      contingencyPercent,
+      taxiMinutes,
+      aircraft?.usableFuelLbs,
+    ]
+  );
   const profilePerf = useMemo(
     () => (perf ? profilePerformanceOf(perf) : CLASS_PERFORMANCE[cls]),
     [perf, cls]

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { IvaoData, IvaoPilot } from '@/types/ivao';
 
 export type { IvaoPilot, IvaoData };
@@ -15,6 +15,13 @@ async function fetchIvaoData(): Promise<IvaoData> {
   }
   return response.data;
 }
+
+/** The feed for callers outside React (the assistant); shares the map layer's cache. */
+export const ivaoDataQuery = queryOptions({
+  queryKey: ivaoKeys.data,
+  queryFn: fetchIvaoData,
+  staleTime: 15_000,
+});
 
 export function useIvaoQuery(enabled: boolean = false) {
   return useQuery({

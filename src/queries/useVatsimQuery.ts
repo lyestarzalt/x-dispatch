@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { type AtisMemory, carryOverAtis } from '@/lib/networkTraffic/atisCarryOver';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type {
@@ -40,6 +40,13 @@ async function fetchVatsimData(): Promise<VatsimData> {
     lastUpdate: new Date(),
   };
 }
+
+/** The feed for callers outside React (the assistant); shares the map layer's cache. */
+export const vatsimDataQuery = queryOptions({
+  queryKey: vatsimKeys.data,
+  queryFn: fetchVatsimData,
+  staleTime: 15_000,
+});
 
 export function useVatsimQuery(enabled: boolean = false) {
   const vatsimRefreshInterval = useSettingsStore((s) => s.map.vatsimRefreshInterval);

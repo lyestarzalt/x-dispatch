@@ -1229,13 +1229,21 @@
       "connectSection": "Verbinden",
       "terminal": "Terminal",
       "needsNode": "Benötigt Node.js auf diesem Computer.",
+      "connectDesc": "Hinzufügen öffnet die App, die um Bestätigung bittet.",
+      "copyCommand": "Befehl kopieren",
+      "commandDesc": "Fügen Sie den Befehl in ein Terminal ein.",
+      "commandCopied": "Befehl kopiert.",
+      "byHand": "Von Hand einrichten",
+      "confirmIn": "Bestätigen Sie in {{app}}, um abzuschließen.",
+      "appMissing": "{{app}} wurde auf diesem Computer nicht gefunden.",
+      "addFailed": "{{app}} ließ sich nicht öffnen. Fügen Sie stattdessen den Text unten ein.",
       "localModels": "Nichts verlässt diesen Computer. Wählen Sie ein Modell mit Tools und 32k Kontext.",
       "key": "Schlüssel",
       "copy": "Kopieren",
       "resetKey": "Neuer Schlüssel",
       "resetKeyConfirm": "Assistenten, die mit dem aktuellen Schlüssel verbunden sind, funktionieren erst wieder, wenn Sie sie neu verbinden.",
       "canSection": "Was ein Assistent tun kann",
-      "cannot": "Er kann keine Einstellungen ändern und Ihre Add-ons nicht anfassen.",
+      "cannot": "Er kann keine Einstellungen ändern und keine Add-ons installieren, löschen oder umbenennen.",
       "can": {
         "airports": "Flughäfen suchen und öffnen",
         "airportData": "Flughafendaten und Wetter lesen",
@@ -1252,7 +1260,10 @@
         "simbrief": "SimBrief importieren und an das FMS senden",
         "taxi": "Rollroute planen",
         "logbook": "Logbuch und Landungen lesen",
-        "map": "Kartenebenen schalten und Karte bewegen"
+        "map": "Kartenebenen schalten und Karte bewegen",
+        "fuel": "Treibstoff und Zeit für die Route berechnen",
+        "online": "Sehen, wer auf VATSIM oder IVAO online ist",
+        "addons": "Add-ons lesen und Profile wechseln"
       },
       "openFolder": "Ordner öffnen",
       "folderMissing": "{{app}} hat auf diesem Computer noch keinen Konfigurationsordner.",
@@ -3853,7 +3864,10 @@
       "export_taxi_route": "Rollroute exportiert",
       "show_logbook": "Logbuch geöffnet",
       "set_map_layers": "Kartenebenen geändert",
-      "move_map": "Karte bewegt"
+      "move_map": "Karte bewegt",
+      "apply_addon_setup": "Add-on-Profil gewechselt",
+      "restore_addon_setup": "vorherige Add-on-Konfiguration wiederhergestellt",
+      "show_addon_manager": "Add-on-Manager geöffnet"
     }
   },
   "nativeShell": {

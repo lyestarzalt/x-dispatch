@@ -3,10 +3,14 @@ import { profileInputs } from '@/hooks/useRouteProfile';
 import { greatCircleNm } from '@/lib/flightplan/builder/geometry';
 import type { PlanEndpoint } from '@/lib/flightplan/builder/types';
 import { timesAlongRoute } from '@/lib/flightplan/departureTime';
-import { computeRouteProfile } from '@/lib/flightplan/profile/routeProfile';
+import { type RouteProfile, computeRouteProfile } from '@/lib/flightplan/profile/routeProfile';
 import { type FuelPlan, planFuel, profilePerformanceOf } from '@/lib/performance/fuelPlan';
 import type { AircraftPerformance } from '@/lib/performance/types';
-import { tailwindFromSamples, windSamplePoints } from '@/lib/performance/windsAloft';
+import {
+  type WindSample,
+  tailwindFromSamples,
+  windSamplePoints,
+} from '@/lib/performance/windsAloft';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { useWindsAloft } from '@/queries/useWindsAloft';
 import type { EnrichedFlightPlan } from '@/types/fms';
@@ -18,6 +22,39 @@ export type PlanWind = 'off' | 'loading' | 'forecast' | 'failed';
 export interface PlanFuelResult {
   fuel: FuelPlan | null;
   wind: PlanWind;
+}
+
+/**
+ * The vertical profile the fuel is planned along; null when the plan is too short for the
+ * profile or the cruise level is below what it can reach.
+ */
+export function fuelRouteProfile(
+  perf: AircraftPerformance,
+  enriched: EnrichedFlightPlan,
+  airports: Airport[],
+  cruiseAltitudeFt: Feet
+): RouteProfile | null {
+  const profile = computeRouteProfile(
+    profileInputs(enriched, airports),
+    cruiseAltitudeFt,
+    profilePerformanceOf(perf),
+    enriched.stepClimbs
+  );
+  if (profile.errors.includes('tooShort') || profile.errors.includes('cruiseTooLow')) return null;
+  return profile;
+}
+
+/** Fuel and time along that profile, to the alternate when there is one, in the given winds. */
+export function fuelOnRoute(
+  perf: AircraftPerformance,
+  route: RouteProfile,
+  arrival: PlanEndpoint | null,
+  alternate: PlanEndpoint | null,
+  samples: WindSample[] | undefined
+): FuelPlan {
+  const alternateNm =
+    arrival && alternate ? (greatCircleNm(arrival, alternate) as NauticalMiles) : null;
+  return planFuel(perf, route, alternateNm, samples ? tailwindFromSamples(samples) : undefined);
 }
 
 /**
@@ -38,14 +75,7 @@ export function usePlanFuel(
 ): PlanFuelResult {
   const route = useMemo(() => {
     if (!perf || !enriched || !cruiseAltitudeFt) return null;
-    const profile = computeRouteProfile(
-      profileInputs(enriched, airports),
-      cruiseAltitudeFt,
-      profilePerformanceOf(perf),
-      enriched.stepClimbs
-    );
-    if (profile.errors.includes('tooShort') || profile.errors.includes('cruiseTooLow')) return null;
-    return profile;
+    return fuelRouteProfile(perf, enriched, airports, cruiseAltitudeFt);
   }, [perf, enriched, airports, cruiseAltitudeFt]);
   const samplePoints = useMemo(() => (route ? windSamplePoints(route.points) : []), [route]);
   // When each sample point is reached, from the still-air time: near enough to pick the hour.
@@ -62,9 +92,7 @@ export function usePlanFuel(
 
   const fuel = useMemo(() => {
     if (!perf || !route) return null;
-    const alternateNm =
-      arrival && alternate ? (greatCircleNm(arrival, alternate) as NauticalMiles) : null;
-    return planFuel(perf, route, alternateNm, samples ? tailwindFromSamples(samples) : undefined);
+    return fuelOnRoute(perf, route, arrival, alternate, samples);
   }, [perf, route, arrival, alternate, samples]);
 
   const wind: PlanWind = !useWinds

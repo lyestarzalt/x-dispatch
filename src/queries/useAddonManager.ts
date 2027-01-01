@@ -1,5 +1,5 @@
 // src/queries/useAddonManager.ts
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import i18n from 'i18next';
 import type {
   AircraftInfo,
@@ -54,24 +54,28 @@ export const addonKeys = {
 /**
  * Fetch and classify all scenery entries.
  */
+export const sceneryListQuery = queryOptions({
+  queryKey: addonKeys.sceneryList,
+  queryFn: async (): Promise<SceneryEntry[]> => {
+    const result = await window.addonManagerAPI.scenery.analyze();
+    if (!result.ok) {
+      throw sceneryError(result.error as SceneryError);
+    }
+    return result.value;
+  },
+  staleTime: 0,
+  // A missing scenery_packs.ini or an unreadable folder is the same on every try;
+  // retrying only files the failure several times.
+  retry: false,
+});
+
 export function useSceneryList(enabled = true) {
   return useQuery({
-    queryKey: addonKeys.sceneryList,
-    queryFn: async (): Promise<SceneryEntry[]> => {
-      const result = await window.addonManagerAPI.scenery.analyze();
-      if (!result.ok) {
-        throw sceneryError(result.error as SceneryError);
-      }
-      return result.value;
-    },
+    ...sceneryListQuery,
     enabled,
-    staleTime: 0,
     // Packs get added and removed in Explorer or Finder while the list is open;
     // coming back to the window reads the folder again.
     refetchOnWindowFocus: true,
-    // A missing scenery_packs.ini or an unreadable folder is the same on every try;
-    // retrying only files the failure several times.
-    retry: false,
   });
 }
 
@@ -446,18 +450,22 @@ const EMPTY_PROFILES: ProfilesState = {
 };
 
 /** Saved profiles and preferences sets of the X-Plane folder in use. */
+export const addonProfilesQuery = queryOptions({
+  queryKey: addonKeys.profiles,
+  queryFn: () => window.addonManagerAPI.profiles.state(),
+  staleTime: 0,
+});
+
 export function useAddonProfiles(enabled = true) {
   return useQuery({
-    queryKey: addonKeys.profiles,
-    queryFn: () => window.addonManagerAPI.profiles.state(),
+    ...addonProfilesQuery,
     enabled,
-    staleTime: 0,
     placeholderData: EMPTY_PROFILES,
   });
 }
 
 /** Every add-on list a profile can change, read again after one was applied. */
-function invalidateAddons(queryClient: ReturnType<typeof useQueryClient>) {
+export function invalidateAddons(queryClient: ReturnType<typeof useQueryClient>) {
   void queryClient.invalidateQueries({ queryKey: addonKeys.all });
   void queryClient.invalidateQueries({ queryKey: launchKeys.aircraftList });
 }
@@ -534,14 +542,17 @@ export function useProfileApply() {
   });
 }
 
+/** Puts back the setup kept from before the last apply; outside a hook for the assistant. */
+export async function restorePreviousAddonSetup() {
+  const result = await window.addonManagerAPI.profiles.restorePrevious();
+  if (!result.ok) throw profileError(result.error);
+  return result.value;
+}
+
 export function useProfileRestorePrevious() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      const result = await window.addonManagerAPI.profiles.restorePrevious();
-      if (!result.ok) throw profileError(result.error);
-      return result.value;
-    },
+    mutationFn: restorePreviousAddonSetup,
     onSettled: () => invalidateAddons(queryClient),
   });
 }
@@ -591,19 +602,20 @@ export function usePreferenceSetDelete() {
 
 // ===== AIRCRAFT =====
 
+export const addonAircraftQuery = queryOptions({
+  queryKey: addonKeys.aircraft,
+  queryFn: async (): Promise<AircraftInfo[]> => {
+    const result = await window.addonManagerAPI.browser.scanAircraft();
+    if (!result.ok) {
+      throw browserError(result.error);
+    }
+    return result.value;
+  },
+  staleTime: 0,
+});
+
 export function useAircraftList(enabled = true) {
-  return useQuery({
-    queryKey: addonKeys.aircraft,
-    queryFn: async (): Promise<AircraftInfo[]> => {
-      const result = await window.addonManagerAPI.browser.scanAircraft();
-      if (!result.ok) {
-        throw browserError(result.error);
-      }
-      return result.value;
-    },
-    enabled,
-    staleTime: 0,
-  });
+  return useQuery({ ...addonAircraftQuery, enabled });
 }
 
 export function useAircraftToggle() {
@@ -674,19 +686,20 @@ export function useAircraftIcon(iconPath: string | undefined) {
 
 // ===== PLUGINS =====
 
+export const addonPluginsQuery = queryOptions({
+  queryKey: addonKeys.plugins,
+  queryFn: async (): Promise<PluginInfo[]> => {
+    const result = await window.addonManagerAPI.browser.scanPlugins();
+    if (!result.ok) {
+      throw browserError(result.error);
+    }
+    return result.value;
+  },
+  staleTime: 0,
+});
+
 export function usePluginList(enabled = true) {
-  return useQuery({
-    queryKey: addonKeys.plugins,
-    queryFn: async (): Promise<PluginInfo[]> => {
-      const result = await window.addonManagerAPI.browser.scanPlugins();
-      if (!result.ok) {
-        throw browserError(result.error);
-      }
-      return result.value;
-    },
-    enabled,
-    staleTime: 0,
-  });
+  return useQuery({ ...addonPluginsQuery, enabled });
 }
 
 export function usePluginToggle() {

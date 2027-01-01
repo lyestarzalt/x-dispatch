@@ -26,6 +26,10 @@ export const ASSISTANT_CLIENT_KINDS = [
 ] as const;
 export type AssistantClientKind = (typeof ASSISTANT_CLIENT_KINDS)[number];
 
+/** The kinds "Add to <app>" exists for, as usage statistics name them. */
+export const ASSISTANT_ADD_KINDS = ['claude_desktop', 'cursor', 'vscode', 'lm_studio'] as const;
+export type AssistantAddKind = (typeof ASSISTANT_ADD_KINDS)[number];
+
 /** A client's own name reduced to a known kind, so the free text never leaves the app. */
 export function clientKind(name: string): AssistantClientKind {
   const n = name.toLowerCase();
