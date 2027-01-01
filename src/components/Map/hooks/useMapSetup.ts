@@ -23,6 +23,7 @@ import {
   updateAirportFavoriteFlags,
 } from '../layers/world/AirportsLayer';
 import { setupNavInfoClicks } from '../navInfo';
+import { restoreTerrainAfterContextLoss } from '../utils/contextRecovery';
 import { captureBasemapSnapshot, setup3DTerrain, setupGlobeProjection } from '../utils/globeUtils';
 import { registerImageryProtocol } from '../utils/imageryProtocol';
 import { runWhenStyleIsReady } from './styleReadiness';
@@ -238,6 +239,7 @@ export function useMapSetup({
     const map = createSafeMapProxy(rawMap);
     // Before any airport is drawn: its ground layers ask for their textures as they are added.
     watchSurfaceGrain(map);
+    restoreTerrainAfterContextLoss(map);
     mapRef.current = map;
     // Expose map instance for DevTools debugging (dev only)
     if (process.env.NODE_ENV !== 'production') {

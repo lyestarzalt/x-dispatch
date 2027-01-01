@@ -143,6 +143,7 @@ import { initRemoteAccess, stopRemoteAccess } from './lib/remote';
 import { broadcast, handle, on } from './lib/remote/handlerRegistry';
 import { isDiskFullEvent } from './lib/sentry/diskFullErrors';
 import { readLogTail } from './lib/sentry/logTail';
+import { createOncePerSession } from './lib/sentry/oncePerSession';
 import { scrubEventPaths } from './lib/sentry/scrubPaths';
 import { TRANSIENT_NET_ERROR_PATTERN } from './lib/sentry/transientNetErrors';
 import {
@@ -525,33 +526,40 @@ app.on('child-process-gone', (_event, details) => {
   // restarts it on its own. Nothing of ours went wrong (Sentry X-DISPATCH-4D, -4F).
   if (details.reason === 'killed') return;
 
+  const fingerprint = [
+    'child-process-gone',
+    details.type,
+    details.reason,
+    details.serviceName,
+  ].filter((part): part is string => Boolean(part));
+  const detail = [
+    `type=${details.type}`,
+    `reason=${details.reason}`,
+    `exitCode=${details.exitCode}`,
+    details.serviceName ? `service=${details.serviceName}` : null,
+    details.name ? `name=${details.name}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  // Chromium starts the helper again by itself, and one that keeps dying would file the
+  // same event at every restart: the first of a session is filed, the rest only logged.
+  if (!firstChildCrashThisSession(fingerprint.join('/'))) {
+    logger.main.warn(`Electron child process gone again: ${detail}`);
+    return;
+  }
+
   // Group by what actually died. The Error is built at a single call site, so
   // without an explicit fingerprint Sentry buckets every child-process-gone
   // event into one issue — a GPU crash ends up indistinguishable from a routine
   // network-service restart. type/reason/service are all low-cardinality; the
   // exit code stays in the message as detail rather than splitting the group.
   Sentry.withScope((scope) => {
-    scope.setFingerprint(
-      ['child-process-gone', details.type, details.reason, details.serviceName].filter(
-        (part): part is string => Boolean(part)
-      )
-    );
-    logger.main.error(
-      'Electron child process gone',
-      new Error(
-        [
-          `type=${details.type}`,
-          `reason=${details.reason}`,
-          `exitCode=${details.exitCode}`,
-          details.serviceName ? `service=${details.serviceName}` : null,
-          details.name ? `name=${details.name}` : null,
-        ]
-          .filter(Boolean)
-          .join(', ')
-      )
-    );
+    scope.setFingerprint(fingerprint);
+    logger.main.error('Electron child process gone', new Error(detail));
   });
 });
+
+const firstChildCrashThisSession = createOncePerSession();
 
 let dataManager: ReturnType<typeof getXPlaneDataManager>;
 let mainWindow: BrowserWindow | null = null;
