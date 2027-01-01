@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Airport } from '@/lib/xplaneServices/dataService';
-import { buildFeatures, buildOpacityExpression } from './AirportsLayer';
+import { MAX_AIRPORT_PINS, buildFeatures, buildOpacityExpression } from './AirportsLayer';
 
 const baseAirport: Airport = {
   icao: 'KJFK',
@@ -50,6 +50,37 @@ describe('buildFeatures', () => {
   it('keeps the icao on every feature so the selected-airport fade can match it', () => {
     const features = buildFeatures([baseAirport], new Set(), null);
     expect(features[0]?.properties?.icao).toBe('KJFK');
+  });
+
+  it('draws an add-on airport as a pin', () => {
+    const addOn = { ...baseAirport, isCustom: true };
+    const features = buildFeatures([addOn, { ...baseAirport, icao: 'KPVC' }], new Set(), null);
+    expect(features.map((f) => f.properties?.pin)).toEqual([1, 0]);
+  });
+
+  // X-DISPATCH-4Q: four pilots had every airport (37,021) in Custom Scenery. MapLibre
+  // numbers a tile's icons in 16 signed bits, and past 32,767 it threw on every frame.
+  it('draws dots, not pins, when more airports are add-ons than one tile can hold as icons', () => {
+    const airports = Array.from({ length: MAX_AIRPORT_PINS + 1 }, (_, i) => ({
+      ...baseAirport,
+      icao: `X${i}`,
+      isCustom: true,
+    }));
+    const features = buildFeatures(airports, new Set(), null);
+    expect(features.some((f) => f.properties?.pin === 1)).toBe(false);
+    // Still add-ons for the label colour and the add-ons-only filter.
+    expect(features.every((f) => f.properties?.isCustom === 1)).toBe(true);
+  });
+
+  it('does not count starred add-ons, which the star layer draws', () => {
+    const airports = Array.from({ length: MAX_AIRPORT_PINS + 1 }, (_, i) => ({
+      ...baseAirport,
+      icao: `X${i}`,
+      isCustom: true,
+    }));
+    const features = buildFeatures(airports, new Set(['X0']), null);
+    expect(features.filter((f) => f.properties?.pin === 1)).toHaveLength(MAX_AIRPORT_PINS);
+    expect(features[0]?.properties?.pin).toBe(0);
   });
 
   it('carries the procedure flag as 0/1 so a paint expression can read it', () => {
