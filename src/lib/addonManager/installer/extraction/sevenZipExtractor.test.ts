@@ -1,11 +1,17 @@
+import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { type ArchiveSourceRef, listArchiveEntries } from '../detection/ArchiveScanner';
 import {
+  SEVEN_ZIP_NO_PASSWORD,
   collectSevenZipStderr,
+  extractSevenZip,
+  get7zipPath,
   moveContentsUp,
+  sevenZipBaseOptions,
   sevenZipErrorCode,
   unpackedBinaryPath,
 } from './sevenZipExtractor';
@@ -122,6 +128,50 @@ describe('moveContentsUp', () => {
     } finally {
       rename.mockRestore();
       fs.rmSync(target, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('file names outside ASCII', () => {
+  it('asks 7-Zip for UTF-8 names on every call', () => {
+    // Windows 7-Zip prints names in the console code page otherwise (X-DISPATCH-9G).
+    expect(sevenZipBaseOptions('/bin/7za', undefined)).toEqual({
+      $bin: '/bin/7za',
+      password: SEVEN_ZIP_NO_PASSWORD,
+      charset: 'UTF-8',
+    });
+    expect(sevenZipBaseOptions('/bin/7za', 'secret').password).toBe('secret');
+  });
+
+  it('lists and extracts a livery under a folder named in Chinese', async () => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'xd-7z-utf8-'));
+    try {
+      const livery = path.join(work, 'src', 'B737-800涂装', 'Xiamen Airlines Retro', 'objects');
+      fs.mkdirSync(livery, { recursive: true });
+      fs.writeFileSync(path.join(livery, 'fuselage.png'), 'paint');
+      const archive = path.join(work, 'B737-800涂装.7z');
+      execFileSync(await get7zipPath(), ['a', archive, 'B737-800涂装'], {
+        cwd: path.join(work, 'src'),
+      });
+
+      const listed = await listArchiveEntries({
+        format: '7z',
+        readPath: archive,
+      } as ArchiveSourceRef);
+      expect(listed.ok && listed.value.map((entry) => entry.path)).toContain(
+        'B737-800涂装/Xiamen Airlines Retro/objects/fuselage.png'
+      );
+
+      const target = path.join(work, 'out');
+      const result = await extractSevenZip({
+        archivePath: archive,
+        targetDir: target,
+        internalRoot: 'B737-800涂装/Xiamen Airlines Retro/',
+      });
+      expect(result.ok).toBe(true);
+      expect(fs.readFileSync(path.join(target, 'objects', 'fuselage.png'), 'utf8')).toBe('paint');
+    } finally {
+      fs.rmSync(work, { recursive: true, force: true });
     }
   });
 });
