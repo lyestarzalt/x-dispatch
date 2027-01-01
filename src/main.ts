@@ -2386,6 +2386,12 @@ function registerIpcHandlers() {
         logger.main.info(
           `Airport scene ${airport.icao}: ${scene?.triangles ?? 0} triangles, ${scene?.skipped ?? 0} pieces not built, ${Date.now() - startedAt}ms (${builtInMs ?? '-'}ms on the worker)`
         );
+        const cut = scene?.texturesCut;
+        if (cut && cut.smaller + cut.dropped > 0) {
+          logger.main.warn(
+            `Airport scene ${airport.icao}: textures over the budget, ${cut.smaller} halvings, ${cut.dropped} left out`
+          );
+        }
         return scene ? sendLarge(scene) : null;
       } catch (err) {
         logger.main.warn(`Airport scene ${airport.icao} failed: ${errorMessage(err)}`);

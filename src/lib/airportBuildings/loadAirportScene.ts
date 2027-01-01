@@ -70,6 +70,7 @@ import {
   isSceneSized,
   maySceneObject,
 } from './select';
+import { type TextureCut, fitTextures } from './textureBudget';
 
 /** Buildings are seen from a few hundred metres on the map: a quarter of X-Plane's texture is plenty. */
 const MAP_TEXTURE_PX = 1024;
@@ -189,6 +190,8 @@ export interface AirportScene {
   triangles: number;
   /** What the airport places that this could not build, for the log. */
   skipped: number;
+  /** What was done to its textures to keep them within `SCENE_TEXTURE_BYTES`, for the log. */
+  texturesCut?: TextureCut;
 }
 
 /** Triangles gathered under one material, in pieces joined at the end. */
@@ -818,6 +821,7 @@ export async function loadAirportScene(
     };
   });
   triangles += wallTriangles;
+  const texturesCut = fitTextures(store.textures);
   return {
     origin: { latitude: request.latitude, longitude: request.longitude },
     textures: store.textures,
@@ -825,5 +829,6 @@ export async function loadAirportScene(
     objects,
     triangles,
     skipped,
+    texturesCut,
   };
 }

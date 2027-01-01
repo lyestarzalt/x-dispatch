@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **X-Plane no longer refuses a flight with thunderstorm clouds.** Custom weather with a cumulonimbus layer failed to launch.
 - **The map no longer breaks when Custom Scenery holds every airport.** With more than about 32,000 add-on airports their pins did not show and the map gave errors; they now show as dots.
 - **The map no longer stays half drawn after the graphics driver restarts.** It happened when X-Plane took over the screen or a monitor was switched, and lasted until X-Dispatch was restarted.
-- **X-Dispatch no longer closes by itself when opening an add-on airport with very large textures.**
+- **X-Dispatch no longer closes by itself when opening an add-on airport with very large textures.** On such an airport the heaviest textures are shown smaller, or the building is drawn plain.
 - **Parking the aircraft on the ramp in the 3D view no longer leaves parts of it undrawn for a moment.** It happened with the hangar lights on.
 - **X-Plane now starts from a Steam install on Linux where nothing happened before.** On some systems the launch said it worked and X-Plane never opened.
 - **Liveries in a 7z archive no longer fail to install when a folder inside has a Chinese or accented name.** This happened on Windows.
