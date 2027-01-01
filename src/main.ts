@@ -56,7 +56,14 @@ import { createAssetStore } from './lib/bridge/assetStore';
 import { detachLarge } from './lib/bridge/largeReply';
 import { getCliFlags, parseAndApply, printHelpAndExit, printVersionAndExit } from './lib/cli';
 import { registerCompanionAppsIPC } from './lib/companionApps/ipc';
-import { getDbPath, getSqlite, initDb, isDbReady, recoverFromCorruption } from './lib/db';
+import {
+  getDbPath,
+  getSqlite,
+  initDb,
+  isDbReady,
+  recoverFromCorruption,
+  wasDbClosed,
+} from './lib/db';
 import { parsePresenceRequest } from './lib/discordPresence/activity';
 import { DISCORD_CLIENT_ID, DiscordPresence } from './lib/discordPresence/client';
 import { createDiscordConnection } from './lib/discordPresence/discordConnection';
@@ -141,6 +148,7 @@ import { buildTextContextMenu } from './lib/nativeShell/textContextMenu';
 import { NavigraphSession } from './lib/navigraph/session';
 import { initRemoteAccess, stopRemoteAccess } from './lib/remote';
 import { broadcast, handle, on } from './lib/remote/handlerRegistry';
+import { isDbClosedEvent } from './lib/sentry/dbClosedErrors';
 import { isDiskFullEvent } from './lib/sentry/diskFullErrors';
 import { readLogTail } from './lib/sentry/logTail';
 import { createOncePerSession } from './lib/sentry/oncePerSession';
@@ -398,6 +406,8 @@ if (shouldInitSentry && app.isPackaged) {
       // every writer we have reports them differently — too path-dependent for
       // an ignoreErrors pattern, so they get dropped here instead.
       if (isDiskFullEvent(event, hint?.originalException)) return null;
+      // A request still running when the app closed its database on quit.
+      if (isDbClosedEvent(event, wasDbClosed())) return null;
       // File errors quote full paths, which name the account; an issue title must not.
       scrubEventPaths(event);
       // The end of the app log rides along, so an issue carries the steps that
