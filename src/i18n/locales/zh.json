@@ -1804,6 +1804,8 @@
       "noFavorites": "暂无收藏",
       "noAircraft": "未找到飞机",
       "showAll": "显示全部",
+      "hideOlder": "隐藏为旧版 X-Plane 保存的飞机",
+      "showOlder": "显示为旧版 X-Plane 保存的飞机",
       "showFavoritesOnly": "仅显示收藏"
     },
     "liveries": {

@@ -1804,6 +1804,8 @@
       "noFavorites": "Пока нет избранных",
       "noAircraft": "Самолёты не найдены",
       "showAll": "Показать все",
+      "hideOlder": "Скрыть самолёты для старых версий X-Plane",
+      "showOlder": "Показать самолёты для старых версий X-Plane",
       "showFavoritesOnly": "Только избранные"
     },
     "liveries": {

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Hide aircraft made for an older X-Plane.** A new button beside the favourites star in Flight Setup leaves them out of the list.
+
 ### Fixed
 
 - **X-Dispatch no longer closes by itself when opening an add-on airport with very large textures.**

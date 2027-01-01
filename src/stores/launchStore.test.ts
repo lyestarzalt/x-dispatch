@@ -12,6 +12,13 @@ describe('launch store migration', () => {
     expect(state.favorites).toEqual(['/a.acf']);
   });
 
+  it('v17 → v18 keeps showing aircraft saved for an older X-Plane and keeps the rest', () => {
+    const state = migrate({ showFavoritesOnly: true, favorites: ['Aircraft/a.acf'] }, 17);
+    expect(state.hideOlderAircraft).toBe(false);
+    expect(state.showFavoritesOnly).toBe(true);
+    expect(state.favorites).toEqual(['Aircraft/a.acf']);
+  });
+
   it('v16 → v17 starts with no add-on setup chosen and keeps the rest', () => {
     const state = migrate({ previewHiddenParts: { '/a.acf': { x: true } } }, 16);
     expect(state.addonSetup).toBe('none');

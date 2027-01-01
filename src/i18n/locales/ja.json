@@ -1804,6 +1804,8 @@
       "noFavorites": "お気に入りはまだありません",
       "noAircraft": "機体が見つかりません",
       "showAll": "すべて表示",
+      "hideOlder": "以前のX-Plane用の機体を非表示",
+      "showOlder": "以前のX-Plane用の機体を表示",
       "showFavoritesOnly": "お気に入りのみ表示"
     },
     "liveries": {

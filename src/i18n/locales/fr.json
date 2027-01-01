@@ -1804,6 +1804,8 @@
       "noFavorites": "Aucun favori",
       "noAircraft": "Aucun appareil trouvé",
       "showAll": "Tout afficher",
+      "hideOlder": "Masquer les avions enregistrés pour un ancien X-Plane",
+      "showOlder": "Afficher les avions enregistrés pour un ancien X-Plane",
       "showFavoritesOnly": "Afficher les favoris uniquement"
     },
     "liveries": {

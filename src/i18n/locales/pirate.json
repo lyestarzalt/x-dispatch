@@ -1804,6 +1804,8 @@
       "noFavorites": "No favorite craft yet",
       "noAircraft": "No aircraft in sight",
       "showAll": "Show the full fleet",
+      "hideOlder": "Hide ships built fer an older X-Plane",
+      "showOlder": "Show ships built fer an older X-Plane",
       "showFavoritesOnly": "Show only favorites"
     },
     "liveries": {

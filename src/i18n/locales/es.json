@@ -1804,6 +1804,8 @@
       "noFavorites": "Sin favoritos aún",
       "noAircraft": "No se encontraron aeronaves",
       "showAll": "Mostrar todos",
+      "hideOlder": "Ocultar aviones guardados para un X-Plane anterior",
+      "showOlder": "Mostrar aviones guardados para un X-Plane anterior",
       "showFavoritesOnly": "Mostrar solo favoritos"
     },
     "liveries": {
