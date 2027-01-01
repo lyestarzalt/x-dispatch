@@ -5,6 +5,7 @@ import {
   type SceneryError,
   browserErrorText,
   getBrowserErrorMessage,
+  isPackName,
   sceneryErrorText,
 } from './types';
 
@@ -113,6 +114,19 @@ describe('add-on error texts', () => {
       expect(
         en.addonManager.scenery.errors[key.replace('addonManager.scenery.errors.', '')]
       ).toBeTypeOf('string');
+    }
+  });
+});
+
+describe('isPackName', () => {
+  it('accepts a folder name with two dots in a row', () => {
+    expect(isPackName('KSEA..v2')).toBe(true);
+    expect(isPackName('Airport v1...final')).toBe(true);
+  });
+
+  it('refuses anything that is not one folder of Custom Scenery', () => {
+    for (const name of ['', '.', '..', '../Resources', 'a/b', 'a\\b', 'x'.repeat(501), 7, null]) {
+      expect(isPackName(name)).toBe(false);
     }
   });
 });

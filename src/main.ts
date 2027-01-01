@@ -216,6 +216,7 @@ import { createUpdateStatusStore, parseReleaseVersion } from './lib/updater/upda
 import logger, { getLogPath, startSessionLog } from './lib/utils/logger';
 import { logStartupEnvironment } from './lib/utils/startupLog';
 import {
+  climbsOut,
   isInvalidCoords,
   isValidICAO,
   isValidLatitude,
@@ -1897,7 +1898,7 @@ function registerIpcHandlers() {
     shell.openPath(app.getPath('userData'));
   });
   handle('app:openPath', async (_, p: string) => {
-    if (typeof p !== 'string' || p.includes('..') || p.length > 1000) {
+    if (typeof p !== 'string' || climbsOut(p) || p.length > 1000) {
       return;
     }
     // Folders open; files are only revealed, so this can never launch an executable.
@@ -2140,7 +2141,7 @@ function registerIpcHandlers() {
       throw new Error('Invalid path');
     }
     // Prevent obvious path traversal attempts
-    if (p.includes('..')) {
+    if (climbsOut(p)) {
       logger.security.warn(`Blocked path traversal attempt in setPath: ${p}`);
       throw new Error('Invalid path');
     }
@@ -2154,7 +2155,7 @@ function registerIpcHandlers() {
       logger.security.warn(`Invalid X-Plane path parameter: ${typeof p}`);
       return { success: false, errors: ['Invalid path'] };
     }
-    if (p.includes('..')) {
+    if (climbsOut(p)) {
       logger.security.warn(`Blocked path traversal attempt in changePath: ${p}`);
       return { success: false, errors: ['Invalid path'] };
     }

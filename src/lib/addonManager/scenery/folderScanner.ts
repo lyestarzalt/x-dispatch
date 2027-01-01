@@ -2,6 +2,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { isFileEntry } from '@/lib/utils/fsEntries';
+import { climbsOut } from '@/lib/utils/validation';
 import { isExclusionOnlyDsf, readDsfInfo } from '../core/dsfParser';
 import { type SceneryClassification, createDefaultClassification } from '../core/types';
 import { readAptSummary } from './aptIdents';
@@ -106,7 +107,7 @@ export async function scanSceneryFolder(folderPath: string): Promise<SceneryClas
   const classification = createDefaultClassification();
 
   // Security: basic path validation
-  if (!folderPath || folderPath.includes('..')) {
+  if (!folderPath || climbsOut(folderPath)) {
     return classification;
   }
 

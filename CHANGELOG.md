@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **An add-on with two dots in a row in its folder name no longer says "folder not found".** Such a scenery pack, aircraft, livery, plugin or script could not be switched, moved, renamed or deleted.
 - **No more error box when Discord is closed while X-Dispatch is running.**
 - **X-Plane no longer refuses a flight with thunderstorm clouds.** Custom weather with a cumulonimbus layer failed to launch.
 - **The map no longer breaks when Custom Scenery holds every airport.** With more than about 32,000 add-on airports their pins did not show and the map gave errors; they now show as dots.

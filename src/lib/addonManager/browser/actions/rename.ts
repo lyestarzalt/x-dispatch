@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { errorMessage } from '@/lib/utils/errors';
+import { climbsOut } from '@/lib/utils/validation';
 import { fileInUseError } from '../../core/fileErrors';
 import type { BrowserError, Result } from '../../core/types';
 import { err, isValidFolderName, ok } from '../../core/types';
@@ -15,7 +16,7 @@ export function renameAircraft(
   aircraftFolder: string,
   newName: string
 ): Result<string, BrowserError> {
-  if (!aircraftFolder || aircraftFolder.includes('..')) {
+  if (!aircraftFolder || climbsOut(aircraftFolder)) {
     return err({ code: 'PATH_TRAVERSAL', path: aircraftFolder });
   }
   if (!isValidFolderName(newName)) return err({ code: 'INVALID_NAME', name: newName });
