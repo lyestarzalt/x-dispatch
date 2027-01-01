@@ -1422,6 +1422,7 @@
       "visibility": "Visibilidad",
       "ceiling": "Techo",
       "qnh": "QNH",
+      "fromAircraft": "Desde el avión",
       "tempDew": "Temp / Punto de rocío",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Fenómenos",

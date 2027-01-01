@@ -1422,6 +1422,7 @@
       "visibility": "Widoczność",
       "ceiling": "Pułap chmur",
       "qnh": "QNH",
+      "fromAircraft": "Od samolotu",
       "tempDew": "Temp / Pkt rosy",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Zjawiska",

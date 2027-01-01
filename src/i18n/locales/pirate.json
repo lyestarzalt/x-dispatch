@@ -1422,6 +1422,7 @@
       "visibility": "Spyglass range",
       "ceiling": "Cloud ceilin'",
       "qnh": "QNH",
+      "fromAircraft": "From yer vessel",
       "tempDew": "Temp / Dewdrop",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Weather omens",

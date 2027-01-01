@@ -1422,6 +1422,7 @@
       "visibility": "能见度",
       "ceiling": "云底高",
       "qnh": "QNH",
+      "fromAircraft": "距本机",
       "tempDew": "温度 / 露点",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "天气现象",

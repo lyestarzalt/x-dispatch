@@ -1422,6 +1422,7 @@
       "visibility": "Visibilité",
       "ceiling": "Plafond",
       "qnh": "QNH",
+      "fromAircraft": "Depuis l'avion",
       "tempDew": "Temp. / point de rosée",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Phénomènes",

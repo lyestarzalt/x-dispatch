@@ -1422,6 +1422,7 @@
       "visibility": "Visibilità",
       "ceiling": "Base nubi",
       "qnh": "QNH",
+      "fromAircraft": "Dall'aereo",
       "tempDew": "Temp / Punto di rugiada",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Fenomeni",

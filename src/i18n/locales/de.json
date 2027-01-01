@@ -1422,6 +1422,7 @@
       "visibility": "Sicht",
       "ceiling": "Wolkenuntergrenze",
       "qnh": "QNH",
+      "fromAircraft": "Vom Flugzeug",
       "tempDew": "Temp / Taupunkt",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Phänomene",

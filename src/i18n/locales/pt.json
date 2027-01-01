@@ -1422,6 +1422,7 @@
       "visibility": "Visibilidade",
       "ceiling": "Teto de nuvens",
       "qnh": "QNH",
+      "fromAircraft": "Da aeronave",
       "tempDew": "Temp. / Ponto de orvalho",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Fenómenos",

@@ -1422,6 +1422,7 @@
       "visibility": "Visibility",
       "ceiling": "Ceiling",
       "qnh": "QNH",
+      "fromAircraft": "From aircraft",
       "tempDew": "Temp / Dew",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Phenomena",

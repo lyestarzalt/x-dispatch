@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **QNH when you rest the cursor on an airport on the map.** With X-Plane connected it also shows the course and distance from your aircraft.
 - **Hide aircraft made for an older X-Plane.** A new button beside the favourites star in Flight Setup leaves them out of the list.
 
 ### Changed

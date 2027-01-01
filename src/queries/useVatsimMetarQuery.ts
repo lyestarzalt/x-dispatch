@@ -86,13 +86,20 @@ export async function fetchVatsimMetar(icao: string): Promise<ParsedMetarData | 
   }
 }
 
-export function useVatsimMetarQuery(icao: string | null) {
-  return useQuery({
-    queryKey: vatsimMetarKeys.metar(icao ?? ''),
-    queryFn: () => fetchVatsimMetar(icao!),
-    enabled: !!icao,
+/** The one description of an airport's METAR query, for the hook and for code outside React. */
+export function vatsimMetarQueryOptions(icao: string) {
+  return {
+    queryKey: vatsimMetarKeys.metar(icao),
+    queryFn: () => fetchVatsimMetar(icao),
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
+  };
+}
+
+export function useVatsimMetarQuery(icao: string | null) {
+  return useQuery({
+    ...vatsimMetarQueryOptions(icao ?? ''),
+    enabled: !!icao,
     refetchInterval: 5 * 60 * 1000,
   });
 }
