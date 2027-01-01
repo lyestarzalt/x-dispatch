@@ -7,6 +7,7 @@ import { type LatLon, greatCircleNm, greatCirclePoints } from '@/lib/flightplan/
 import { isValidCoordinate } from '@/lib/utils/geomath';
 import type { SceneryEntry } from '../core/types';
 import type { AddonSetup } from '../profiles/types';
+import { packHasAirport } from './conflicts';
 import { packTiles, tileAt, tileNeighbourhood } from './tiles';
 
 /** Distance between samples along a leg: well under one tile at any latitude. */
@@ -50,15 +51,13 @@ export function selectForFlight(
   tiles: Set<string>,
   airports: string[]
 ): FlightSelection {
-  const wantedAirports = new Set(airports.map((icao) => icao.toUpperCase()));
   const selection: FlightSelection = { enable: [], disable: [], needed: 0 };
   for (const entry of entries) {
     if (entry.isGlobalAirports) continue;
     const own = packTiles(entry);
     if (own.length === 0) continue;
     const needed =
-      own.some((tile) => tiles.has(tile)) ||
-      (entry.classification.airportIcaos ?? []).some((icao) => wantedAirports.has(icao));
+      own.some((tile) => tiles.has(tile)) || airports.some((icao) => packHasAirport(entry, icao));
     if (needed) {
       selection.needed++;
       if (!entry.enabled) selection.enable.push(entry.folderName);

@@ -17,7 +17,13 @@ export interface AirportScenery {
 }
 
 export interface Airport {
+  /**
+   * The code the airport is shown and searched by: X-Plane's own (`CAT5`), which
+   * is the apt.dat header ID for most airports. Every lookup accepts it.
+   */
   icao: string;
+  /** The apt.dat header ID (`AT5`), only when `icao` is not it. */
+  aptId?: string;
   iataCode?: string;
   name: string;
   lat: number;
@@ -59,6 +65,10 @@ export interface ParsedAirportEntry {
   country?: string;
   iataCode?: string;
   faaCode?: string;
+  /** `1302 icao_code`: the airport's ICAO code, when its header ID is not it. */
+  icaoCode?: string;
+  /** `1302 local_code`: the code a national authority gave it. */
+  localCode?: string;
   regionCode?: string;
   state?: string;
   transitionAlt?: number;

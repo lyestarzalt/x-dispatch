@@ -6,6 +6,7 @@ import { rankAirports } from '@/components/dialogs/FlightPlanBuilder/AirportPick
 import { DEFAULT_WIND_LAYER } from '@/components/dialogs/LaunchDialog/weatherTypes';
 import { rampXPlaneIndices } from '@/lib/airports/rampIndex';
 import { startRunways } from '@/lib/airports/startRunways';
+import { findAirport } from '@/lib/airports/xplaneCode';
 import { logbookEntry, simbriefBriefing } from '@/lib/assistant/briefing';
 import { gatesNamed, listGates } from '@/lib/assistant/gates';
 import {
@@ -355,10 +356,13 @@ export async function runAssistantCommand(
     }
 
     case 'open_airport': {
-      const { icao, tab } = command.args;
-      if (!ctx.airports().some((a) => a.icao === icao)) {
-        return fail(`X-Plane has no airport with the ID ${icao}.`);
+      const { tab } = command.args;
+      const airport = findAirport(ctx.airports(), command.args.icao);
+      if (!airport) {
+        return fail(`X-Plane has no airport with the ID ${command.args.icao}.`);
       }
+      // The code the app shows the airport under, which the open airport is compared with.
+      const icao = airport.icao;
       app.requestSelectAirport(icao);
       const loaded = await waitFor(() => {
         const s = useAppStore.getState();
@@ -466,7 +470,7 @@ export async function runAssistantCommand(
     case 'set_route': {
       const { from, to, route, cruise_altitude_ft: cruise } = command.args;
       for (const id of [from, to]) {
-        if (id && !ctx.airports().some((a) => a.icao === id)) {
+        if (id && !findAirport(ctx.airports(), id)) {
           return fail(`X-Plane has no airport with the ID ${id}.`);
         }
       }

@@ -4,6 +4,7 @@
  * a pack hidden behind another one.
  */
 import type { SceneryEntry } from '../core/types';
+import { packHasAirport } from './conflicts';
 
 export type AirportSceneryWarning =
   /** Every pack made for the airport is off: X-Plane shows its own airport. */
@@ -18,10 +19,7 @@ export function airportSceneryWarnings(
   entries: SceneryEntry[],
   icao: string
 ): AirportSceneryWarning[] {
-  const wanted = icao.toUpperCase();
-  const packs = entries.filter(
-    (entry) => !entry.isGlobalAirports && entry.classification.airportIcaos?.includes(wanted)
-  );
+  const packs = entries.filter((entry) => !entry.isGlobalAirports && packHasAirport(entry, icao));
   if (packs.length === 0) return [];
   const enabled = packs.filter((pack) => pack.enabled);
   const winner = enabled[0];

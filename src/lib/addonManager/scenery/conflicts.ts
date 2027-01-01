@@ -91,15 +91,19 @@ export function findSceneryConflicts(entries: SceneryEntry[]): Map<string, Scene
   return result;
 }
 
+/** Whether a pack brings the airport, under the name it declares it by or another it goes by. */
+export function packHasAirport(entry: SceneryEntry, airportId: string): boolean {
+  const wanted = airportId.toUpperCase();
+  const { airportIcaos, airportAliases } = entry.classification;
+  return (airportIcaos?.includes(wanted) ?? false) || (airportAliases?.includes(wanted) ?? false);
+}
+
 /** The pack X-Plane uses for an airport, and how many packs declare it. */
 export function packForAirport(
   entries: SceneryEntry[],
   icao: string
 ): { winner: string | null; count: number } | null {
-  const wanted = icao.toUpperCase();
-  const packs = entries.filter(
-    (entry) => !entry.isGlobalAirports && entry.classification.airportIcaos?.includes(wanted)
-  );
+  const packs = entries.filter((entry) => !entry.isGlobalAirports && packHasAirport(entry, icao));
   if (packs.length === 0) return null;
   return { winner: packs.find((pack) => pack.enabled)?.folderName ?? null, count: packs.length };
 }

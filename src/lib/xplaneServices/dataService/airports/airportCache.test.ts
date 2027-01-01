@@ -64,6 +64,10 @@ const {
   SCANNER_META_PATH,
   SCANNER_VERSION,
   getAirportScenery,
+  getAirportName,
+  getAirportFacts,
+  getAirportsInBounds,
+  airportCodes,
   sceneryPackOf,
 } = await import('./airportCache');
 const { aptFileMeta } = await import('@/lib/db/schema');
@@ -94,6 +98,8 @@ function makeEntry(overrides: Partial<ParsedAirportEntry> & { icao: string }): P
     country: overrides.country,
     iataCode: overrides.iataCode,
     faaCode: overrides.faaCode,
+    icaoCode: overrides.icaoCode,
+    localCode: overrides.localCode,
     regionCode: overrides.regionCode,
     state: overrides.state,
     transitionAlt: overrides.transitionAlt,
@@ -118,6 +124,7 @@ const SAMPLE_ENTRIES: ParsedAirportEntry[] = [
     country: 'USA United States',
     iataCode: 'JFK',
     faaCode: 'JFK',
+    icaoCode: 'KJFK',
     regionCode: 'K6',
     state: 'New York',
     transitionAlt: 18000,
@@ -216,6 +223,40 @@ describe('airportCache pipeline', () => {
 
     expect(all[0]?.icao).toBe('KJFK');
     expect(all[0]?.iataCode).toBe('JFK');
+  });
+
+  // ---- the code X-Plane shows (GitHub #523) ----
+
+  it('hands an airport out under the code X-Plane shows, with its header ID beside it', async () => {
+    await insertAirports([
+      SAMPLE_ENTRIES[0]!,
+      makeEntry({ icao: 'AT5', name: 'Port McNeill', iataCode: 'YMP', localCode: 'CAT5' }),
+    ]);
+
+    const all = getAllAirportsFromDb(new Set(['CAT5']));
+    const portMcNeill = all.find((a) => a.name === 'Port McNeill');
+
+    expect(portMcNeill).toMatchObject({ icao: 'CAT5', aptId: 'AT5', hasProcedures: true });
+    expect(all.find((a) => a.icao === 'KJFK')?.aptId).toBeUndefined();
+    expect(getAirportsInBounds(-1, 1, -1, 1).map((a) => a.icao)).toContain('CAT5');
+  });
+
+  it('finds an airport by the shown code and by its header ID', async () => {
+    await insertAirports([makeEntry({ icao: 'AT5', name: 'Port McNeill', localCode: 'CAT5' })]);
+
+    expect(getAirportName('CAT5')).toBe('Port McNeill');
+    expect(getAirportName('AT5')).toBe('Port McNeill');
+    expect(getAirportFacts('cat5')).not.toBeNull();
+    expect(getAirportScenery('CAT5').source).toBe('default');
+  });
+
+  it('works the codes out again when the airports change', async () => {
+    await insertAirports([makeEntry({ icao: 'AT5', localCode: 'CAT5' })]);
+    expect(airportCodes().shown('AT5')).toBe('CAT5');
+
+    clearAirports();
+    await insertAirports([makeEntry({ icao: 'AT5' })]);
+    expect(airportCodes().shown('AT5')).toBe('AT5');
   });
 
   it('getAllAirportsFromDb returns empty array when table is empty', async () => {

@@ -1,3 +1,4 @@
+import { findAirport } from '@/lib/airports/xplaneCode';
 import { draftFromOfp } from '@/lib/simbrief/planDraft';
 import logger from '@/lib/utils/loggerRenderer';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
@@ -12,7 +13,7 @@ export function editOfpInPlanner(
   ofp: SimBriefOFP,
   airports: { icao: string; name: string }[]
 ): boolean {
-  const draft = draftFromOfp(ofp, (icao) => airports.find((a) => a.icao === icao)?.name);
+  const draft = draftFromOfp(ofp, (icao) => findAirport(airports, icao)?.name);
   if (!draft) {
     logger.flight.warn('SimBrief plan has no airport positions; cannot open it in the planner');
     return false;

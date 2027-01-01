@@ -75,6 +75,8 @@ interface ScanningAirport {
   country?: string;
   iataCode?: string;
   faaCode?: string;
+  icaoCode?: string;
+  localCode?: string;
   regionCode?: string;
   state?: string;
   transitionAlt?: number;
@@ -225,6 +227,12 @@ function parseMetadata(line: string, airport: ScanningAirport): void {
     case 'faa_code':
       airport.faaCode = value;
       break;
+    case 'icao_code':
+      airport.icaoCode = value;
+      break;
+    case 'local_code':
+      airport.localCode = value;
+      break;
     case 'region_code':
       airport.regionCode = value;
       break;
@@ -313,6 +321,11 @@ function finalizeAirport(
     data: airport.data.join('\n'),
     sourceFile,
     ...metadata,
+    // The codes X-Plane names the airport by are kept even when another
+    // metadata row (a malformed IATA code, say) fails the check above.
+    faaCode: airport.faaCode,
+    icaoCode: airport.icaoCode,
+    localCode: airport.localCode,
   };
 }
 

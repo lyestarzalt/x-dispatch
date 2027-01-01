@@ -33,6 +33,7 @@ import type {
 } from '@/types/navigation';
 import type { Feet, NauticalMiles } from '@/types/units';
 import {
+  airportCodes,
   getAirportBreakdown,
   getAirportCount,
   getAirportFacts,
@@ -609,7 +610,7 @@ export class XPlaneDataManager {
     const result = db
       .select({ data: airports.data, sourceFile: airports.sourceFile })
       .from(airports)
-      .where(eq(airports.icao, icao))
+      .where(eq(airports.icao, airportCodes().header(icao)))
       .get();
 
     if (!result?.data) return null;
@@ -624,7 +625,7 @@ export class XPlaneDataManager {
     const result = db
       .select({ lat: airports.lat, lon: airports.lon })
       .from(airports)
-      .where(eq(airports.icao, icao.toUpperCase()))
+      .where(eq(airports.icao, airportCodes().header(icao)))
       .get();
 
     return result ? { lat: result.lat, lon: result.lon } : null;
@@ -640,7 +641,7 @@ export class XPlaneDataManager {
     const result = getDb()
       .select({ elevation: airports.elevation })
       .from(airports)
-      .where(eq(airports.icao, icao.toUpperCase()))
+      .where(eq(airports.icao, airportCodes().header(icao)))
       .get();
     return result?.elevation ?? null;
   }
@@ -649,9 +650,15 @@ export class XPlaneDataManager {
    * Get airport procedures (CIFP) with resolved coordinates
    * Uses SQL-based coordinate resolver for memory efficiency
    */
-  getAirportProcedures(icao: string): ResolvedAirportProcedures | null {
+  getAirportProcedures(airportId: string): ResolvedAirportProcedures | null {
     const xplanePath = this.getXPlanePath();
     if (!xplanePath) return null;
+
+    // Navigation data files an airport under X-Plane's code (CAT5), rarely under
+    // its apt.dat header ID (AT5): take whichever has a file (GitHub #523).
+    const ids = airportCodes().forms(airportId);
+    const icao =
+      ids.find((id) => fs.existsSync(getCifpPath(xplanePath, id))) ?? ids[0] ?? airportId;
 
     // A heliport has no CIFP file of its own; its procedures, if any, are the FAA's (below).
     const cifpPath = getCifpPath(xplanePath, icao);
@@ -813,14 +820,26 @@ export class XPlaneDataManager {
    * Get approach navaids by airport (uses SQLite query)
    */
   getApproachNavaidsByAirport(airportIcao: string): Navaid[] {
-    return getNavaidsByAirport(airportIcao);
+    return this.byNavId(airportIcao, (id) => getNavaidsByAirport(id));
+  }
+
+  /**
+   * A lookup in the navigation data, which files an airport under X-Plane's
+   * code and now and then under its apt.dat header ID: the first that answers.
+   */
+  private byNavId<T>(airportId: string, lookup: (id: string) => T[]): T[] {
+    for (const id of airportCodes().forms(airportId)) {
+      const found = lookup(id);
+      if (found.length > 0) return found;
+    }
+    return [];
   }
 
   /**
    * Get approach navaids by runway (uses SQLite query)
    */
   getApproachNavaidsByRunway(airportIcao: string, runway: string): Navaid[] {
-    return getNavaidsByAirportRunway(airportIcao, runway);
+    return this.byNavId(airportIcao, (id) => getNavaidsByAirportRunway(id, runway));
   }
 
   /**
@@ -1055,8 +1074,8 @@ export class XPlaneDataManager {
    * Get holding patterns for an airport
    */
   getHoldingPatternsForAirport(icao: string): HoldingPattern[] {
-    const upperIcao = icao.toUpperCase();
-    return this.holdingPatterns.filter((p) => p.airport.toUpperCase() === upperIcao);
+    const ids = new Set(airportCodes().forms(icao));
+    return this.holdingPatterns.filter((p) => ids.has(p.airport.toUpperCase()));
   }
 
   /**
@@ -1093,23 +1112,25 @@ export class XPlaneDataManager {
    * Get airport metadata by ICAO
    */
   getAirportMetadata(icao: string): AirportMetadata | null {
-    return this.airportMetadata.get(icao.toUpperCase()) || null;
+    for (const id of airportCodes().forms(icao)) {
+      const meta = this.airportMetadata.get(id);
+      if (meta) return meta;
+    }
+    return null;
   }
 
   /**
    * Get transition altitude for an airport
    */
   getTransitionAltitude(icao: string): number | null {
-    const meta = this.airportMetadata.get(icao.toUpperCase());
-    return meta?.transitionAlt || null;
+    return this.getAirportMetadata(icao)?.transitionAlt || null;
   }
 
   /**
    * Get transition level for an airport
    */
   getTransitionLevel(icao: string): string | null {
-    const meta = this.airportMetadata.get(icao.toUpperCase());
-    return meta?.transitionLevel || null;
+    return this.getAirportMetadata(icao)?.transitionLevel || null;
   }
 
   /**

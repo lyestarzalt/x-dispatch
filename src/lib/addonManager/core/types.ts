@@ -61,6 +61,8 @@ export interface SceneryClassification {
   libraryExports: string[];
   /** Airports the pack's apt.dat declares, upper case, for spotting packs that overlap. */
   airportIcaos?: string[];
+  /** Other names those airports go by (header ID, FAA code, local code), none of them in `airportIcaos`. */
+  airportAliases?: string[];
   /** Countries of those airports as apt.dat names them (`FRA France`), most common first. */
   airportCountries?: string[];
   /** A subfolder that is a scenery pack itself: the archive was unpacked one level too deep. */

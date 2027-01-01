@@ -46,6 +46,7 @@ import {
 import type { AirportBuildingsRequest } from './lib/airportBuildings/loadAirportBuildings';
 import { loadAirportScene } from './lib/airportBuildings/loadAirportScene';
 import { loadAirportGround } from './lib/airportGround/loadAirportGround';
+import { withHeaderAirportIds } from './lib/airports/xplaneCode';
 import { scaleBucket, widthBucket } from './lib/analytics/buckets';
 import { ANALYTICS_SHORTCUTS, type AnalyticsConsentState } from './lib/analytics/events';
 import { initMainAnalytics, setAnalyticsUpdateContext } from './lib/analytics/mainAnalytics';
@@ -225,7 +226,10 @@ import {
 import type { StartFlightFailure, StartFlightResult } from './lib/xplaneServices/client/restClient';
 import { getXPlaneDataManager, isSetupComplete } from './lib/xplaneServices/dataService';
 import { resyncCustomScenery } from './lib/xplaneServices/dataService/airports';
-import { getAirportScenery } from './lib/xplaneServices/dataService/airports/airportCache';
+import {
+  airportCodes,
+  getAirportScenery,
+} from './lib/xplaneServices/dataService/airports/airportCache';
 import { loadSurfaceTexture } from './lib/xplaneServices/dataService/airports/surfaceTextures';
 import {
   acknowledgeSimulationNotice,
@@ -2286,7 +2290,8 @@ function registerIpcHandlers() {
     if (typeof latitude !== 'number' || typeof longitude !== 'number') return null;
     if (!isValidLatitude(latitude) || !isValidLongitude(longitude)) return null;
     const xplanePath = dataManager.getXPlanePath();
-    const code = icao.toUpperCase();
+    // Scenery tiles name an airport by its apt.dat header ID.
+    const code = airportCodes().header(icao);
     if (!xplanePath) return null;
     // X-Plane's own buildings go when a Custom Scenery pack replaces the airport.
     const scenery = getAirportScenery(code);
@@ -2423,7 +2428,9 @@ function registerIpcHandlers() {
   handle('get-airport-data', (_, icao: string) => {
     if (!isValidICAO(icao)) throw new Error('Invalid ICAO code');
     logger.main.info(`[User] Airport selected: ${icao.toUpperCase()}`);
-    return dataManager.getAirportData(icao.toUpperCase());
+    const airport = dataManager.getAirportData(icao);
+    // The text names the airport by its header ID; `icao` is the code the app shows for it.
+    return airport && { ...airport, icao: airportCodes().shown(airportCodes().header(icao)) };
   });
 
   handle('fetch-metar', async (_, icao: string) => {
@@ -2452,7 +2459,8 @@ function registerIpcHandlers() {
   handle('fetch-gateway-airport', async (_, icao: string) => {
     if (!isValidICAO(icao)) return { data: null, error: 'Invalid ICAO code' };
     return proxyFetch(
-      `https://gateway.x-plane.com/apiv1/airport/${encodeURIComponent(icao.toUpperCase())}`
+      // The Scenery Gateway files an airport under its apt.dat header ID.
+      `https://gateway.x-plane.com/apiv1/airport/${encodeURIComponent(airportCodes().header(icao))}`
     );
   });
 
@@ -3317,8 +3325,10 @@ function registerIpcHandlers() {
       extraArgs?: string[],
       env?: unknown
     ): Promise<LaunchResult & { airportSource: AirportSource }> => {
-      const flightPayload =
-        payload as import('./lib/xplaneServices/client/generated/xplaneApi').FlightInit;
+      const flightPayload = withHeaderAirportIds(
+        payload as import('./lib/xplaneServices/client/generated/xplaneApi').FlightInit,
+        airportCodes()
+      );
       const { newLaunchAttemptId, reportLaunchFailure } =
         await import('./lib/xplaneServices/launch/launchReport');
       const attemptId = newLaunchAttemptId();
@@ -3616,8 +3626,10 @@ function registerIpcHandlers() {
   handle(
     'xplaneService:startFlight',
     async (_, payload): Promise<StartFlightResult & { airportSource: AirportSource }> => {
-      const flightPayload =
-        payload as import('./lib/xplaneServices/client/generated/xplaneApi').FlightInit;
+      const flightPayload = withHeaderAirportIds(
+        payload as import('./lib/xplaneServices/client/generated/xplaneApi').FlightInit,
+        airportCodes()
+      );
       const { newLaunchAttemptId, reportLaunchFailure } =
         await import('./lib/xplaneServices/launch/launchReport');
       const attemptId = newLaunchAttemptId();

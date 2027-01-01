@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { findAirport } from '@/lib/airports/xplaneCode';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { useMapStore } from '@/stores/mapStore';
 import { addRouteLineLayer, removeRouteLineLayer, updateRouteLine } from '../layers';
@@ -45,8 +46,8 @@ export function useRouteLineSync({ mapRef, airports }: UseRouteLineSyncOptions):
     }
 
     // Find airport coordinates
-    const fromAirport = airports.find((a) => a.icao === selectedRoute.from);
-    const toAirport = airports.find((a) => a.icao === selectedRoute.to);
+    const fromAirport = findAirport(airports, selectedRoute.from);
+    const toAirport = findAirport(airports, selectedRoute.to);
 
     if (fromAirport && toAirport) {
       updateRouteLine(map, {

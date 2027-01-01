@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { findAirport } from '@/lib/airports/xplaneCode';
 import { importFmsFile } from '@/lib/flightplan/importFms';
 import { type AppAction, describeRemoteUrl } from '@/lib/nativeShell/appUrl';
 import { toastError } from '@/lib/utils/toastError';
@@ -68,26 +69,28 @@ export function useAppActions(ready: boolean): void {
   }, [ready]);
 }
 
-function selectAirportOrWarn(icao: string, ctx: ActionContext): boolean {
-  const known = ctx.airports().some((a) => a.icao === icao);
-  if (!known) {
+/** Opens the airport and gives the code it is shown under; null, with a warning, when unknown. */
+function selectAirportOrWarn(icao: string, ctx: ActionContext): string | null {
+  const airport = findAirport(ctx.airports(), icao);
+  if (!airport) {
     toast.warning(ctx.t('appActions.airportNotFound', { icao }));
-    return false;
+    return null;
   }
-  useAppStore.getState().requestSelectAirport(icao);
-  return true;
+  useAppStore.getState().requestSelectAirport(airport.icao);
+  return airport.icao;
 }
 
 export async function runAppAction(action: AppAction, ctx: ActionContext): Promise<void> {
   const app = useAppStore.getState();
   switch (action.kind) {
     case 'airport': {
-      if (!selectAirportOrWarn(action.icao, ctx)) return;
+      const icao = selectAirportOrWarn(action.icao, ctx);
+      if (!icao) return;
       if (action.runway) {
-        app.requestStartRunway(action.icao, action.runway);
-        app.requestAirportTab(action.icao, 'start');
+        app.requestStartRunway(icao, action.runway);
+        app.requestAirportTab(icao, 'start');
       } else if (action.tab) {
-        app.requestAirportTab(action.icao, action.tab);
+        app.requestAirportTab(icao, action.tab);
       }
       return;
     }
@@ -95,7 +98,7 @@ export async function runAppAction(action: AppAction, ctx: ActionContext): Promi
       const builder = usePlanBuilderStore.getState();
       const endpoint = (icao: string | undefined) => {
         if (!icao) return undefined;
-        const airport = ctx.airports().find((a) => a.icao === icao);
+        const airport = findAirport(ctx.airports(), icao);
         if (!airport) {
           toast.warning(ctx.t('appActions.airportNotFound', { icao }));
           return undefined;

@@ -148,6 +148,9 @@ export async function scanSceneryFolder(folderPath: string): Promise<SceneryClas
           if (earthNavResult.aptDatPath) {
             const summary = await readAptSummary(earthNavResult.aptDatPath).catch(() => null);
             classification.airportIcaos = summary?.idents ?? [];
+            if (summary && summary.aliases.length > 0) {
+              classification.airportAliases = summary.aliases;
+            }
             if (summary && summary.countries.length > 0) {
               classification.airportCountries = summary.countries;
             }

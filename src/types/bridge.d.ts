@@ -229,7 +229,10 @@ declare global {
     airportAPI: {
       getAirports: () => Promise<Airport[]>;
       getDistinctCountries: () => Promise<string[]>;
-      getAirportData: (icao: string) => Promise<{ data: string; sourceFile: string } | null>;
+      /** `data` is the airport's apt.dat text; `icao` the code the app shows for it. */
+      getAirportData: (
+        icao: string
+      ) => Promise<{ data: string; sourceFile: string; icao: string } | null>;
       getBuildingScene: (
         icao: string,
         latitude: number,

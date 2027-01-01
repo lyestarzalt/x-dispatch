@@ -82,3 +82,26 @@ describe('readAptSummary', () => {
     expect(summary.countries).toEqual(['FRA France', 'BEL Belgium']);
   });
 });
+
+describe('readAptSummary aliases', () => {
+  it('keeps the other names an airport goes by (Port McNeill, GitHub #523)', async () => {
+    const file = apt(
+      [
+        'I',
+        '1000 Version',
+        '1 209 0 0 AT5 Port McNeill',
+        '1302 iata_code YMP',
+        '1302 local_code CAT5',
+        '1 10 0 0 X123 Somewhere',
+        '1302 icao_code LFXX',
+        '1302 faa_code XX1',
+        '1 10 0 0 EDDM Munich',
+        '1302 icao_code EDDM',
+        '99',
+      ].join('\n')
+    );
+    const summary = await readAptSummary(file);
+    expect(summary.idents).toEqual(['AT5', 'LFXX', 'EDDM']);
+    expect(summary.aliases.sort()).toEqual(['CAT5', 'X123', 'XX1']);
+  });
+});

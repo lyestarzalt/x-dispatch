@@ -286,6 +286,7 @@ export async function resyncCustomScenery(
 // ============================================================================
 
 export {
+  airportCodes,
   getAirportBreakdown,
   getAirportCount,
   getAirportFacts,

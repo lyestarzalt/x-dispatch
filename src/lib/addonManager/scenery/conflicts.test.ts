@@ -91,4 +91,11 @@ describe('packForAirport', () => {
     expect(packForAirport(entries, 'egll')).toEqual({ winner: 'New', count: 2 });
     expect(packForAirport(entries, 'LFPG')).toBeNull();
   });
+
+  it('finds a pack by the code X-Plane shows when the pack declares the header ID', () => {
+    const entry = pack('Port McNeill', { icaos: ['AT5'] });
+    entry.classification.airportAliases = ['CAT5'];
+    expect(packForAirport([entry], 'CAT5')).toEqual({ winner: 'Port McNeill', count: 1 });
+    expect(packForAirport([entry], 'AT5')).toEqual({ winner: 'Port McNeill', count: 1 });
+  });
 });

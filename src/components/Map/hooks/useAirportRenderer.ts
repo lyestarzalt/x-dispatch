@@ -183,6 +183,9 @@ export function useAirportRenderer(
         parsedAirport.longitude = center[0];
         parsedAirport.latitude = center[1];
         parsedAirport.sourceFile = result.sourceFile;
+        // The file names the airport by its header ID (AT5); the app shows, and the
+        // rest of the window compares, the code X-Plane knows it by (CAT5).
+        parsedAirport.id = result.icao;
 
         if (errors.length > 0) {
           window.appAPI.log.warn(

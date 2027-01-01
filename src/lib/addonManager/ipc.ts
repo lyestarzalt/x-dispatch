@@ -8,6 +8,7 @@ import { toCsv } from '@/lib/utils/format/csv';
 import { freeBytes } from '@/lib/utils/fsEntries';
 import logger from '@/lib/utils/logger';
 import { uuid } from '@/lib/utils/uuid';
+import { airportCodes } from '@/lib/xplaneServices/dataService/airports/airportCache';
 import { BrowserManager } from './browser';
 import type { BrowserError } from './core/types';
 import { err } from './core/types';
@@ -149,7 +150,7 @@ export function registerAddonManagerIPC(
   handle('addon:gateway:installed', async (_event, icao: unknown) => {
     const xplanePath = getXPlanePath();
     if (!xplanePath || typeof icao !== 'string') return null;
-    return readGatewayMarker(xplanePath, icao);
+    return readGatewayMarker(xplanePath, airportCodes().header(icao));
   });
 
   handleAddon(
@@ -165,7 +166,8 @@ export function registerAddonManagerIPC(
           xplanePath,
           fetchScenery: (id) => deps.fetchJson(`https://gateway.x-plane.com/apiv1/scenery/${id}`),
         },
-        { icao, sceneryId, force }
+        // The Gateway and its packs name an airport by its apt.dat header ID.
+        { icao: airportCodes().header(icao), sceneryId, force }
       );
     }
   );
@@ -175,7 +177,7 @@ export function registerAddonManagerIPC(
     if (!xplanePath) return { ok: false, error: { code: 'INVALID_INPUT', field: 'xplanePath' } };
     if (typeof icao !== 'string')
       return { ok: false, error: { code: 'INVALID_INPUT', field: 'icao' } };
-    return removeGatewayScenery(xplanePath, icao);
+    return removeGatewayScenery(xplanePath, airportCodes().header(icao));
   });
 
   handleAddon('addon:scenery:analyze', async () => {

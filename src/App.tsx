@@ -95,6 +95,7 @@ function AppContent() {
       try {
         const data = await window.airportAPI.getAirports();
         markStartup('airports_listed');
+        useSettingsStore.getState().adoptShownAirportCodes(data);
         setAirports(data);
         setAirportsList(queryClient, data);
         setAppState('ready');
@@ -126,6 +127,7 @@ function AppContent() {
     return window.appAPI.onAirportsUpdated(async () => {
       try {
         const data = await window.airportAPI.getAirports();
+        useSettingsStore.getState().adoptShownAirportCodes(data);
         setAirports(data);
         setAirportsList(queryClient, data);
       } catch (err) {

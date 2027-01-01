@@ -58,3 +58,17 @@ describe('searchAirports', () => {
     expect(searchAirports(names, 'lhr', 8).map((a) => a.icao)).toEqual(['EGLL', 'ELHR']);
   });
 });
+
+describe('searchAirports by the code X-Plane shows (GitHub #523)', () => {
+  const portMcNeill = { icao: 'CAT5', aptId: 'AT5', name: 'Port McNeill' } as Airport;
+  const shown = buildAirportSearchIndex([portMcNeill, airport('CAT4', 'Qualicum Beach')]);
+  const found = (query: string) => searchAirports(shown, query, 8).map((a) => a.icao);
+
+  it('finds Port McNeill as CAT5', () => {
+    expect(found('cat5')).toEqual(['CAT5']);
+  });
+
+  it('still finds it by the header ID it had before', () => {
+    expect(found('AT5')[0]).toBe('CAT5');
+  });
+});

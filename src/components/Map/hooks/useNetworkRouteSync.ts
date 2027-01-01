@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { findAirport } from '@/lib/airports/xplaneCode';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { useMapStore } from '@/stores/mapStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -29,7 +30,7 @@ export function useNetworkRouteSync({ mapRef, airports, pilots }: UseNetworkRout
       return;
     }
     const airportAt = (icao: string | null) => {
-      const a = icao ? airports.find((x) => x.icao === icao) : undefined;
+      const a = findAirport(airports, icao);
       return a ? { latitude: a.lat, longitude: a.lon } : null;
     };
     const draw = () => {
