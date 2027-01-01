@@ -46,7 +46,7 @@ import {
 import type { AirportBuildingsRequest } from './lib/airportBuildings/loadAirportBuildings';
 import { loadAirportScene } from './lib/airportBuildings/loadAirportScene';
 import { loadAirportGround } from './lib/airportGround/loadAirportGround';
-import { withHeaderAirportIds } from './lib/airports/xplaneCode';
+import { withHeaderAirportIds, withShownPlanAirports } from './lib/airports/xplaneCode';
 import { scaleBucket, widthBucket } from './lib/analytics/buckets';
 import { ANALYTICS_SHORTCUTS, type AnalyticsConsentState } from './lib/analytics/events';
 import { initMainAnalytics, setAnalyticsUpdateContext } from './lib/analytics/mainAnalytics';
@@ -2879,7 +2879,10 @@ function registerIpcHandlers() {
       await refreshOceanicTracks();
       const cycle = dataManager.getDataSources()?.global?.cycle ?? undefined;
       const resolution = resolveRoute(
-        draft as import('./lib/flightplan/builder/types').PlanDraft,
+        withShownPlanAirports(
+          draft as import('./lib/flightplan/builder/types').PlanDraft,
+          airportCodes()
+        ),
         cycle,
         (icao) => dataManager.getAirportElevation(icao),
         // A fix X-Plane's database lacks is looked up in the FAA's list (US fixes).

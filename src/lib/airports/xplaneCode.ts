@@ -134,6 +134,28 @@ export function withHeaderAirportIds<T extends AirportStarts>(flight: T, codes: 
   return next;
 }
 
+interface PlanAirports {
+  departure?: { icao: string } | null;
+  arrival?: { icao: string } | null;
+  alternate?: { icao: string } | null;
+}
+
+/**
+ * A plan draft with each airport under the code it is shown by. A draft or a
+ * recent plan saved before the codes were shown still names the header ID,
+ * which X-Plane's FMS refuses in a saved plan (GitHub #523).
+ */
+export function withShownPlanAirports<T extends PlanAirports>(draft: T, codes: AirportCodes): T {
+  const next = { ...draft };
+  for (const key of ['departure', 'arrival', 'alternate'] as const) {
+    const endpoint = draft[key];
+    if (!endpoint) continue;
+    const shown = codes.shown(codes.header(endpoint.icao));
+    if (shown !== endpoint.icao) next[key] = { ...endpoint, icao: shown };
+  }
+  return next;
+}
+
 /**
  * The airport an ID names in a list handed out by the app: by the code it is
  * shown under, else by its apt.dat header ID, which saved favourites, old plan

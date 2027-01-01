@@ -5,6 +5,7 @@ import {
   findAirport,
   shownAirportIds,
   withHeaderAirportIds,
+  withShownPlanAirports,
   xplaneCode,
 } from './xplaneCode';
 
@@ -156,5 +157,27 @@ describe('shownAirportIds', () => {
     const saved = ['EDDM', 'CAT5', 'GONE'];
     expect(shownAirportIds(saved, airports)).toBe(saved);
     expect(shownAirportIds(saved, [])).toBe(saved);
+  });
+});
+
+describe('withShownPlanAirports', () => {
+  const codes = buildAirportCodes([{ header: 'AT5', localCode: 'CAT5' }, { header: 'CYZT' }]);
+
+  it('puts a plan saved under the header ID on the code X-Plane accepts', () => {
+    const draft = {
+      departure: { icao: 'AT5', latitude: 50.57, longitude: -127.02 },
+      arrival: { icao: 'CYZT', latitude: 50.68, longitude: -127.36 },
+      alternate: null,
+      routeText: '',
+    };
+    const shown = withShownPlanAirports(draft, codes);
+    expect(shown.departure).toEqual({ icao: 'CAT5', latitude: 50.57, longitude: -127.02 });
+    expect(shown.arrival).toBe(draft.arrival);
+    expect(shown.alternate).toBeNull();
+  });
+
+  it('leaves an airport the app does not know as typed', () => {
+    const draft = { departure: { icao: 'ZZZZ' }, arrival: null };
+    expect(withShownPlanAirports(draft, codes).departure).toBe(draft.departure);
   });
 });
