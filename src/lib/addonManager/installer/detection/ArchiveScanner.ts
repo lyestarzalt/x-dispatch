@@ -9,8 +9,8 @@ import {
   type SevenZipFailure,
   collectSevenZipStderr,
   get7zipPath,
+  sevenZipBaseOptions,
   sevenZipErrorCode,
-  sevenZipPassword,
 } from '../extraction/sevenZipExtractor';
 import type { ArchiveEntry, ArchiveFormat, InstallerError } from '../types';
 import { INSTALLER_CONSTANTS } from '../types';
@@ -133,10 +133,7 @@ async function listSevenZipEntries(
     let settled = false;
 
     try {
-      const listStream = list(archivePath, {
-        $bin: pathTo7zip,
-        password: sevenZipPassword(password),
-      });
+      const listStream = list(archivePath, sevenZipBaseOptions(pathTo7zip, password));
       const stderr = collectSevenZipStderr(listStream);
 
       listStream.on('data', (data: SevenZipListData) => {

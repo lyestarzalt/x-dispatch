@@ -19,6 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { usePlanPerformance } from '@/hooks/usePlanPerformance';
 import { cruiseAltitudeFor, useRouteProfile } from '@/hooks/useRouteProfile';
 import { useUnits } from '@/hooks/useUnits';
+import { findAirport } from '@/lib/airports/xplaneCode';
 import { formatDuration } from '@/lib/flightRecorder/format';
 import { suggestAlternate } from '@/lib/flightplan/builder/alternate';
 import { formatLevel } from '@/lib/flightplan/builder/formatLevel';
@@ -93,10 +94,7 @@ function FlightPlanBuilder({
   const departure = usePlanBuilderStore((s) => s.departure);
   const arrival = usePlanBuilderStore((s) => s.arrival);
   // A plan loaded by code alone (a file, a link) knows no airport names; the list does.
-  const airportName = useCallback(
-    (icao: string) => airports.find((a) => a.icao === icao)?.name,
-    [airports]
-  );
+  const airportName = useCallback((icao: string) => findAirport(airports, icao)?.name, [airports]);
   const routeText = usePlanBuilderStore((s) => s.routeText);
   const cruiseAltitudeFt = usePlanBuilderStore((s) => s.cruiseAltitudeFt);
   const status = usePlanBuilderStore((s) => s.status);

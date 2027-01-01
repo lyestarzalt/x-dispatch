@@ -1422,6 +1422,7 @@
       "visibility": "Widoczność",
       "ceiling": "Pułap chmur",
       "qnh": "QNH",
+      "fromAircraft": "Od samolotu",
       "tempDew": "Temp / Pkt rosy",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Zjawiska",
@@ -1780,6 +1781,7 @@
     "spawnErrorGeneric": "Nie udało się uruchomić X-Plane. Szczegóły w dzienniku (Ustawienia > Dzienniki).",
     "spawnErrorNeedsAdmin": "Windows odmówił uruchomienia X-Plane. Mogą być potrzebne uprawnienia administratora lub blokuje to program antywirusowy. Spróbuj uruchomić X-Dispatch jako administrator.",
     "spawnErrorAccessBlocked": "Windows odmówił uruchomienia X-Plane, mimo że X-Dispatch działa już jako administrator, więc to nie problem z uprawnieniami. Najprawdopodobniej blokuje to program antywirusowy lub Kontrolowany dostęp do folderów. Zezwól na folder X-Plane i spróbuj ponownie.",
+    "spawnErrorSteam": "Steam nie przyjął uruchomienia. Uruchom Steam i spróbuj ponownie.",
     "changeFlightRejected": "X-Plane nie zaakceptował lotu: {{message}}",
     "changeFlightConnectionLost": "Utracono połączenie z X-Plane podczas wczytywania lotu ({{reason}}). Sprawdź X-Plane: lot mógł zostać mimo to wczytany.",
     "spawnErrorApiUnreachable": "X-Plane jest uruchomiony, ale X-Dispatch nie może się z nim połączyć na porcie {{port}}. Inny program zajął ten port podczas uruchamiania X-Plane, a X-Plane nie spróbuje ponownie do czasu restartu. Zamknij ten program, a następnie uruchom X-Plane ponownie.",
@@ -1803,6 +1805,8 @@
       "noFavorites": "Brak ulubionych",
       "noAircraft": "Nie znaleziono samolotów",
       "showAll": "Pokaż wszystkie",
+      "hideOlder": "Ukryj samoloty zapisane dla starszego X-Plane",
+      "showOlder": "Pokaż samoloty zapisane dla starszego X-Plane",
       "showFavoritesOnly": "Pokaż tylko ulubione"
     },
     "liveries": {

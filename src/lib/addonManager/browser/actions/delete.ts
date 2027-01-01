@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { errorMessage } from '@/lib/utils/errors';
+import { climbsOut } from '@/lib/utils/validation';
 import { REMOVE_TREE, fileInUseError } from '../../core/fileErrors';
 import type { BrowserError, Result } from '../../core/types';
 import { err, ok } from '../../core/types';
@@ -14,7 +15,7 @@ export function deleteAircraft(
   xplanePath: string,
   aircraftFolder: string
 ): Result<void, BrowserError> {
-  if (aircraftFolder.includes('..')) {
+  if (climbsOut(aircraftFolder)) {
     return err({ code: 'PATH_TRAVERSAL', path: aircraftFolder });
   }
 
@@ -43,7 +44,7 @@ export function deleteAircraft(
  * Delete a plugin folder.
  */
 export function deletePlugin(xplanePath: string, pluginFolder: string): Result<void, BrowserError> {
-  if (pluginFolder.includes('..') || pluginFolder.includes('/')) {
+  if (climbsOut(pluginFolder) || pluginFolder.includes('/')) {
     return err({ code: 'PATH_TRAVERSAL', path: pluginFolder });
   }
 
@@ -76,7 +77,7 @@ export function deleteLivery(
   aircraftFolder: string,
   liveryFolder: string
 ): Result<void, BrowserError> {
-  if (aircraftFolder.includes('..') || liveryFolder.includes('..')) {
+  if (climbsOut(aircraftFolder) || climbsOut(liveryFolder)) {
     return err({ code: 'PATH_TRAVERSAL', path: `${aircraftFolder}/${liveryFolder}` });
   }
 
@@ -109,7 +110,7 @@ export function deleteLuaScript(
   xplanePath: string,
   scriptPath: string
 ): Result<void, BrowserError> {
-  if (!scriptPath || scriptPath.includes('\\') || scriptPath.includes('..')) {
+  if (!scriptPath || scriptPath.includes('\\') || climbsOut(scriptPath)) {
     return err({ code: 'PATH_TRAVERSAL', path: scriptPath });
   }
 

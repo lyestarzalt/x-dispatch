@@ -102,16 +102,26 @@ const HALO_RADIUS: maplibregl.ExpressionSpecification = [
   7.5,
 ];
 
+/**
+ * The most add-on airports drawn as pins. MapLibre numbers the icons of one
+ * layer in one tile in 16 signed bits (`placedIconSymbolIndex`), the whole
+ * world is one tile at low zoom, and past 32,767 icons it throws on every
+ * frame (X-DISPATCH-4Q, on installs whose Custom Scenery holds every airport).
+ * Kept under that because a point near the date line is in the tile twice.
+ * Beyond it the add-ons are drawn as dots: a pin on every airport marks none.
+ */
+export const MAX_AIRPORT_PINS = 30_000;
+
 // Favourited/home airports render via the star layer only — these
 // filters keep the dot and pin layers from also drawing them.
 const FILTER_CUSTOM: maplibregl.FilterSpecification = [
   'all',
-  ['==', ['get', 'isCustom'], 1],
+  ['==', ['get', 'pin'], 1],
   ['==', ['get', 'isFavorite'], 0],
 ];
 const FILTER_DEFAULT: maplibregl.FilterSpecification = [
   'all',
-  ['==', ['get', 'isCustom'], 0],
+  ['==', ['get', 'pin'], 0],
   ['==', ['get', 'isFavorite'], 0],
 ];
 const FILTER_STARRED: maplibregl.FilterSpecification = ['==', ['get', 'isFavorite'], 1];
@@ -229,9 +239,15 @@ export function buildFeatures(
   favoriteIcaos: ReadonlySet<string>,
   homeIcao: string | null
 ): GeoJSON.Feature[] {
+  const starred = (airport: Airport) =>
+    (homeIcao !== null && airport.icao === homeIcao) || favoriteIcaos.has(airport.icao);
+  let pinCount = 0;
+  for (const airport of airports) if (airport.isCustom && !starred(airport)) pinCount++;
+  const pinsFit = pinCount <= MAX_AIRPORT_PINS;
+
   return airports.map((airport) => {
     const isHome = homeIcao !== null && airport.icao === homeIcao;
-    const isStarred = isHome || favoriteIcaos.has(airport.icao);
+    const isStarred = starred(airport);
     return {
       type: 'Feature' as const,
       geometry: { type: 'Point' as const, coordinates: [airport.lon, airport.lat] },
@@ -242,6 +258,8 @@ export function buildFeatures(
         latitude: airport.lat,
         longitude: airport.lon,
         isCustom: airport.isCustom ? 1 : 0,
+        // Pin or dot; the label colour and the add-ons-only filter read `isCustom`.
+        pin: airport.isCustom && pinsFit && !isStarred ? 1 : 0,
         isFavorite: isStarred ? 1 : 0,
         isHome: isHome ? 1 : 0,
         type: airport.type,

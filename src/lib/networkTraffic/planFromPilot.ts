@@ -3,6 +3,7 @@
  * plan builder, which opens for the user to review, adjust and save.
  */
 import { toEndpoint } from '@/components/dialogs/FlightPlanBuilder/AirportPicker';
+import { findAirport } from '@/lib/airports/xplaneCode';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { usePlanBuilderStore } from '@/stores/planBuilderStore';
 import type { NetworkPilot } from '@/types/networkTraffic';
@@ -18,8 +19,8 @@ function planAirports(
 ): { departure: Airport; arrival: Airport } | null {
   const fp = pilot.flightPlan;
   if (!fp?.departure || !fp.arrival) return null;
-  const departure = airports.find((a) => a.icao === fp.departure);
-  const arrival = airports.find((a) => a.icao === fp.arrival);
+  const departure = findAirport(airports, fp.departure);
+  const arrival = findAirport(airports, fp.arrival);
   return departure && arrival ? { departure, arrival } : null;
 }
 

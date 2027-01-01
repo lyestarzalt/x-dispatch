@@ -36,7 +36,7 @@ describe('buildAirportLayerFilter', () => {
     });
     expect(filter).toEqual([
       'all',
-      ['all', ['==', ['get', 'isCustom'], 0], ['==', ['get', 'isFavorite'], 0]],
+      ['all', ['==', ['get', 'pin'], 0], ['==', ['get', 'isFavorite'], 0]],
       ['==', ['get', 'hasProcedures'], 1],
     ]);
   });

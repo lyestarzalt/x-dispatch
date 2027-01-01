@@ -143,7 +143,7 @@ describe('Flight Initialization API runtime validation', () => {
     expect(validate({})).toBe(true);
     expect(validate({ precipitation_ratio: 1.1 })).toBe(false);
     const cloud = {
-      type: 'cumulunimbus',
+      type: 'cumulonimbus',
       cover_ratio: 0.5,
       bases_in_feet_msl: 3000,
       tops_in_feet_msl: 5000,

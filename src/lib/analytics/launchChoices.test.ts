@@ -279,6 +279,7 @@ describe('launch failure properties', () => {
       'NEEDS_ADMIN',
       'ACCESS_BLOCKED',
       'SPAWN_FAILED',
+      'STEAM_UNREACHABLE',
     ] as const) {
       const props = coldStartFailureProps({ code });
       expect(props).toMatchObject({ failure_reason: code.toLowerCase(), port_holder: null });

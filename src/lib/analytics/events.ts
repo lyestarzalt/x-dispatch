@@ -146,6 +146,7 @@ export const ANALYTICS_LAUNCH_ERRORS = [
   'needs_admin',
   'access_blocked',
   'spawn_failed',
+  'steam_unreachable',
   'change_flight_failed',
   'unknown',
 ] as const;
@@ -162,6 +163,7 @@ export const ANALYTICS_LAUNCH_FAILURE_REASONS = [
   'needs_admin',
   'access_blocked',
   'spawn_failed',
+  'steam_unreachable',
   'invalid_payload',
   'connection_lost',
   'http_error',

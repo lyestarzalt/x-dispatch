@@ -22,6 +22,20 @@ export function sevenZipPassword(password: string | undefined): string {
   return password || SEVEN_ZIP_NO_PASSWORD;
 }
 
+/**
+ * What every 7-Zip call is started with. File names are asked for in UTF-8:
+ * left alone, 7-Zip on Windows prints them in the console's code page, node-7z
+ * reads that as UTF-8, and a folder named in Chinese or with an accent comes
+ * back as a name the archive does not hold. Picking that folder then extracts
+ * nothing (Sentry X-DISPATCH-9G, ten liveries under `B737-800涂装/`).
+ */
+export function sevenZipBaseOptions(
+  binaryPath: string,
+  password: string | undefined
+): { $bin: string; password: string; charset: 'UTF-8' } {
+  return { $bin: binaryPath, password: sevenZipPassword(password), charset: 'UTF-8' };
+}
+
 /** node-7z errors carry 7-Zip's text in `stderr`; `message` alone can be "unknown error". */
 export interface SevenZipFailure {
   message?: string;
@@ -109,10 +123,9 @@ export async function extractSevenZip(
 
     try {
       const extractStream = extractFull(archivePath, targetDir, {
-        $bin: pathTo7zip,
+        ...sevenZipBaseOptions(pathTo7zip, password),
         $cherryPick: cherryPick,
         recursive: true,
-        password: sevenZipPassword(password),
       });
       const stderr = collectSevenZipStderr(extractStream);
 

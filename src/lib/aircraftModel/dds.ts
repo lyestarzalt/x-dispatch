@@ -48,6 +48,14 @@ const BLOCK_BYTES_BY_DXGI = new Map<number, number>([
   [99, 16],
 ]);
 
+/** A DDS's long side in pixels, from its header; null for anything that is not a DDS. */
+export function ddsLongSide(file: Uint8Array): number | null {
+  if (file.byteLength < HEADER_BYTES) return null;
+  const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  if (view.getUint32(0, true) !== MAGIC) return null;
+  return Math.max(view.getUint32(OFF_WIDTH, true), view.getUint32(OFF_HEIGHT, true));
+}
+
 /**
  * The same DDS without the copies larger than `maxSize` pixels on their long side. Returned
  * unchanged when it is already small enough, has no smaller copy, or is not block-compressed.

@@ -47,6 +47,14 @@ export function getEngineType(ac: Aircraft): 'jet' | 'prop' {
   return ac.propCount === 0 ? 'jet' : 'prop';
 }
 
+/** The X-Plane version the app is made for; an aircraft saved by an earlier Plane Maker is "older". */
+const CURRENT_XPLANE_VERSION = 12;
+
+/** Whether the .acf says an earlier X-Plane's Plane Maker saved it. False when it does not say. */
+export function isForOlderXPlane(ac: Pick<Aircraft, 'xplaneVersion'>): boolean {
+  return ac.xplaneVersion !== null && ac.xplaneVersion < CURRENT_XPLANE_VERSION;
+}
+
 // Re-export from shared types
 export type { StartPosition } from '@/types/position';
 

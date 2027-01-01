@@ -4,6 +4,7 @@
  */
 import { eq } from 'drizzle-orm';
 import { airports, airways, getDb } from '@/lib/db';
+import { airportCodes } from '@/lib/xplaneServices/dataService/airports/airportCache';
 // ============================================================================
 // Synchronous Resolver for Main Process
 // ============================================================================
@@ -85,7 +86,7 @@ export function createSqlFixResolver(): FixResolver {
       const result = db
         .select({ lat: airports.lat, lon: airports.lon })
         .from(airports)
-        .where(eq(airports.icao, icao.toUpperCase()))
+        .where(eq(airports.icao, airportCodes().header(icao)))
         .get();
 
       if (result) {

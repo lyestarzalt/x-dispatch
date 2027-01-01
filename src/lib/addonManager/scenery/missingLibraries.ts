@@ -7,6 +7,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
+import { climbsOut } from '@/lib/utils/validation';
 import type { DsfDefinitions } from '../core/dsfParser';
 import { readDsfDefinitions } from '../core/dsfParser';
 import { findLibraryTxt, readLibraryExports } from './libraryTxt';
@@ -139,7 +140,7 @@ export async function unresolvedReferences(
   ];
   const missing: string[] = [];
   for (const ref of refs) {
-    if (!ref || ref.includes('..')) continue;
+    if (!ref || climbsOut(ref)) continue;
     const lower = ref.toLowerCase();
     if (input.index.has(lower) || own.has(lower)) continue;
     if (await input.hasOwnFile(ref)) continue;

@@ -10,6 +10,12 @@ import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core
 export const airports = sqliteTable(
   'airports',
   {
+    /**
+     * The ID on the airport's apt.dat header row (`AT5` for Port McNeill): the
+     * key across scenery packs. Despite the name it is often not an ICAO code.
+     * The code shown to the pilot is worked out from `icaoCode`, `faaCode` and
+     * `localCode` below by `buildAirportCodes` (`src/lib/airports/xplaneCode.ts`).
+     */
     icao: text('icao').primaryKey(),
     name: text('name').notNull(),
     lat: real('lat').notNull(),
@@ -23,6 +29,10 @@ export const airports = sqliteTable(
     country: text('country'),
     iataCode: text('iata_code'),
     faaCode: text('faa_code'),
+    /** `1302 icao_code`: the real ICAO code, when the airport has one. X-Plane's first choice. */
+    icaoCode: text('icao_code'),
+    /** `1302 local_code`: a national authority's code (`CAT5`). X-Plane's third choice, after `faaCode`. */
+    localCode: text('local_code'),
     regionCode: text('region_code'),
     state: text('state'),
     transitionAlt: integer('transition_alt'),
@@ -63,6 +73,8 @@ export const airportsCustom = sqliteTable(
     country: text('country'),
     iataCode: text('iata_code'),
     faaCode: text('faa_code'),
+    icaoCode: text('icao_code'),
+    localCode: text('local_code'),
     regionCode: text('region_code'),
     state: text('state'),
     transitionAlt: integer('transition_alt'),

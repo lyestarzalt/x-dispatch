@@ -1422,6 +1422,7 @@
       "visibility": "Visibilidade",
       "ceiling": "Teto de nuvens",
       "qnh": "QNH",
+      "fromAircraft": "Da aeronave",
       "tempDew": "Temp. / Ponto de orvalho",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "Fenómenos",
@@ -1780,6 +1781,7 @@
     "spawnErrorGeneric": "Não foi possível iniciar o X-Plane. Consulte o registo para mais detalhes (Definições > Registos).",
     "spawnErrorNeedsAdmin": "O Windows recusou iniciar o X-Plane. Pode necessitar de privilégios de administrador ou um antivírus está a bloqueá-lo. Experimente executar o X-Dispatch como administrador.",
     "spawnErrorAccessBlocked": "O Windows recusou iniciar o X-Plane embora o X-Dispatch já esteja a ser executado como administrador, pelo que não é um problema de permissões. O mais provável é estar a ser bloqueado por um antivírus ou pelo Acesso controlado a pastas. Permita a pasta do X-Plane e tente novamente.",
+    "spawnErrorSteam": "O Steam não aceitou o arranque. Inicie o Steam e tente novamente.",
     "changeFlightRejected": "O X-Plane não aceitou o voo: {{message}}",
     "changeFlightConnectionLost": "A ligação ao X-Plane perdeu-se enquanto carregava o voo ({{reason}}). Verifique o X-Plane: o voo pode ter sido carregado na mesma.",
     "spawnErrorApiUnreachable": "O X-Plane está em execução, mas o X-Dispatch não consegue ligar-se pela porta {{port}}. Outro programa ocupou essa porta quando o X-Plane arrancou, e o X-Plane não volta a tentar até ser reiniciado. Feche esse programa e reinicie o X-Plane.",
@@ -1803,6 +1805,8 @@
       "noFavorites": "Sem favoritos ainda",
       "noAircraft": "Nenhuma aeronave encontrada",
       "showAll": "Mostrar todos",
+      "hideOlder": "Ocultar aeronaves guardadas para um X-Plane anterior",
+      "showOlder": "Mostrar aeronaves guardadas para um X-Plane anterior",
       "showFavoritesOnly": "Mostrar apenas favoritos"
     },
     "liveries": {

@@ -62,6 +62,8 @@ interface LaunchState {
   filterAircraftType: AircraftType;
   filterEngineType: EngineType;
   showFavoritesOnly: boolean;
+  /** Leaves aircraft saved for an earlier X-Plane out of the list. */
+  hideOlderAircraft: boolean;
 
   // Logbook (persisted, FIFO max 10)
   logbook: LogbookEntry[];
@@ -139,6 +141,7 @@ interface LaunchState {
   setFilterAircraftType: (value: AircraftType) => void;
   setFilterEngineType: (value: EngineType) => void;
   setShowFavoritesOnly: (value: boolean) => void;
+  setHideOlderAircraft: (value: boolean) => void;
   toggleFavorite: (path: string) => void;
   setLiveryThumbWidth: (width: number) => void;
   setPreviewExtra: (extra: PreviewExtra, on: boolean) => void;
@@ -170,6 +173,7 @@ const DEFAULT_CONFIG = {
   filterAircraftType: 'all' as AircraftType,
   filterEngineType: 'all' as EngineType,
   showFavoritesOnly: false,
+  hideOlderAircraft: false,
   isLaunching: false,
   preview3d: false,
   launchError: null,
@@ -341,6 +345,11 @@ export function migrateLaunchState(persisted: unknown, version: number): LaunchS
   // v16 → v17: the add-on setup applied before X-Plane starts, none until chosen
   if (version < 17) {
     state.addonSetup = typeof state.addonSetup === 'string' ? state.addonSetup : ADDON_SETUP_NONE;
+  }
+
+  // v17 → v18: the switch that leaves out aircraft saved for an earlier X-Plane, off
+  if (version < 18) {
+    state.hideOlderAircraft = state.hideOlderAircraft === true;
   }
 
   return state as unknown as LaunchState;
@@ -610,6 +619,7 @@ export const useLaunchStore = create<LaunchState>()(
         }),
       setFilterEngineType: (value) => set({ filterEngineType: value }),
       setShowFavoritesOnly: (value) => set({ showFavoritesOnly: value }),
+      setHideOlderAircraft: (value) => set({ hideOlderAircraft: value }),
 
       toggleFavorite: (path) =>
         set((state) => ({
@@ -677,9 +687,10 @@ export const useLaunchStore = create<LaunchState>()(
         filterAircraftType: state.filterAircraftType,
         filterEngineType: state.filterEngineType,
         showFavoritesOnly: state.showFavoritesOnly,
+        hideOlderAircraft: state.hideOlderAircraft,
       }),
       migrate: migrateLaunchState,
-      version: 17,
+      version: 18,
     }
   )
 );

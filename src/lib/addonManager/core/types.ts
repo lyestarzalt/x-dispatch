@@ -61,6 +61,8 @@ export interface SceneryClassification {
   libraryExports: string[];
   /** Airports the pack's apt.dat declares, upper case, for spotting packs that overlap. */
   airportIcaos?: string[];
+  /** Other names those airports go by (header ID, FAA code, local code), none of them in `airportIcaos`. */
+  airportAliases?: string[];
   /** Countries of those airports as apt.dat names them (`FRA France`), most common first. */
   airportCountries?: string[];
   /** A subfolder that is a scenery pack itself: the archive was unpacked one level too deep. */
@@ -162,6 +164,22 @@ function hasControlChar(name: string): boolean {
   return false;
 }
 const RESERVED_WINDOWS_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
+/**
+ * True for a name that is one entry of Custom Scenery (a pack, a link, a shortcut) and
+ * nothing above it. Dots inside a name are fine (`KSEA..v2`); only the name `..` climbs.
+ */
+export function isPackName(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= 500 &&
+    value !== '.' &&
+    value !== '..' &&
+    !value.includes('/') &&
+    !value.includes('\\')
+  );
+}
 
 /**
  * True for a name a scenery or aircraft folder can carry on every system: one path part,

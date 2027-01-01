@@ -123,7 +123,8 @@ const weatherDefinition = z.union([
     clouds: z
       .array(
         z.strictObject({
-          type: z.enum(['cirrus', 'stratus', 'cumulus', 'cumulunimbus']),
+          // X-Plane's API description says 'cumulunimbus'; X-Plane itself refuses it (12.4.4).
+          type: z.enum(['cirrus', 'stratus', 'cumulus', 'cumulonimbus']),
           cover_ratio: ratio,
           bases_in_feet_msl: number,
           tops_in_feet_msl: number,

@@ -46,6 +46,7 @@ import {
 import type { AirportBuildingsRequest } from './lib/airportBuildings/loadAirportBuildings';
 import { loadAirportScene } from './lib/airportBuildings/loadAirportScene';
 import { loadAirportGround } from './lib/airportGround/loadAirportGround';
+import { withHeaderAirportIds, withShownPlanAirports } from './lib/airports/xplaneCode';
 import { scaleBucket, widthBucket } from './lib/analytics/buckets';
 import { ANALYTICS_SHORTCUTS, type AnalyticsConsentState } from './lib/analytics/events';
 import { initMainAnalytics, setAnalyticsUpdateContext } from './lib/analytics/mainAnalytics';
@@ -55,7 +56,14 @@ import { createAssetStore } from './lib/bridge/assetStore';
 import { detachLarge } from './lib/bridge/largeReply';
 import { getCliFlags, parseAndApply, printHelpAndExit, printVersionAndExit } from './lib/cli';
 import { registerCompanionAppsIPC } from './lib/companionApps/ipc';
-import { getDbPath, getSqlite, initDb, isDbReady, recoverFromCorruption } from './lib/db';
+import {
+  getDbPath,
+  getSqlite,
+  initDb,
+  isDbReady,
+  recoverFromCorruption,
+  wasDbClosed,
+} from './lib/db';
 import { parsePresenceRequest } from './lib/discordPresence/activity';
 import { DISCORD_CLIENT_ID, DiscordPresence } from './lib/discordPresence/client';
 import { createDiscordConnection } from './lib/discordPresence/discordConnection';
@@ -106,7 +114,7 @@ import {
   parseAppUrl,
   remoteFileUrlOf,
 } from './lib/nativeShell/appUrl';
-import { createCrashRecovery } from './lib/nativeShell/crashRecovery';
+import { createCrashRecovery, rendererGoneAction } from './lib/nativeShell/crashRecovery';
 import {
   DEFAULT_DESKTOP_PREFS,
   type DesktopPrefs,
@@ -140,8 +148,10 @@ import { buildTextContextMenu } from './lib/nativeShell/textContextMenu';
 import { NavigraphSession } from './lib/navigraph/session';
 import { initRemoteAccess, stopRemoteAccess } from './lib/remote';
 import { broadcast, handle, on } from './lib/remote/handlerRegistry';
+import { isDbClosedEvent } from './lib/sentry/dbClosedErrors';
 import { isDiskFullEvent } from './lib/sentry/diskFullErrors';
 import { readLogTail } from './lib/sentry/logTail';
+import { createOncePerSession } from './lib/sentry/oncePerSession';
 import { scrubEventPaths } from './lib/sentry/scrubPaths';
 import { TRANSIENT_NET_ERROR_PATTERN } from './lib/sentry/transientNetErrors';
 import {
@@ -206,6 +216,7 @@ import { createUpdateStatusStore, parseReleaseVersion } from './lib/updater/upda
 import logger, { getLogPath, startSessionLog } from './lib/utils/logger';
 import { logStartupEnvironment } from './lib/utils/startupLog';
 import {
+  climbsOut,
   isInvalidCoords,
   isValidICAO,
   isValidLatitude,
@@ -225,7 +236,10 @@ import {
 import type { StartFlightFailure, StartFlightResult } from './lib/xplaneServices/client/restClient';
 import { getXPlaneDataManager, isSetupComplete } from './lib/xplaneServices/dataService';
 import { resyncCustomScenery } from './lib/xplaneServices/dataService/airports';
-import { getAirportScenery } from './lib/xplaneServices/dataService/airports/airportCache';
+import {
+  airportCodes,
+  getAirportScenery,
+} from './lib/xplaneServices/dataService/airports/airportCache';
 import { loadSurfaceTexture } from './lib/xplaneServices/dataService/airports/surfaceTextures';
 import {
   acknowledgeSimulationNotice,
@@ -393,6 +407,8 @@ if (shouldInitSentry && app.isPackaged) {
       // every writer we have reports them differently — too path-dependent for
       // an ignoreErrors pattern, so they get dropped here instead.
       if (isDiskFullEvent(event, hint?.originalException)) return null;
+      // A request still running when the app closed its database on quit.
+      if (isDbClosedEvent(event, wasDbClosed())) return null;
       // File errors quote full paths, which name the account; an issue title must not.
       scrubEventPaths(event);
       // The end of the app log rides along, so an issue carries the steps that
@@ -472,14 +488,14 @@ async function checkCache(manager: ReturnType<typeof getXPlaneDataManager>): Pro
 }
 
 app.on('render-process-gone', (_event, webContents, details) => {
-  if (details.reason === 'clean-exit') return;
-  // Closing the app on Windows tears the renderer down as "killed"; not a crash.
-  if (isQuitting) return;
-  if (rendererKillRequested && details.reason === 'killed') {
-    // The unresponsive dialog asked for this kill; the reload is already on its way.
-    rendererKillRequested = false;
-    return;
-  }
+  const action = rendererGoneAction({
+    reason: details.reason,
+    quitting: isQuitting,
+    reloadRequested: rendererKillRequested,
+  });
+  // The unresponsive dialog asked for this one; the reload is already on its way.
+  if (rendererKillRequested && !isQuitting) rendererKillRequested = false;
+  if (action === 'ignore') return;
 
   let url: string | undefined;
   try {
@@ -489,7 +505,7 @@ app.on('render-process-gone', (_event, webContents, details) => {
   }
   // "killed" outside a quit is the OS or the user ending the renderer (exit code
   // 15 on macOS, Sentry X-DISPATCH-4E). Reopen the window, file nothing.
-  if (details.reason === 'killed') {
+  if (action === 'reopen') {
     logger.main.warn(`Renderer process killed, exitCode=${details.exitCode}`);
     recoverCrashedWindow(webContents);
     return;
@@ -521,33 +537,40 @@ app.on('child-process-gone', (_event, details) => {
   // restarts it on its own. Nothing of ours went wrong (Sentry X-DISPATCH-4D, -4F).
   if (details.reason === 'killed') return;
 
+  const fingerprint = [
+    'child-process-gone',
+    details.type,
+    details.reason,
+    details.serviceName,
+  ].filter((part): part is string => Boolean(part));
+  const detail = [
+    `type=${details.type}`,
+    `reason=${details.reason}`,
+    `exitCode=${details.exitCode}`,
+    details.serviceName ? `service=${details.serviceName}` : null,
+    details.name ? `name=${details.name}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  // Chromium starts the helper again by itself, and one that keeps dying would file the
+  // same event at every restart: the first of a session is filed, the rest only logged.
+  if (!firstChildCrashThisSession(fingerprint.join('/'))) {
+    logger.main.warn(`Electron child process gone again: ${detail}`);
+    return;
+  }
+
   // Group by what actually died. The Error is built at a single call site, so
   // without an explicit fingerprint Sentry buckets every child-process-gone
   // event into one issue — a GPU crash ends up indistinguishable from a routine
   // network-service restart. type/reason/service are all low-cardinality; the
   // exit code stays in the message as detail rather than splitting the group.
   Sentry.withScope((scope) => {
-    scope.setFingerprint(
-      ['child-process-gone', details.type, details.reason, details.serviceName].filter(
-        (part): part is string => Boolean(part)
-      )
-    );
-    logger.main.error(
-      'Electron child process gone',
-      new Error(
-        [
-          `type=${details.type}`,
-          `reason=${details.reason}`,
-          `exitCode=${details.exitCode}`,
-          details.serviceName ? `service=${details.serviceName}` : null,
-          details.name ? `name=${details.name}` : null,
-        ]
-          .filter(Boolean)
-          .join(', ')
-      )
-    );
+    scope.setFingerprint(fingerprint);
+    logger.main.error('Electron child process gone', new Error(detail));
   });
 });
+
+const firstChildCrashThisSession = createOncePerSession();
 
 let dataManager: ReturnType<typeof getXPlaneDataManager>;
 let mainWindow: BrowserWindow | null = null;
@@ -1875,7 +1898,7 @@ function registerIpcHandlers() {
     shell.openPath(app.getPath('userData'));
   });
   handle('app:openPath', async (_, p: string) => {
-    if (typeof p !== 'string' || p.includes('..') || p.length > 1000) {
+    if (typeof p !== 'string' || climbsOut(p) || p.length > 1000) {
       return;
     }
     // Folders open; files are only revealed, so this can never launch an executable.
@@ -2118,7 +2141,7 @@ function registerIpcHandlers() {
       throw new Error('Invalid path');
     }
     // Prevent obvious path traversal attempts
-    if (p.includes('..')) {
+    if (climbsOut(p)) {
       logger.security.warn(`Blocked path traversal attempt in setPath: ${p}`);
       throw new Error('Invalid path');
     }
@@ -2132,7 +2155,7 @@ function registerIpcHandlers() {
       logger.security.warn(`Invalid X-Plane path parameter: ${typeof p}`);
       return { success: false, errors: ['Invalid path'] };
     }
-    if (p.includes('..')) {
+    if (climbsOut(p)) {
       logger.security.warn(`Blocked path traversal attempt in changePath: ${p}`);
       return { success: false, errors: ['Invalid path'] };
     }
@@ -2286,7 +2309,8 @@ function registerIpcHandlers() {
     if (typeof latitude !== 'number' || typeof longitude !== 'number') return null;
     if (!isValidLatitude(latitude) || !isValidLongitude(longitude)) return null;
     const xplanePath = dataManager.getXPlanePath();
-    const code = icao.toUpperCase();
+    // Scenery tiles name an airport by its apt.dat header ID.
+    const code = airportCodes().header(icao);
     if (!xplanePath) return null;
     // X-Plane's own buildings go when a Custom Scenery pack replaces the airport.
     const scenery = getAirportScenery(code);
@@ -2363,6 +2387,12 @@ function registerIpcHandlers() {
         logger.main.info(
           `Airport scene ${airport.icao}: ${scene?.triangles ?? 0} triangles, ${scene?.skipped ?? 0} pieces not built, ${Date.now() - startedAt}ms (${builtInMs ?? '-'}ms on the worker)`
         );
+        const cut = scene?.texturesCut;
+        if (cut && cut.smaller + cut.dropped > 0) {
+          logger.main.warn(
+            `Airport scene ${airport.icao}: textures over the budget, ${cut.smaller} halvings, ${cut.dropped} left out`
+          );
+        }
         return scene ? sendLarge(scene) : null;
       } catch (err) {
         logger.main.warn(`Airport scene ${airport.icao} failed: ${errorMessage(err)}`);
@@ -2423,7 +2453,9 @@ function registerIpcHandlers() {
   handle('get-airport-data', (_, icao: string) => {
     if (!isValidICAO(icao)) throw new Error('Invalid ICAO code');
     logger.main.info(`[User] Airport selected: ${icao.toUpperCase()}`);
-    return dataManager.getAirportData(icao.toUpperCase());
+    const airport = dataManager.getAirportData(icao);
+    // The text names the airport by its header ID; `icao` is the code the app shows for it.
+    return airport && { ...airport, icao: airportCodes().shown(airportCodes().header(icao)) };
   });
 
   handle('fetch-metar', async (_, icao: string) => {
@@ -2452,7 +2484,8 @@ function registerIpcHandlers() {
   handle('fetch-gateway-airport', async (_, icao: string) => {
     if (!isValidICAO(icao)) return { data: null, error: 'Invalid ICAO code' };
     return proxyFetch(
-      `https://gateway.x-plane.com/apiv1/airport/${encodeURIComponent(icao.toUpperCase())}`
+      // The Scenery Gateway files an airport under its apt.dat header ID.
+      `https://gateway.x-plane.com/apiv1/airport/${encodeURIComponent(airportCodes().header(icao))}`
     );
   });
 
@@ -2871,7 +2904,10 @@ function registerIpcHandlers() {
       await refreshOceanicTracks();
       const cycle = dataManager.getDataSources()?.global?.cycle ?? undefined;
       const resolution = resolveRoute(
-        draft as import('./lib/flightplan/builder/types').PlanDraft,
+        withShownPlanAirports(
+          draft as import('./lib/flightplan/builder/types').PlanDraft,
+          airportCodes()
+        ),
         cycle,
         (icao) => dataManager.getAirportElevation(icao),
         // A fix X-Plane's database lacks is looked up in the FAA's list (US fixes).
@@ -3317,8 +3353,10 @@ function registerIpcHandlers() {
       extraArgs?: string[],
       env?: unknown
     ): Promise<LaunchResult & { airportSource: AirportSource }> => {
-      const flightPayload =
-        payload as import('./lib/xplaneServices/client/generated/xplaneApi').FlightInit;
+      const flightPayload = withHeaderAirportIds(
+        payload as import('./lib/xplaneServices/client/generated/xplaneApi').FlightInit,
+        airportCodes()
+      );
       const { newLaunchAttemptId, reportLaunchFailure } =
         await import('./lib/xplaneServices/launch/launchReport');
       const attemptId = newLaunchAttemptId();
@@ -3616,8 +3654,10 @@ function registerIpcHandlers() {
   handle(
     'xplaneService:startFlight',
     async (_, payload): Promise<StartFlightResult & { airportSource: AirportSource }> => {
-      const flightPayload =
-        payload as import('./lib/xplaneServices/client/generated/xplaneApi').FlightInit;
+      const flightPayload = withHeaderAirportIds(
+        payload as import('./lib/xplaneServices/client/generated/xplaneApi').FlightInit,
+        airportCodes()
+      );
       const { newLaunchAttemptId, reportLaunchFailure } =
         await import('./lib/xplaneServices/launch/launchReport');
       const attemptId = newLaunchAttemptId();

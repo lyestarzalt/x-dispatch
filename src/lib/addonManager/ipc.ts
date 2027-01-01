@@ -8,9 +8,11 @@ import { toCsv } from '@/lib/utils/format/csv';
 import { freeBytes } from '@/lib/utils/fsEntries';
 import logger from '@/lib/utils/logger';
 import { uuid } from '@/lib/utils/uuid';
+import { climbsOut } from '@/lib/utils/validation';
+import { airportCodes } from '@/lib/xplaneServices/dataService/airports/airportCache';
 import { BrowserManager } from './browser';
 import type { BrowserError } from './core/types';
-import { err } from './core/types';
+import { err, isPackName } from './core/types';
 import { SceneryPriority } from './core/types';
 import { type AddonFailureSubject, reportAddonFailure } from './failureReport';
 import { installGatewayScenery, readGatewayMarker, removeGatewayScenery } from './gateway';
@@ -44,18 +46,6 @@ import { SceneryManager } from './scenery/SceneryManager';
 export interface AddonManagerIpcDeps {
   /** A remote JSON document, fetched with the main process's timeout and size cap. */
   fetchJson: (url: string) => Promise<{ data: string | null; error: string | null }>;
-}
-
-/** A pack, link or shortcut name inside Custom Scenery: one path component, nothing above it. */
-function isPackName(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    value.length > 0 &&
-    value.length <= 500 &&
-    !value.includes('..') &&
-    !value.includes('/') &&
-    !value.includes('\\')
-  );
 }
 
 /** An id this app made (a UUID): letters, digits and dashes only, so never a path. */
@@ -149,7 +139,7 @@ export function registerAddonManagerIPC(
   handle('addon:gateway:installed', async (_event, icao: unknown) => {
     const xplanePath = getXPlanePath();
     if (!xplanePath || typeof icao !== 'string') return null;
-    return readGatewayMarker(xplanePath, icao);
+    return readGatewayMarker(xplanePath, airportCodes().header(icao));
   });
 
   handleAddon(
@@ -165,7 +155,8 @@ export function registerAddonManagerIPC(
           xplanePath,
           fetchScenery: (id) => deps.fetchJson(`https://gateway.x-plane.com/apiv1/scenery/${id}`),
         },
-        { icao, sceneryId, force }
+        // The Gateway and its packs name an airport by its apt.dat header ID.
+        { icao: airportCodes().header(icao), sceneryId, force }
       );
     }
   );
@@ -175,7 +166,7 @@ export function registerAddonManagerIPC(
     if (!xplanePath) return { ok: false, error: { code: 'INVALID_INPUT', field: 'xplanePath' } };
     if (typeof icao !== 'string')
       return { ok: false, error: { code: 'INVALID_INPUT', field: 'icao' } };
-    return removeGatewayScenery(xplanePath, icao);
+    return removeGatewayScenery(xplanePath, airportCodes().header(icao));
   });
 
   handleAddon('addon:scenery:analyze', async () => {
@@ -202,12 +193,7 @@ export function registerAddonManagerIPC(
     const safeOverrides: Record<string, SceneryPriority> = {};
     if (overrides && typeof overrides === 'object') {
       for (const [name, tier] of Object.entries(overrides as Record<string, unknown>)) {
-        if (
-          typeof tier === 'number' &&
-          tiers.has(tier) &&
-          name.length <= 500 &&
-          !name.includes('..')
-        ) {
+        if (typeof tier === 'number' && tiers.has(tier) && isPackName(name)) {
           safeOverrides[name] = tier as SceneryPriority;
         }
       }
@@ -236,9 +222,7 @@ export function registerAddonManagerIPC(
         !Array.isArray(folderNames) ||
         folderNames.length === 0 ||
         folderNames.length > 5000 ||
-        !folderNames.every(
-          (n) => typeof n === 'string' && n.length > 0 && n.length <= 500 && !n.includes('..')
-        ) ||
+        !folderNames.every(isPackName) ||
         typeof enabled !== 'boolean'
       ) {
         return { ok: false, error: { code: 'FOLDER_NOT_FOUND', folderName: String(folderNames) } };
@@ -263,7 +247,7 @@ export function registerAddonManagerIPC(
     }
 
     // Security: validate no path traversal in any folder name
-    if (folderNames.some((n) => n.includes('..') || n.length > 500)) {
+    if (!folderNames.every(isPackName)) {
       return {
         ok: false,
         error: { code: 'WRITE_FAILED', path: '', reason: 'Invalid folder name' },
@@ -303,12 +287,7 @@ export function registerAddonManagerIPC(
     }
 
     // Validate input
-    if (
-      typeof folderName !== 'string' ||
-      folderName.length === 0 ||
-      folderName.length > 500 ||
-      folderName.includes('..')
-    ) {
+    if (!isPackName(folderName)) {
       return { ok: false, error: { code: 'FOLDER_NOT_FOUND', folderName: String(folderName) } };
     }
 
@@ -322,12 +301,7 @@ export function registerAddonManagerIPC(
       return { ok: false, error: { code: 'INI_NOT_FOUND', path: 'X-Plane path not configured' } };
     }
 
-    if (
-      typeof folderName !== 'string' ||
-      folderName.length === 0 ||
-      folderName.length > 500 ||
-      folderName.includes('..')
-    ) {
+    if (!isPackName(folderName)) {
       return { ok: false, error: { code: 'FOLDER_NOT_FOUND', folderName: String(folderName) } };
     }
 
@@ -346,12 +320,7 @@ export function registerAddonManagerIPC(
     }
 
     // Validate input
-    if (
-      typeof folderName !== 'string' ||
-      folderName.length === 0 ||
-      folderName.length > 500 ||
-      folderName.includes('..')
-    ) {
+    if (!isPackName(folderName)) {
       return { ok: false, error: { code: 'FOLDER_NOT_FOUND', folderName: String(folderName) } };
     }
     if (direction !== 'up' && direction !== 'down') {
@@ -393,7 +362,7 @@ export function registerAddonManagerIPC(
       typeof backupPath !== 'string' ||
       backupPath.length === 0 ||
       backupPath.length > 1000 ||
-      backupPath.includes('..')
+      climbsOut(backupPath)
     ) {
       return {
         ok: false,
@@ -1072,7 +1041,7 @@ export function registerAddonManagerIPC(
 
       // Security: validate paths
       for (const filePath of filePaths) {
-        if (filePath.includes('..') || filePath.length > 1000) {
+        if (climbsOut(filePath) || filePath.length > 1000) {
           logger.security.warn(`Path traversal attempt in installer analyze: ${filePath}`);
           return { ok: false, error: { code: 'PATH_TRAVERSAL', path: filePath } };
         }
@@ -1194,9 +1163,9 @@ export function registerAddonManagerIPC(
       const t = task as Record<string, unknown>;
       if (
         typeof t.sourcePath !== 'string' ||
-        t.sourcePath.includes('..') ||
+        climbsOut(t.sourcePath) ||
         typeof t.targetPath !== 'string' ||
-        t.targetPath.includes('..')
+        climbsOut(t.targetPath)
       ) {
         logger.security.warn(`Path traversal attempt in install task: ${t.sourcePath}`);
         return { ok: false, error: { code: 'PATH_TRAVERSAL', path: String(t.sourcePath) } };

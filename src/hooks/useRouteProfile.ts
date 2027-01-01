@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import mlcontour from 'maplibre-contour';
 import { TERRAIN_TILES_URL, getContourDemSource } from '@/components/Map/utils/globeUtils';
+import { findAirport } from '@/lib/airports/xplaneCode';
 import type { LatLon } from '@/lib/flightplan/builder/geometry';
 import { greatCircleNm } from '@/lib/flightplan/builder/geometry';
 import { cruiseAltitudeFor } from '@/lib/flightplan/profile/cruiseAltitude';
@@ -97,7 +98,7 @@ export function profileInputs(
 ): ProfileWaypointInput[] {
   const kindByVia = new Map((plan.procedurePaths ?? []).map((p) => [p.via, p.kind]));
   const elevationOf = (icao: string | undefined, runwayElev: number | undefined) =>
-    runwayElev ?? airports.find((a) => a.icao === icao)?.elevation;
+    runwayElev ?? findAirport(airports, icao)?.elevation;
   return plan.waypoints.map((wp) => ({
     id: wp.id,
     latitude: wp.latitude,

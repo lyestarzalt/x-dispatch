@@ -288,7 +288,8 @@ export interface FlightInit {
               precipitation_ratio?: number;
               /** @maxItems 3 */
               clouds?: {
-                type: 'cirrus' | 'stratus' | 'cumulus' | 'cumulunimbus';
+                // Corrected by hand: the API description misspells it, X-Plane 12.4.4 wants this.
+                type: 'cirrus' | 'stratus' | 'cumulus' | 'cumulonimbus';
                 /**
                  * @min 0
                  * @max 1

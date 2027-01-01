@@ -76,8 +76,10 @@ export function buildAirportLayerFilter(
   if (conditions !== undefined && conditions.length === 0) return NEVER_MATCH;
   if (conditions === undefined) return base ?? null;
 
-  // When onlyCustom is active its condition contradicts the isCustom===0
-  // base of the default layers and hides them, which is the intent.
+  // When onlyCustom is active its condition contradicts the pin===0 base of
+  // the default layers and hides them, which is the intent. The exception is
+  // an install with more add-ons than pins can be drawn (MAX_AIRPORT_PINS):
+  // its add-ons are dots, and the dot layers then show exactly those.
   const parts: FilterExpr[] = [];
   if (base) parts.push(base as FilterExpr);
   parts.push(...conditions);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Folder, Plane, Search, Star } from 'lucide-react';
+import { Folder, History, Plane, Search, Star } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,7 @@ import {
   getAircraftType,
   getCategory,
   getEngineType,
+  isForOlderXPlane,
 } from '../types';
 
 interface AircraftListProps {
@@ -187,6 +188,8 @@ export function AircraftList({ aircraftList, isScanning }: AircraftListProps) {
   const setFilterEngineType = useLaunchStore((s) => s.setFilterEngineType);
   const showFavoritesOnly = useLaunchStore((s) => s.showFavoritesOnly);
   const setShowFavoritesOnly = useLaunchStore((s) => s.setShowFavoritesOnly);
+  const hideOlderAircraft = useLaunchStore((s) => s.hideOlderAircraft);
+  const setHideOlderAircraft = useLaunchStore((s) => s.setHideOlderAircraft);
   const selectedAircraft = useLaunchStore((s) => s.selectedAircraft);
   const favorites = useLaunchStore((s) => s.favorites);
   const selectAircraft = useLaunchStore((s) => s.selectAircraft);
@@ -207,11 +210,19 @@ export function AircraftList({ aircraftList, isScanning }: AircraftListProps) {
 
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
 
+  const olderLabel = hideOlderAircraft
+    ? t('launcher.aircraft.showOlder')
+    : t('launcher.aircraft.hideOlder');
+
   const filteredAircraft = useMemo(() => {
     let result = aircraftList;
 
     if (showFavoritesOnly) {
       result = result.filter((ac) => favoriteSet.has(ac.path));
+    }
+
+    if (hideOlderAircraft) {
+      result = result.filter((ac) => !isForOlderXPlane(ac));
     }
 
     if (searchQuery) {
@@ -261,6 +272,7 @@ export function AircraftList({ aircraftList, isScanning }: AircraftListProps) {
     filterEngineType,
     favoriteSet,
     showFavoritesOnly,
+    hideOlderAircraft,
   ]);
 
   // Virtualized list: only visible rows mount, so a large hangar doesn't
@@ -315,6 +327,17 @@ export function AircraftList({ aircraftList, isScanning }: AircraftListProps) {
             aria-pressed={showFavoritesOnly}
           >
             <Star className={cn('h-3.5 w-3.5', showFavoritesOnly && 'fill-current')} />
+          </Button>
+          <Button
+            variant={hideOlderAircraft ? 'default' : 'outline'}
+            size="sm"
+            className="h-8 w-8 p-0"
+            onClick={() => setHideOlderAircraft(!hideOlderAircraft)}
+            aria-label={olderLabel}
+            title={olderLabel}
+            aria-pressed={hideOlderAircraft}
+          >
+            <History className="h-3.5 w-3.5" />
           </Button>
         </div>
 

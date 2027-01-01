@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { findAirport } from '@/lib/airports/xplaneCode';
 import { airportBoundsHaveArea, getAirportBounds } from '@/lib/utils/geomath/airportBounds';
 import type { Airport } from '@/lib/xplaneServices/dataService';
 import { useAppStore } from '@/stores/appStore';
@@ -158,7 +159,7 @@ export function useAirportSelection({
   const handleAirportClick = useCallback(
     async (icao: string, coords: [number, number]) => {
       try {
-        const entry = airportsRef.current.find((a) => a.icao === icao);
+        const entry = findAirport(airportsRef.current, icao);
         const opened = await openAirport(icao, coords, entry?.isCustom);
         if (!opened) {
           useAppStore.getState().clearAirport();
@@ -186,7 +187,7 @@ export function useAirportSelection({
     const state = useAppStore.getState();
     state.clearPendingFrameAirport();
     if (!state.selectedICAO || !state.selectedAirportData) return;
-    const airport = airportsRef.current.find((a) => a.icao === state.selectedICAO);
+    const airport = findAirport(airportsRef.current, state.selectedICAO);
     if (airport) frameAirport(state.selectedAirportData, [airport.lon, airport.lat]);
   }, [pendingFrameAirport, frameAirport]);
 
@@ -195,7 +196,7 @@ export function useAirportSelection({
   const pendingAirportSelectionIcao = useAppStore((s) => s.pendingAirportSelectionIcao);
   useEffect(() => {
     if (!pendingAirportSelectionIcao) return;
-    const airport = airportsRef.current.find((a) => a.icao === pendingAirportSelectionIcao);
+    const airport = findAirport(airportsRef.current, pendingAirportSelectionIcao);
     if (airport) void selectAirport(airport);
     // Clear regardless: an ICAO that is not in the list has nothing to do, and a stale
     // pending value must not hang around.

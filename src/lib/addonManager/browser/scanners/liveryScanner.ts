@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { errorMessage } from '@/lib/utils/errors';
 import { isDirEntrySync, isFileEntrySync } from '@/lib/utils/fsEntries';
+import { climbsOut } from '@/lib/utils/validation';
 import type { BrowserError, LiveryInfo, Result } from '../../core/types';
 import { err, ok } from '../../core/types';
 
@@ -16,7 +17,7 @@ export function scanLiveries(
   if (!aircraftFolder || aircraftFolder.length > 500) {
     return err({ code: 'INVALID_INPUT', field: 'aircraftFolder' });
   }
-  if (aircraftFolder.includes('..')) {
+  if (climbsOut(aircraftFolder)) {
     return err({ code: 'PATH_TRAVERSAL', path: aircraftFolder });
   }
 

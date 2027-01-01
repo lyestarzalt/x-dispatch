@@ -232,7 +232,15 @@ export function closeDb(): void {
     sqlite.close();
     sqlite = null;
     db = null;
+    closedOnPurpose = true;
   }
+}
+
+let closedOnPurpose = false;
+
+/** True once closeDb() has closed an open database (the app is quitting) and none was opened since. */
+export function wasDbClosed(): boolean {
+  return closedOnPurpose && db === null;
 }
 
 export * from './schema';

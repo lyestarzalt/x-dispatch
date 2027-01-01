@@ -1422,6 +1422,7 @@
       "visibility": "視程",
       "ceiling": "雲底高度",
       "qnh": "QNH",
+      "fromAircraft": "自機から",
       "tempDew": "気温 / 露点",
       "tempDewValue": "{{temp}}°C / {{dew}}°C",
       "phenomena": "気象現象",
@@ -1780,6 +1781,7 @@
     "spawnErrorGeneric": "X-Plane の起動に失敗しました。詳細はログをご確認ください（設定 > ログ）。",
     "spawnErrorNeedsAdmin": "Windows が X-Plane の起動を拒否しました。管理者権限が必要か、ウイルス対策ソフトがブロックしている可能性があります。X-Dispatch を管理者として実行してみてください。",
     "spawnErrorAccessBlocked": "X-Dispatch はすでに管理者として実行されていますが、Windows が X-Plane の起動を拒否しました。権限の問題ではありません。ウイルス対策ソフトまたはフォルダー アクセスの制御がブロックしている可能性が高いです。X-Plane のフォルダーを許可してから、もう一度お試しください。",
+    "spawnErrorSteam": "Steam が起動を受け付けませんでした。Steam を起動してから、もう一度お試しください。",
     "changeFlightRejected": "X-Plane がフライトを受け付けませんでした: {{message}}",
     "changeFlightConnectionLost": "フライトの読み込み中にX-Planeとの接続が切れました（{{reason}}）。X-Planeを確認してください。フライトは読み込まれている可能性があります。",
     "spawnErrorApiUnreachable": "X-Plane は実行中ですが、X-Dispatch はポート {{port}} で接続できません。X-Plane の起動時に別のプログラムがそのポートを使用していたため、X-Plane は再起動するまで再試行しません。そのプログラムを終了してから X-Plane を再起動してください。",
@@ -1803,6 +1805,8 @@
       "noFavorites": "お気に入りはまだありません",
       "noAircraft": "機体が見つかりません",
       "showAll": "すべて表示",
+      "hideOlder": "以前のX-Plane用の機体を非表示",
+      "showOlder": "以前のX-Plane用の機体を表示",
       "showFavoritesOnly": "お気に入りのみ表示"
     },
     "liveries": {

@@ -85,3 +85,40 @@ describe('scanAptFile primary surface', () => {
     expect(airports.get('KBBB')?.primarySurfaceType).toBe(35);
   });
 });
+
+describe('scanAptFile airport codes', () => {
+  it('keeps the ICAO, FAA and local codes beside the header ID (Port McNeill, GitHub #523)', async () => {
+    const file = writeApt([
+      '1    209 0 0 AT5 Port McNeill',
+      '1302 city Port Mcneill',
+      '1302 datum_lat 50.575555556',
+      '1302 datum_lon -127.028611111',
+      '1302 iata_code YMP',
+      '1302 local_code CAT5',
+      RUNWAY,
+      '1 10 0 0 XKAA Alpha Field',
+      '1302 icao_code KAAA',
+      '1302 faa_code AAA',
+      RUNWAY,
+    ]);
+
+    const { airports } = await scanAptFile(file);
+
+    expect(airports.get('AT5')).toMatchObject({ icao: 'AT5', localCode: 'CAT5', iataCode: 'YMP' });
+    expect(airports.get('AT5')?.icaoCode).toBeUndefined();
+    expect(airports.get('XKAA')).toMatchObject({ icaoCode: 'KAAA', faaCode: 'AAA' });
+  });
+
+  it('keeps the codes of an airport whose other metadata is malformed', async () => {
+    const file = writeApt([
+      '1 10 0 0 AT4 Qualicum Beach',
+      '1302 iata_code TOOLONG',
+      '1302 local_code CAT4',
+      RUNWAY,
+    ]);
+
+    const { airports } = await scanAptFile(file);
+
+    expect(airports.get('AT4')?.localCode).toBe('CAT4');
+  });
+});

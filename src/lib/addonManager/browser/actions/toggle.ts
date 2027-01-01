@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { errorMessage } from '@/lib/utils/errors';
+import { climbsOut } from '@/lib/utils/validation';
 import { fileInUseError } from '../../core/fileErrors';
 import type { BrowserError, Result } from '../../core/types';
 import { err, ok } from '../../core/types';
@@ -39,7 +40,7 @@ export function toggleAircraft(
   xplanePath: string,
   aircraftFolder: string
 ): Result<boolean, BrowserError> {
-  if (!aircraftFolder || aircraftFolder.includes('..')) {
+  if (!aircraftFolder || climbsOut(aircraftFolder)) {
     return err({ code: 'PATH_TRAVERSAL', path: aircraftFolder });
   }
 
@@ -106,7 +107,7 @@ export function togglePlugin(
 ): Result<boolean, BrowserError> {
   if (
     !pluginFolder ||
-    pluginFolder.includes('..') ||
+    climbsOut(pluginFolder) ||
     pluginFolder.includes('/') ||
     pluginFolder.includes('\\')
   ) {
@@ -177,7 +178,7 @@ export function toggleLuaScript(
   xplanePath: string,
   scriptPath: string
 ): Result<boolean, BrowserError> {
-  if (!scriptPath || scriptPath.includes('\\') || scriptPath.includes('..')) {
+  if (!scriptPath || scriptPath.includes('\\') || climbsOut(scriptPath)) {
     return err({ code: 'PATH_TRAVERSAL', path: scriptPath });
   }
 

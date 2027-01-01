@@ -6,10 +6,13 @@
 import { and, count, eq, getTableColumns, gte, like, lte, notInArray, sql } from 'drizzle-orm';
 import * as fs from 'fs';
 import { type SurfaceKind, surfaceKind } from '@/lib/airports/surface';
+import { type AirportCodes, NO_AIRPORT_CODES, buildAirportCodes } from '@/lib/airports/xplaneCode';
 import { airports, airportsCustom, aptFileMeta, getDb } from '@/lib/db';
 import logger from '@/lib/utils/logger';
 import { yieldToEventLoop } from '@/lib/utils/yieldToEventLoop';
 import type { Feet } from '@/types/units';
+import { getXPlanePath } from '../config';
+import { getCifpPath } from '../paths';
 import type {
   Airport,
   AirportScenery,
@@ -41,8 +44,9 @@ export async function readFileMtime(filePath: string): Promise<number | null> {
  * 2: country row normalised to one name per ISO code.
  * 3: widest stand code (1301 rows) stored per airport.
  * 4: an airport's surface is its best runway's by kind, X-Plane 12 shades included.
+ * 5: `1302 icao_code` and `local_code` stored, for the code X-Plane knows the airport by.
  */
-export const SCANNER_VERSION = 4;
+export const SCANNER_VERSION = 5;
 export const SCANNER_META_PATH = '#scanner';
 
 /**
@@ -160,10 +164,53 @@ export function getStoredAirportCountEstimate(): number {
 // Airport Database Operations
 // ============================================================================
 
+let codes: AirportCodes | null = null;
+
+/**
+ * Header IDs and the codes X-Plane shows for them, for the airports in the
+ * database. Every lookup by ID goes through `.header()` so it takes either,
+ * and every airport handed out carries `.shown()` (see `xplaneCode.ts`).
+ * Worked out once and kept until the airports change.
+ */
+export function airportCodes(): AirportCodes {
+  if (codes) return codes;
+  try {
+    const rows = getDb()
+      .select({
+        header: airports.icao,
+        icaoCode: airports.icaoCode,
+        faaCode: airports.faaCode,
+        localCode: airports.localCode,
+      })
+      .from(airports)
+      .all();
+    // An empty table is a scan still running: answer, but look again next time.
+    if (rows.length === 0) return NO_AIRPORT_CODES;
+    const xplanePath = getXPlanePath();
+    codes = buildAirportCodes(
+      rows,
+      xplanePath ? (id) => fs.existsSync(getCifpPath(xplanePath, id)) : undefined
+    );
+    logger.data.info(
+      `Airport codes: ${codes.renamed} of ${rows.length} shown under X-Plane's code`
+    );
+    return codes;
+  } catch (err) {
+    logger.data.warn('Could not read the airport codes', err);
+    return NO_AIRPORT_CODES;
+  }
+}
+
+/** The airports changed: work the codes out again on the next lookup. */
+export function forgetAirportCodes(): void {
+  codes = null;
+}
+
 /**
  * Clear all airports from database (both global and custom)
  */
 export function clearAirports(): void {
+  forgetAirportCodes();
   const db = getDb();
   db.delete(airports).run();
   db.delete(airportsCustom).run();
@@ -195,6 +242,8 @@ function toAirportRow(a: ParsedAirportEntry) {
     country: a.country,
     iataCode: a.iataCode,
     faaCode: a.faaCode,
+    icaoCode: a.icaoCode,
+    localCode: a.localCode,
     regionCode: a.regionCode,
     state: a.state,
     transitionAlt: a.transitionAlt,
@@ -240,6 +289,7 @@ export async function applyCustomAirports(airportEntries: ParsedAirportEntry[]):
       .onConflictDoUpdate({ target: airports.icao, set: AIRPORT_OVERWRITE })
       .run();
   }
+  forgetAirportCodes();
   return true;
 }
 
@@ -296,6 +346,7 @@ export function isCustomOnlyChange(changes: CacheCheckResult, globalPath: string
  */
 export async function insertAirports(airportEntries: ParsedAirportEntry[]): Promise<void> {
   const db = getDb();
+  forgetAirportCodes();
 
   const airportArray = airportEntries.map((a) => ({
     icao: a.icao,
@@ -313,6 +364,8 @@ export async function insertAirports(airportEntries: ParsedAirportEntry[]): Prom
     country: a.country,
     iataCode: a.iataCode,
     faaCode: a.faaCode,
+    icaoCode: a.icaoCode,
+    localCode: a.localCode,
     regionCode: a.regionCode,
     state: a.state,
     transitionAlt: a.transitionAlt,
@@ -330,6 +383,7 @@ export async function insertAirports(airportEntries: ParsedAirportEntry[]): Prom
     const chunk = airportArray.slice(i, i + CHUNK_SIZE);
     db.insert(airports).values(chunk).run();
   }
+  forgetAirportCodes();
 }
 
 /**
@@ -354,6 +408,8 @@ export async function insertCustomAirports(airportEntries: ParsedAirportEntry[])
     country: a.country,
     iataCode: a.iataCode,
     faaCode: a.faaCode,
+    icaoCode: a.icaoCode,
+    localCode: a.localCode,
     regionCode: a.regionCode,
     state: a.state,
     transitionAlt: a.transitionAlt,
@@ -441,8 +497,10 @@ export function getAllAirportsFromDb(procedureIcaos: ReadonlySet<string> = NO_CI
     merged.set(r.icao, { ...r, isCustom: true });
   }
 
+  const codes = airportCodes();
   return Array.from(merged.values()).map((r) => ({
-    icao: r.icao,
+    icao: codes.shown(r.icao),
+    aptId: codes.shown(r.icao) === r.icao ? undefined : r.icao,
     iataCode: r.iataCode ?? undefined,
     name: r.name,
     lat: r.lat,
@@ -453,7 +511,7 @@ export function getAllAirportsFromDb(procedureIcaos: ReadonlySet<string> = NO_CI
     surfaceType: deriveSurfaceType(r.primarySurfaceType ?? null),
     elevation: r.elevation ?? 0,
     country: r.country ?? '',
-    hasProcedures: procedureIcaos.has(r.icao),
+    hasProcedures: codes.forms(r.icao).some((id) => procedureIcaos.has(id)),
     maxStandCode: r.maxStandCode ?? undefined,
   }));
 }
@@ -528,7 +586,8 @@ export function getAirportsInBounds(
   for (const r of customResults) {
     merged.set(r.icao, r);
   }
-  return [...merged.values()];
+  const codes = airportCodes();
+  return [...merged.values()].map((r) => ({ ...r, icao: codes.shown(r.icao) }));
 }
 
 /** Elevation (ft) and country of an airport; custom scenery wins over the global set. */
@@ -536,7 +595,7 @@ export function getAirportFacts(
   icao: string
 ): { elevationFt: Feet | null; country: string | null } | null {
   const db = getDb();
-  const code = icao.toUpperCase();
+  const code = airportCodes().header(icao);
   const custom = db
     .select({ elevation: airportsCustom.elevation, country: airportsCustom.country })
     .from(airportsCustom)
@@ -556,7 +615,7 @@ export function getAirportFacts(
 /** The airport's name as the map shows it; custom scenery wins over the global set. */
 export function getAirportName(icao: string): string | null {
   const db = getDb();
-  const code = icao.toUpperCase();
+  const code = airportCodes().header(icao);
   const custom = db
     .select({ name: airportsCustom.name })
     .from(airportsCustom)
@@ -589,7 +648,7 @@ export function getAirportScenery(icao: string | null | undefined): AirportScene
   if (!icao) return { source: 'unknown', pack: null };
   try {
     const db = getDb();
-    const code = icao.toUpperCase();
+    const code = airportCodes().header(icao);
     const custom = db
       .select({ sourceFile: airportsCustom.sourceFile })
       .from(airportsCustom)

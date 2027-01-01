@@ -90,6 +90,7 @@ const FILED_COLD_START: Record<ColdStartFailureReason, boolean> = {
   needs_admin: false,
   access_blocked: false,
   spawn_failed: false,
+  steam_unreachable: false,
 };
 const FILED_CHANGE_FLIGHT: Record<StartFlightFailureReason, boolean> = {
   invalid_payload: true,

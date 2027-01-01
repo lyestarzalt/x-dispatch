@@ -21,6 +21,12 @@ export async function readAptIdents(aptPath: string): Promise<string[]> {
 /** What one apt.dat says about its airports: their identifiers and the countries they are in. */
 export interface AptSummary {
   idents: string[];
+  /**
+   * The other names its airports go by, none of them in `idents`: a header ID
+   * an `icao_code` replaced, and each `faa_code` and `local_code`. The app shows
+   * an airport under X-Plane's code, which can be any of these (GitHub #523).
+   */
+  aliases: string[];
   /** Countries as written (`FRA France`), the one with the most airports first. */
   countries: string[];
 }
@@ -28,6 +34,7 @@ export interface AptSummary {
 /** Identifiers as `readAptIdents` gives them, plus each airport's `1302 country` value. */
 export async function readAptSummary(aptPath: string): Promise<AptSummary> {
   const idents: string[] = [];
+  const aliases = new Set<string>();
   const countryCounts = new Map<string, number>();
   let current = -1;
   const stream = fs.createReadStream(aptPath, { encoding: 'utf8' });
@@ -46,7 +53,13 @@ export async function readAptSummary(aptPath: string): Promise<AptSummary> {
         current = idents.length - 1;
       } else if (code === '1302' && current >= 0) {
         const parts = line.split(/\s+/);
-        if (parts[1] === 'icao_code' && parts[2]) idents[current] = parts[2].toUpperCase();
+        if (parts[1] === 'icao_code' && parts[2]) {
+          aliases.add(idents[current]!);
+          idents[current] = parts[2].toUpperCase();
+        }
+        if ((parts[1] === 'faa_code' || parts[1] === 'local_code') && parts[2]) {
+          aliases.add(parts[2].toUpperCase());
+        }
         if (parts[1] === 'country' && parts[2]) {
           const country = parts.slice(2).join(' ');
           countryCounts.set(country, (countryCounts.get(country) ?? 0) + 1);
@@ -60,5 +73,10 @@ export async function readAptSummary(aptPath: string): Promise<AptSummary> {
     stream.destroy();
   }
   const countries = [...countryCounts.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
-  return { idents: [...new Set(idents)], countries };
+  const named = new Set(idents);
+  return {
+    idents: [...named],
+    aliases: [...aliases].filter((alias) => !named.has(alias)),
+    countries,
+  };
 }

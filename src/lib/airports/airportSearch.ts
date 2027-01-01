@@ -3,6 +3,8 @@ import type { Airport } from '@/lib/xplaneServices/dataService';
 interface AirportSearchEntry {
   airport: Airport;
   icao: string;
+  /** The apt.dat header ID, when the airport is shown under another code. */
+  aptId: string;
   iata: string;
   name: string;
 }
@@ -18,6 +20,7 @@ export function buildAirportSearchIndex(airports: readonly Airport[]): AirportSe
   return airports.map((airport) => ({
     airport,
     icao: airport.icao.toUpperCase(),
+    aptId: airport.aptId?.toUpperCase() ?? '',
     iata: airport.iataCode?.toUpperCase() ?? '',
     name: airport.name.toUpperCase(),
   }));
@@ -30,7 +33,7 @@ function weight(airport: Airport): number {
 
 /**
  * Airports whose code or name contains `query`, at most `limit`: the exact
- * ICAO or IATA code first, then codes that start with it, then codes that
+ * code, IATA code or apt.dat header ID first, then codes that start with it, then codes that
  * contain it, then names that start with it, names with a word that starts
  * with it, and names that contain it. Among equal matches the larger airport
  * comes first. Nothing under `AIRPORT_SEARCH_MIN_LENGTH` characters.
@@ -40,7 +43,7 @@ export function searchAirports(index: AirportSearchIndex, query: string, limit: 
   if (needle.length < AIRPORT_SEARCH_MIN_LENGTH) return [];
 
   const rank = (entry: AirportSearchEntry): number => {
-    if (entry.icao === needle || entry.iata === needle) return 0;
+    if (entry.icao === needle || entry.iata === needle || entry.aptId === needle) return 0;
     if (entry.icao.startsWith(needle)) return 1;
     if (entry.icao.includes(needle)) return 2;
     const at = entry.name.indexOf(needle);

@@ -8,6 +8,7 @@ import {
   isOwnshipColorScheme,
 } from '@/components/Map/layers/dynamic/ownshipIcon';
 import type { AirfieldLightsMode } from '@/lib/airportLights/lightFactor';
+import { shownAirportIds } from '@/lib/airports/xplaneCode';
 import {
   DEFAULT_FLIGHT_STRIP_FIELDS,
   DEFAULT_FLIGHT_STRIP_ORDER,
@@ -306,6 +307,11 @@ interface SettingsState {
   toggleFavoriteAirport: (icao: string) => void;
   removeFavoriteAirport: (icao: string) => void;
   setHomeAirport: (icao: string | null) => void;
+  /**
+   * Moves favourites and the home airport saved under an apt.dat header ID to
+   * the code the airport is shown under now. Called with each airport list.
+   */
+  adoptShownAirportCodes: (airports: readonly { icao: string; aptId?: string }[]) => void;
   setFontSize: (size: FontSize) => void;
   setZoomLevel: (level: number) => void;
   setDebugOverlay: (enabled: boolean) => void;
@@ -608,6 +614,17 @@ export const useSettingsStore = create<SettingsState>()(
         set((state) => ({
           airports: { ...state.airports, homeIcao: icao ? icao.toUpperCase() : null },
         })),
+
+      adoptShownAirportCodes: (airports) =>
+        set((state) => {
+          const { favoriteIcaos, homeIcao } = state.airports;
+          const favorites = shownAirportIds(favoriteIcaos, airports);
+          const home = homeIcao ? (shownAirportIds([homeIcao], airports)[0] ?? homeIcao) : null;
+          if (favorites === favoriteIcaos && home === homeIcao) return state;
+          return {
+            airports: { ...state.airports, favoriteIcaos: [...favorites], homeIcao: home },
+          };
+        }),
 
       setFontSize: (size: FontSize) => {
         applyFontSize(size);

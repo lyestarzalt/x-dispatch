@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import i18n from 'i18next';
 import * as maplibregl from 'maplibre-gl';
+import { buildUnitFormatters } from '@/hooks/useUnits';
 import { getBasemapTheme } from '@/lib/map/basemapTheme';
 import { withImageryFallback } from '@/lib/map/imageryFallback';
 import '@/lib/map/maplibreWorker';
@@ -7,13 +10,22 @@ import { terrainShadingAllowed } from '@/lib/map/terrainShading';
 import { resolveMapStyleArg } from '@/lib/map/tileUrlToStyle';
 import { ATC_ROLE_COLORS, stationLabel } from '@/lib/networkTraffic/atcRoles';
 import { escapeHtml } from '@/lib/utils/escape';
+import { formatAltimeter } from '@/lib/utils/metar';
 import type { DistanceUnit } from '@/lib/utils/units';
 import { Airport } from '@/lib/xplaneServices/dataService';
+import { type ParsedMetarData, vatsimMetarQueryOptions } from '@/queries/useVatsimMetarQuery';
 import { useAppStore } from '@/stores/appStore';
 import { useMapStore } from '@/stores/mapStore';
+import { usePlaneStore } from '@/stores/planeStore';
 import { useSceneryCoverageStore } from '@/stores/sceneryCoverageStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import type { EnrichedFlightPlan } from '@/types/fms';
+import {
+  type AirportHoverLine,
+  airportHoverHtml,
+  courseFromAircraft,
+  mayHaveMetar,
+} from '../airportHoverPopup';
 import { watchSurfaceGrain } from '../layers/airport/surfaceGrain';
 import { ilsLayer } from '../layers/navigation';
 import { overlayClaimsClick } from '../layers/types';
@@ -23,6 +35,7 @@ import {
   updateAirportFavoriteFlags,
 } from '../layers/world/AirportsLayer';
 import { setupNavInfoClicks } from '../navInfo';
+import { restoreTerrainAfterContextLoss } from '../utils/contextRecovery';
 import { captureBasemapSnapshot, setup3DTerrain, setupGlobeProjection } from '../utils/globeUtils';
 import { registerImageryProtocol } from '../utils/imageryProtocol';
 import { runWhenStyleIsReady } from './styleReadiness';
@@ -147,6 +160,7 @@ export function useMapSetup({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const airportPopupRef = useRef<maplibregl.Popup | null>(null);
+  const queryClient = useQueryClient();
   const scaleControlRef = useRef<maplibregl.ScaleControl | null>(null);
 
   // Per the unit system (CLAUDE.md "unit display" rule): the scale bar
@@ -238,6 +252,7 @@ export function useMapSetup({
     const map = createSafeMapProxy(rawMap);
     // Before any airport is drawn: its ground layers ask for their textures as they are added.
     watchSurfaceGrain(map);
+    restoreTerrainAfterContextLoss(map);
     mapRef.current = map;
     // Expose map instance for DevTools debugging (dev only)
     if (process.env.NODE_ENV !== 'production') {
@@ -285,8 +300,14 @@ export function useMapSetup({
         selectedIcaoRef.current,
         routeIcaosRef.current
       );
-      setupAirportPopup(map, airportPopupRef, (icao: string, coords: [number, number]) =>
-        onAirportClickRef.current(icao, coords)
+      setupAirportPopup(
+        map,
+        airportPopupRef,
+        (icao: string, coords: [number, number]) => onAirportClickRef.current(icao, coords),
+        {
+          cached: (icao) => queryClient.getQueryData(vatsimMetarQueryOptions(icao).queryKey),
+          load: (icao) => queryClient.fetchQuery(vatsimMetarQueryOptions(icao)),
+        }
       );
       setupNavInfoClicks(map);
       setupMapEvents(
@@ -378,16 +399,58 @@ function onlineStationsHtml(icao: string): string {
   return `<div class="mt-1.5 border-t border-border/40 pt-1.5 font-mono text-xs">${rows}</div>`;
 }
 
+/** How long the cursor rests on an airport before its weather is asked for. */
+const HOVER_METAR_DELAY_MS = 300;
+
+/** An airport's METAR for the hover popup: what is already known, and asking for it. */
+export interface HoverMetar {
+  cached: (icao: string) => ParsedMetarData | null | undefined;
+  load: (icao: string) => Promise<ParsedMetarData | null>;
+}
+
+/** QNH, then the course and distance from the aircraft while X-Plane is connected (#527). */
+function hoverLines(
+  icao: string,
+  coords: [number, number],
+  metar?: HoverMetar
+): AirportHoverLine[] {
+  const t = (key: string, options?: Record<string, unknown>) => String(i18n.t(key, options) ?? key);
+  const lines: AirportHoverLine[] = [];
+  const altimeter = metar?.cached(icao)?.parsed.altimeter;
+  if (altimeter) {
+    lines.push({
+      label: t('airportInfo.conditions.qnh'),
+      value: formatAltimeter(altimeter, { verbose: true }),
+    });
+  }
+  const plane = usePlaneStore.getState();
+  const leg = courseFromAircraft(plane.connected ? plane.state : null, {
+    latitude: coords[1],
+    longitude: coords[0],
+  });
+  if (leg && plane.state) {
+    const units = buildUnitFormatters(useSettingsStore.getState().map.units, t);
+    lines.push({
+      label: t('airportInfo.conditions.fromAircraft'),
+      value: `${units.course(leg.course, plane.state.latitude, plane.state.longitude)} ${units.distance(leg.distanceNm)}`,
+    });
+  }
+  return lines;
+}
+
 export function setupAirportPopup(
   map: maplibregl.Map,
   popupRef: PopupRef,
-  onAirportClick: (icao: string, coords: [number, number]) => Promise<void>
+  onAirportClick: (icao: string, coords: [number, number]) => Promise<void>,
+  metar?: HoverMetar
 ) {
   popupRef.current = new maplibregl.Popup({
     closeButton: false,
     closeOnClick: false,
     className: 'airport-popup',
   });
+  let hovered: string | null = null;
+  let metarTimer: ReturnType<typeof setTimeout> | undefined;
 
   map.on('mouseenter', 'airports-hitbox', (e) => {
     const feature = e.features?.[0];
@@ -396,17 +459,40 @@ export function setupAirportPopup(
 
     const coordinates = feature.geometry.coordinates.slice() as [number, number];
     const { name, icao } = feature.properties as { name: string; icao: string };
+    const show = () =>
+      popupRef.current
+        ?.setLngLat(coordinates)
+        .setHTML(
+          airportHoverHtml({
+            icao,
+            name,
+            lines: hoverLines(icao, coordinates, metar),
+            extraHtml: onlineStationsHtml(icao),
+          })
+        )
+        .addTo(map);
 
-    popupRef.current
-      ?.setLngLat(coordinates)
-      .setHTML(
-        `<div class="bg-card text-foreground px-3 py-2 rounded-lg border border-border"><div class="font-mono font-bold text-info">${icao}</div><div class="text-muted-foreground text-sm">${name}</div>${onlineStationsHtml(icao)}</div>`
-      )
-      .addTo(map);
+    hovered = icao;
+    show();
+    clearTimeout(metarTimer);
+    if (metar && mayHaveMetar(icao) && metar.cached(icao) === undefined) {
+      // Asked once the cursor rests, so sweeping across the map sends nothing.
+      metarTimer = setTimeout(() => {
+        metar
+          .load(icao)
+          .then(() => {
+            if (hovered === icao) show();
+          })
+          // No weather is no line; the main process has logged why.
+          .catch(() => undefined);
+      }, HOVER_METAR_DELAY_MS);
+    }
   });
 
   map.on('mouseleave', 'airports-hitbox', () => {
     map.getCanvas().style.cursor = '';
+    hovered = null;
+    clearTimeout(metarTimer);
     popupRef.current?.remove();
   });
 

@@ -29,6 +29,37 @@ export function variantSpread(variants: Procedure[]): { transitions: number; run
   };
 }
 
+export interface VariantBranch {
+  /** The runway or transition the variants share; null for a variant that has none. */
+  key: string | null;
+  variants: Procedure[];
+}
+
+/**
+ * A procedure's variants in two levels, so a long list opens one step at a time: a SID by
+ * runway, then its transitions; a STAR by transition, then its runways (GitHub #528). Order
+ * is the order of first appearance. A variant without that side stands alone.
+ */
+export function branchVariants(
+  variants: Procedure[],
+  by: 'runway' | 'transition'
+): VariantBranch[] {
+  const branches: VariantBranch[] = [];
+  const byKey = new Map<string, VariantBranch>();
+  for (const variant of variants) {
+    const key = variant[by] || null;
+    const known = key === null ? undefined : byKey.get(key);
+    if (known) {
+      known.variants.push(variant);
+      continue;
+    }
+    const branch = { key, variants: [variant] };
+    branches.push(branch);
+    if (key !== null) byKey.set(key, branch);
+  }
+  return branches;
+}
+
 /** Legs that reverse course onto the final, so the approach can be flown without vectors. */
 const COURSE_REVERSALS = new Set(['PI', 'HF', 'HA', 'HM']);
 

@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **QNH when you rest the cursor on an airport on the map.** With X-Plane connected it also shows the course and distance from your aircraft.
+- **Hide aircraft made for an older X-Plane.** A new button beside the favourites star in Flight Setup leaves them out of the list.
+
+### Changed
+
+- **SIDs in the airport card now open by runway and STARs by transition, instead of one long list.** Click a runway or a transition to see what it leads to.
+
+### Fixed
+
+- **An add-on with two dots in a row in its folder name no longer says "folder not found".** Such a scenery pack, aircraft, livery, plugin or script could not be switched, moved, renamed or deleted.
+- **No more error box when Discord is closed while X-Dispatch is running.**
+- **X-Plane no longer refuses a flight with thunderstorm clouds.** Custom weather with a cumulonimbus layer failed to launch.
+- **The map no longer breaks when Custom Scenery holds every airport.** With more than about 32,000 add-on airports their pins did not show and the map gave errors; they now show as dots.
+- **The map no longer stays half drawn after the graphics driver restarts.** It happened when X-Plane took over the screen or a monitor was switched, and lasted until X-Dispatch was restarted.
+- **X-Dispatch no longer closes by itself when opening an add-on airport with very large textures.** On such an airport the heaviest textures are shown smaller, or the building is drawn plain.
+- **Parking the aircraft on the ramp in the 3D view no longer leaves parts of it undrawn for a moment.** It happened with the hangar lights on.
+- **X-Plane now starts from a Steam install on Linux where nothing happened before.** On some systems the launch said it worked and X-Plane never opened.
+- **Liveries in a 7z archive no longer fail to install when a folder inside has a Chinese or accented name.** This happened on Windows.
+- **Small airports are no longer listed under a code X-Plane does not accept.** Port McNeill was AT5 and is now CAT5, as in X-Plane, so its procedures load and a saved plan opens in the FMS; the old code still finds it.
+
 ## [2.34.0] - 2026-12-31
 
 ### Added

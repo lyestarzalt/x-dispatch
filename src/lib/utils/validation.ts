@@ -65,3 +65,11 @@ export function validateCoordinates(
 export function isInvalidCoords(result: CoordValidationResult): result is InvalidCoords {
   return !result.valid;
 }
+
+/**
+ * True when a path has a part that is exactly `..`, so it would climb out of its folder.
+ * Two dots inside a name (`A320..v2`) are an ordinary name and do not count.
+ */
+export function climbsOut(value: string): boolean {
+  return value.split(/[/\\]/).includes('..');
+}

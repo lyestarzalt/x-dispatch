@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { IcaoCode } from '@/components/ui/icao-code';
 import { Progress } from '@/components/ui/progress';
 import { useUnits } from '@/hooks/useUnits';
+import { findAirport } from '@/lib/airports/xplaneCode';
 import { canPlanFromPilot, openPlannerForPilot } from '@/lib/networkTraffic/planFromPilot';
 import { flightProgress } from '@/lib/networkTraffic/progress';
 import type { Degrees, Feet, NauticalMiles } from '@/lib/utils/geomath';
@@ -174,7 +175,7 @@ function PilotCard({
   const units = useUnits();
   const plan = pilot.flightPlan;
   const airportAt = (icao: string | null | undefined) => {
-    const a = icao ? airports.find((x) => x.icao === icao) : undefined;
+    const a = findAirport(airports, icao);
     return a ? { latitude: a.lat, longitude: a.lon } : null;
   };
   const progress = flightProgress(pilot, airportAt(plan?.departure), airportAt(plan?.arrival));
