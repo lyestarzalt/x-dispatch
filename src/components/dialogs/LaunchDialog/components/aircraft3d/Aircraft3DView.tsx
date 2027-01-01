@@ -94,7 +94,7 @@ import {
   pixelRatioFor,
 } from './pixelBudget';
 import { type PreviewStats, noteCard, noteFrame } from './previewStats';
-import { rampCameraReach, rampStandZ } from './ramp';
+import { lampsShadowAircraft, rampCameraReach, rampStandZ } from './ramp';
 import { onDisc, withinPixel } from './sampling';
 import {
   CLEAR_VISIBILITY,
@@ -1640,7 +1640,7 @@ function Scene({
           aircraft={aircraft ? parked : null}
           lampSampler={lampSampler}
           aircraftBeams={lamps?.beams ?? null}
-          lampShadows={hallLampsOn}
+          lampShadows={lampsShadowAircraft(hallLampsOn, rampZ !== null)}
           apron={apron}
           shellShown={outside || walkedOut || rampZ !== null}
           ramp={rampZ === null ? null : { z: rampZ, length, span }}

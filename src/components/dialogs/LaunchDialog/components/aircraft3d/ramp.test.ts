@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  lampsShadowAircraft,
   rampCameraReach,
   rampClearGround,
   rampLightBox,
@@ -73,5 +74,20 @@ describe('skyShadowDepth', () => {
     expect(skyShadowDepth(0, -0.3, 0.2, 0.5)).toBeCloseTo(0.5, 6);
     expect(skyShadowDepth(0, -0.3, 0.01, 1)).toBe(0);
     expect(skyShadowDepth(0, -0.3, 0, 0)).toBe(0);
+  });
+});
+
+describe('lampsShadowAircraft', () => {
+  it("has the lit lamps throw the aircraft's shadow in the hall", () => {
+    expect(lampsShadowAircraft(true, false)).toBe(true);
+    expect(lampsShadowAircraft(false, false)).toBe(false);
+  });
+
+  // X-DISPATCH-BY: door open, lamps lit, "Park on the ramp". The six lamp shadow maps stayed
+  // while the ramp's sky pool added four more to the sun's, 15 textures before any of the
+  // aircraft's own, and every painted part went over the 16 a shader may read.
+  it('keeps no lamp shadow maps once the aircraft stands outside, lamps lit or not', () => {
+    expect(lampsShadowAircraft(true, true)).toBe(false);
+    expect(lampsShadowAircraft(false, true)).toBe(false);
   });
 });

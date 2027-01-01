@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **X-Dispatch no longer closes by itself when opening an add-on airport with very large textures.**
+- **Parking the aircraft on the ramp in the 3D view no longer leaves parts of it undrawn for a moment.** It happened with the hangar lights on.
 - **X-Plane now starts from a Steam install on Linux where nothing happened before.** On some systems the launch said it worked and X-Plane never opened.
 - **Liveries in a 7z archive no longer fail to install when a folder inside has a Chinese or accented name.** This happened on Windows.
 - **Small airports are no longer listed under a code X-Plane does not accept.** Port McNeill was AT5 and is now CAT5, as in X-Plane, so its procedures load and a saved plan opens in the FMS; the old code still finds it.

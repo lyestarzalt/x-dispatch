@@ -123,3 +123,13 @@ export function skyShadowDepth(
   if (!(ambientLuma > 0)) return 0;
   return (1 - shadowDepth(sunLuma, sunUp, ambientLuma)) * (1 - Math.min(1, Math.max(0, dark)));
 }
+
+/**
+ * Whether the hall's lamps keep a shadow map each for the aircraft. Only while it stands under
+ * them: on the ramp they cannot reach it, and their six maps together with the five the ramp
+ * uses (the sun's and the sky pool's four, see `RampSkyShadow`) leave a painted part no room
+ * under the 16 textures a shader may read, so its shader fails to build.
+ */
+export function lampsShadowAircraft(lampsOn: boolean, onRamp: boolean): boolean {
+  return lampsOn && !onRamp;
+}
