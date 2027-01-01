@@ -3,7 +3,12 @@ import { resolve } from 'path';
 import { describe, expect, it } from 'vitest';
 import { parseCIFP } from '@/lib/parsers/nav/cifpParser';
 import type { ResolvedProcedure } from '@/types/navigation';
-import { groupProcedures, needsRadarVectors, variantSpread } from './procedureGroups';
+import {
+  branchVariants,
+  groupProcedures,
+  needsRadarVectors,
+  variantSpread,
+} from './procedureGroups';
 
 const star = (name: string, runway?: string, transition?: string) =>
   ({ type: 'STAR', name, runway, transition, waypoints: [] }) as unknown as ResolvedProcedure;
@@ -33,6 +38,43 @@ describe('variantSpread', () => {
       transitions: 0,
       runways: 2,
     });
+  });
+});
+
+describe('branchVariants', () => {
+  // KEWR PORTT4: four transitions from each of runways 22L and 22R (GitHub #528).
+  const portt = ['RW22L', 'RW22R'].flatMap((runway) =>
+    ['BIGGY', 'ELIOT', 'LANNA', 'PARKE'].map((tr) => star('PORTT4', runway, tr))
+  );
+
+  it('puts a SID under its runways, each with its transitions', () => {
+    const branches = branchVariants(portt, 'runway');
+    expect(branches.map((b) => b.key)).toEqual(['RW22L', 'RW22R']);
+    expect(branches[0]?.variants.map((v) => v.transition)).toEqual([
+      'BIGGY',
+      'ELIOT',
+      'LANNA',
+      'PARKE',
+    ]);
+  });
+
+  it('puts a STAR under its transitions, each with its runways', () => {
+    const [fntsy] = groupProcedures(keyw);
+    const branches = branchVariants(fntsy!.variants, 'transition');
+    expect(branches.map((b) => b.key)).toEqual(TRANSITIONS);
+    expect(branches[0]?.variants.map((v) => v.runway)).toEqual(['RW09', 'RW27']);
+  });
+
+  it('keeps a variant without that side as a row of its own', () => {
+    const branches = branchVariants(
+      [star('ABC1', 'RW09', 'ONE'), star('ABC1', 'RW09'), star('ABC1', 'RW27')],
+      'transition'
+    );
+    expect(branches.map((b) => [b.key, b.variants.length])).toEqual([
+      ['ONE', 1],
+      [null, 1],
+      [null, 1],
+    ]);
   });
 });
 

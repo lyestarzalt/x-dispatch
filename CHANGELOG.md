@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Hide aircraft made for an older X-Plane.** A new button beside the favourites star in Flight Setup leaves them out of the list.
 
+### Changed
+
+- **SIDs in the airport card now open by runway and STARs by transition, instead of one long list.** Click a runway or a transition to see what it leads to.
+
 ### Fixed
 
 - **An add-on with two dots in a row in its folder name no longer says "folder not found".** Such a scenery pack, aircraft, livery, plugin or script could not be switched, moved, renamed or deleted.

@@ -13,7 +13,12 @@ import { trackEvent, useAirportProcedures, useFaaAirportCharts } from '@/queries
 import { useAppStore } from '@/stores/appStore';
 import type { ResolvedProcedure as Procedure } from '@/types/navigation';
 import { ChartControls } from './info/ChartControls';
-import { groupProcedures, needsRadarVectors, variantSpread } from './route/procedureGroups';
+import {
+  branchVariants,
+  groupProcedures,
+  needsRadarVectors,
+  variantSpread,
+} from './route/procedureGroups';
 
 const APPROACH_CHART_GROUP = 'approaches';
 
@@ -63,6 +68,33 @@ function ProcedureName({
   );
 }
 
+/** One runway and transition pairing of a procedure, picked with a click. */
+function VariantRow({
+  label,
+  aside,
+  selected,
+  onClick,
+}: {
+  label: string;
+  aside?: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      onClick={onClick}
+      className={cn(
+        'h-auto w-full justify-between px-3 py-2 text-left',
+        selected ? 'bg-primary/10 text-primary' : 'text-foreground/70 hover:bg-muted/50'
+      )}
+    >
+      <span className="truncate text-sm">{label}</span>
+      {aside && <span className="text-muted-foreground/50 shrink-0 text-xs">{aside}</span>}
+    </Button>
+  );
+}
+
 export default function RouteTab() {
   const { t } = useTranslation();
 
@@ -75,6 +107,7 @@ export default function RouteTab() {
   const [activeType, setActiveType] = useState<ProcedureType>('SID');
   const { data: chartList } = useFaaAirportCharts(activeType === 'APP' ? icao : null);
   const [expandedProcedure, setExpandedProcedure] = useState<string | null>(null);
+  const [expandedBranch, setExpandedBranch] = useState<string | null>(null);
   const [onlyStartRunway, setOnlyStartRunway] = useState(true);
 
   // A runway picked as the start position narrows the list to procedures published for it.
@@ -116,9 +149,22 @@ export default function RouteTab() {
     }
   };
 
+  const isSelectedVariant = (proc: Procedure) =>
+    selectedProcedure?.name === proc.name &&
+    selectedProcedure?.transition === proc.transition &&
+    selectedProcedure?.runway === proc.runway;
+  const runwayLabel = (rwy: string) => t('simbriefDialog.header.runway', { rwy });
+  /** A variant by its transition, else its runway. */
+  const variantLabelOf = (proc: Procedure) =>
+    proc.transition ||
+    (proc.runway ? runwayLabel(proc.runway) : t('airportInfo.routeTab.allVariants'));
+  // SIDs open by runway, STARs by transition; an approach has transitions only.
+  const nestBy = activeType === 'SID' ? 'runway' : activeType === 'STAR' ? 'transition' : null;
+
   const handleTypeChange = (value: string) => {
     setActiveType(value as ProcedureType);
     setExpandedProcedure(null);
+    setExpandedBranch(null);
   };
 
   if (isLoading) {
@@ -327,44 +373,89 @@ export default function RouteTab() {
                   {actions}
                 </div>
 
-                {/* Variants: transitions for approaches, runways for SID/STAR */}
+                {/* Variants: transitions for approaches; a SID by runway then transition, a
+                    STAR by transition then runway, when it has both (GitHub #528). */}
                 {isExpanded && (
                   <div className="border-border/30 mt-1 ml-4 space-y-1 border-l pl-3">
-                    {group.variants.map((proc, idx) => {
-                      const isSelected =
-                        selectedProcedure?.name === proc.name &&
-                        selectedProcedure?.transition === proc.transition &&
-                        selectedProcedure?.runway === proc.runway;
-
-                      // Display label - show transition if present, otherwise runway
-                      let displayLabel: string;
-                      if (proc.transition) {
-                        displayLabel = proc.transition;
-                      } else if (proc.runway) {
-                        displayLabel = t('simbriefDialog.header.runway', { rwy: proc.runway });
-                      } else {
-                        displayLabel = t('airportInfo.routeTab.allVariants');
+                    {(nestBy && showRunway
+                      ? branchVariants(group.variants, nestBy)
+                      : group.variants.map((v) => ({ key: null, variants: [v] }))
+                    ).map((branch, idx) => {
+                      const only = branch.variants[0];
+                      if (!only) return null;
+                      if (branch.key === null || branch.variants.length === 1) {
+                        return (
+                          <VariantRow
+                            key={`${only.runway}-${only.transition}-${idx}`}
+                            label={variantLabelOf(only)}
+                            aside={
+                              showRunway && only.transition && only.runway
+                                ? runwayLabel(only.runway)
+                                : undefined
+                            }
+                            selected={isSelectedVariant(only)}
+                            onClick={() => handleSelect(only)}
+                          />
+                        );
                       }
-
+                      const branchId = `${group.name}/${branch.key}`;
+                      const isBranchOpen = expandedBranch === branchId;
+                      const holdsSelection = branch.variants.some(isSelectedVariant);
                       return (
-                        <Button
-                          key={`${proc.runway}-${proc.transition}-${idx}`}
-                          variant="ghost"
-                          onClick={() => handleSelect(proc)}
-                          className={cn(
-                            'h-auto w-full justify-between px-3 py-2 text-left',
-                            isSelected
-                              ? 'bg-primary/10 text-primary'
-                              : 'text-foreground/70 hover:bg-muted/50'
-                          )}
-                        >
-                          <span className="text-sm">{displayLabel}</span>
-                          {showRunway && proc.runway && (
-                            <span className="text-muted-foreground/50 shrink-0 text-xs">
-                              {t('simbriefDialog.header.runway', { rwy: proc.runway })}
+                        <div key={branchId}>
+                          <Button
+                            variant="ghost"
+                            onClick={() => {
+                              if (isBranchOpen && holdsSelection) selectProcedure(null);
+                              setExpandedBranch(isBranchOpen ? null : branchId);
+                            }}
+                            className={cn(
+                              'h-auto w-full justify-between px-3 py-2 text-left',
+                              holdsSelection
+                                ? 'bg-primary/10 text-primary'
+                                : 'text-foreground/70 hover:bg-muted/50'
+                            )}
+                          >
+                            <span className="truncate text-sm">
+                              {nestBy === 'runway' ? runwayLabel(branch.key) : branch.key}
                             </span>
+                            <span className="flex shrink-0 items-center gap-2">
+                              <span className="text-muted-foreground/50 text-xs">
+                                {nestBy === 'runway'
+                                  ? t('airportInfo.routeTab.transitionCount', {
+                                      count: branch.variants.length,
+                                    })
+                                  : t('airportInfo.routeTab.runwayVariantCount', {
+                                      count: branch.variants.length,
+                                    })}
+                              </span>
+                              <ChevronRight
+                                className={cn(
+                                  'text-muted-foreground h-4 w-4 transition-transform',
+                                  isBranchOpen && 'rotate-90'
+                                )}
+                              />
+                            </span>
+                          </Button>
+                          {isBranchOpen && (
+                            <div className="border-border/30 mt-1 ml-4 space-y-1 border-l pl-3">
+                              {branch.variants.map((proc, i) => (
+                                <VariantRow
+                                  key={`${proc.runway}-${proc.transition}-${i}`}
+                                  label={
+                                    nestBy === 'runway'
+                                      ? (proc.transition ?? t('airportInfo.routeTab.allVariants'))
+                                      : proc.runway
+                                        ? runwayLabel(proc.runway)
+                                        : t('airportInfo.routeTab.allVariants')
+                                  }
+                                  selected={isSelectedVariant(proc)}
+                                  onClick={() => handleSelect(proc)}
+                                />
+                              ))}
+                            </div>
                           )}
-                        </Button>
+                        </div>
                       );
                     })}
                   </div>
