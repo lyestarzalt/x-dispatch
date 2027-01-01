@@ -484,17 +484,17 @@ describe('buildFlightInit weather block', () => {
 // ---------------------------------------------------------------------------
 
 describe('buildWeatherValue custom mode', () => {
-  it('translates the cumulonimbus typo X-Plane uses ("cumulunimbus")', () => {
-    // X-Plane's API misspells cumulonimbus as cumulunimbus. Production code
-    // does the rewrite. If anyone "fixes" this typo, custom CB layers stop
-    // working silently.
+  it('sends cumulonimbus spelled as X-Plane reads it', () => {
+    // X-Plane's API description spells it "cumulunimbus", and X-Plane 12.4.4 refuses that
+    // spelling: "Valid options are: 'cirrus', 'stratus', 'cumulus' or 'cumulonimbus'"
+    // (X-DISPATCH-BD, a launch with a thunderstorm layer at WSSS).
     const config = customWeather({
       clouds: [{ type: 'cumulonimbus', cover: 0.8, base_ft: 5000, tops_ft: 30000 }],
     });
     const result = buildWeatherValue(config, rampStart());
     expect(typeof result).toBe('object');
     const def = (result as { definition: { clouds?: Array<{ type: string }> } }).definition;
-    expect(def.clouds?.[0]?.type).toBe('cumulunimbus');
+    expect(def.clouds?.[0]?.type).toBe('cumulonimbus');
   });
 
   it('passes through non-cumulonimbus cloud types unchanged', () => {
@@ -636,7 +636,7 @@ describe('JSON serialisation', () => {
     expect(json).toContain('"livery":"HB-ZQG"');
     expect(json).toContain('"runway_start"');
     expect(json).toContain('"final_distance_in_nautical_miles":10.001');
-    expect(json).toContain('"cumulunimbus"');
+    expect(json).toContain('"cumulonimbus"');
     expect(json).toContain('"local_time"');
   });
 });
