@@ -1229,13 +1229,21 @@
       "connectSection": "Connect",
       "terminal": "Terminal",
       "needsNode": "Needs Node.js on this computer.",
+      "connectDesc": "Add opens the app, which asks you to confirm.",
+      "copyCommand": "Copy command",
+      "commandDesc": "Paste the command in a terminal.",
+      "commandCopied": "Command copied.",
+      "byHand": "Set up by hand",
+      "confirmIn": "Confirm in {{app}} to finish.",
+      "appMissing": "{{app}} was not found on this computer.",
+      "addFailed": "Could not open {{app}}. Paste the text below instead.",
       "localModels": "Nothing leaves this computer. Pick a model with tool use and 32k context.",
       "key": "Key",
       "copy": "Copy",
       "resetKey": "New key",
       "resetKeyConfirm": "Assistants connected with the current key stop working until you connect them again.",
       "canSection": "What an assistant can do",
-      "cannot": "It cannot change settings or touch your add-ons.",
+      "cannot": "It cannot change settings, or install, delete or rename add-ons.",
       "can": {
         "airports": "Search and open airports",
         "airportData": "Read airport data and weather",
@@ -1252,7 +1260,10 @@
         "simbrief": "Import SimBrief and send it to the FMS",
         "taxi": "Plan the taxi route",
         "logbook": "Read the logbook and landings",
-        "map": "Switch map layers and move the map"
+        "map": "Switch map layers and move the map",
+        "fuel": "Work out fuel and time for the route",
+        "online": "See who is online on VATSIM or IVAO",
+        "addons": "Read your add-ons and switch profiles"
       },
       "openFolder": "Open folder",
       "folderMissing": "{{app}} has no config folder on this computer yet.",
@@ -3853,7 +3864,10 @@
       "export_taxi_route": "exported the taxi route",
       "show_logbook": "opened the logbook",
       "set_map_layers": "changed the map layers",
-      "move_map": "moved the map"
+      "move_map": "moved the map",
+      "apply_addon_setup": "switched the add-on profile",
+      "restore_addon_setup": "put back the earlier add-on setup",
+      "show_addon_manager": "opened the Add-on Manager"
     }
   },
   "nativeShell": {

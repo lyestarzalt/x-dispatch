@@ -1229,13 +1229,21 @@
       "connectSection": "Connetti",
       "terminal": "Terminale",
       "needsNode": "Richiede Node.js su questo computer.",
+      "connectDesc": "Aggiungi apre l’app, che chiede conferma.",
+      "copyCommand": "Copia comando",
+      "commandDesc": "Incolla il comando in un terminale.",
+      "commandCopied": "Comando copiato.",
+      "byHand": "Configura a mano",
+      "confirmIn": "Conferma in {{app}} per finire.",
+      "appMissing": "{{app}} non è stato trovato su questo computer.",
+      "addFailed": "Impossibile aprire {{app}}. Incolla invece il testo qui sotto.",
       "localModels": "Nulla lascia questo computer. Scegli un modello con strumenti e 32k di contesto.",
       "key": "Chiave",
       "copy": "Copia",
       "resetKey": "Nuova chiave",
       "resetKeyConfirm": "Gli assistenti connessi con la chiave attuale smettono di funzionare finché non li riconnetti.",
       "canSection": "Cosa può fare un assistente",
-      "cannot": "Non può cambiare le impostazioni né toccare i tuoi add-on.",
+      "cannot": "Non può cambiare le impostazioni né installare, eliminare o rinominare add-on.",
       "can": {
         "airports": "Cercare e aprire aeroporti",
         "airportData": "Leggere dati e meteo dell’aeroporto",
@@ -1252,7 +1260,10 @@
         "simbrief": "Importare SimBrief e inviarlo all’FMS",
         "taxi": "Pianificare il rullaggio",
         "logbook": "Leggere il logbook e gli atterraggi",
-        "map": "Cambiare i livelli e spostare la mappa"
+        "map": "Cambiare i livelli e spostare la mappa",
+        "fuel": "Calcolare carburante e tempo della rotta",
+        "online": "Vedere chi è online su VATSIM o IVAO",
+        "addons": "Leggere gli add-on e cambiare profilo"
       },
       "openFolder": "Apri cartella",
       "folderMissing": "{{app}} non ha ancora una cartella di configurazione su questo computer.",
@@ -3853,7 +3864,10 @@
       "export_taxi_route": "ha esportato il rullaggio",
       "show_logbook": "ha aperto il logbook",
       "set_map_layers": "ha cambiato i livelli della mappa",
-      "move_map": "ha spostato la mappa"
+      "move_map": "ha spostato la mappa",
+      "apply_addon_setup": "ha cambiato il profilo degli add-on",
+      "restore_addon_setup": "ha ripristinato la configurazione add-on precedente",
+      "show_addon_manager": "ha aperto il Gestore add-on"
     }
   },
   "nativeShell": {

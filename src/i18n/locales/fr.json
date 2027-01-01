@@ -1229,13 +1229,21 @@
       "connectSection": "Connexion",
       "terminal": "Terminal",
       "needsNode": "Nécessite Node.js sur cet ordinateur.",
+      "connectDesc": "Ajouter ouvre l’application, qui vous demande de confirmer.",
+      "copyCommand": "Copier la commande",
+      "commandDesc": "Collez la commande dans un terminal.",
+      "commandCopied": "Commande copiée.",
+      "byHand": "Configurer à la main",
+      "confirmIn": "Confirmez dans {{app}} pour terminer.",
+      "appMissing": "{{app}} est introuvable sur cet ordinateur.",
+      "addFailed": "Impossible d’ouvrir {{app}}. Collez plutôt le texte ci-dessous.",
       "localModels": "Rien ne quitte cet ordinateur. Prenez un modèle avec outils et 32k de contexte.",
       "key": "Clé",
       "copy": "Copier",
       "resetKey": "Nouvelle clé",
       "resetKeyConfirm": "Les assistants connectés avec la clé actuelle cessent de fonctionner jusqu’à ce que vous les reconnectiez.",
       "canSection": "Ce qu’un assistant peut faire",
-      "cannot": "Il ne peut ni modifier les réglages ni toucher à vos add-ons.",
+      "cannot": "Il ne peut ni modifier les réglages, ni installer, supprimer ou renommer vos add-ons.",
       "can": {
         "airports": "Chercher et ouvrir des aéroports",
         "airportData": "Lire les données et la météo de l’aéroport",
@@ -1252,7 +1260,10 @@
         "simbrief": "Importer SimBrief et l’envoyer au FMS",
         "taxi": "Planifier le roulage",
         "logbook": "Lire le carnet de vol et les atterrissages",
-        "map": "Changer les calques et déplacer la carte"
+        "map": "Changer les calques et déplacer la carte",
+        "fuel": "Calculer le carburant et le temps de la route",
+        "online": "Voir qui est en ligne sur VATSIM ou IVAO",
+        "addons": "Lire vos add-ons et changer de profil"
       },
       "openFolder": "Ouvrir le dossier",
       "folderMissing": "{{app}} n’a pas encore de dossier de configuration sur cet ordinateur.",
@@ -3853,7 +3864,10 @@
       "export_taxi_route": "a exporté le roulage",
       "show_logbook": "a ouvert le carnet de vol",
       "set_map_layers": "a changé les calques de la carte",
-      "move_map": "a déplacé la carte"
+      "move_map": "a déplacé la carte",
+      "apply_addon_setup": "a changé de profil d’add-ons",
+      "restore_addon_setup": "a rétabli la configuration d’add-ons précédente",
+      "show_addon_manager": "a ouvert le Gestionnaire d'extensions"
     }
   },
   "nativeShell": {

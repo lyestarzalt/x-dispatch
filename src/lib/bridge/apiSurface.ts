@@ -591,6 +591,7 @@ export function buildBridgeApis(t: BridgeTransport, x: BridgeExtras): BridgeApis
       resetToken: () => t.invoke('assistant:resetToken'),
       /** Opens the folder holding that app's config file; false when the folder is not there. */
       openConfigFolder: (clientId: string) => t.invoke('assistant:openConfigFolder', clientId),
+      connectApp: (clientId: string) => t.invoke('assistant:connectApp', clientId),
       onStatusChanged: (callback: (status: AssistantAccessStatus) => void) =>
         t.on('assistant:statusChanged', callback),
       /** A tool call from an assistant, to run in this window. */

@@ -3,10 +3,15 @@
  *
  * This list is the whole surface: a fixed set of intents with validated
  * arguments. No tool takes a file path, a URL, an X-Plane command or dataref,
- * and none reaches Settings, installations or add-on files. Everything here is
- * something the pilot can do in the window, done the same way.
+ * and none reaches Settings or installs, deletes, renames or reorders an add-on.
+ * Add-ons are read by name, and the one change offered is switching to a setup
+ * the pilot saved, which the app can put back (owner, 2027-01-01). Everything
+ * here is something the pilot can do in the window, done the same way.
  */
 import { z } from 'zod';
+import { ADDON_MANAGER_TABS } from '@/lib/nativeShell/appUrl';
+import { ADDON_KINDS } from './addons';
+import { WEATHER_CONDITIONS } from './weather';
 
 /** X-Plane airport IDs: ICAO codes and the longer IDs custom scenery uses. */
 const icao = z
@@ -190,6 +195,68 @@ const schemas = {
     zoom: z.number().min(1).max(19).optional(),
   }),
   screenshot: z.object({}),
+  plan_fuel: z.object({}),
+  get_online_traffic: z.object({
+    network: z.enum(['vatsim', 'ivao']),
+    icao: icao.optional(),
+    limit: z.number().int().min(1).max(50).optional(),
+  }),
+  search_online_flights: z.object({
+    network: z.enum(['vatsim', 'ivao']),
+    callsign: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9-]{1,10}$/, 'A callsign is letters, digits and dashes')
+      .optional(),
+    aircraft: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9]{2,4}$/, 'An aircraft type is 2 to 4 letters or digits')
+      .optional(),
+    from: icao.optional(),
+    to: icao.optional(),
+    near: icao.optional(),
+    within_nm: z.number().min(1).max(2000).optional(),
+    on_ground: z.boolean().optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+  }),
+  search_weather: z.object({
+    conditions: z.array(z.enum(WEATHER_CONDITIONS)).max(11).optional(),
+    near: icao.optional(),
+    within_nm: z.number().min(1).max(5000).optional(),
+    region: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{1,2}$/, 'A region is the first one or two letters of its airport codes')
+      .optional(),
+    max_visibility_m: z.number().min(0).max(10000).optional(),
+    max_ceiling_ft: z.number().min(0).max(30000).optional(),
+    min_gust_kt: z.number().min(1).max(150).optional(),
+    limit: z.number().int().min(1).max(100).optional(),
+  }),
+  suggest_destinations: z.object({
+    from: icao.optional(),
+    min_nm: z.number().min(0).max(10000),
+    max_nm: z.number().min(10).max(12000),
+    aircraft_class: z.enum(['jet', 'turboprop', 'prop']).optional(),
+    scope: z.enum(['any', 'domestic', 'international']).optional(),
+    conditions: z.array(z.enum(WEATHER_CONDITIONS)).max(11).optional(),
+    atc_online_on: z.enum(['vatsim', 'ivao']).optional(),
+    custom_scenery_only: z.boolean().optional(),
+    count: z.number().int().min(1).max(20).optional(),
+  }),
+  list_addons: z.object({
+    kind: z.enum(ADDON_KINDS),
+    search: shortName.optional(),
+    state: z.enum(['enabled', 'disabled']).optional(),
+    limit: z.number().int().min(1).max(200).optional(),
+  }),
+  check_airport_scenery: z.object({ icao: icao.optional() }),
+  list_addon_setups: z.object({}),
+  apply_addon_setup: z.object({ name: shortName }),
+  restore_addon_setup: z.object({}),
+  show_addon_manager: z.object({ tab: z.enum(ADDON_MANAGER_TABS).optional() }),
 } as const;
 
 export type AssistantToolName = keyof typeof schemas;
@@ -365,6 +432,55 @@ export const ASSISTANT_TOOLS: readonly AssistantTool[] = [
     readOnly: true,
     runsIn: 'main',
   }),
+  tool(
+    'plan_fuel',
+    "Fuel and time for the route in the flight planner, as the planner's own fuel panel works it out: taxi, trip, contingency, alternate, final reserve and block fuel in pounds, the trip time, and the zero fuel, takeoff and landing weights against the aircraft's limits. Uses the forecast winds aloft when the pilot has them on. set_fuel_percent is the figure to give set_fuel to load the block fuel. Needs a resolved route with a cruise altitude and an aircraft X-Dispatch has performance figures for; it never guesses.",
+    { readOnly: true }
+  ),
+  tool(
+    'get_online_traffic',
+    'Who is online on VATSIM or IVAO right now. With icao: the controller and ATIS positions staffed at that airport with their frequencies and the ATIS text, and how many pilots filed it as departure or arrival. Without icao: the staffed airports with the most traffic (15 unless limit says otherwise), to pick somewhere with ATC.',
+    { readOnly: true }
+  ),
+  tool(
+    'search_online_flights',
+    'Search the flights online on VATSIM or IVAO right now. Every condition given must hold: callsign is the start of the callsign ("BAW" finds every Speedbird, "BAW117" one flight), aircraft is the filed type ("A320"), from and to are the filed airports, near with within_nm (50 unless given) finds flights around an airport, nearest first, and on_ground tells parked and taxiing from airborne. Each flight comes with its position, altitude, speed and filed route ends. Pilots are known by callsign only. 25 unless limit says otherwise.',
+    { readOnly: true }
+  ),
+  tool(
+    'search_weather',
+    'Search the current METAR of every reporting airport in the world. conditions is any of snow, freezing, fog, lowVisibility, lowCeiling, heavyPrecipitation, thunderstorm, severe, dustSand, strongWind, clear. Narrow it with near and within_nm (200 unless given), region (the start of the airport codes: "EG" United Kingdom, "LF" France, "K" contiguous US), max_visibility_m, max_ceiling_ft and min_gust_kt. Returns the raw METAR of each, nearest first with near, else lowest visibility first. 20 unless limit says otherwise.',
+    { readOnly: true }
+  ),
+  tool(
+    'suggest_destinations',
+    "Airports to fly to from an airport (the plan's departure or the open airport unless from is given), between min_nm and max_nm away. Narrow it by the weather there now (conditions, as in search_weather), by a controller online there (atc_online_on), by country (scope domestic or international) and by the pilot's own add-on scenery (custom_scenery_only). aircraft_class is jet (default; paved runways only), turboprop or prop. Picks at random among the matches, so a second call gives other ideas; 5 unless count says otherwise.",
+    { readOnly: true }
+  ),
+  tool(
+    'list_addons',
+    "The pilot's installed scenery packs, aircraft or plugins, by name, with whether each is enabled. Scenery comes in the order X-Plane loads it and says when a pack is missing a library. Filter with search and state; 40 unless limit says otherwise.",
+    { readOnly: true }
+  ),
+  tool(
+    'check_airport_scenery',
+    'What the installed scenery means for an airport before a flight: a pack made for it that is switched off, a pack whose libraries are missing, or several packs that hold it. Without icao it checks the departure and arrival of the flight plan and the open airport. An empty list means nothing is wrong.',
+    { readOnly: true }
+  ),
+  tool(
+    'list_addon_setups',
+    'The add-on setups the pilot saved in the Add-on Manager (it calls them profiles): each names which scenery, plugins, scripts and aircraft are on.',
+    { readOnly: true }
+  ),
+  tool(
+    'apply_addon_setup',
+    'Switch to one of the saved add-on setups by name: enables and disables add-ons as that setup says. The setup in force before is kept and restore_addon_setup puts it back. Ask the pilot first unless they asked for it.'
+  ),
+  tool(
+    'restore_addon_setup',
+    'Put back the add-on setup that was in force before the last apply_addon_setup.'
+  ),
+  tool('show_addon_manager', 'Open the Add-on Manager in the window, on a tab when one is given.'),
 ];
 
 export function findTool(name: string): AssistantTool | undefined {

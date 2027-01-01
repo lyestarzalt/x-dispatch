@@ -198,7 +198,7 @@ const ROW_ENTRIES: readonly SettingsSearchEntry[] = [
 
   entry('assistant', 'settings.assistant.accessSection'),
   desc('assistant', 'settings.assistant.enable'),
-  entry('assistant', 'settings.assistant.connectSection'),
+  entry('assistant', 'settings.assistant.connectSection', 'settings.assistant.connectDesc'),
   entry('assistant', 'settings.assistant.key'),
   entry('assistant', 'settings.assistant.connectedSection'),
   entry('assistant', 'settings.assistant.canSection'),
@@ -277,6 +277,7 @@ export const SETTINGS_SEARCH_KEYWORDS: Readonly<Record<string, string>> = {
   'settings.tablet.enable': 'ipad phone browser remote second screen',
   'settings.tablet.pairSection': 'qr code ipad phone',
   'settings.assistant.enable': 'mcp claude chatgpt llm',
+  'settings.assistant.connectSection': 'claude cursor vscode lm studio install mcp',
   'settings.assistant.key': 'token password secret',
   'settings.logs.session.title': 'log.txt errors crash',
   'settings.support.reportProblem': 'bug issue feedback help',

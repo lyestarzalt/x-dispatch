@@ -226,6 +226,7 @@ export const DESKTOP_ONLY_CHANNELS: readonly string[] = [
   'app:setNativeLabels',
   'app:setSendCrashReports',
   'app:takePendingActions',
+  'assistant:connectApp',
   'assistant:getStatus',
   'assistant:openConfigFolder',
   'assistant:resetToken',

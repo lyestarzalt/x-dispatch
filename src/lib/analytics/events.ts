@@ -1,4 +1,4 @@
-import { ASSISTANT_CLIENT_KINDS } from '../assistant/clients';
+import { ASSISTANT_ADD_KINDS, ASSISTANT_CLIENT_KINDS } from '../assistant/clients';
 import { APP_ACTION_KINDS } from '../nativeShell/appUrl';
 import { ANALYTICS_COMPANION_APPS } from './companionApps';
 
@@ -841,6 +841,14 @@ const EVENT_SCHEMA = {
    * (`assistant_tool_calls`, `assistant_clients`), added with this event.
    */
   assistant_connected: { client: oneOf(ASSISTANT_CLIENT_KINDS) },
+  /**
+   * "Add to <app>" pressed in Settings (2.36): which app, and whether the app could be handed
+   * the install. Read with `assistant_connected` to see how many finish.
+   */
+  assistant_app_added: {
+    client: oneOf(ASSISTANT_ADD_KINDS),
+    result: oneOf(['opened', 'not_installed', 'failed']),
+  },
   /** One per configured companion app at session start, by known tool id only. */
   companion_app_configured: {
     app: oneOf(ANALYTICS_COMPANION_APPS),

@@ -1229,13 +1229,21 @@
       "connectSection": "接続",
       "terminal": "ターミナル",
       "needsNode": "このパソコンにNode.jsが必要です。",
+      "connectDesc": "「追加」でアプリが開き、確認を求めます。",
+      "copyCommand": "コマンドをコピー",
+      "commandDesc": "コマンドをターミナルに貼り付けます。",
+      "commandCopied": "コマンドをコピーしました。",
+      "byHand": "手動で設定",
+      "confirmIn": "{{app}} で確認すると完了です。",
+      "appMissing": "このパソコンに {{app}} が見つかりません。",
+      "addFailed": "{{app}} を開けませんでした。下のテキストを貼り付けてください。",
       "localModels": "データはこのコンピューターから出ません。ツール対応で 32k のモデルを選びます。",
       "key": "キー",
       "copy": "コピー",
       "resetKey": "新しいキー",
       "resetKeyConfirm": "現在のキーで接続しているアシスタントは、接続し直すまで使えなくなります。",
       "canSection": "アシスタントにできること",
-      "cannot": "設定の変更やアドオンの操作はできません。",
+      "cannot": "設定の変更や、アドオンのインストール・削除・名前変更はできません。",
       "can": {
         "airports": "空港を検索して開く",
         "airportData": "空港データと気象を読む",
@@ -1252,7 +1260,10 @@
         "simbrief": "SimBriefを取り込みFMSへ送る",
         "taxi": "地上走行ルートを計画",
         "logbook": "ログブックと着陸を読む",
-        "map": "地図レイヤーの切替と地図の移動"
+        "map": "地図レイヤーの切替と地図の移動",
+        "fuel": "ルートの燃料と時間を計算する",
+        "online": "VATSIM や IVAO のオンライン状況を見る",
+        "addons": "アドオンを読み、プロファイルを切り替える"
       },
       "openFolder": "フォルダーを開く",
       "folderMissing": "このパソコンには {{app}} の設定フォルダーがまだありません。",
@@ -3853,7 +3864,10 @@
       "export_taxi_route": "地上走行ルートを書き出しました",
       "show_logbook": "ログブックを開きました",
       "set_map_layers": "地図レイヤーを変更しました",
-      "move_map": "地図を移動しました"
+      "move_map": "地図を移動しました",
+      "apply_addon_setup": "アドオンのプロファイルを切り替えました",
+      "restore_addon_setup": "以前のアドオン構成に戻しました",
+      "show_addon_manager": "アドオンマネージャーを開きました"
     }
   },
   "nativeShell": {

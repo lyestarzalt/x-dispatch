@@ -1229,13 +1229,21 @@
       "connectSection": "Conectar",
       "terminal": "Terminal",
       "needsNode": "Necesita Node.js en este ordenador.",
+      "connectDesc": "Añadir abre la aplicación, que le pide confirmar.",
+      "copyCommand": "Copiar comando",
+      "commandDesc": "Pegue el comando en un terminal.",
+      "commandCopied": "Comando copiado.",
+      "byHand": "Configurar a mano",
+      "confirmIn": "Confirme en {{app}} para terminar.",
+      "appMissing": "No se encontró {{app}} en este ordenador.",
+      "addFailed": "No se pudo abrir {{app}}. Pegue el texto de abajo.",
       "localModels": "Nada sale de este ordenador. Elige un modelo con herramientas y 32k de contexto.",
       "key": "Clave",
       "copy": "Copiar",
       "resetKey": "Nueva clave",
       "resetKeyConfirm": "Los asistentes conectados con la clave actual dejan de funcionar hasta que los conectes de nuevo.",
       "canSection": "Qué puede hacer un asistente",
-      "cannot": "No puede cambiar los ajustes ni tocar tus complementos.",
+      "cannot": "No puede cambiar los ajustes ni instalar, borrar o renombrar complementos.",
       "can": {
         "airports": "Buscar y abrir aeropuertos",
         "airportData": "Leer datos y meteorología del aeropuerto",
@@ -1252,7 +1260,10 @@
         "simbrief": "Importar SimBrief y enviarlo al FMS",
         "taxi": "Planificar la ruta de rodaje",
         "logbook": "Leer el diario de vuelo y los aterrizajes",
-        "map": "Cambiar capas del mapa y mover el mapa"
+        "map": "Cambiar capas del mapa y mover el mapa",
+        "fuel": "Calcular el combustible y el tiempo de la ruta",
+        "online": "Ver quién está conectado en VATSIM o IVAO",
+        "addons": "Leer tus complementos y cambiar de perfil"
       },
       "openFolder": "Abrir carpeta",
       "folderMissing": "{{app}} aún no tiene carpeta de configuración en este ordenador.",
@@ -3853,7 +3864,10 @@
       "export_taxi_route": "exportó la ruta de rodaje",
       "show_logbook": "abrió el diario de vuelo",
       "set_map_layers": "cambió las capas del mapa",
-      "move_map": "movió el mapa"
+      "move_map": "movió el mapa",
+      "apply_addon_setup": "cambió el perfil de complementos",
+      "restore_addon_setup": "restauró la configuración de complementos anterior",
+      "show_addon_manager": "abrió el Gestor de complementos"
     }
   },
   "nativeShell": {

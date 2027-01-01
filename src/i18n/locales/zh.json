@@ -1229,13 +1229,21 @@
       "connectSection": "连接",
       "terminal": "终端",
       "needsNode": "需要本机安装 Node.js。",
+      "connectDesc": "点击“添加”会打开应用并请您确认。",
+      "copyCommand": "复制命令",
+      "commandDesc": "将命令粘贴到终端中。",
+      "commandCopied": "命令已复制。",
+      "byHand": "手动设置",
+      "confirmIn": "在 {{app}} 中确认即可完成。",
+      "appMissing": "这台电脑上找不到 {{app}}。",
+      "addFailed": "无法打开 {{app}}。请改为粘贴下方文本。",
       "localModels": "数据不会离开这台电脑。请选支持工具调用、上下文至少 32k 的模型。",
       "key": "密钥",
       "copy": "复制",
       "resetKey": "新密钥",
       "resetKeyConfirm": "使用当前密钥连接的助手将停止工作，直到你重新连接。",
       "canSection": "助手能做什么",
-      "cannot": "它不能更改设置，也不能动你的插件。",
+      "cannot": "它不能更改设置，也不能安装、删除或重命名附加组件。",
       "can": {
         "airports": "搜索并打开机场",
         "airportData": "读取机场数据和天气",
@@ -1252,7 +1260,10 @@
         "simbrief": "导入 SimBrief 并发送到 FMS",
         "taxi": "规划滑行路线",
         "logbook": "读取飞行日志和着陆记录",
-        "map": "切换地图图层并移动地图"
+        "map": "切换地图图层并移动地图",
+        "fuel": "计算航路的燃油和时间",
+        "online": "查看 VATSIM 或 IVAO 上谁在线",
+        "addons": "读取附加组件并切换配置"
       },
       "openFolder": "打开文件夹",
       "folderMissing": "本机上还没有 {{app}} 的配置文件夹。",
@@ -3853,7 +3864,10 @@
       "export_taxi_route": "导出了滑行路线",
       "show_logbook": "打开了飞行日志",
       "set_map_layers": "更改了地图图层",
-      "move_map": "移动了地图"
+      "move_map": "移动了地图",
+      "apply_addon_setup": "切换了附加组件配置",
+      "restore_addon_setup": "恢复了之前的附加组件设置",
+      "show_addon_manager": "打开了附加组件管理器"
     }
   },
   "nativeShell": {

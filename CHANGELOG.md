@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **AI assistants connect with one click and do more.** Add Claude Desktop, Cursor, VS Code or LM Studio from Settings, then ask who is flying on VATSIM or IVAO, where the weather is bad, where to fly, how much fuel to load, or to switch add-on profile.
+
 ## [2.35.0] - 2027-01-01
 
 ### Added
